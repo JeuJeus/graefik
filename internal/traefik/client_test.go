@@ -215,6 +215,21 @@ func TestRouters_MultiplePages_ReuseOneConnection(t *testing.T) {
 	}
 }
 
+// The later page reflects the newer configuration, so its copy of a router wins.
+func TestRouters_RouterOnTwoPages_NewestCopyWins(t *testing.T) {
+	server := pagedTraefik(t, map[string]page{
+		"1": {body: `[{"name": "a@file", "service": "old@file", "status": "enabled"}]`, next: "2"},
+		"2": {body: `[{"name": "b@file", "service": "svc@file", "status": "enabled"}, {"name": "a@file", "service": "new@file", "status": "enabled"}]`, next: "1"},
+	})
+
+	got := mustRouters(t, server)
+
+	assertRouters(t, got, []graph.Router{
+		{Name: "a@file", Service: "new@file", Status: graph.StatusEnabled},
+		{Name: "b@file", Service: "svc@file", Status: graph.StatusEnabled},
+	})
+}
+
 func TestRouters_ServerAlwaysReportsNextPage_StopsWithTooManyPagesError(t *testing.T) {
 	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
