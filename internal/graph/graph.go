@@ -6,7 +6,11 @@
 // show paths that don't exist.
 package graph
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/samber/lo"
+)
 
 // Kind identifies what a node in the routing graph represents.
 type Kind string
@@ -52,18 +56,19 @@ type Router struct {
 
 // Build constructs the routing graph from the given routers.
 func Build(routers []Router) Graph {
-	edges := flatMap(routers, routerEdges)
+	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r) })
+	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r) })
 	return Graph{
-		Nodes: slices.Concat(mapSlice(routers, routerNode), endpointNodes(edges)),
+		Nodes: slices.Concat(routerNodes, endpointNodes(edges)),
 		Edges: edges,
 	}
 }
 
 // endpointNodes are the non-router nodes the edges connect, each once, in first-seen order.
 func endpointNodes(edges []Edge) []Node {
-	ids := flatMap(edges, func(e Edge) []NodeID { return []NodeID{e.From, e.To} })
-	endpoints := filter(unique(ids), func(id NodeID) bool { return id.Kind != KindRouter })
-	return mapSlice(endpoints, func(id NodeID) Node { return Node{ID: id} })
+	ids := lo.FlatMap(edges, func(e Edge, _ int) []NodeID { return []NodeID{e.From, e.To} })
+	endpoints := lo.Filter(lo.Uniq(ids), func(id NodeID, _ int) bool { return id.Kind != KindRouter })
+	return lo.Map(endpoints, func(id NodeID, _ int) Node { return Node{ID: id} })
 }
 
 func routerNode(r Router) Node {
@@ -73,7 +78,7 @@ func routerNode(r Router) Node {
 // routerEdges are the edges traffic takes through r: in from each entrypoint, out to its service.
 func routerEdges(r Router) []Edge {
 	router := routerID(r)
-	incoming := mapSlice(r.EntryPoints, func(ep string) Edge {
+	incoming := lo.Map(r.EntryPoints, func(ep string, _ int) Edge {
 		return Edge{From: NodeID{Kind: KindEntryPoint, Name: ep}, To: router}
 	})
 	return append(incoming, Edge{From: router, To: NodeID{Kind: KindService, Name: r.Service}})
