@@ -14,6 +14,7 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 | 3 | **Data from the Traefik API (live, read-only)** | Covers every provider (Docker, file, Kubernetes) uniformly. |
 | 4 | **Rendering: vendored JS graph library** (e.g. Cytoscape.js) | Go serves JSON; a pinned, vendored copy of the library is embedded in the binary via `embed.FS`. No CDN; strict CSP. |
 | 5 | **Access: local/internal only, no built-in auth** | Binds to `127.0.0.1` by default; exposing it is an explicit deployment choice (see threat model). |
+| 6 | **Middlewares are router attributes, not graph nodes** | Traefik shares middlewares between routers; shared middleware nodes would show paths that don't exist (r1 → auth → svcB). Edges are only entrypoint → router → service. |
 
 ## Structure (ports & adapters)
 
