@@ -4,9 +4,11 @@ package traefik
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/samber/lo"
@@ -14,41 +16,103 @@ import (
 	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
 )
 
+// maxPages bounds pagination (Traefik's default page size is 100 routers), so a
+// misbehaving server cannot keep us fetching forever.
+const maxPages = 100
+
+// maxPageBytes bounds one response page (100 routers are typically well below 1 MiB).
+const maxPageBytes = 4 << 20
+
+// ErrTooManyPages reports that Traefik kept announcing further pages beyond our limit.
+var ErrTooManyPages = errors.New("too many pages")
+
+// ErrResponseTooLarge reports a Traefik response page above our size limit.
+var ErrResponseTooLarge = errors.New("response too large")
+
+// ErrInvalidBaseURL reports a Traefik API base URL we refuse to use.
+var ErrInvalidBaseURL = errors.New("invalid Traefik API base URL")
+
+// ErrMissingTimeout reports an HTTP client that could wait for Traefik forever.
+var ErrMissingTimeout = errors.New("HTTP client needs a timeout")
+
 // Client reads from one Traefik API, fixed at construction (never from user input).
 type Client struct {
-	baseURL string
+	baseURL *url.URL
 	http    *http.Client
 }
 
-// NewClient returns a client for the Traefik API at baseURL.
+// NewClient returns a client for the Traefik API at baseURL, which must be an
+// absolute http(s) URL without credentials (HTTP errors would log them).
+// httpClient must have a timeout, so a hanging Traefik cannot block us forever.
 func NewClient(baseURL string, httpClient *http.Client) (*Client, error) {
-	return &Client{baseURL: baseURL, http: httpClient}, nil
+	u, err := parseBaseURL(baseURL)
+	if err != nil {
+		return nil, err
+	}
+	if httpClient == nil || httpClient.Timeout <= 0 {
+		return nil, ErrMissingTimeout
+	}
+	return &Client{baseURL: u, http: httpClient}, nil
 }
 
-// Routers returns all HTTP routers Traefik knows about.
-func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
-	endpoint, err := url.JoinPath(c.baseURL, "api/http/routers")
-	if err != nil {
-		return nil, fmt.Errorf("build routers URL: %w", err)
+// parseBaseURL never puts the URL into its errors: it may contain secrets.
+func parseBaseURL(raw string) (*url.URL, error) {
+	u, err := url.Parse(raw)
+	switch {
+	case err != nil:
+		return nil, fmt.Errorf("%w: not a URL", ErrInvalidBaseURL)
+	case u.Scheme != "http" && u.Scheme != "https":
+		return nil, fmt.Errorf("%w: scheme must be http or https", ErrInvalidBaseURL)
+	case u.Host == "":
+		return nil, fmt.Errorf("%w: missing host", ErrInvalidBaseURL)
+	case u.User != nil:
+		return nil, fmt.Errorf("%w: credentials are not allowed in the URL", ErrInvalidBaseURL)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	return u, nil
+}
+
+// Routers returns all HTTP routers Traefik knows about, following pagination.
+func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
+	var all []apiRouter
+	for page := 1; page <= maxPages; page++ {
+		routers, hasNext, err := c.fetchPage(ctx, page)
+		if err != nil {
+			return nil, fmt.Errorf("fetch routers page %d: %w", page, err)
+		}
+		all = append(all, routers...)
+		if !hasNext {
+			return lo.Map(all, func(r apiRouter, _ int) graph.Router { return toRouter(r) }), nil
+		}
+	}
+	return nil, fmt.Errorf("fetch routers: more than %d pages: %w", maxPages, ErrTooManyPages)
+}
+
+// fetchPage reads one page of routers. hasNext is true only if Traefik names
+// the following page, so a misbehaving server cannot send us backwards.
+func (c *Client) fetchPage(ctx context.Context, page int) (routers []apiRouter, hasNext bool, err error) {
+	endpoint := c.baseURL.JoinPath("api/http/routers")
+	endpoint.RawQuery = url.Values{"page": {strconv.Itoa(page)}}.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
 	if err != nil {
-		return nil, fmt.Errorf("build routers request: %w", err)
+		return nil, false, fmt.Errorf("build request: %w", err)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("fetch routers: %w", err)
+		return nil, false, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("fetch routers: unexpected HTTP status %d", resp.StatusCode)
+		return nil, false, fmt.Errorf("unexpected HTTP status %d", resp.StatusCode)
 	}
 
-	var routers []apiRouter
-	if err := json.NewDecoder(resp.Body).Decode(&routers); err != nil {
-		return nil, fmt.Errorf("decode routers: %w", err)
+	body := http.MaxBytesReader(nil, resp.Body, maxPageBytes)
+	if err := json.NewDecoder(body).Decode(&routers); err != nil {
+		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+			return nil, false, fmt.Errorf("page above %d bytes: %w", maxPageBytes, ErrResponseTooLarge)
+		}
+		return nil, false, fmt.Errorf("decode: %w", err)
 	}
-	return lo.Map(routers, func(r apiRouter, _ int) graph.Router { return toRouter(r) }), nil
+	return routers, resp.Header.Get("X-Next-Page") == strconv.Itoa(page+1), nil
 }
 
 // apiRouter is the subset of Traefik's router representation we use.
