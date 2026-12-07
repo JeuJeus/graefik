@@ -1,0 +1,13 @@
+# IDE
+.idea/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude Code personal settings
+.claude/settings.local.json
+/CLAUDE.md
