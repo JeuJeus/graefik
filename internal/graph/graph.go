@@ -66,7 +66,7 @@ type Router struct {
 	Name        string
 	EntryPoints []string
 	Middlewares []string // applied in this order
-	Service     string   // empty for parent routers, which hand traffic to their children
+	Service     string   // empty for parent routers and for dead-end routers Traefik disabled
 	Parents     []string // names of parent routers (Traefik parentRefs)
 	Status      Status
 	Errors      []string
@@ -121,9 +121,10 @@ func routerNode(r Router) Node {
 }
 
 // routerEdges are the edges traffic takes through r: in from each entrypoint and
-// known parent router, out to its service (parent routers have none; their
-// children connect to them). Missing parents are skipped: Traefik already
-// disables such a router and reports why in its status and errors.
+// known parent router, out to its service if it has one (parent routers hand
+// traffic to their children instead; dead-end routers are disabled by Traefik).
+// Missing parents are skipped: Traefik already disables such a router and
+// reports why in its status and errors.
 func routerEdges(r Router, knownRouters map[string]bool) []Edge {
 	router := routerID(r)
 	fromEntryPoints := lo.Map(r.EntryPoints, func(ep string, _ int) Edge {

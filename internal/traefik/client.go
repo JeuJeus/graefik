@@ -188,8 +188,8 @@ func toStatus(status string) graph.Status {
 }
 
 // qualifiedName mirrors Traefik's GetQualifiedName: names without "@provider"
-// belong to the referencing router's provider. An empty name (a parent router
-// has no service) stays empty.
+// belong to the referencing router's provider. An empty name (a router without
+// service) stays empty.
 func qualifiedName(name, provider string) string {
 	if name == "" || strings.Contains(name, "@") {
 		return name
