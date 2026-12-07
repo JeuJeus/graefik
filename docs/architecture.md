@@ -9,7 +9,7 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 
 | # | Decision | Rationale |
 |---|----------|-----------|
-| 1 | **Go** (toolchain 1.27.x) | Traefik's own language, single static binary, strong stdlib (`net/http`, `html/template`, `httptest`), `govulncheck`. |
+| 1 | **Go** (1.26, toolchain pinned in `go.mod`) | Traefik's own language, single static binary, strong stdlib (`net/http`, `html/template`, `httptest`), `govulncheck`. |
 | 2 | **Web UI** | Interactive exploration of the routing graph. |
 | 3 | **Data from the Traefik API (live, read-only)** | Covers every provider (Docker, file, Kubernetes) uniformly. |
 | 4 | **Rendering: vendored JS graph library** (e.g. Cytoscape.js) | Go serves JSON; a pinned, vendored copy of the library is embedded in the binary via `embed.FS`. No CDN; strict CSP. |
@@ -38,7 +38,7 @@ depends on nothing outside the standard library.
 
 ## Toolchain
 
-- Go 1.27.x (installed by the developer; version pinned in `go.mod`)
+- Go 1.26+ (the `toolchain` line in `go.mod` auto-downloads the pinned patch release)
 - `golangci-lint` v2 (`go install` or release binary)
 - `govulncheck` (`go install golang.org/x/vuln/cmd/govulncheck@latest`)
 - `pre-commit` (for the gitleaks hook)
