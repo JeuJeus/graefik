@@ -29,7 +29,25 @@ func NewHandler(source GraphSource, logger *slog.Logger) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(toResponse(g))
 	})
-	return mux
+	return withSecurityHeaders(mux)
+}
+
+// withSecurityHeaders sets headers on every response, errors included
+// (docs/threat-model.md): no inline or foreign scripts, no framing, no MIME
+// sniffing, no referrer, and no caching of routing topology.
+func withSecurityHeaders(next http.Handler) http.Handler {
+	headers := map[string]string{
+		"Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+		"X-Content-Type-Options":  "nosniff",
+		"Referrer-Policy":         "no-referrer",
+		"Cache-Control":           "no-store",
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for name, value := range headers {
+			w.Header().Set(name, value)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // graphResponse is the JSON form of the graph; the domain stays free of
