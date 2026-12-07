@@ -44,6 +44,7 @@ const (
 	StatusEnabled  Status = "enabled"
 	StatusWarning  Status = "warning"
 	StatusDisabled Status = "disabled"
+	StatusUnknown  Status = "unknown" // anything else Traefik reports
 )
 
 // Node is a vertex of the routing graph together with its attributes.
@@ -88,31 +89,19 @@ func Build(routers []Router) (Graph, error) {
 	}, nil
 }
 
+// validateRouters checks what the graph relies on: every router has a unique name.
 func validateRouters(routers []Router) error {
-	parents := parentNames(routers)
+	seen := make(map[string]bool, len(routers))
 	for i, r := range routers {
-		if err := validateRouter(r, parents[r.Name]); err != nil {
-			return fmt.Errorf("router #%d: %w", i, err)
+		switch {
+		case r.Name == "":
+			return fmt.Errorf("router #%d: empty name: %w", i, ErrInvalidRouter)
+		case seen[r.Name]:
+			return fmt.Errorf("router #%d: duplicate name %q: %w", i, r.Name, ErrInvalidRouter)
 		}
+		seen[r.Name] = true
 	}
 	return nil
-}
-
-// validateRouter mirrors Traefik's rule: a router needs a service or child routers.
-func validateRouter(r Router, hasChildren bool) error {
-	switch {
-	case r.Name == "":
-		return fmt.Errorf("empty name: %w", ErrInvalidRouter)
-	case r.Service == "" && !hasChildren:
-		return fmt.Errorf("%q has neither a service nor child routers: %w", r.Name, ErrInvalidRouter)
-	}
-	return nil
-}
-
-// parentNames is the set of router names that at least one router references as its parent.
-func parentNames(routers []Router) map[string]bool {
-	names := lo.FlatMap(routers, func(r Router, _ int) []string { return r.Parents })
-	return lo.SliceToMap(names, func(name string) (string, bool) { return name, true })
 }
 
 // endpointNodes are the non-router nodes the edges connect, each once, in first-seen order.

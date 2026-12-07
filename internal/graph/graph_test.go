@@ -154,11 +154,7 @@ func TestBuild_RouterWithStatus_KeepsStatusAndErrorsOnRouterNode(t *testing.T) {
 		Status: graph.StatusWarning,
 		Errors: []string{"some warning"},
 	}
-	i := slices.IndexFunc(got.Nodes, func(n graph.Node) bool { return n.ID == want.ID })
-	if i < 0 {
-		t.Fatalf("node %v missing from %v", want.ID, got.Nodes)
-	}
-	if n := got.Nodes[i]; n.Status != want.Status || !slices.Equal(n.Errors, want.Errors) {
+	if n := findNode(t, got, want.ID); n.Status != want.Status || !slices.Equal(n.Errors, want.Errors) {
 		t.Errorf("router node = %+v, want status %q and errors %v", n, want.Status, want.Errors)
 	}
 }
@@ -177,14 +173,38 @@ func TestBuild_ErrorsChangedAfterwards_GraphIsUnaffected(t *testing.T) {
 	}
 }
 
-func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
-	tests := map[string]graph.Router{
-		"empty name":                        {Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"},
-		"neither service nor child routers": {Name: "a@docker", EntryPoints: []string{"websecure"}, Service: ""},
+// Traefik disables such a router and reports why; one dead-end router must not
+// prevent the rest of the graph from being shown.
+func TestBuild_RouterWithoutServiceOrChildren_IsKeptWithoutServiceEdge(t *testing.T) {
+	routers := []graph.Router{
+		{
+			Name:        "dead-end@docker",
+			EntryPoints: []string{"websecure"},
+			Status:      graph.StatusDisabled,
+			Errors:      []string{"router has no service and no child routers"},
+		},
 	}
-	for name, router := range tests {
+
+	got := mustBuild(t, routers)
+
+	router := graph.NodeID{Kind: graph.KindRouter, Name: "dead-end@docker"}
+	want := []graph.Edge{{From: graph.NodeID{Kind: graph.KindEntryPoint, Name: "websecure"}, To: router}}
+	if !slices.Equal(got.Edges, want) {
+		t.Errorf("edges = %v, want %v", got.Edges, want)
+	}
+}
+
+func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
+	tests := map[string][]graph.Router{
+		"empty name": {{Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"}},
+		"duplicate name": {
+			{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s1@file"},
+			{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s2@file"},
+		},
+	}
+	for name, routers := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := graph.Build([]graph.Router{router})
+			_, err := graph.Build(routers)
 
 			if !errors.Is(err, graph.ErrInvalidRouter) {
 				t.Errorf("err = %v, want %v", err, graph.ErrInvalidRouter)
@@ -195,11 +215,7 @@ func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
 
 func assertMiddlewares(t *testing.T, g graph.Graph, router graph.NodeID, want []string) {
 	t.Helper()
-	i := slices.IndexFunc(g.Nodes, func(n graph.Node) bool { return n.ID == router })
-	if i < 0 {
-		t.Fatalf("node %v missing from %v", router, g.Nodes)
-	}
-	if got := g.Nodes[i].Middlewares; !slices.Equal(got, want) {
+	if got := findNode(t, g, router).Middlewares; !slices.Equal(got, want) {
 		t.Errorf("middlewares of %v = %v, want %v", router, got, want)
 	}
 }
@@ -211,4 +227,13 @@ func mustBuild(t *testing.T, routers []graph.Router) graph.Graph {
 		t.Fatalf("Build: unexpected error: %v", err)
 	}
 	return g
+}
+
+func findNode(t *testing.T, g graph.Graph, id graph.NodeID) graph.Node {
+	t.Helper()
+	i := slices.IndexFunc(g.Nodes, func(n graph.Node) bool { return n.ID == id })
+	if i < 0 {
+		t.Fatalf("node %v missing from %v", id, g.Nodes)
+	}
+	return g.Nodes[i]
 }
