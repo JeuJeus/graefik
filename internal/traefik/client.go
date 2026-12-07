@@ -52,7 +52,15 @@ func NewClient(baseURL string, httpClient *http.Client) (*Client, error) {
 	if httpClient == nil || httpClient.Timeout <= 0 {
 		return nil, ErrMissingTimeout
 	}
-	return &Client{baseURL: u, http: httpClient}, nil
+	return &Client{baseURL: u, http: withoutRedirects(httpClient)}, nil
+}
+
+// withoutRedirects returns a copy of c that hands 3xx responses back instead of
+// following them, so a redirect cannot lead us away from the configured API.
+func withoutRedirects(c *http.Client) *http.Client {
+	noRedirects := *c
+	noRedirects.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &noRedirects
 }
 
 // parseBaseURL never puts the URL into its errors: it may contain secrets.
@@ -81,7 +89,9 @@ func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
 		}
 		all = append(all, routers...)
 		if !hasNext {
-			return lo.Map(all, func(r apiRouter, _ int) graph.Router { return toRouter(r) }), nil
+			// Traefik's config may change between pages and repeat a router.
+			unique := lo.UniqBy(all, func(r apiRouter) string { return r.Name })
+			return lo.Map(unique, func(r apiRouter, _ int) graph.Router { return toRouter(r) }), nil
 		}
 	}
 	return nil, fmt.Errorf("fetch routers: more than %d pages: %w", maxPages, ErrTooManyPages)

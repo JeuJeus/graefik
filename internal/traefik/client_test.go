@@ -90,6 +90,36 @@ func TestRouters_NonOKStatus_ReturnsError(t *testing.T) {
 	}
 }
 
+// The API URL is fixed by configuration; a redirect must not lead us to another host.
+func TestRouters_RedirectResponse_IsNotFollowed(t *testing.T) {
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("redirect was followed: %s %s", r.Method, r.URL)
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	t.Cleanup(elsewhere.Close)
+	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, elsewhere.URL+"/api/http/routers", http.StatusFound)
+	})
+
+	_, err := newClient(t, server).Routers(t.Context())
+
+	if err == nil {
+		t.Fatal("Routers: want error for redirect, got nil")
+	}
+}
+
+func TestNewClient_LeavesCallersHTTPClientUnchanged(t *testing.T) {
+	httpClient := &http.Client{Timeout: time.Second}
+
+	if _, err := traefik.NewClient("http://traefik:8080", httpClient); err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	if httpClient.CheckRedirect != nil {
+		t.Error("NewClient modified the caller's http.Client")
+	}
+}
+
 // Traefik returns at most per_page (default 100) routers; X-Next-Page names
 // the next page and is "1" on the last page.
 func TestRouters_MultiplePages_ReturnsRoutersOfAllPages(t *testing.T) {
@@ -104,6 +134,30 @@ func TestRouters_MultiplePages_ReturnsRoutersOfAllPages(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		w.Header().Set("X-Next-Page", page.next)
+		_, _ = w.Write([]byte(page.body))
+	})
+
+	got, err := newClient(t, server).Routers(t.Context())
+	if err != nil {
+		t.Fatalf("Routers: unexpected error: %v", err)
+	}
+
+	assertRouters(t, got, []graph.Router{
+		{Name: "a@file", Service: "svc@file"},
+		{Name: "b@file", Service: "svc@file"},
+	})
+}
+
+// Traefik's configuration can change between page requests, shifting a router
+// onto the next page as well.
+func TestRouters_RouterOnTwoPages_IsReturnedOnce(t *testing.T) {
+	pages := map[string]struct{ body, next string }{
+		"1": {body: `[{"name": "a@file", "service": "svc@file"}]`, next: "2"},
+		"2": {body: `[{"name": "a@file", "service": "svc@file"}, {"name": "b@file", "service": "svc@file"}]`, next: "1"},
+	}
+	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
+		page := pages[r.URL.Query().Get("page")]
 		w.Header().Set("X-Next-Page", page.next)
 		_, _ = w.Write([]byte(page.body))
 	})
