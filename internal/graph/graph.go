@@ -7,6 +7,8 @@
 package graph
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/samber/lo"
@@ -54,14 +56,39 @@ type Router struct {
 	Service     string
 }
 
+// ErrInvalidRouter reports router data that cannot be placed in the graph.
+var ErrInvalidRouter = errors.New("invalid router")
+
 // Build constructs the routing graph from the given routers.
-func Build(routers []Router) Graph {
+func Build(routers []Router) (Graph, error) {
+	if err := validateRouters(routers); err != nil {
+		return Graph{}, err
+	}
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r) })
 	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r) })
 	return Graph{
 		Nodes: slices.Concat(routerNodes, endpointNodes(edges)),
 		Edges: edges,
+	}, nil
+}
+
+func validateRouters(routers []Router) error {
+	for i, r := range routers {
+		if err := validateRouter(r); err != nil {
+			return fmt.Errorf("router #%d: %w", i, err)
+		}
 	}
+	return nil
+}
+
+func validateRouter(r Router) error {
+	switch {
+	case r.Name == "":
+		return fmt.Errorf("empty name: %w", ErrInvalidRouter)
+	case r.Service == "":
+		return fmt.Errorf("%q has no service: %w", r.Name, ErrInvalidRouter)
+	}
+	return nil
 }
 
 // endpointNodes are the non-router nodes the edges connect, each once, in first-seen order.

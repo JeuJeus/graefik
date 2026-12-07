@@ -1,6 +1,7 @@
 package graph_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -12,7 +13,7 @@ func TestBuild_RouterWithoutMiddlewares_ConnectsEntryPointToRouterToService(t *t
 		{Name: "web@docker", EntryPoints: []string{"websecure"}, Service: "app@docker"},
 	}
 
-	got := graph.Build(routers)
+	got := mustBuild(t, routers)
 
 	entryPoint := graph.NodeID{Kind: graph.KindEntryPoint, Name: "websecure"}
 	router := graph.NodeID{Kind: graph.KindRouter, Name: "web@docker"}
@@ -35,7 +36,7 @@ func TestBuild_RoutersSharingMiddleware_KeepMiddlewaresOnRouterAndOnlyDrawRealPa
 		{Name: "b@docker", EntryPoints: []string{"websecure"}, Middlewares: []string{"auth@file", "compress@file"}, Service: "svc-b@docker"},
 	}
 
-	got := graph.Build(routers)
+	got := mustBuild(t, routers)
 
 	entryPoint := graph.NodeID{Kind: graph.KindEntryPoint, Name: "websecure"}
 	routerA := graph.NodeID{Kind: graph.KindRouter, Name: "a@docker"}
@@ -59,7 +60,7 @@ func TestBuild_InputChangedAfterwards_GraphIsUnaffected(t *testing.T) {
 		{Name: "a@docker", EntryPoints: []string{"websecure"}, Middlewares: middlewares, Service: "svc-a@docker"},
 	}
 
-	got := graph.Build(routers)
+	got := mustBuild(t, routers)
 	middlewares[0] = "changed@file"
 
 	assertMiddlewares(t, got, graph.NodeID{Kind: graph.KindRouter, Name: "a@docker"}, []string{"auth@file"})
@@ -71,7 +72,7 @@ func TestBuild_RoutersSharingEntryPointAndService_ListEachNodeOnce(t *testing.T)
 		{Name: "b@docker", EntryPoints: []string{"websecure", "web"}, Service: "svc@docker"},
 	}
 
-	got := graph.Build(routers)
+	got := mustBuild(t, routers)
 
 	want := []graph.NodeID{
 		{Kind: graph.KindRouter, Name: "a@docker"},
@@ -89,6 +90,22 @@ func TestBuild_RoutersSharingEntryPointAndService_ListEachNodeOnce(t *testing.T)
 	}
 }
 
+func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
+	tests := map[string]graph.Router{
+		"empty name":    {Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"},
+		"empty service": {Name: "a@docker", EntryPoints: []string{"websecure"}, Service: ""},
+	}
+	for name, router := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := graph.Build([]graph.Router{router})
+
+			if !errors.Is(err, graph.ErrInvalidRouter) {
+				t.Errorf("err = %v, want %v", err, graph.ErrInvalidRouter)
+			}
+		})
+	}
+}
+
 func assertMiddlewares(t *testing.T, g graph.Graph, router graph.NodeID, want []string) {
 	t.Helper()
 	i := slices.IndexFunc(g.Nodes, func(n graph.Node) bool { return n.ID == router })
@@ -98,4 +115,13 @@ func assertMiddlewares(t *testing.T, g graph.Graph, router graph.NodeID, want []
 	if got := g.Nodes[i].Middlewares; !slices.Equal(got, want) {
 		t.Errorf("middlewares of %v = %v, want %v", router, got, want)
 	}
+}
+
+func mustBuild(t *testing.T, routers []graph.Router) graph.Graph {
+	t.Helper()
+	g, err := graph.Build(routers)
+	if err != nil {
+		t.Fatalf("Build: unexpected error: %v", err)
+	}
+	return g
 }
