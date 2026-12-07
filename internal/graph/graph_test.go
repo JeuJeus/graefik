@@ -65,6 +65,30 @@ func TestBuild_InputChangedAfterwards_GraphIsUnaffected(t *testing.T) {
 	assertMiddlewares(t, got, graph.NodeID{Kind: graph.KindRouter, Name: "a@docker"}, []string{"auth@file"})
 }
 
+func TestBuild_RoutersSharingEntryPointAndService_ListEachNodeOnce(t *testing.T) {
+	routers := []graph.Router{
+		{Name: "a@docker", EntryPoints: []string{"websecure"}, Service: "svc@docker"},
+		{Name: "b@docker", EntryPoints: []string{"websecure", "web"}, Service: "svc@docker"},
+	}
+
+	got := graph.Build(routers)
+
+	want := []graph.NodeID{
+		{Kind: graph.KindRouter, Name: "a@docker"},
+		{Kind: graph.KindRouter, Name: "b@docker"},
+		{Kind: graph.KindEntryPoint, Name: "websecure"},
+		{Kind: graph.KindService, Name: "svc@docker"},
+		{Kind: graph.KindEntryPoint, Name: "web"},
+	}
+	gotIDs := make([]graph.NodeID, 0, len(got.Nodes))
+	for _, n := range got.Nodes {
+		gotIDs = append(gotIDs, n.ID)
+	}
+	if !slices.Equal(gotIDs, want) {
+		t.Errorf("node IDs = %v, want %v", gotIDs, want)
+	}
+}
+
 func assertMiddlewares(t *testing.T, g graph.Graph, router graph.NodeID, want []string) {
 	t.Helper()
 	i := slices.IndexFunc(g.Nodes, func(n graph.Node) bool { return n.ID == router })

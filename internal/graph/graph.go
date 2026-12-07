@@ -52,10 +52,18 @@ type Router struct {
 
 // Build constructs the routing graph from the given routers.
 func Build(routers []Router) Graph {
+	edges := flatMap(routers, routerEdges)
 	return Graph{
-		Nodes: mapSlice(routers, routerNode),
-		Edges: flatMap(routers, routerEdges),
+		Nodes: slices.Concat(mapSlice(routers, routerNode), endpointNodes(edges)),
+		Edges: edges,
 	}
+}
+
+// endpointNodes are the non-router nodes the edges connect, each once, in first-seen order.
+func endpointNodes(edges []Edge) []Node {
+	ids := flatMap(edges, func(e Edge) []NodeID { return []NodeID{e.From, e.To} })
+	endpoints := filter(unique(ids), func(id NodeID) bool { return id.Kind != KindRouter })
+	return mapSlice(endpoints, func(id NodeID) Node { return Node{ID: id} })
 }
 
 func routerNode(r Router) Node {
