@@ -4,6 +4,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 
 	"github.com/samber/lo"
@@ -15,10 +16,16 @@ import (
 type GraphSource func(context.Context) (graph.Graph, error)
 
 // NewHandler returns the HTTP handler of the application.
-func NewHandler(source GraphSource) http.Handler {
+func NewHandler(source GraphSource, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/graph", func(w http.ResponseWriter, r *http.Request) {
-		g, _ := source(r.Context())
+		g, err := source(r.Context())
+		if err != nil {
+			// Details (hostnames, ports) stay in the server log.
+			logger.ErrorContext(r.Context(), "fetch routing graph", "error", err)
+			http.Error(w, "routing data unavailable", http.StatusBadGateway)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(toResponse(g))
 	})

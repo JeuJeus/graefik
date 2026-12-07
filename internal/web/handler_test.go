@@ -1,9 +1,13 @@
 package web_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
@@ -20,7 +24,7 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 		},
 		Edges: []graph.Edge{{From: router, To: service}},
 	}
-	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return g, nil })
+	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return g, nil }, discardLogger())
 
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
@@ -39,3 +43,27 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}
 }
+
+// Error details (e.g. internal hostnames) go to the server log, never to the client.
+func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	failing := func(context.Context) (graph.Graph, error) {
+		return graph.Graph{}, errors.New("dial tcp traefik.internal:8080: connection refused")
+	}
+
+	rec := httptest.NewRecorder()
+	web.NewHandler(failing, logger).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+
+	if rec.Code != http.StatusBadGateway {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusBadGateway)
+	}
+	if strings.Contains(rec.Body.String(), "traefik.internal") {
+		t.Errorf("response leaks error details: %q", rec.Body.String())
+	}
+	if !strings.Contains(logs.String(), "traefik.internal") {
+		t.Errorf("error not logged; logs = %q", logs.String())
+	}
+}
+
+func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
