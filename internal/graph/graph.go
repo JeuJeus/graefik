@@ -79,7 +79,8 @@ func Build(routers []Router) (Graph, error) {
 	if err := validateRouters(routers); err != nil {
 		return Graph{}, err
 	}
-	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r) })
+	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
+	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
 	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r) })
 	return Graph{
 		Nodes: slices.Concat(routerNodes, endpointNodes(edges)),
@@ -131,13 +132,16 @@ func routerNode(r Router) Node {
 }
 
 // routerEdges are the edges traffic takes through r: in from each entrypoint and
-// parent router, out to its service (parent routers have none; their children connect to them).
-func routerEdges(r Router) []Edge {
+// known parent router, out to its service (parent routers have none; their
+// children connect to them). Missing parents are skipped: Traefik already
+// disables such a router and reports why in its status and errors.
+func routerEdges(r Router, knownRouters map[string]bool) []Edge {
 	router := routerID(r)
 	fromEntryPoints := lo.Map(r.EntryPoints, func(ep string, _ int) Edge {
 		return Edge{From: NodeID{Kind: KindEntryPoint, Name: ep}, To: router}
 	})
-	fromParents := lo.Map(r.Parents, func(parent string, _ int) Edge {
+	parents := lo.Filter(r.Parents, func(parent string, _ int) bool { return knownRouters[parent] })
+	fromParents := lo.Map(parents, func(parent string, _ int) Edge {
 		return Edge{From: NodeID{Kind: KindRouter, Name: parent}, To: router}
 	})
 	toService := []Edge{}

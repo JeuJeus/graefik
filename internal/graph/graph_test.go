@@ -112,6 +112,30 @@ func TestBuild_ParentRouter_ConnectsParentToChildToService(t *testing.T) {
 	}
 }
 
+// Traefik disables such a child and reports the error; one misconfigured router
+// must not prevent the rest of the graph from being shown.
+func TestBuild_ChildOfMissingParent_KeepsChildWithoutEdgeToMissingParent(t *testing.T) {
+	routers := []graph.Router{
+		{
+			Name:    "api-v1@file",
+			Parents: []string{"missing@file"},
+			Service: "v1@file",
+			Status:  graph.StatusDisabled,
+			Errors:  []string{`parent router "missing@file" does not exist`},
+		},
+	}
+
+	got := mustBuild(t, routers)
+
+	child := graph.NodeID{Kind: graph.KindRouter, Name: "api-v1@file"}
+	want := []graph.Edge{
+		{From: child, To: graph.NodeID{Kind: graph.KindService, Name: "v1@file"}},
+	}
+	if !slices.Equal(got.Edges, want) {
+		t.Errorf("edges = %v, want %v", got.Edges, want)
+	}
+}
+
 func TestBuild_RouterWithStatus_KeepsStatusAndErrorsOnRouterNode(t *testing.T) {
 	routers := []graph.Router{
 		{
