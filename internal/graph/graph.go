@@ -52,18 +52,25 @@ type Router struct {
 
 // Build constructs the routing graph from the given routers.
 func Build(routers []Router) Graph {
-	var g Graph
-	for _, r := range routers {
-		router := NodeID{Kind: KindRouter, Name: r.Name}
-		g.Nodes = append(g.Nodes, Node{ID: router, Middlewares: slices.Clone(r.Middlewares)})
-		for _, ep := range r.EntryPoints {
-			g.connect(NodeID{Kind: KindEntryPoint, Name: ep}, router)
-		}
-		g.connect(router, NodeID{Kind: KindService, Name: r.Service})
+	return Graph{
+		Nodes: mapSlice(routers, routerNode),
+		Edges: flatMap(routers, routerEdges),
 	}
-	return g
 }
 
-func (g *Graph) connect(from, to NodeID) {
-	g.Edges = append(g.Edges, Edge{From: from, To: to})
+func routerNode(r Router) Node {
+	return Node{ID: routerID(r), Middlewares: slices.Clone(r.Middlewares)}
+}
+
+// routerEdges are the edges traffic takes through r: in from each entrypoint, out to its service.
+func routerEdges(r Router) []Edge {
+	router := routerID(r)
+	incoming := mapSlice(r.EntryPoints, func(ep string) Edge {
+		return Edge{From: NodeID{Kind: KindEntryPoint, Name: ep}, To: router}
+	})
+	return append(incoming, Edge{From: router, To: NodeID{Kind: KindService, Name: r.Service}})
+}
+
+func routerID(r Router) NodeID {
+	return NodeID{Kind: KindRouter, Name: r.Name}
 }

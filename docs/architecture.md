@@ -15,6 +15,7 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 | 4 | **Rendering: vendored JS graph library** (e.g. Cytoscape.js) | Go serves JSON; a pinned, vendored copy of the library is embedded in the binary via `embed.FS`. No CDN; strict CSP. |
 | 5 | **Access: local/internal only, no built-in auth** | Binds to `127.0.0.1` by default; exposing it is an explicit deployment choice (see threat model). |
 | 6 | **Middlewares are router attributes, not graph nodes** | Traefik shares middlewares between routers; shared middleware nodes would show paths that don't exist (r1 → auth → svcB). Edges are only entrypoint → router → service. |
+| 7 | **Functional core, imperative shell** | Domain code is pure functions over immutable values (no I/O, no input mutation), composed from small named functions; I/O stays in adapters and `main`. Matches the ports-and-adapters layout and makes the core trivially testable. Idiomatic Go wins: stdlib `slices`/`maps`/`iter` and small generic helpers only — no FP libraries, monads or recursion-for-loops. |
 
 ## Structure (ports & adapters)
 
