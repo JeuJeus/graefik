@@ -2,10 +2,12 @@
 package traefik
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -115,14 +117,33 @@ func (c *Client) fetchPage(ctx context.Context, page int) (routers []apiRouter, 
 		return nil, false, fmt.Errorf("unexpected HTTP status %d", resp.StatusCode)
 	}
 
-	body := http.MaxBytesReader(nil, resp.Body, maxPageBytes)
-	if err := json.NewDecoder(body).Decode(&routers); err != nil {
-		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-			return nil, false, fmt.Errorf("page above %d bytes: %w", maxPageBytes, ErrResponseTooLarge)
-		}
-		return nil, false, fmt.Errorf("decode: %w", err)
+	routers, err = decodePage(http.MaxBytesReader(nil, resp.Body, maxPageBytes))
+	if err != nil {
+		return nil, false, err
 	}
 	return routers, resp.Header.Get("X-Next-Page") == strconv.Itoa(page+1), nil
+}
+
+var errTrailingData = errors.New("unexpected trailing data")
+
+// decodePage decodes one JSON array and requires that nothing but whitespace
+// follows it. Reading up to EOF also lets the connection be reused.
+func decodePage(body io.Reader) ([]apiRouter, error) {
+	dec := json.NewDecoder(body)
+	var routers []apiRouter
+	err := dec.Decode(&routers)
+	if err == nil {
+		if _, next := dec.Token(); next != io.EOF {
+			err = fmt.Errorf("after the JSON array: %w", cmp.Or(next, errTrailingData))
+		}
+	}
+	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+		return nil, fmt.Errorf("page above %d bytes: %w", maxPageBytes, ErrResponseTooLarge)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("decode: %w", err)
+	}
+	return routers, nil
 }
 
 // apiRouter is the subset of Traefik's router representation we use.
@@ -138,15 +159,24 @@ type apiRouter struct {
 }
 
 func toRouter(r apiRouter) graph.Router {
-	qualify := func(name string) string { return qualifiedName(name, r.Provider) }
 	return graph.Router{
 		Name:        r.Name,
 		EntryPoints: r.Using,
-		Middlewares: lo.Map(r.Middlewares, func(m string, _ int) string { return qualify(m) }),
-		Service:     qualify(r.Service),
+		Middlewares: lo.Map(r.Middlewares, func(m string, _ int) string { return qualifiedName(m, r.Provider) }),
+		Service:     qualifiedName(r.Service, r.Provider),
 		Parents:     r.ParentRefs,
-		Status:      graph.Status(r.Status),
+		Status:      toStatus(r.Status),
 		Errors:      r.Errors,
+	}
+}
+
+// toStatus maps Traefik's status text onto the graph's fixed set of values.
+func toStatus(status string) graph.Status {
+	switch s := graph.Status(status); s {
+	case graph.StatusEnabled, graph.StatusWarning, graph.StatusDisabled:
+		return s
+	default:
+		return graph.StatusUnknown
 	}
 }
 
