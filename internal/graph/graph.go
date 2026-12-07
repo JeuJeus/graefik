@@ -36,10 +36,22 @@ type Edge struct {
 	To   NodeID
 }
 
+// Status is Traefik's assessment of a router.
+type Status string
+
+// Router statuses as reported by Traefik.
+const (
+	StatusEnabled  Status = "enabled"
+	StatusWarning  Status = "warning"
+	StatusDisabled Status = "disabled"
+)
+
 // Node is a vertex of the routing graph together with its attributes.
 type Node struct {
 	ID          NodeID
 	Middlewares []string // routers only, in the order they are applied
+	Status      Status   // routers only
+	Errors      []string // routers only; untrusted text from Traefik
 }
 
 // Graph is the routing graph.
@@ -53,7 +65,10 @@ type Router struct {
 	Name        string
 	EntryPoints []string
 	Middlewares []string // applied in this order
-	Service     string
+	Service     string   // empty for parent routers, which hand traffic to their children
+	Parents     []string // names of parent routers (Traefik parentRefs)
+	Status      Status
+	Errors      []string
 }
 
 // ErrInvalidRouter reports router data that cannot be placed in the graph.
@@ -73,22 +88,30 @@ func Build(routers []Router) (Graph, error) {
 }
 
 func validateRouters(routers []Router) error {
+	parents := parentNames(routers)
 	for i, r := range routers {
-		if err := validateRouter(r); err != nil {
+		if err := validateRouter(r, parents[r.Name]); err != nil {
 			return fmt.Errorf("router #%d: %w", i, err)
 		}
 	}
 	return nil
 }
 
-func validateRouter(r Router) error {
+// validateRouter mirrors Traefik's rule: a router needs a service or child routers.
+func validateRouter(r Router, hasChildren bool) error {
 	switch {
 	case r.Name == "":
 		return fmt.Errorf("empty name: %w", ErrInvalidRouter)
-	case r.Service == "":
-		return fmt.Errorf("%q has no service: %w", r.Name, ErrInvalidRouter)
+	case r.Service == "" && !hasChildren:
+		return fmt.Errorf("%q has neither a service nor child routers: %w", r.Name, ErrInvalidRouter)
 	}
 	return nil
+}
+
+// parentNames is the set of router names that at least one router references as its parent.
+func parentNames(routers []Router) map[string]bool {
+	names := lo.FlatMap(routers, func(r Router, _ int) []string { return r.Parents })
+	return lo.SliceToMap(names, func(name string) (string, bool) { return name, true })
 }
 
 // endpointNodes are the non-router nodes the edges connect, each once, in first-seen order.
@@ -99,16 +122,29 @@ func endpointNodes(edges []Edge) []Node {
 }
 
 func routerNode(r Router) Node {
-	return Node{ID: routerID(r), Middlewares: slices.Clone(r.Middlewares)}
+	return Node{
+		ID:          routerID(r),
+		Middlewares: slices.Clone(r.Middlewares),
+		Status:      r.Status,
+		Errors:      slices.Clone(r.Errors),
+	}
 }
 
-// routerEdges are the edges traffic takes through r: in from each entrypoint, out to its service.
+// routerEdges are the edges traffic takes through r: in from each entrypoint and
+// parent router, out to its service (parent routers have none; their children connect to them).
 func routerEdges(r Router) []Edge {
 	router := routerID(r)
-	incoming := lo.Map(r.EntryPoints, func(ep string, _ int) Edge {
+	fromEntryPoints := lo.Map(r.EntryPoints, func(ep string, _ int) Edge {
 		return Edge{From: NodeID{Kind: KindEntryPoint, Name: ep}, To: router}
 	})
-	return append(incoming, Edge{From: router, To: NodeID{Kind: KindService, Name: r.Service}})
+	fromParents := lo.Map(r.Parents, func(parent string, _ int) Edge {
+		return Edge{From: NodeID{Kind: KindRouter, Name: parent}, To: router}
+	})
+	toService := []Edge{}
+	if r.Service != "" {
+		toService = []Edge{{From: router, To: NodeID{Kind: KindService, Name: r.Service}}}
+	}
+	return slices.Concat(fromEntryPoints, fromParents, toService)
 }
 
 func routerID(r Router) NodeID {

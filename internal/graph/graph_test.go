@@ -90,10 +90,73 @@ func TestBuild_RoutersSharingEntryPointAndService_ListEachNodeOnce(t *testing.T)
 	}
 }
 
+// Traefik multi-layer routing: a parent router has no service; traffic continues
+// to the child routers that reference it via parentRefs.
+func TestBuild_ParentRouter_ConnectsParentToChildToService(t *testing.T) {
+	routers := []graph.Router{
+		{Name: "api@file", EntryPoints: []string{"websecure"}},
+		{Name: "api-v1@file", Parents: []string{"api@file"}, Service: "v1@file"},
+	}
+
+	got := mustBuild(t, routers)
+
+	parent := graph.NodeID{Kind: graph.KindRouter, Name: "api@file"}
+	child := graph.NodeID{Kind: graph.KindRouter, Name: "api-v1@file"}
+	want := []graph.Edge{
+		{From: graph.NodeID{Kind: graph.KindEntryPoint, Name: "websecure"}, To: parent},
+		{From: parent, To: child},
+		{From: child, To: graph.NodeID{Kind: graph.KindService, Name: "v1@file"}},
+	}
+	if !slices.Equal(got.Edges, want) {
+		t.Errorf("edges = %v, want %v", got.Edges, want)
+	}
+}
+
+func TestBuild_RouterWithStatus_KeepsStatusAndErrorsOnRouterNode(t *testing.T) {
+	routers := []graph.Router{
+		{
+			Name:        "a@docker",
+			EntryPoints: []string{"websecure"},
+			Service:     "svc@docker",
+			Status:      graph.StatusWarning,
+			Errors:      []string{"some warning"},
+		},
+	}
+
+	got := mustBuild(t, routers)
+
+	want := graph.Node{
+		ID:     graph.NodeID{Kind: graph.KindRouter, Name: "a@docker"},
+		Status: graph.StatusWarning,
+		Errors: []string{"some warning"},
+	}
+	i := slices.IndexFunc(got.Nodes, func(n graph.Node) bool { return n.ID == want.ID })
+	if i < 0 {
+		t.Fatalf("node %v missing from %v", want.ID, got.Nodes)
+	}
+	if n := got.Nodes[i]; n.Status != want.Status || !slices.Equal(n.Errors, want.Errors) {
+		t.Errorf("router node = %+v, want status %q and errors %v", n, want.Status, want.Errors)
+	}
+}
+
+func TestBuild_ErrorsChangedAfterwards_GraphIsUnaffected(t *testing.T) {
+	errs := []string{"some warning"}
+	routers := []graph.Router{
+		{Name: "a@docker", EntryPoints: []string{"websecure"}, Service: "svc@docker", Errors: errs},
+	}
+
+	got := mustBuild(t, routers)
+	errs[0] = "changed"
+
+	if n := got.Nodes[0]; !slices.Equal(n.Errors, []string{"some warning"}) {
+		t.Errorf("errors of %v = %v, want [some warning]", n.ID, n.Errors)
+	}
+}
+
 func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
 	tests := map[string]graph.Router{
-		"empty name":    {Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"},
-		"empty service": {Name: "a@docker", EntryPoints: []string{"websecure"}, Service: ""},
+		"empty name":                        {Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"},
+		"neither service nor child routers": {Name: "a@docker", EntryPoints: []string{"websecure"}, Service: ""},
 	}
 	for name, router := range tests {
 		t.Run(name, func(t *testing.T) {
