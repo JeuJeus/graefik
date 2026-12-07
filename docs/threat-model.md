@@ -1,0 +1,29 @@
+# Threat model
+
+## Assets
+
+- **Routing topology**: hostnames, paths, internal service URLs and IPs, middleware
+  configuration. Valuable reconnaissance for an attacker.
+- **Traefik API access**: the API exposes the whole runtime configuration.
+
+## Trust boundaries
+
+1. Browser ↔ this app (HTTP)
+2. This app ↔ Traefik API
+3. Traefik config sources (Docker labels, k8s objects, files) → Traefik → this app:
+   anyone who can set a container label controls strings we render.
+
+## Threats and mitigations
+
+| Threat | Mitigation |
+|--------|-----------|
+| Unauthorized viewing of topology | No built-in auth (decision 5): listen on `127.0.0.1` by default; any other bind address must be set explicitly and documented as "internal network only". |
+| Stored XSS via router rules, names, labels | JSON API only, no server-side HTML containing data; frontend inserts data via `textContent`/library APIs, never `innerHTML`; strict CSP (`default-src 'self'`, no `unsafe-inline`/`unsafe-eval`). |
+| Clickjacking / MIME sniffing | `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. |
+| SSRF | Traefik API base URL comes only from server-side config (env), never from requests. |
+| DoS via huge or slow Traefik responses | Client timeouts, response body size limit, server `ReadHeaderTimeout`/`ReadTimeout`/`WriteTimeout`. |
+| Over-privileged Traefik API exposure | Traefik's API is reached on an internal network/entrypoint only, never `api.insecure` on a public entrypoint; the app only issues `GET`s. |
+| Secrets leakage (e.g. basicAuth hashes, headers in middleware config) | Do not render middleware config values that may contain credentials (allowlist the fields we display). |
+| Supply chain (Go modules, vendored JS) | Minimal dependencies; `go.sum` committed; `govulncheck` in CI; vendored JS pinned with recorded version and SHA-256; Dependabot; actions pinned to SHAs. |
+| Container escape / lateral movement | Distroless static image, non-root user, read-only root FS, no Docker socket mount. |
+| Error messages leaking internals | Log details server-side; return generic errors to clients. |
