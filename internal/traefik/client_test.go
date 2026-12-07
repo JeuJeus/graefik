@@ -186,27 +186,36 @@ func TestRouters_RouterOnTwoPages_IsReturnedOnce(t *testing.T) {
 	})
 }
 
-// Traefik's json.Encoder ends each (large, hence chunked) body with a newline the
-// JSON decoder never reads; unless the body is drained, every page costs a new connection (and TLS handshake).
+// Traefik's json.Encoder ends each body with a newline the JSON decoder never
+// reads; unless the client reads to the end, every page costs a new connection
+// (and TLS handshake). The newline is sent as a separate, slightly later chunk,
+// so the decoder reliably finishes before it arrives.
 func TestRouters_MultiplePages_ReuseOneConnection(t *testing.T) {
 	pages := map[string]page{
-		"1": {body: "[{\"name\": \"a@file\", \"service\": \"svc@file\"}]\n", next: "2"},
-		"2": {body: "[{\"name\": \"b@file\", \"service\": \"svc@file\"}]\n", next: "1"},
+		"1": {body: `[{"name": "a@file", "service": "svc@file"}]`, next: "2"},
+		"2": {body: `[{"name": "b@file", "service": "svc@file"}]`, next: "1"},
 	}
 	var newConns atomic.Int32
-	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p := pages[r.URL.Query().Get("page")]
-		w.Header().Set("X-Next-Page", p.next)
-		_, _ = w.Write([]byte(p.body))
-		w.(http.Flusher).Flush() // chunked, like large Traefik pages
-	}))
-	server.Config.ConnState = func(_ net.Conn, state http.ConnState) {
-		if state == http.StateNew {
-			newConns.Add(1)
+	countNewConns := func(s *http.Server) {
+		s.ConnState = func(_ net.Conn, state http.ConnState) {
+			if state == http.StateNew {
+				newConns.Add(1)
+			}
 		}
 	}
-	server.Start()
-	t.Cleanup(server.Close)
+	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
+		p, ok := pages[r.URL.Query().Get("page")]
+		if !ok {
+			t.Errorf("unexpected page %q", r.URL.Query().Get("page"))
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("X-Next-Page", p.next)
+		_, _ = w.Write([]byte(p.body))
+		w.(http.Flusher).Flush()
+		time.Sleep(20 * time.Millisecond)
+		_, _ = w.Write([]byte("\n"))
+	}, countNewConns)
 
 	mustRouters(t, server)
 
@@ -338,10 +347,11 @@ func mustRouters(t *testing.T, server *httptest.Server) []graph.Router {
 	return routers
 }
 
-// routersServer fakes Traefik's GET /api/http/routers with handle.
-func routersServer(t *testing.T, handle http.HandlerFunc) *httptest.Server {
+// routersServer fakes Traefik's GET /api/http/routers with handle; configure
+// can adjust the server (e.g. hook connection states) before it starts.
+func routersServer(t *testing.T, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
 	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/api/http/routers" {
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			http.NotFound(w, r)
@@ -350,6 +360,10 @@ func routersServer(t *testing.T, handle http.HandlerFunc) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		handle(w, r)
 	}))
+	for _, c := range configure {
+		c(server.Config)
+	}
+	server.Start()
 	t.Cleanup(server.Close)
 	return server
 }
