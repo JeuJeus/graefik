@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -153,6 +154,79 @@ func TestAnyRequest_HostNotAllowed_Returns421(t *testing.T) {
 				t.Errorf("status = %d, want %d", rec.Code, tt.want)
 			}
 		})
+	}
+}
+
+// A polling UI or several tabs must not multiply the load on Traefik:
+// concurrent requests share one fetch.
+func TestGetGraph_ConcurrentRequests_ShareOneFetch(t *testing.T) {
+	const requests = 5
+	var calls atomic.Int32
+	release := make(chan struct{})
+	blocking := func(context.Context) (graph.Graph, error) {
+		calls.Add(1)
+		<-release
+		return graph.Graph{}, nil
+	}
+	var arrived atomic.Int32
+	handler := web.NewHandler(blocking, discardLogger(), options())
+	counting := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		arrived.Add(1)
+		handler.ServeHTTP(w, r)
+	})
+
+	results := make(chan int, requests)
+	for range requests {
+		go func() { results <- get(t, counting, "/api/graph").Code }()
+	}
+	for arrived.Load() < requests {
+		time.Sleep(time.Millisecond)
+	}
+	time.Sleep(20 * time.Millisecond) // let them reach the fetch
+	close(release)
+
+	for range requests {
+		if code := <-results; code != http.StatusOK {
+			t.Errorf("status = %d, want %d", code, http.StatusOK)
+		}
+	}
+	if n := calls.Load(); n != 1 {
+		t.Errorf("source called %d times, want 1", n)
+	}
+}
+
+// The shared fetch must not fail for everyone because the client that
+// started it went away.
+func TestGetGraph_FirstClientLeaves_OthersStillGetGraph(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	blocking := func(ctx context.Context) (graph.Graph, error) {
+		close(started)
+		select {
+		case <-release:
+			return graph.Graph{}, nil
+		case <-ctx.Done():
+			return graph.Graph{}, ctx.Err()
+		}
+	}
+	handler := web.NewHandler(blocking, discardLogger(), options())
+
+	firstCtx, leave := context.WithCancel(t.Context())
+	firstDone := make(chan struct{})
+	go func() {
+		handler.ServeHTTP(httptest.NewRecorder(), request(t, "/api/graph").WithContext(firstCtx))
+		close(firstDone)
+	}()
+	<-started
+	second := make(chan int, 1)
+	go func() { second <- get(t, handler, "/api/graph").Code }()
+	time.Sleep(20 * time.Millisecond) // let the second request join the fetch
+
+	leave()
+	<-firstDone
+	close(release)
+
+	if code := <-second; code != http.StatusOK {
+		t.Errorf("second request status = %d, want %d", code, http.StatusOK)
 	}
 }
 

@@ -28,13 +28,14 @@ type Options struct {
 
 // NewHandler returns the HTTP handler of the application.
 func NewHandler(source GraphSource, logger *slog.Logger, opts Options) http.Handler {
+	shared := &sharedSource{source: source, timeout: opts.FetchTimeout}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/graph", func(w http.ResponseWriter, r *http.Request) {
 		// One deadline for the whole fetch (possibly many Traefik pages), so a
 		// slow Traefik ends in a 502 instead of a dropped connection.
 		ctx, cancel := context.WithTimeout(r.Context(), opts.FetchTimeout)
 		defer cancel()
-		g, err := source(ctx)
+		g, err := shared.get(ctx)
 		if err != nil {
 			// Details (hostnames, ports) stay in the server log.
 			logger.ErrorContext(r.Context(), "fetch routing graph", "error", err)
