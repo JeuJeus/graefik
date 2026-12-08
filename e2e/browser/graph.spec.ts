@@ -79,22 +79,25 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
 const nodeAreaOverlap = (page: Page, first: Buffer, second: Buffer): Promise<number> =>
   page.evaluate(
     async ([a, b]) => {
-      const nodeMask = async (base64: string): Promise<readonly boolean[]> => {
+      const decodePixels = async (base64: string): Promise<Uint8ClampedArray> => {
         const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
         const image = await createImageBitmap(new Blob([bytes]));
-        const canvas = new OffscreenCanvas(image.width, image.height);
-        const context = canvas.getContext("2d");
+        const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
         context?.drawImage(image, 0, 0);
-        const data = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-        return Array.from({ length: data.length / 4 }, (_, pixel) => {
-          const [r = 0, g = 0, b = 0] = data.subarray(pixel * 4, pixel * 4 + 3);
-          return Math.max(r, g, b) - Math.min(r, g, b) > 60; // coloured, not grey or black
-        });
+        return context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
+      };
+      const isColoured = (rgb: Uint8ClampedArray): boolean => Math.max(...rgb) - Math.min(...rgb) > 60;
+      const nodeMask = async (base64: string): Promise<readonly boolean[]> => {
+        const pixels = await decodePixels(base64);
+        return Array.from({ length: pixels.length / 4 }, (_, i) => isColoured(pixels.subarray(i * 4, i * 4 + 3)));
+      };
+      const intersectionOverUnion = (x: readonly boolean[], y: readonly boolean[]): number => {
+        const both = x.filter((isNode, i) => isNode && y[i] === true).length;
+        const either = x.filter((isNode, i) => isNode || y[i] === true).length;
+        return either === 0 ? 0 : both / either;
       };
       const [maskA, maskB] = await Promise.all([nodeMask(a), nodeMask(b)]);
-      const both = maskA.filter((isNode, i) => isNode && maskB[i] === true).length;
-      const either = maskA.filter((isNode, i) => isNode || maskB[i] === true).length;
-      return either === 0 ? 0 : both / either;
+      return intersectionOverUnion(maskA, maskB);
     },
     [first.toString("base64"), second.toString("base64")] as const,
   );

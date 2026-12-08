@@ -45,25 +45,45 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	traefikURL := startTraefik(t)
 	appURL := startApp(t, traefikURL)
 
-	var g graphJSON
-	getJSON(t, appURL+"/api/graph", &g)
+	var routingGraph graphJSON
+	getJSON(t, appURL+"/api/graph", &routingGraph)
 
-	t.Run("unqualified middleware gets the router's provider", func(t *testing.T) {
+	t.Run("unqualified middleware gets the router's provider", checkMiddlewaresQualified(routingGraph))
+	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
+	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
+	runEdgeChecks(t, routingGraph)
+	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
+	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
+	t.Run("browser", runBrowserTests(appURL))
+}
+
+func checkMiddlewaresQualified(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
 		if got := node(t, g, "router:whoami@file").Middlewares; !slices.Equal(got, []string{"strip@file"}) {
 			t.Errorf("middlewares = %v, want [strip@file]", got)
 		}
-	})
-	t.Run("enabled router reports enabled", func(t *testing.T) {
+	}
+}
+
+func checkEnabledRouter(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
 		if got := node(t, g, "router:whoami@file").Status; got != "enabled" {
 			t.Errorf("status = %q, want enabled", got)
 		}
-	})
-	t.Run("router with missing service is disabled with an error", func(t *testing.T) {
+	}
+}
+
+func checkDisabledRouter(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
 		n := node(t, g, "router:broken@file")
 		if n.Status != "disabled" || len(n.Errors) == 0 {
 			t.Errorf("status = %q, errors = %v; want disabled with errors", n.Status, n.Errors)
 		}
-	})
+	}
+}
+
+func runEdgeChecks(t *testing.T, g graphJSON) {
+	t.Helper()
 	for _, e := range [][2]string{
 		{"entrypoint:web", "router:whoami@file"},
 		{"router:whoami@file", "service:whoami@file"}, // unqualified service name, qualified
@@ -75,7 +95,20 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 			}
 		})
 	}
-	t.Run("request for a foreign host (DNS rebinding) is rejected", func(t *testing.T) {
+}
+
+func checkParentHasNoServiceEdge(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if slices.ContainsFunc(g.Edges, func(e edgeJSON) bool {
+			return e.From == "router:api@file" && strings.HasPrefix(e.To, "service:")
+		}) {
+			t.Errorf("unexpected service edge from router:api@file; edges = %+v", g.Edges)
+		}
+	}
+}
+
+func checkForeignHostRejected(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, appURL+"/api/graph", nil)
 		if err != nil {
 			t.Fatal(err)
@@ -89,8 +122,12 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 		if resp.StatusCode != http.StatusMisdirectedRequest {
 			t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusMisdirectedRequest)
 		}
-	})
-	t.Run("browser", func(t *testing.T) {
+	}
+}
+
+// runBrowserTests runs the Playwright tests against appURL.
+func runBrowserTests(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
 		if os.Getenv("TRG_E2E_BROWSER") != "1" {
 			t.Skip("set TRG_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium`)")
 		}
@@ -100,14 +137,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("playwright: %v\n%s", err, out)
 		}
-	})
-	t.Run("parent router has no service edge", func(t *testing.T) {
-		if slices.ContainsFunc(g.Edges, func(e edgeJSON) bool {
-			return e.From == "router:api@file" && strings.HasPrefix(e.To, "service:")
-		}) {
-			t.Errorf("unexpected service edge from router:api@file; edges = %+v", g.Edges)
-		}
-	})
+	}
 }
 
 // startTraefik starts Traefik with dynamic.yaml and waits until its file
