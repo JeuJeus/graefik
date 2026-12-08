@@ -75,6 +75,21 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 			}
 		})
 	}
+	t.Run("request for a foreign host (DNS rebinding) is rejected", func(t *testing.T) {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, appURL+"/api/graph", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = "attacker.example"
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusMisdirectedRequest {
+			t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusMisdirectedRequest)
+		}
+	})
 	t.Run("parent router has no service edge", func(t *testing.T) {
 		if slices.ContainsFunc(g.Edges, func(e edgeJSON) bool {
 			return e.From == "router:api@file" && strings.HasPrefix(e.To, "service:")

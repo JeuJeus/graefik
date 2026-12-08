@@ -52,7 +52,7 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	}
 
 	server := &http.Server{
-		Handler:           web.NewHandler(source, logger, graphFetchTimeout),
+		Handler:           web.NewHandler(source, logger, web.Options{FetchTimeout: graphFetchTimeout, AllowedHosts: cfg.AllowedHosts}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      graphFetchTimeout + 5*time.Second, // backstop; the handler answers 502 first

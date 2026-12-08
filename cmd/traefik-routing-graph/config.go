@@ -4,7 +4,11 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"net"
+	"strings"
 	"time"
+
+	"github.com/samber/lo"
 )
 
 // Defaults: reachable from this machine only (docs/threat-model.md); exposing
@@ -19,6 +23,7 @@ type config struct {
 	TraefikAPIURL  string
 	ListenAddr     string
 	TraefikTimeout time.Duration
+	AllowedHosts   []string
 }
 
 // loadConfig reads the configuration through getenv (os.Getenv in production).
@@ -32,11 +37,44 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if err != nil {
 		return config{}, err
 	}
+	listenAddr := cmp.Or(getenv("TRG_LISTEN_ADDR"), defaultListenAddr)
+	allowedHosts, err := parseAllowedHosts(getenv("TRG_ALLOWED_HOSTS"), listenAddr)
+	if err != nil {
+		return config{}, err
+	}
 	return config{
 		TraefikAPIURL:  apiURL,
-		ListenAddr:     cmp.Or(getenv("TRG_LISTEN_ADDR"), defaultListenAddr),
+		ListenAddr:     listenAddr,
 		TraefikTimeout: timeout,
+		AllowedHosts:   allowedHosts,
 	}, nil
+}
+
+// parseAllowedHosts reads the comma-separated TRG_ALLOWED_HOSTS. Unset, it
+// defaults to the loopback names when listening on loopback only; anything
+// else is an exposure decision and has to name its hosts explicitly.
+func parseAllowedHosts(raw, listenAddr string) ([]string, error) {
+	hosts := lo.Compact(lo.Map(strings.Split(raw, ","), func(h string, _ int) string { return strings.TrimSpace(h) }))
+	switch {
+	case len(hosts) > 0:
+		return hosts, nil
+	case isLoopback(listenAddr):
+		return []string{"localhost", "127.0.0.1", "::1"}, nil
+	default:
+		return nil, fmt.Errorf("TRG_ALLOWED_HOSTS is required when listening on %q (not loopback-only)", listenAddr)
+	}
+}
+
+func isLoopback(listenAddr string) bool {
+	host, _, err := net.SplitHostPort(listenAddr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 func parseTimeout(raw string) (time.Duration, error) {

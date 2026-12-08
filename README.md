@@ -32,7 +32,10 @@ Then open <http://127.0.0.1:9000/api/graph>.
 | `TRG_TRAEFIK_API_URL` | — (required)    | Traefik API base URL, `http(s)://`, no credentials        |
 | `TRG_LISTEN_ADDR`     | `:9000` (image) | Address the tool listens on inside the container          |
 | `TRG_TRAEFIK_TIMEOUT` | `5s`            | Timeout per request to the Traefik API                    |
-| `TRG_ALLOWED_HOSTS`   | — (planned)     | Host names the UI may be reached by (DNS-rebinding guard) |
+
+¹ `localhost`, `127.0.0.1`, `::1` when listening on loopback only; otherwise required.
+Requests for any other host get `421` — this blocks DNS-rebinding attacks from web pages.
+| `TRG_ALLOWED_HOSTS`   | loopback names¹ | Comma-separated host names the tool may be reached by     |
 
 ## Security
 
@@ -82,5 +85,5 @@ Design decisions: [architecture](docs/architecture.md).
 - [x] JSON API, configuration, graceful shutdown
 - [x] End-to-end test against Traefik v3.8.1
 - [ ] Web UI
-- [ ] Protection against DNS rebinding (Host allowlist)
+- [x] Protection against DNS rebinding (Host allowlist)
 - [ ] Docker image (distroless, non-root, read-only), published to GHCR

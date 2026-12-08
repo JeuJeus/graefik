@@ -25,7 +25,7 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 		},
 		Edges: []graph.Edge{{From: router, To: service}},
 	}
-	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), time.Minute), "/api/graph")
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -50,7 +50,7 @@ func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 		return graph.Graph{}, errors.New("dial tcp traefik.internal:8080: connection refused")
 	}
 
-	rec := get(t, web.NewHandler(failing, logger, time.Minute), "/api/graph")
+	rec := get(t, web.NewHandler(failing, logger, options()), "/api/graph")
 
 	if rec.Code != http.StatusBadGateway {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusBadGateway)
@@ -71,7 +71,7 @@ func TestAllResponses_CarrySecurityHeaders(t *testing.T) {
 		"Referrer-Policy":         "no-referrer",
 		"Cache-Control":           "no-store",
 	}
-	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), time.Minute)
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
 	for _, path := range []string{"/api/graph", "/does-not-exist"} {
 		t.Run(path, func(t *testing.T) {
 			rec := get(t, handler, path)
@@ -92,7 +92,7 @@ func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
 		<-ctx.Done()
 		return graph.Graph{}, ctx.Err()
 	}
-	handler := web.NewHandler(hanging, discardLogger(), 50*time.Millisecond)
+	handler := web.NewHandler(hanging, discardLogger(), web.Options{FetchTimeout: 50 * time.Millisecond, AllowedHosts: []string{"example.com"}})
 
 	done := make(chan *httptest.ResponseRecorder, 1)
 	go func() { done <- get(t, handler, "/api/graph") }()
@@ -111,7 +111,7 @@ func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
 func TestGetGraph_WriteFails_IsLogged(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	handler := web.NewHandler(staticSource(graph.Graph{}), logger, time.Minute)
+	handler := web.NewHandler(staticSource(graph.Graph{}), logger, options())
 
 	handler.ServeHTTP(failingWriter{header: http.Header{}}, request(t, "/api/graph"))
 
@@ -125,6 +125,41 @@ type failingWriter struct{ header http.Header }
 func (w failingWriter) Header() http.Header     { return w.header }
 func (failingWriter) WriteHeader(int)           {}
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("connection reset") }
+
+// DNS rebinding: a page on attacker.example re-resolves its name to 127.0.0.1;
+// the browser then sends Host: attacker.example to us and lets the page read the answer.
+func TestAnyRequest_HostNotAllowed_Returns421(t *testing.T) {
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(),
+		web.Options{FetchTimeout: time.Minute, AllowedHosts: []string{"localhost", "127.0.0.1", "::1"}})
+	tests := map[string]struct {
+		host string
+		want int
+	}{
+		"rebound attacker domain": {host: "attacker.example:9000", want: http.StatusMisdirectedRequest},
+		"localhost with port":     {host: "localhost:9000", want: http.StatusOK},
+		"IPv4 loopback":           {host: "127.0.0.1:9000", want: http.StatusOK},
+		"IPv6 loopback":           {host: "[::1]:9000", want: http.StatusOK},
+		"allowed host, no port":   {host: "localhost", want: http.StatusOK},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			req := request(t, "/api/graph")
+			req.Host = tt.host
+			rec := httptest.NewRecorder()
+
+			handler.ServeHTTP(rec, req)
+
+			if rec.Code != tt.want {
+				t.Errorf("status = %d, want %d", rec.Code, tt.want)
+			}
+		})
+	}
+}
+
+// options allows httptest's default host, example.com.
+func options() web.Options {
+	return web.Options{FetchTimeout: time.Minute, AllowedHosts: []string{"example.com"}}
+}
 
 func get(t *testing.T, handler http.Handler, path string) *httptest.ResponseRecorder {
 	t.Helper()

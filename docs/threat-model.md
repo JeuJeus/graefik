@@ -18,6 +18,7 @@
 | Threat | Mitigation |
 |--------|-----------|
 | Unauthorized viewing of topology | No built-in auth (decision 5): listen on `127.0.0.1` by default; any other bind address must be set explicitly and documented as "internal network only". |
+| DNS rebinding: a web page the operator visits re-resolves its domain to 127.0.0.1 and reads the API via the browser | Host allowlist (`TRG_ALLOWED_HOSTS`, loopback names by default, required when not listening on loopback); other hosts get 421. |
 | Stored XSS via router rules, names, labels | JSON API only, no server-side HTML containing data; frontend inserts data via `textContent`/library APIs, never `innerHTML`; strict CSP (`default-src 'self'`, no `unsafe-inline`/`unsafe-eval`). |
 | Clickjacking / MIME sniffing | `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. |
 | SSRF | Traefik API base URL comes only from server-side config (env), never from requests. |

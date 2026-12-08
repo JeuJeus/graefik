@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/samber/lo"
@@ -16,14 +18,21 @@ import (
 // GraphSource supplies the current routing graph.
 type GraphSource func(context.Context) (graph.Graph, error)
 
-// NewHandler returns the HTTP handler of the application. fetchTimeout bounds
-// how long one request may spend getting the graph from source.
-func NewHandler(source GraphSource, logger *slog.Logger, fetchTimeout time.Duration) http.Handler {
+// Options configure the handler.
+type Options struct {
+	// FetchTimeout bounds how long one request may spend getting the graph.
+	FetchTimeout time.Duration
+	// AllowedHosts are the host names (without port) requests may be addressed to.
+	AllowedHosts []string
+}
+
+// NewHandler returns the HTTP handler of the application.
+func NewHandler(source GraphSource, logger *slog.Logger, opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/graph", func(w http.ResponseWriter, r *http.Request) {
 		// One deadline for the whole fetch (possibly many Traefik pages), so a
 		// slow Traefik ends in a 502 instead of a dropped connection.
-		ctx, cancel := context.WithTimeout(r.Context(), fetchTimeout)
+		ctx, cancel := context.WithTimeout(r.Context(), opts.FetchTimeout)
 		defer cancel()
 		g, err := source(ctx)
 		if err != nil {
@@ -38,7 +47,30 @@ func NewHandler(source GraphSource, logger *slog.Logger, fetchTimeout time.Durat
 			logger.WarnContext(r.Context(), "write routing graph", "error", err)
 		}
 	})
-	return withSecurityHeaders(mux)
+	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, mux))
+}
+
+// withAllowedHosts rejects requests addressed to any other host name. Binding
+// to localhost is not enough: via DNS rebinding a web page the operator visits
+// can make the browser send it requests and read the answers.
+func withAllowedHosts(allowed []string, next http.Handler) http.Handler {
+	allowedSet := lo.Keyify(lo.Map(allowed, func(h string, _ int) string { return strings.ToLower(h) }))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := allowedSet[hostname(r.Host)]; !ok {
+			http.Error(w, "host not allowed", http.StatusMisdirectedRequest)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// hostname strips the port and IPv6 brackets: "[::1]:9000" -> "::1".
+func hostname(hostport string) string {
+	host, _, err := net.SplitHostPort(hostport)
+	if err != nil {
+		host = hostport // no port
+	}
+	return strings.ToLower(strings.Trim(host, "[]"))
 }
 
 // withSecurityHeaders sets headers on every response, errors included
