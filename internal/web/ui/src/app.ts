@@ -9,7 +9,10 @@ import { graphStyle } from "./style.ts";
 const show = (cy: Graph, graph: GraphJSON): void => {
   cy.elements().remove();
   cy.add(toElements(graph).map((e) => ({ ...e, classes: "classes" in e ? [...e.classes] : [] })));
-  cy.layout({ name: "breadthfirst", directed: true }).run();
+  // Without a boundingBox, breadthfirst lays out within cy.extent() - the
+  // current, zoomed viewport - so each refresh spread the graph further and
+  // fit zoomed out further. The container size keeps it independent of zoom.
+  cy.layout({ name: "breadthfirst", directed: true, boundingBox: { x1: 0, y1: 0, w: cy.width(), h: cy.height() } }).run();
 };
 
 // fetchGraph resolves to undefined on any failure: network, HTTP status or JSON.

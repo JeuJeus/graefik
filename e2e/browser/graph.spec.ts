@@ -42,6 +42,20 @@ test("refresh button loads the graph again", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
 });
 
+// Same data, deterministic layout: a refresh must not move, grow or shrink anything.
+test("refresh with unchanged data keeps the drawing identical", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  const before = await page.locator("#graph").screenshot();
+
+  const reload = page.waitForResponse("**/api/graph");
+  await page.locator("#refresh").click();
+  await reload;
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+
+  expect(await page.locator("#graph").screenshot()).toEqual(before);
+});
+
 ([
   ["the app answers 502", (route: Route) => route.fulfill({ status: 502, body: "routing data unavailable" })],
   ["the request fails", (route: Route) => route.abort("connectionrefused")],
