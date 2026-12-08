@@ -85,14 +85,20 @@ func hostname(hostport string) string {
 }
 
 // withSecurityHeaders sets headers on every response, errors included
-// (docs/threat-model.md): no inline or foreign scripts, no framing, no MIME
-// sniffing, no referrer, and no caching of routing topology.
+// (docs/threat-model.md): nothing loads unless allowed, and only from our own
+// origin (no inline or foreign scripts); no framing, MIME sniffing, referrer,
+// cross-origin window or resource access, powerful browser features, or
+// caching of routing topology.
 func withSecurityHeaders(next http.Handler) http.Handler {
 	headers := map[string]string{
-		"Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-		"X-Content-Type-Options":  "nosniff",
-		"Referrer-Policy":         "no-referrer",
-		"Cache-Control":           "no-store",
+		"Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
+			"object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+		"X-Content-Type-Options":       "nosniff",
+		"Referrer-Policy":              "no-referrer",
+		"Cache-Control":                "no-store",
+		"Cross-Origin-Opener-Policy":   "same-origin",
+		"Cross-Origin-Resource-Policy": "same-origin",
+		"Permissions-Policy":           "camera=(), microphone=(), geolocation=(), usb=(), payment=(), display-capture=()",
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for name, value := range headers {
