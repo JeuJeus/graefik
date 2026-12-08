@@ -84,7 +84,7 @@ func toResponse(g graph.Graph) graphResponse {
 	return graphResponse{
 		Nodes: lo.Map(g.Nodes, func(n graph.Node, _ int) nodeResponse {
 			return nodeResponse{
-				ID:          nodeID(n.ID),
+				ID:          n.ID.String(),
 				Kind:        string(n.ID.Kind),
 				Name:        n.ID.Name,
 				Middlewares: n.Middlewares,
@@ -93,12 +93,7 @@ func toResponse(g graph.Graph) graphResponse {
 			}
 		}),
 		Edges: lo.Map(g.Edges, func(e graph.Edge, _ int) edgeResponse {
-			return edgeResponse{From: nodeID(e.From), To: nodeID(e.To)}
+			return edgeResponse{From: e.From.String(), To: e.To.String()}
 		}),
 	}
-}
-
-// nodeID is unique because names are unique within a kind.
-func nodeID(id graph.NodeID) string {
-	return string(id.Kind) + ":" + id.Name
 }

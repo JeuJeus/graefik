@@ -30,6 +30,12 @@ type NodeID struct {
 	Name string
 }
 
+// String is the node's canonical text ID, "kind:name" (e.g. "router:web@docker"),
+// shared by every renderer. Unique because names are unique within a kind.
+func (id NodeID) String() string {
+	return string(id.Kind) + ":" + id.Name
+}
+
 // Edge is a directed connection in the direction traffic flows.
 type Edge struct {
 	From NodeID
