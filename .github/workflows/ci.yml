@@ -37,6 +37,8 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
+      - name: Dockerfile builds with go.mod's toolchain
+        run: scripts/check-go-version.sh
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
