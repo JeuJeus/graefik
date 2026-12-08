@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { toElements } from "./graph.ts";
+import { problems, toElements } from "./graph.ts";
 
 test("a router becomes a node labelled with its name, classed by kind and status", () => {
   const elements = toElements({
@@ -45,4 +45,21 @@ test("classes contain only known kinds and statuses", () => {
 
   const classes = elements.flatMap((e) => (e.group === "nodes" ? [e.classes] : []));
   assert.deepEqual(classes, [["service"], []]);
+});
+
+test("problems lists routers that are not enabled, with Traefik's errors", () => {
+  const graph = {
+    nodes: [
+      { id: "router:ok@file", kind: "router", name: "ok@file", status: "enabled" },
+      { id: "router:broken@file", kind: "router", name: "broken@file", status: "disabled", errors: ["no service"] },
+      { id: "router:odd@file", kind: "router", name: "odd@file", status: "warning", errors: ["cycle"] },
+      { id: "service:svc@file", kind: "service", name: "svc@file" },
+    ],
+    edges: [],
+  };
+
+  assert.deepEqual(problems(graph), [
+    { router: "broken@file", status: "disabled", errors: ["no service"] },
+    { router: "odd@file", status: "warning", errors: ["cycle"] },
+  ]);
 });

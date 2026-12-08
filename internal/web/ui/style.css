@@ -17,8 +17,30 @@ h1 {
   margin: 0;
 }
 
-#graph {
+#layout {
+  display: grid;
+  grid-template-columns: 1fr 22rem;
   height: calc(100vh - 3.5rem);
+}
+
+#graph {
+  height: 100%;
+}
+
+aside {
+  overflow-y: auto;
+  padding: 0 1rem;
+  border-left: 1px solid #ccc;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+#problems {
+  padding-left: 1rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 /* Cytoscape would inject this as an inline <style>, which the CSP blocks. */

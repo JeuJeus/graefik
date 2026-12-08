@@ -31,6 +31,17 @@ test("renders HTML in Traefik names as text, never as markup", async ({ page }) 
   await expect(page.locator("b")).toHaveCount(0);
 });
 
+// Broken routes are what the tool is for: list them with Traefik's reasons.
+// The "<b>bold</b>" middleware name must arrive as literal text.
+test("lists routers that are not enabled, with Traefik's errors as text", async ({ page }) => {
+  await page.goto("/");
+
+  const problemList = page.locator("#problems");
+  await expect(problemList).toContainText("broken@file");
+  await expect(problemList).toContainText('middleware "<b>bold</b>@file" does not exist');
+  await expect(problemList.locator("b")).toHaveCount(0);
+});
+
 test("refresh button loads the graph again", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
@@ -70,7 +81,9 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
 
   await test.info().attach("before refresh", { body: before, contentType: "image/png" });
   await test.info().attach("after refresh", { body: after, contentType: "image/png" });
-  expect(await nodeAreaOverlap(page, before, after), "nodes moved or resized after refresh").toBeGreaterThan(0.99);
+  // Anti-aliased node edges vary by up to ~1.5% between draws; the layout bug
+  // this guards against drops the overlap to ~0.4.
+  expect(await nodeAreaOverlap(page, before, after), "nodes moved or resized after refresh").toBeGreaterThan(0.95);
 });
 
 // Share of node-coloured pixels the two screenshots have in common

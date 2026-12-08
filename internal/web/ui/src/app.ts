@@ -3,7 +3,7 @@ import type { Core as GraphView, ElementDefinition, LayoutOptions } from "cytosc
 
 import cytoscape from "../vendor/cytoscape.esm.min.mjs";
 
-import { type Element, type GraphJSON, toElements } from "./graph.ts";
+import { type Element, type GraphJSON, type Problem, problems, toElements } from "./graph.ts";
 import { graphStyle } from "./style.ts";
 
 /** The page elements the UI works with. */
@@ -11,32 +11,60 @@ type Page = {
   readonly status: HTMLElement;
   readonly graph: HTMLElement;
   readonly refresh: HTMLElement;
+  readonly problems: HTMLElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
   const status = document.querySelector<HTMLElement>("#status");
   const graph = document.querySelector<HTMLElement>("#graph");
   const refresh = document.querySelector<HTMLElement>("#refresh");
-  return status === null || graph === null || refresh === null ? undefined : { status, graph, refresh };
+  const problemList = document.querySelector<HTMLElement>("#problems");
+  return status === null || graph === null || refresh === null || problemList === null
+    ? undefined
+    : { status, graph, refresh, problems: problemList };
 };
 
 const mount = (page: Page): Promise<void> => {
   const view = cytoscape({ container: page.graph, style: graphStyle });
   page.refresh.addEventListener("click", () => {
-    load(page.status, view);
+    load(page, view);
   });
-  return load(page.status, view);
+  return load(page, view);
 };
 
-const load = async (status: HTMLElement, view: GraphView): Promise<void> => {
-  status.textContent = "Loading…"; // set synchronously, before the first await
+const load = async (page: Page, view: GraphView): Promise<void> => {
+  page.status.textContent = "Loading…"; // set synchronously, before the first await
   const graph = await fetchGraph("/api/graph");
   if (graph === undefined) {
-    status.textContent = "Routing data unavailable";
+    page.status.textContent = "Routing data unavailable";
     return;
   }
   render(view, graph);
-  status.textContent = summary(graph);
+  renderProblems(page.problems, problems(graph));
+  page.status.textContent = summary(graph);
+};
+
+// Traefik's names and messages are attacker-controllable: text only, never HTML.
+const renderProblems = (list: HTMLElement, items: readonly Problem[]): void => {
+  list.replaceChildren(...items.map((problem) => problemItem(list.ownerDocument, problem)));
+};
+
+const problemItem = (document: Document, problem: Problem): HTMLLIElement => {
+  const item = textElement(document, "li", `${problem.router} (${problem.status})`);
+  const errors = document.createElement("ul");
+  errors.replaceChildren(...problem.errors.map((error) => textElement(document, "li", error)));
+  item.append(errors);
+  return item;
+};
+
+const textElement = <K extends keyof HTMLElementTagNameMap>(
+  document: Document,
+  tag: K,
+  text: string,
+): HTMLElementTagNameMap[K] => {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
 };
 
 // fetchGraph resolves to undefined on any failure: network, HTTP status or JSON.
