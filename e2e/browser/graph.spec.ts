@@ -110,36 +110,45 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
 // (intersection over union). Compares node positions and sizes only: label
 // text is grey/black and may be anti-aliased differently between draws.
 const nodeAreaOverlap = async (page: Page, first: Buffer, second: Buffer): Promise<number> => {
-  const [maskA, maskB] = await Promise.all([nodeMask(page, first), nodeMask(page, second)]);
-  const both = maskA.filter((isNode, i) => isNode && maskB[i] === true).length;
-  const either = maskA.filter((isNode, i) => isNode || maskB[i] === true).length;
-  return either === 0 ? 0 : both / either;
+  const { inAll, inAny } = await nodePixels(page, [first, second]);
+  return inAny === 0 ? 0 : inAll / inAny;
 };
 
 const nodePixelCount = async (page: Page, screenshot: Buffer): Promise<number> =>
-  (await nodeMask(page, screenshot)).filter(Boolean).length;
+  (await nodePixels(page, [screenshot])).inAny;
 
-// Per pixel: is it node-coloured? Decoded in the browser, which has the PNG codec.
-const nodeMask = (page: Page, screenshot: Buffer): Promise<readonly boolean[]> =>
-  page.evaluate(async (base64) => {
-    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-    const image = await createImageBitmap(new Blob([bytes]));
-    const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
-    context?.drawImage(image, 0, 0);
-    const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-    const isColoured = (rgb: Uint8ClampedArray): boolean => Math.max(...rgb) - Math.min(...rgb) > 60;
-    return Array.from({ length: pixels.length / 4 }, (_, i) => isColoured(pixels.subarray(i * 4, i * 4 + 3)));
-  }, screenshot.toString("base64"));
+// How many pixels are node-coloured in all and in any of the screenshots.
+// Decoded and counted in the browser, which has the PNG codec, so only two
+// numbers come back instead of one value per pixel.
+const nodePixels = (page: Page, screenshots: readonly Buffer[]): Promise<{ inAll: number; inAny: number }> =>
+  page.evaluate(async (images) => {
+    const nodeMask = async (base64: string): Promise<readonly boolean[]> => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))]));
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+      context?.drawImage(image, 0, 0);
+      const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
+      const isColoured = (rgb: Uint8ClampedArray): boolean => Math.max(...rgb) - Math.min(...rgb) > 60;
+      return Array.from({ length: pixels.length / 4 }, (_, i) => isColoured(pixels.subarray(i * 4, i * 4 + 3)));
+    };
+    const masks = await Promise.all(images.map(nodeMask));
+    const pixelIndexes = [...(masks[0] ?? []).keys()];
+    return {
+      inAll: pixelIndexes.filter((i) => masks.every((mask) => mask[i] === true)).length,
+      inAny: pixelIndexes.filter((i) => masks.some((mask) => mask[i] === true)).length,
+    };
+  }, screenshots.map((screenshot) => screenshot.toString("base64")));
 
 // Cytoscape draws in animation frames (and labels may wait for fonts): only a
 // screenshot that equals the next one shows the finished drawing.
 const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
+  const settled = Promise.withResolvers<Buffer>();
   await expect(async () => {
     const first = await locator.screenshot();
     const second = await locator.screenshot();
     expect(first.equals(second)).toBe(true);
+    settled.resolve(second);
   }).toPass({ timeout: 10_000 });
-  return locator.screenshot();
+  return settled.promise;
 };
 
 // The page shows one generic message; the console says why, for debugging.
