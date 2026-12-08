@@ -42,6 +42,20 @@ test("refresh button loads the graph again", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
 });
 
+// Feedback while fetching; also what the refresh tests wait on, since the
+// "Loaded ..." text is the same before and after a refresh.
+test("shows Loading… while the graph is fetched", async ({ page }) => {
+  await page.route("**/api/graph", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+
+  await page.goto("/");
+
+  await expect(page.locator("#status")).toHaveText("Loading…");
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+});
+
 // Same data, deterministic layout: a refresh must not move, grow or shrink anything.
 test("refresh with unchanged data keeps the drawing identical", async ({ page }) => {
   await page.goto("/");

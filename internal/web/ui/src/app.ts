@@ -22,6 +22,7 @@ const fetchGraph = async (url: string): Promise<GraphJSON | undefined> => {
 };
 
 const load = async (status: HTMLElement, cy: Graph): Promise<void> => {
+  status.textContent = "Loading…"; // set synchronously, before the first await
   const graph = await fetchGraph("/api/graph");
   if (graph === undefined) {
     status.textContent = "Routing data unavailable";
