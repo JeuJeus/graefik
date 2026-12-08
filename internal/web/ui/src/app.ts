@@ -81,13 +81,11 @@ const fetchGraph = (url: string): Promise<GraphJSON> =>
     .then((response) => response.json())
     .then(expectedShape);
 
-const okResponse = (response: Response): Promise<Response> =>
-  response.ok ? Promise.resolve(response) : Promise.reject(new Error(`HTTP ${String(response.status)}`));
+const okResponse = (response: Response): Response | Promise<never> =>
+  response.ok ? response : Promise.reject(new Error(`HTTP ${String(response.status)}`));
 
-const expectedShape = (json: unknown): Promise<GraphJSON> => {
-  const graph = parseGraphJSON(json);
-  return graph === undefined ? Promise.reject(new Error("unexpected shape of the graph JSON")) : Promise.resolve(graph);
-};
+const expectedShape = (json: unknown): GraphJSON | Promise<never> =>
+  parseGraphJSON(json) ?? Promise.reject(new Error("unexpected shape of the graph JSON"));
 
 // The page shows one generic message; the console says why, for debugging.
 const reportFailure = (reason: unknown): undefined => {
