@@ -165,7 +165,7 @@ const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, 
     await page.goto("/");
 
     await expect(page.locator("#status")).toHaveText("Routing data unavailable");
-    await expect.poll(async () => warnings(page)).toContainEqual(expect.stringContaining(reason));
+    await expect.poll(() => warnings(page)).toContainEqual(expect.stringContaining(reason));
   });
 });
 
