@@ -52,7 +52,6 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	}
 
 	server := &http.Server{
-		Addr:              cfg.ListenAddr,
 		Handler:           web.NewHandler(source, logger, graphFetchTimeout),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -62,17 +61,21 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 		// Requests derive from ctx: on SIGTERM, fetches still running are
 		// cancelled, so graceful shutdown finishes within its timeout.
 		BaseContext: func(net.Listener) context.Context { return ctx },
+		// net/http's own errors (panics, accept errors) in the same JSON log.
+		ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
-	return serve(ctx, server, logger)
+	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", cfg.ListenAddr)
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	logger.Info("listening", "addr", listener.Addr().String())
+	return serve(ctx, server, listener)
 }
 
-// serve runs server until ctx is cancelled, then shuts it down gracefully.
-func serve(ctx context.Context, server *http.Server, logger *slog.Logger) error {
+// serve runs server on listener until ctx is cancelled, then shuts it down gracefully.
+func serve(ctx context.Context, server *http.Server, listener net.Listener) error {
 	errs := make(chan error, 1)
-	go func() {
-		logger.Info("listening", "addr", server.Addr)
-		errs <- server.ListenAndServe()
-	}()
+	go func() { errs <- server.Serve(listener) }()
 
 	select {
 	case err := <-errs:
