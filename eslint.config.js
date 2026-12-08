@@ -1,14 +1,21 @@
 // Lints the TypeScript UI: typescript-eslint (strict, type-aware) plus
-// eslint-plugin-functional to enforce the functional style (see CLAUDE.md).
+// eslint-plugin-functional to enforce the functional style (see
+// docs/architecture.md, decisions 7 and 8).
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import functional from "eslint-plugin-functional";
 import tseslint from "typescript-eslint";
 
+const uiSources = "internal/web/ui/src/**/*.ts";
+const unitTests = "internal/web/ui/src/**/*.test.ts";
+const shell = "internal/web/ui/src/app.ts"; // DOM and network access live only here
+const browserTests = "e2e/browser/**/*.ts";
+const playwrightConfig = "playwright.config.ts";
+
 export default defineConfig(
   { ignores: ["internal/web/ui/dist/**", "internal/web/ui/vendor/**", "node_modules/**"] },
   {
-    files: ["internal/web/ui/src/**/*.ts", "e2e/browser/**/*.ts", "playwright.config.ts"],
+    files: [uiSources, browserTests, playwrightConfig],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -36,7 +43,7 @@ export default defineConfig(
   {
     // Imperative by nature: test registrations and the DOM/network shell.
     // Only the side-effect rules are relaxed; immutability rules stay on.
-    files: ["internal/web/ui/src/**/*.test.ts", "internal/web/ui/src/app.ts", "e2e/browser/**/*.ts"],
+    files: [unitTests, shell, browserTests],
     rules: {
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",
@@ -44,16 +51,9 @@ export default defineConfig(
     },
   },
   {
-    // Tests set up and assert step by step, so they may be a little longer.
-    files: ["internal/web/ui/src/**/*.test.ts", "e2e/browser/**/*.ts"],
-    rules: {
-      "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
-    },
-  },
-  {
-    // Browser tests pass Playwright's Page and Node Buffers around - mutable
-    // objects by nature, like the DOM in the shell.
-    files: ["e2e/browser/**/*.ts"],
+    // DOM elements, Playwright's Page and Node Buffers are mutable by nature;
+    // immutability of data is enforced in the functional core.
+    files: [shell, browserTests],
     rules: {
       "functional/prefer-immutable-types": "off",
     },
@@ -61,18 +61,22 @@ export default defineConfig(
   {
     // The shell writes status text and the button state to the DOM; every
     // other mutation stays forbidden.
-    files: ["internal/web/ui/src/app.ts"],
+    files: [shell],
     rules: {
       "functional/immutable-data": ["error", { ignoreAccessorPattern: ["**.textContent", "**.disabled"] }],
-      // DOM elements are mutable by nature and the shell exists to write to
-      // them; immutability of data is enforced in the functional core.
-      "functional/prefer-immutable-types": "off",
+    },
+  },
+  {
+    // Tests set up and assert step by step, so they may be a little longer.
+    files: [unitTests, browserTests],
+    rules: {
+      "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
     },
   },
   {
     // An entry point, not part of the functional core: failing fast with an
     // error is how a misconfigured test run reports itself.
-    files: ["playwright.config.ts"],
+    files: [playwrightConfig],
     rules: {
       "functional/no-throw-statements": "off",
     },
