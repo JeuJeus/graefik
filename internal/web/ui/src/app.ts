@@ -36,7 +36,7 @@ const mount = (page: Page): Promise<void> => {
 const load = async (page: Page, view: GraphView): Promise<void> => {
   page.status.textContent = "Loading…"; // set synchronously, before the first await
   page.refresh.disabled = true;
-  const graph = await fetchGraph("/api/graph");
+  const graph = await fetchGraph("/api/graph").catch(reportFailure);
   page.refresh.disabled = false;
   show(page, view, graph ?? noGraph); // old data must not pass for current
   page.status.textContent = graph === undefined ? "Routing data unavailable" : summary(graph);
@@ -72,15 +72,27 @@ const textElement = <K extends keyof HTMLElementTagNameMap>(
   return element;
 };
 
-// fetchGraph resolves to undefined on any failure: network, HTTP status, or
+// fetchGraph rejects with the reason on any failure: network, HTTP status, or
 // JSON that is invalid or not of the expected shape.
-const fetchGraph = async (url: string): Promise<GraphJSON | undefined> => {
-  const response = await fetch(url).catch(() => undefined);
-  return response?.ok === true ? parseGraph(response) : undefined;
+const fetchGraph = (url: string): Promise<GraphJSON> =>
+  fetch(url)
+    .then(okResponse)
+    .then((response) => response.json())
+    .then(expectedShape);
+
+const okResponse = (response: Response): Promise<Response> =>
+  response.ok ? Promise.resolve(response) : Promise.reject(new Error(`HTTP ${String(response.status)}`));
+
+const expectedShape = (json: unknown): Promise<GraphJSON> => {
+  const graph = parseGraphJSON(json);
+  return graph === undefined ? Promise.reject(new Error("unexpected shape of the graph JSON")) : Promise.resolve(graph);
 };
 
-const parseGraph = (response: Response): Promise<GraphJSON | undefined> =>
-  response.json().then(parseGraphJSON, () => undefined);
+// The page shows one generic message; the console says why, for debugging.
+const reportFailure = (reason: unknown): undefined => {
+  console.warn(`Routing data unavailable: ${String(reason)}`);
+  return undefined;
+};
 
 const render = (view: GraphView, graph: GraphJSON): void => {
   replaceElements(view, toElements(graph));

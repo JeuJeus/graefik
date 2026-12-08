@@ -148,19 +148,24 @@ const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
   return locator.screenshot();
 };
 
+// The page shows one generic message; the console says why, for debugging.
 ([
-  ["the app answers 502", (route: Route) => route.fulfill({ status: 502, body: "routing data unavailable" })],
-  ["the request fails", (route: Route) => route.abort("connectionrefused")],
-  ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} })],
-] as const).forEach(([failure, handle]) => {
+  ["the app answers 502", (route: Route) => route.fulfill({ status: 502, body: "routing data unavailable" }), "HTTP 502"],
+  ["the request fails", (route: Route) => route.abort("connectionrefused"), "Failed to fetch"],
+  ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} }), "unexpected shape"],
+] as const).forEach(([failure, handle, reason]) => {
   test(`reports unavailable routing data when ${failure}`, async ({ page }) => {
     await page.route("**/api/graph", handle);
 
     await page.goto("/");
 
     await expect(page.locator("#status")).toHaveText("Routing data unavailable");
+    await expect.poll(async () => warnings(page)).toContainEqual(expect.stringContaining(reason));
   });
 });
+
+const warnings = async (page: Page): Promise<readonly string[]> =>
+  (await page.consoleMessages()).filter((m) => m.type() === "warning").map((m) => m.text());
 
 // Old data must not pass for current: after a failed refresh nothing stale stays visible.
 test("a failed refresh clears the graph and the problem list", async ({ page }) => {
