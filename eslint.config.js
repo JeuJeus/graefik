@@ -69,4 +69,12 @@ export default defineConfig(
       "functional/prefer-immutable-types": "off",
     },
   },
+  {
+    // An entry point, not part of the functional core: failing fast with an
+    // error is how a misconfigured test run reports itself.
+    files: ["playwright.config.ts"],
+    rules: {
+      "functional/no-throw-statements": "off",
+    },
+  },
 );
