@@ -59,10 +59,11 @@ export default defineConfig(
     },
   },
   {
-    // The shell writes status text to the DOM; every other mutation stays forbidden.
+    // The shell writes status text and the button state to the DOM; every
+    // other mutation stays forbidden.
     files: ["internal/web/ui/src/app.ts"],
     rules: {
-      "functional/immutable-data": ["error", { ignoreAccessorPattern: ["**.textContent"] }],
+      "functional/immutable-data": ["error", { ignoreAccessorPattern: ["**.textContent", "**.disabled"] }],
       // DOM elements are mutable by nature and the shell exists to write to
       // them; immutability of data is enforced in the functional core.
       "functional/prefer-immutable-types": "off",

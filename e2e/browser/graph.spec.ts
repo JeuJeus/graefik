@@ -53,6 +53,32 @@ test("refresh button loads the graph again", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
 });
 
+// Two refreshes in a row: the slower, older response must not overwrite the newer one.
+test("a slow earlier refresh does not overwrite a newer one", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  const slowAnswered = Promise.withResolvers<undefined>();
+  const slowOld = async (route: Route): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill({ json: graphWithRouters(["old@file"]) });
+    slowAnswered.resolve(undefined);
+  };
+  const fastNew = (route: Route): Promise<void> => route.fulfill({ json: graphWithRouters(["new-a@file", "new-b@file"]) });
+  const replies = [slowOld, fastNew].values(); // one reply per refresh, in order
+  await page.route("**/api/graph", (route) => (replies.next().value ?? fastNew)(route));
+
+  await page.locator("#refresh").click();
+  await page.locator("#refresh").click();
+  await slowAnswered.promise;
+
+  await expect(page.locator("#status")).toHaveText("Loaded 2 nodes, 0 edges");
+});
+
+const graphWithRouters = (names: readonly string[]) => ({
+  nodes: names.map((name) => ({ id: `router:${name}`, kind: "router", name, status: "enabled" })),
+  edges: [],
+});
+
 // Feedback while fetching; also what the refresh tests wait on, since the
 // "Loaded ..." text is the same before and after a refresh.
 test("shows Loading… while the graph is fetched", async ({ page }) => {

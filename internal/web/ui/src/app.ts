@@ -10,14 +10,14 @@ import { graphStyle } from "./style.ts";
 type Page = {
   readonly status: HTMLElement;
   readonly graph: HTMLElement;
-  readonly refresh: HTMLElement;
+  readonly refresh: HTMLButtonElement;
   readonly problems: HTMLElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
   const status = document.querySelector<HTMLElement>("#status");
   const graph = document.querySelector<HTMLElement>("#graph");
-  const refresh = document.querySelector<HTMLElement>("#refresh");
+  const refresh = document.querySelector<HTMLButtonElement>("#refresh");
   const problemList = document.querySelector<HTMLElement>("#problems");
   return status === null || graph === null || refresh === null || problemList === null
     ? undefined
@@ -32,9 +32,12 @@ const mount = (page: Page): Promise<void> => {
   return load(page, view);
 };
 
+// One load at a time: a slower earlier response must not overwrite a newer one.
 const load = async (page: Page, view: GraphView): Promise<void> => {
   page.status.textContent = "Loading…"; // set synchronously, before the first await
+  page.refresh.disabled = true;
   const graph = await fetchGraph("/api/graph");
+  page.refresh.disabled = false;
   if (graph === undefined) {
     page.status.textContent = "Routing data unavailable";
     return;
