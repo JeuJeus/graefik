@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Base images of the Dockerfile and e2e/compose.yaml, pinned by digest.
+  - package-ecosystem: docker
+    directories: [/, /e2e]
+    schedule:
+      interval: weekly
   - package-ecosystem: gomod
     directory: /
     schedule:

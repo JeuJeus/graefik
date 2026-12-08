@@ -1,0 +1,18 @@
+# Allowlist: only what the image build needs reaches the build context - never
+# .git, .env*, personal settings, node_modules or locally generated files.
+*
+!.npmrc
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!go.mod
+!go.sum
+!cmd/
+!internal/
+# Generated in the image (as in .gitignore), not taken from the host.
+internal/web/ui/vendor/*
+!internal/web/ui/vendor/README.md
+!internal/web/ui/vendor/cytoscape.esm.min.d.mts
+internal/web/ui/dist/
+**/*_test.go

@@ -20,6 +20,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/samber/lo"
 )
 
 // graphJSON mirrors the public JSON contract of GET /api/graph; the test treats
@@ -55,6 +57,59 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
 	t.Run("browser", runBrowserTests(appURL))
+}
+
+// TestImage_RunsHardenedNextToTraefik runs the release image the way the README
+// recommends: read-only, without capabilities, reaching Traefik by service name.
+func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
+	if os.Getenv("TRG_E2E_IMAGE") != "1" {
+		t.Skip("set TRG_E2E_IMAGE=1 to build and test the Docker image")
+	}
+	compose := startCompose(t, "image")
+	waitForRouters(t, "http://"+compose("port", "traefik", "8080"))
+	appURL := "http://" + compose("port", "app", "9000")
+	waitFor(t, "the image to serve /api/graph", func() bool {
+		return tryGetJSON(appURL+"/api/graph", &graphJSON{}) == nil
+	})
+
+	t.Run("serves the graph read from Traefik", checkServesGraph(appURL))
+	t.Run("serves the UI with a Content Security Policy", checkServesUI(appURL))
+	t.Run("runs as a non-root user", checkNonRootImage)
+}
+
+func checkServesGraph(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		var routingGraph graphJSON
+		getJSON(t, appURL+"/api/graph", &routingGraph)
+		node(t, routingGraph, "router:whoami@file")
+	}
+}
+
+func checkServesUI(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, appURL+"/", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Security-Policy") == "" {
+			t.Errorf("GET / = %d, CSP %q; want 200 with a CSP", resp.StatusCode, resp.Header.Get("Content-Security-Policy"))
+		}
+	}
+}
+
+func checkNonRootImage(t *testing.T) {
+	out, err := exec.CommandContext(t.Context(), "docker", "image", "inspect", "--format", "{{.Config.User}}", "traefik-routing-graph:e2e").CombinedOutput()
+	if err != nil {
+		t.Fatalf("docker image inspect: %v\n%s", err, out)
+	}
+	if user := strings.TrimSpace(string(out)); slices.Contains([]string{"", "root", "0", "0:0"}, user) {
+		t.Errorf("image user = %q, want a non-root user", user)
+	}
 }
 
 func checkMiddlewaresQualified(g graphJSON) func(*testing.T) {
@@ -144,11 +199,21 @@ func runBrowserTests(appURL string) func(*testing.T) {
 // provider has loaded our routers (the API answers before that).
 func startTraefik(t *testing.T) string {
 	t.Helper()
+	compose := startCompose(t)
+	url := "http://" + compose("port", "traefik", "8080")
+	waitForRouters(t, url)
+	return url
+}
+
+// startCompose brings up the compose stack (plus the services of profiles) and
+// returns a function running further compose commands against it.
+func startCompose(t *testing.T, profiles ...string) func(args ...string) string {
+	t.Helper()
 	// Unique per run, so parallel runs on one Docker host don't share a stack.
 	project := fmt.Sprintf("trg-e2e-%d", os.Getpid())
 	compose := func(args ...string) string {
 		t.Helper()
-		out, err := composeCommand(t.Context(), project, args...).CombinedOutput()
+		out, err := composeCommand(t.Context(), project, profiles, args...).CombinedOutput()
 		if err != nil {
 			t.Fatalf("docker compose %s: %v\n%s", strings.Join(args, " "), err, out)
 		}
@@ -158,23 +223,26 @@ func startTraefik(t *testing.T) string {
 		// t.Context() is already cancelled when cleanups run.
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		if out, err := composeCommand(ctx, project, "down", "--volumes", "--remove-orphans").CombinedOutput(); err != nil {
+		if out, err := composeCommand(ctx, project, profiles, "down", "--volumes", "--remove-orphans").CombinedOutput(); err != nil {
 			t.Logf("docker compose down: %v\n%s", err, out)
 		}
 	})
-	compose("up", "-d", "--quiet-pull")
-	url := "http://" + compose("port", "traefik", "8080")
-
-	waitFor(t, "Traefik to load dynamic.yaml", func() bool {
-		var routers []struct{ Name string }
-		return tryGetJSON(url+"/api/http/routers", &routers) == nil &&
-			slices.ContainsFunc(routers, func(r struct{ Name string }) bool { return r.Name == "broken@file" })
-	})
-	return url
+	compose("up", "-d", "--quiet-pull", "--build")
+	return compose
 }
 
-func composeCommand(ctx context.Context, project string, args ...string) *exec.Cmd {
-	return exec.CommandContext(ctx, "docker", append([]string{"compose", "-p", project, "-f", "compose.yaml"}, args...)...)
+func waitForRouters(t *testing.T, traefikURL string) {
+	t.Helper()
+	waitFor(t, "Traefik to load dynamic.yaml", func() bool {
+		var routers []struct{ Name string }
+		return tryGetJSON(traefikURL+"/api/http/routers", &routers) == nil &&
+			slices.ContainsFunc(routers, func(r struct{ Name string }) bool { return r.Name == "broken@file" })
+	})
+}
+
+func composeCommand(ctx context.Context, project string, profiles []string, args ...string) *exec.Cmd {
+	profileArgs := lo.FlatMap(profiles, func(p string, _ int) []string { return []string{"--profile", p} })
+	return exec.CommandContext(ctx, "docker", slices.Concat([]string{"compose", "-p", project, "-f", "compose.yaml"}, profileArgs, args)...)
 }
 
 // startApp builds the binary with coverage, runs it against traefikURL and

@@ -15,3 +15,17 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
+
+  # The release image, run hardened as the README recommends (TRG_E2E_IMAGE=1).
+  app:
+    profiles: [image]
+    build: ..
+    image: traefik-routing-graph:e2e
+    environment:
+      TRG_TRAEFIK_API_URL: http://traefik:8080
+    ports:
+      - "127.0.0.1::9000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
