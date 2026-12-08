@@ -6,6 +6,7 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: .nvmrc
+        cache: npm # ~/.npm only; npm ci still checks every package against the lockfile hashes
     - run: npm ci # install scripts disabled via .npmrc
       shell: bash
     - run: npm run ui # vendor + TypeScript -> internal/web/ui/vendor, dist
