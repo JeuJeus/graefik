@@ -155,6 +155,7 @@ const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
 ([
   ["the app answers 502", (route: Route) => route.fulfill({ status: 502, body: "routing data unavailable" })],
   ["the request fails", (route: Route) => route.abort("connectionrefused")],
+  ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} })],
 ] as const).forEach(([failure, handle]) => {
   test(`reports unavailable routing data when ${failure}`, async ({ page }) => {
     await page.route("**/api/graph", handle);

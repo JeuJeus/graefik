@@ -3,7 +3,7 @@ import type { Core as GraphView, ElementDefinition, LayoutOptions } from "cytosc
 
 import cytoscape from "../vendor/cytoscape.esm.min.mjs";
 
-import { type Element, type GraphJSON, type Problem, problems, toElements } from "./graph.ts";
+import { type Element, type GraphJSON, parseGraphJSON, type Problem, problems, toElements } from "./graph.ts";
 import { graphStyle } from "./style.ts";
 
 /** The page elements the UI works with. */
@@ -70,17 +70,15 @@ const textElement = <K extends keyof HTMLElementTagNameMap>(
   return element;
 };
 
-// fetchGraph resolves to undefined on any failure: network, HTTP status or JSON.
+// fetchGraph resolves to undefined on any failure: network, HTTP status, or
+// JSON that is invalid or not of the expected shape.
 const fetchGraph = async (url: string): Promise<GraphJSON | undefined> => {
   const response = await fetch(url).catch(() => undefined);
   return response?.ok === true ? parseGraph(response) : undefined;
 };
 
 const parseGraph = (response: Response): Promise<GraphJSON | undefined> =>
-  response.json().then(
-    (json: unknown) => json as GraphJSON,
-    () => undefined,
-  );
+  response.json().then(parseGraphJSON, () => undefined);
 
 const render = (view: GraphView, graph: GraphJSON): void => {
   replaceElements(view, toElements(graph));

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { problems, toElements } from "./graph.ts";
+import { parseGraphJSON, problems, toElements } from "./graph.ts";
 
 test("a router becomes a node labelled with its name, classed by kind and status", () => {
   const elements = toElements({
@@ -78,4 +78,33 @@ test("element ids stay unique even when names contain the edge separator", () =>
 
   const ids = elements.map((e) => e.data.id);
   assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.join(", ")}`);
+});
+
+const validGraph = {
+  nodes: [
+    { id: "router:a@file", kind: "router", name: "a@file", status: "disabled", errors: ["no service"] },
+    { id: "service:s@file", kind: "service", name: "s@file" },
+  ],
+  edges: [{ from: "router:a@file", to: "service:s@file" }],
+};
+
+test("parseGraphJSON accepts the API's graph shape", () => {
+  assert.deepEqual(parseGraphJSON(validGraph), validGraph);
+});
+
+// The UI must reject a wrong shape at the boundary instead of failing later.
+const invalidGraphs = [
+  ["an empty object", {}],
+  ["null", null],
+  ["nodes that are not a list", { nodes: null, edges: [] }],
+  ["a node without a name", { nodes: [{ id: "router:a", kind: "router" }], edges: [] }],
+  ["a non-string status", { nodes: [{ id: "router:a", kind: "router", name: "a", status: 1 }], edges: [] }],
+  ["errors that are not strings", { nodes: [{ id: "router:a", kind: "router", name: "a", errors: [1] }], edges: [] }],
+  ["an edge without a target", { nodes: [], edges: [{ from: "router:a" }] }],
+] as const;
+
+invalidGraphs.forEach(([description, value]) => {
+  test(`parseGraphJSON rejects ${description}`, () => {
+    assert.equal(parseGraphJSON(value), undefined);
+  });
 });

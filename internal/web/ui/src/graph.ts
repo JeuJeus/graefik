@@ -99,3 +99,35 @@ const toProblem = (node: NodeJSON): Problem => ({
   status: node.status ?? "unknown",
   errors: node.errors ?? [],
 });
+
+/** Validates untrusted JSON as the /api/graph shape; undefined if it isn't. */
+export const parseGraphJSON = (value: unknown): GraphJSON | undefined => (isGraphJSON(value) ? value : undefined);
+
+type Check = (value: unknown) => boolean;
+
+const isString: Check = (value) => typeof value === "string";
+const optional = (check: Check): Check => (value) => value === undefined || check(value);
+const listOf = (check: Check): Check => (value) => Array.isArray(value) && value.every(check);
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// Every listed field must pass its check (unlisted fields are ignored).
+const shaped =
+  (fields: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    isRecord(value) && Object.entries(fields).every(([name, check]) => check(value[name]));
+
+const isNodeJSON = shaped({
+  id: isString,
+  kind: isString,
+  name: isString,
+  status: optional(isString),
+  middlewares: optional(listOf(isString)),
+  errors: optional(listOf(isString)),
+});
+
+const isEdgeJSON = shaped({ from: isString, to: isString });
+
+const isGraphJSON = (value: unknown): value is GraphJSON =>
+  shaped({ nodes: listOf(isNodeJSON), edges: listOf(isEdgeJSON) })(value);
