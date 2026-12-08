@@ -90,6 +90,17 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 			t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusMisdirectedRequest)
 		}
 	})
+	t.Run("browser", func(t *testing.T) {
+		if os.Getenv("TRG_E2E_BROWSER") != "1" {
+			t.Skip("set TRG_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium`)")
+		}
+		cmd := exec.CommandContext(t.Context(), "npx", "playwright", "test")
+		cmd.Dir = ".."
+		cmd.Env = append(os.Environ(), "TRG_E2E_APP_URL="+appURL)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Errorf("playwright: %v\n%s", err, out)
+		}
+	})
 	t.Run("parent router has no service edge", func(t *testing.T) {
 		if slices.ContainsFunc(g.Edges, func(e edgeJSON) bool {
 			return e.From == "router:api@file" && strings.HasPrefix(e.To, "service:")

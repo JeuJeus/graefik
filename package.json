@@ -7,13 +7,15 @@
     "lint": "eslint",
     "test": "tsc -p tsconfig.json && node --test 'internal/web/ui/src/*.test.ts'",
     "build": "tsc -p tsconfig.build.json",
-    "vendor": "cp node_modules/cytoscape/dist/cytoscape.esm.min.mjs internal/web/ui/vendor/cytoscape.esm.min.mjs && cp node_modules/cytoscape/LICENSE internal/web/ui/vendor/cytoscape.LICENSE"
+    "vendor": "cp node_modules/cytoscape/dist/cytoscape.esm.min.mjs internal/web/ui/vendor/cytoscape.esm.min.mjs && cp node_modules/cytoscape/LICENSE internal/web/ui/vendor/cytoscape.LICENSE",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "cytoscape": "3.35.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
     "eslint": "10.16.0",
     "eslint-plugin-functional": "10.0.1",

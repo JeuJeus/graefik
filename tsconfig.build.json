@@ -2,7 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "types": [],
+    "rootDir": "internal/web/ui/src",
+    "outDir": "internal/web/ui/dist",
     "noEmit": false
   },
+  "include": ["internal/web/ui/src"],
   "exclude": ["internal/web/ui/src/**/*.test.ts"]
 }

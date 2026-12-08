@@ -51,9 +51,12 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
-      - name: End-to-end test against a real Traefik
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end test against a real Traefik (incl. browser)
         env:
           GOCOVERDIR: ${{ runner.temp }}/e2e-cover
+          TRG_E2E_BROWSER: "1"
         run: |
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v ./e2e/...

@@ -1,1 +1,22 @@
 /* Styles live here only: the CSP forbids inline styles. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #ccc;
+}
+
+h1 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+#graph {
+  height: calc(100vh - 3.5rem);
+}

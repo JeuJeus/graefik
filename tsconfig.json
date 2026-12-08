@@ -4,8 +4,6 @@
     "lib": ["es2023", "dom"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "rootDir": "internal/web/ui/src",
-    "outDir": "internal/web/ui/dist",
     "types": ["node"],
     "noEmit": true,
 
@@ -20,5 +18,5 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["internal/web/ui/src"]
+  "include": ["internal/web/ui/src", "e2e/browser", "playwright.config.ts"]
 }
