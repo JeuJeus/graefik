@@ -43,16 +43,31 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	if err != nil {
 		return err
 	}
-	source := func(ctx context.Context) (graph.Graph, error) {
+	handler := web.NewHandler(newGraphSource(client), logger, web.Options{
+		FetchTimeout: graphFetchTimeout,
+		AllowedHosts: cfg.AllowedHosts,
+	})
+	listener, err := listen(ctx, cfg.ListenAddr, logger)
+	if err != nil {
+		return err
+	}
+	return serve(ctx, newServer(ctx, handler, logger), listener)
+}
+
+// newGraphSource fetches all routers from Traefik and builds the graph from them.
+func newGraphSource(client *traefik.Client) web.GraphSource {
+	return func(ctx context.Context) (graph.Graph, error) {
 		routers, err := client.Routers(ctx)
 		if err != nil {
 			return graph.Graph{}, err
 		}
 		return graph.Build(routers)
 	}
+}
 
-	server := &http.Server{
-		Handler:           web.NewHandler(source, logger, web.Options{FetchTimeout: graphFetchTimeout, AllowedHosts: cfg.AllowedHosts}),
+func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *http.Server {
+	return &http.Server{
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      graphFetchTimeout + 5*time.Second, // backstop; the handler answers 502 first
@@ -64,12 +79,17 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 		// net/http's own errors (panics, accept errors) in the same JSON log.
 		ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
-	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", cfg.ListenAddr)
+}
+
+// listen binds addr and only then logs, so the log never claims an address
+// that could not be bound.
+func listen(ctx context.Context, addr string, logger *slog.Logger) (net.Listener, error) {
+	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
 	if err != nil {
-		return fmt.Errorf("listen: %w", err)
+		return nil, fmt.Errorf("listen: %w", err)
 	}
 	logger.Info("listening", "addr", listener.Addr().String())
-	return serve(ctx, server, listener)
+	return listener, nil
 }
 
 // serve runs server on listener until ctx is cancelled, then shuts it down gracefully.
