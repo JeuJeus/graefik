@@ -47,6 +47,7 @@ Details: [threat model](docs/threat-model.md).
 ## Technologies
 
 - Go (standard library, [samber/lo](https://github.com/samber/lo))
+- [Cytoscape.js](https://js.cytoscape.org/) in the browser, managed with hardened npm
 - Traefik v3 API (read-only)
 - GitHub Actions, golangci-lint (incl. gosec), govulncheck, gitleaks
 - Docker as release format
@@ -68,7 +69,11 @@ Details: [threat model](docs/threat-model.md).
 
 ## Development
 
+Needs Go and Node (see `.nvmrc`). The browser files Go embeds are generated from
+`package-lock.json`, so run `make ui` once after cloning and after dependency updates.
+
 ```sh
+make ui                              # npm ci + generate embedded browser files
 TRG_TRAEFIK_API_URL=http://localhost:8080 TRG_LISTEN_ADDR=127.0.0.1:9000 \
   go run ./cmd/traefik-routing-graph   # run from source
 go test -race ./...                  # unit tests

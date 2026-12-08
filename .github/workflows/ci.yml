@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
       - name: Check formatting
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
@@ -34,6 +35,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
@@ -48,6 +50,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
       - name: End-to-end test against a real Traefik
         env:
           GOCOVERDIR: ${{ runner.temp }}/e2e-cover
@@ -55,3 +58,17 @@ jobs:
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v ./e2e/...
           go tool covdata percent -i="$GOCOVERDIR"
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci # ignore-scripts via .npmrc
+      - name: Verify registry signatures and provenance
+        run: npm audit signatures

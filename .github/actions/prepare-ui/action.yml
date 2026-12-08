@@ -1,0 +1,12 @@
+name: Prepare UI
+description: Install browser dependencies (hardened npm) and generate the files Go embeds.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+    - run: npm ci # install scripts disabled via .npmrc
+      shell: bash
+    - run: npm run vendor
+      shell: bash

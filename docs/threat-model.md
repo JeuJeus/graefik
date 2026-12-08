@@ -25,6 +25,6 @@
 | DoS via huge or slow Traefik responses | Client timeouts, response body size limit, server `ReadHeaderTimeout`/`ReadTimeout`/`WriteTimeout`. |
 | Over-privileged Traefik API exposure | Traefik's API is reached on an internal network/entrypoint only, never `api.insecure` on a public entrypoint; the app only issues `GET`s. |
 | Secrets leakage (e.g. basicAuth hashes, headers in middleware config) | Do not render middleware config values that may contain credentials (allowlist the fields we display). |
-| Supply chain (Go modules, vendored JS) | Minimal dependencies; `go.sum` committed; `govulncheck` in CI; vendored JS pinned with recorded version and SHA-256; Dependabot; actions pinned to SHAs. |
+| Supply chain (Go modules, browser JS) | Minimal dependencies; `go.sum` and `package-lock.json` committed; `govulncheck` and `npm audit` in CI; npm install scripts disabled, exact versions, registry signatures verified; Dependabot with 7-day cooldown for npm; vendored copies checked against the lockfile; actions pinned to SHAs. |
 | Container escape / lateral movement | Distroless static image, non-root user, read-only root FS, no Docker socket mount. |
 | Error messages leaking internals | Log details server-side; return generic errors to clients. |

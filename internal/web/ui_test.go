@@ -1,0 +1,45 @@
+package web_test
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
+	"github.com/JeuJeus/traefik-routing-graph/internal/web"
+)
+
+func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
+	tests := map[string]struct {
+		path            string
+		wantContentType string
+	}{
+		"index page":       {path: "/", wantContentType: "text/html; charset=utf-8"},
+		"app script":       {path: "/ui/app.js", wantContentType: "text/javascript; charset=utf-8"},
+		"vendored library": {path: "/ui/vendor/cytoscape.esm.min.mjs", wantContentType: "text/javascript; charset=utf-8"},
+		"stylesheet":       {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			rec := get(t, handler, tt.path)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+			}
+			if got := rec.Header().Get("Content-Type"); got != tt.wantContentType {
+				t.Errorf("Content-Type = %q, want %q", got, tt.wantContentType)
+			}
+		})
+	}
+}
+
+func TestUI_NoDirectoryListingsOrTests(t *testing.T) {
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
+	for _, path := range []string{"/ui/", "/ui/vendor/", "/ui/graph.test.js"} {
+		t.Run(path, func(t *testing.T) {
+			if rec := get(t, handler, path); rec.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want %d", rec.Code, http.StatusNotFound)
+			}
+		})
+	}
+}

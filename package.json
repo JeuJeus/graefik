@@ -1,0 +1,12 @@
+{
+  "name": "traefik-routing-graph-ui",
+  "private": true,
+  "type": "module",
+  "description": "Browser dependencies and UI tests; Go embeds the vendored copies.",
+  "scripts": {
+    "vendor": "cp node_modules/cytoscape/dist/cytoscape.esm.min.mjs internal/web/ui/vendor/cytoscape.esm.min.mjs && cp node_modules/cytoscape/LICENSE internal/web/ui/vendor/cytoscape.LICENSE"
+  },
+  "dependencies": {
+    "cytoscape": "3.35.0"
+  }
+}

@@ -48,6 +48,7 @@ func NewHandler(source GraphSource, logger *slog.Logger, opts Options) http.Hand
 			logger.WarnContext(r.Context(), "write routing graph", "error", err)
 		}
 	})
+	registerUI(mux)
 	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, mux))
 }
 
