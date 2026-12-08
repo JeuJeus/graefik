@@ -2,7 +2,6 @@
 package traefik
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -51,14 +50,18 @@ type Client struct {
 // absolute http(s) URL without credentials (HTTP errors would log them).
 // httpClient must have a timeout, so a hanging Traefik cannot block us forever.
 func NewClient(baseURL string, httpClient *http.Client) (*Client, error) {
-	u, err := parseBaseURL(baseURL)
+	apiURL, err := parseBaseURL(baseURL)
 	if err != nil {
 		return nil, err
 	}
-	if httpClient == nil || httpClient.Timeout <= 0 {
+	if !hasTimeout(httpClient) {
 		return nil, ErrMissingTimeout
 	}
-	return &Client{baseURL: u, http: withoutRedirects(httpClient)}, nil
+	return &Client{baseURL: apiURL, http: withoutRedirects(httpClient)}, nil
+}
+
+func hasTimeout(c *http.Client) bool {
+	return c != nil && c.Timeout > 0
 }
 
 // withoutRedirects returns a copy of c that hands 3xx responses back instead of
@@ -87,15 +90,15 @@ func parseBaseURL(raw string) (*url.URL, error) {
 
 // Routers returns all HTTP routers Traefik knows about, following pagination.
 func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
-	var all []apiRouter
+	var fetched []apiRouter
 	for page := 1; page <= maxPages; page++ {
 		routers, hasNext, err := c.fetchPage(ctx, page)
 		if err != nil {
 			return nil, fmt.Errorf("fetch routers page %d: %w", page, err)
 		}
-		all = append(all, routers...)
+		fetched = append(fetched, routers...)
 		if !hasNext {
-			return lo.Map(newestPerName(all), func(r apiRouter, _ int) graph.Router { return toRouter(r) }), nil
+			return toRouters(newestPerName(fetched)), nil
 		}
 	}
 	return nil, fmt.Errorf("fetch routers: more than %d pages: %w", maxPages, ErrTooManyPages)
@@ -113,12 +116,7 @@ func newestPerName(routers []apiRouter) []apiRouter {
 // fetchPage reads one page of routers. hasNext is true only if Traefik names
 // the following page, so a misbehaving server cannot send us backwards.
 func (c *Client) fetchPage(ctx context.Context, page int) (routers []apiRouter, hasNext bool, err error) {
-	endpoint := c.baseURL.JoinPath("api/http/routers")
-	endpoint.RawQuery = url.Values{
-		"page":     {strconv.Itoa(page)},
-		"per_page": {strconv.Itoa(pageSize)},
-	}.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.pageURL(page), nil)
 	if err != nil {
 		return nil, false, fmt.Errorf("build request: %w", err)
 	}
@@ -135,7 +133,20 @@ func (c *Client) fetchPage(ctx context.Context, page int) (routers []apiRouter, 
 	if err != nil {
 		return nil, false, err
 	}
-	return routers, resp.Header.Get("X-Next-Page") == strconv.Itoa(page+1), nil
+	return routers, isNextPage(resp.Header, page), nil
+}
+
+func (c *Client) pageURL(page int) string {
+	endpoint := c.baseURL.JoinPath("api/http/routers")
+	endpoint.RawQuery = url.Values{
+		"page":     {strconv.Itoa(page)},
+		"per_page": {strconv.Itoa(pageSize)},
+	}.Encode()
+	return endpoint.String()
+}
+
+func isNextPage(header http.Header, page int) bool {
+	return header.Get("X-Next-Page") == strconv.Itoa(page+1)
 }
 
 var errTrailingData = errors.New("unexpected trailing data")
@@ -143,21 +154,34 @@ var errTrailingData = errors.New("unexpected trailing data")
 // decodePage decodes one JSON array and requires that nothing but whitespace
 // follows it. Reading up to EOF also lets the connection be reused.
 func decodePage(body io.Reader) ([]apiRouter, error) {
-	dec := json.NewDecoder(body)
+	decoder := json.NewDecoder(body)
 	var routers []apiRouter
-	err := dec.Decode(&routers)
-	if err == nil {
-		if _, next := dec.Token(); next != io.EOF {
-			err = fmt.Errorf("after the JSON array: %w", cmp.Or(next, errTrailingData))
-		}
+	if err := decoder.Decode(&routers); err != nil {
+		return nil, decodeError(err)
 	}
-	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-		return nil, fmt.Errorf("page above %d bytes: %w", maxPageBytes, ErrResponseTooLarge)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("decode: %w", err)
+	if err := requireEndOfInput(decoder); err != nil {
+		return nil, decodeError(err)
 	}
 	return routers, nil
+}
+
+func requireEndOfInput(decoder *json.Decoder) error {
+	_, err := decoder.Token()
+	switch {
+	case err == io.EOF:
+		return nil
+	case err != nil:
+		return fmt.Errorf("after the JSON array: %w", err)
+	default:
+		return fmt.Errorf("after the JSON array: %w", errTrailingData)
+	}
+}
+
+func decodeError(err error) error {
+	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+		return fmt.Errorf("page above %d bytes: %w", maxPageBytes, ErrResponseTooLarge)
+	}
+	return fmt.Errorf("decode: %w", err)
 }
 
 // apiRouter is the subset of Traefik's router representation we use.
@@ -172,11 +196,15 @@ type apiRouter struct {
 	Errors      []string `json:"error"`
 }
 
+func toRouters(routers []apiRouter) []graph.Router {
+	return lo.Map(routers, func(r apiRouter, _ int) graph.Router { return toRouter(r) })
+}
+
 func toRouter(r apiRouter) graph.Router {
 	return graph.Router{
 		Name:        r.Name,
 		EntryPoints: r.Using,
-		Middlewares: lo.Map(r.Middlewares, func(m string, _ int) string { return qualifiedName(m, r.Provider) }),
+		Middlewares: qualifiedNames(r.Middlewares, r.Provider),
 		Service:     qualifiedName(r.Service, r.Provider),
 		Parents:     r.ParentRefs,
 		Status:      toStatus(r.Status),
@@ -192,6 +220,10 @@ func toStatus(status string) graph.Status {
 	default:
 		return graph.StatusUnknown
 	}
+}
+
+func qualifiedNames(names []string, provider string) []string {
+	return lo.Map(names, func(name string, _ int) string { return qualifiedName(name, provider) })
 }
 
 // qualifiedName mirrors Traefik's GetQualifiedName: names without "@provider"
