@@ -32,7 +32,8 @@ const mount = (page: Page): Promise<void> => {
   return load(page, view);
 };
 
-// One load at a time: a slower earlier response must not overwrite a newer one.
+// One load at a time (refresh disabled while loading), so a slower earlier
+// response cannot overwrite a newer one.
 const load = async (page: Page, view: GraphView): Promise<void> => {
   page.status.textContent = "Loading…"; // set synchronously, before the first await
   page.refresh.disabled = true;
