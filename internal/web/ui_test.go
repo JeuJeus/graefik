@@ -48,6 +48,18 @@ func TestUI_IndexPageLinksTheFavicon(t *testing.T) {
 	}
 }
 
+func TestUI_IndexPageIsNamedTraefikRoutingGraph(t *testing.T) {
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
+
+	body := get(t, handler, "/").Body.String()
+
+	for _, want := range []string{"<title>Traefik Routing Graph</title>", "<h1>Traefik Routing Graph</h1>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("index page does not contain %s", want)
+		}
+	}
+}
+
 func TestUI_NoDirectoryListingsOrSources(t *testing.T) {
 	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
 	for _, path := range []string{"/ui/", "/ui/vendor/", "/ui/dist/", "/ui/src/graph.ts", "/ui/src/graph.test.ts"} {
