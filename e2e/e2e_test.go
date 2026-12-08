@@ -68,9 +68,7 @@ func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
 	compose := startCompose(t, "image")
 	waitForRouters(t, "http://"+compose("port", "traefik", "8080"))
 	appURL := "http://" + compose("port", "app", "9000")
-	waitFor(t, "the image to serve /api/graph", func() bool {
-		return tryGetJSON(appURL+"/api/graph", &graphJSON{}) == nil
-	})
+	waitForApp(t, appURL)
 
 	t.Run("serves the graph read from Traefik", checkServesGraph(appURL))
 	t.Run("serves the UI with a Content Security Policy", checkServesUI(appURL))
@@ -87,15 +85,7 @@ func checkServesGraph(appURL string) func(*testing.T) {
 
 func checkServesUI(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, appURL+"/", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = resp.Body.Close()
+		resp := getWithoutBody(t, appURL+"/", "")
 		if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Security-Policy") == "" {
 			t.Errorf("GET / = %d, CSP %q; want 200 with a CSP", resp.StatusCode, resp.Header.Get("Content-Security-Policy"))
 		}
@@ -164,16 +154,7 @@ func checkParentHasNoServiceEdge(g graphJSON) func(*testing.T) {
 
 func checkForeignHostRejected(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, appURL+"/api/graph", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.Host = "attacker.example"
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = resp.Body.Close()
+		resp := getWithoutBody(t, appURL+"/api/graph", "attacker.example")
 		if resp.StatusCode != http.StatusMisdirectedRequest {
 			t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusMisdirectedRequest)
 		}
@@ -235,7 +216,7 @@ func waitForRouters(t *testing.T, traefikURL string) {
 	t.Helper()
 	waitFor(t, "Traefik to load dynamic.yaml", func() bool {
 		var routers []struct{ Name string }
-		return tryGetJSON(traefikURL+"/api/http/routers", &routers) == nil &&
+		return tryGetJSON(t.Context(), traefikURL+"/api/http/routers", &routers) == nil &&
 			slices.ContainsFunc(routers, func(r struct{ Name string }) bool { return r.Name == "broken@file" })
 	})
 }
@@ -275,10 +256,15 @@ func startApp(t *testing.T, traefikURL string) string {
 	})
 
 	url := "http://" + addr
-	waitFor(t, "app to serve /api/graph", func() bool {
-		return tryGetJSON(url+"/api/graph", &graphJSON{}) == nil
-	})
+	waitForApp(t, url)
 	return url
+}
+
+func waitForApp(t *testing.T, appURL string) {
+	t.Helper()
+	waitFor(t, "the app to serve /api/graph", func() bool {
+		return tryGetJSON(t.Context(), appURL+"/api/graph", &graphJSON{}) == nil
+	})
 }
 
 func freeAddr(t *testing.T) string {
@@ -304,19 +290,13 @@ func waitFor(t *testing.T, what string, ready func() bool) {
 
 func getJSON(t *testing.T, url string, v any) {
 	t.Helper()
-	if err := tryGetJSON(url, v); err != nil {
+	if err := tryGetJSON(t.Context(), url, v); err != nil {
 		t.Fatalf("GET %s: %v", url, err)
 	}
 }
 
-func tryGetJSON(url string, v any) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return err
-	}
-	resp, err := http.DefaultClient.Do(req)
+func tryGetJSON(ctx context.Context, url string, v any) error {
+	resp, err := get(ctx, url, "")
 	if err != nil {
 		return err
 	}
@@ -325,6 +305,29 @@ func tryGetJSON(url string, v any) error {
 		return fmt.Errorf("status %d", resp.StatusCode)
 	}
 	return json.NewDecoder(resp.Body).Decode(v)
+}
+
+// getWithoutBody returns the response to GET url with its body already
+// closed: for checks of status and headers. host as in get.
+func getWithoutBody(t *testing.T, url, host string) *http.Response {
+	t.Helper()
+	resp, err := get(t.Context(), url, host)
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	_ = resp.Body.Close()
+	return resp
+}
+
+// get sends GET url with host as Host header ("" keeps the URL's host, as in
+// net/http) and gives up after 5 s, including reading the body.
+func get(ctx context.Context, url, host string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Host = host
+	return (&http.Client{Timeout: 5 * time.Second}).Do(req)
 }
 
 func node(t *testing.T, g graphJSON, id string) nodeJSON {
