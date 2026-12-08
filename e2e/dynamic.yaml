@@ -1,0 +1,34 @@
+# Covers the cases our client and graph handle (see docs/architecture.md,
+# "Traefik API facts"). Backends don't need to exist: only routing is inspected.
+http:
+  routers:
+    # Unqualified middleware and service names -> qualified with @file.
+    whoami:
+      rule: Host(`whoami.localhost`)
+      entryPoints: [web]
+      middlewares: [strip]
+      service: whoami
+    # Multi-layer routing: parent without service, child via parentRefs.
+    api:
+      rule: PathPrefix(`/api`)
+      entryPoints: [websecure]
+    api-v1:
+      rule: PathPrefix(`/api/v1`)
+      parentRefs: [api]
+      service: whoami
+    # References a missing service -> Traefik disables it with an error.
+    broken:
+      rule: Host(`broken.localhost`)
+      entryPoints: [web]
+      service: does-not-exist
+
+  middlewares:
+    strip:
+      stripPrefix:
+        prefixes: [/strip]
+
+  services:
+    whoami:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9

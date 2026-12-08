@@ -1,5 +1,8 @@
 version: "2"
 
+run:
+  build-tags: [e2e] # lint the e2e tests too
+
 linters:
   enable:
     - bodyclose
@@ -10,6 +13,13 @@ linters:
     - revive
     - unconvert
     - unparam
+  exclusions:
+    rules:
+      # e2e tests start docker compose and the binary they just built; the
+      # arguments come from the test itself, not from external input.
+      - path: ^e2e/
+        linters: [gosec]
+        text: G204
 
 formatters:
   enable:

@@ -1,0 +1,213 @@
+//go:build e2e
+
+// Package e2e_test runs the real binary against a real Traefik (Docker
+// Compose, file provider only). Run with: go test -tags e2e ./e2e/...
+// Set GOCOVERDIR to collect coverage of the binary (it is built with -cover).
+package e2e_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+)
+
+// graphJSON mirrors the public JSON contract of GET /api/graph; the test treats
+// the app as a black box and does not import its packages.
+type graphJSON struct {
+	Nodes []nodeJSON `json:"nodes"`
+	Edges []edgeJSON `json:"edges"`
+}
+
+type nodeJSON struct {
+	ID          string   `json:"id"`
+	Middlewares []string `json:"middlewares"`
+	Status      string   `json:"status"`
+	Errors      []string `json:"errors"`
+}
+
+type edgeJSON struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+func TestGraph_AgainstRealTraefik(t *testing.T) {
+	traefikURL := startTraefik(t)
+	appURL := startApp(t, traefikURL)
+
+	var g graphJSON
+	getJSON(t, appURL+"/api/graph", &g)
+
+	t.Run("unqualified middleware gets the router's provider", func(t *testing.T) {
+		if got := node(t, g, "router:whoami@file").Middlewares; !slices.Equal(got, []string{"strip@file"}) {
+			t.Errorf("middlewares = %v, want [strip@file]", got)
+		}
+	})
+	t.Run("enabled router reports enabled", func(t *testing.T) {
+		if got := node(t, g, "router:whoami@file").Status; got != "enabled" {
+			t.Errorf("status = %q, want enabled", got)
+		}
+	})
+	t.Run("router with missing service is disabled with an error", func(t *testing.T) {
+		n := node(t, g, "router:broken@file")
+		if n.Status != "disabled" || len(n.Errors) == 0 {
+			t.Errorf("status = %q, errors = %v; want disabled with errors", n.Status, n.Errors)
+		}
+	})
+	for _, e := range [][2]string{
+		{"entrypoint:web", "router:whoami@file"},
+		{"router:whoami@file", "service:whoami@file"}, // unqualified service name, qualified
+		{"router:api@file", "router:api-v1@file"},     // parent -> child
+	} {
+		t.Run("edge "+e[0]+" -> "+e[1], func(t *testing.T) {
+			if !hasEdge(g, e[0], e[1]) {
+				t.Errorf("edge missing; edges = %+v", g.Edges)
+			}
+		})
+	}
+	t.Run("parent router has no service edge", func(t *testing.T) {
+		for _, e := range g.Edges {
+			if e.From == "router:api@file" && strings.HasPrefix(e.To, "service:") {
+				t.Errorf("unexpected edge %s -> %s", e.From, e.To)
+			}
+		}
+	})
+}
+
+// startTraefik starts Traefik with dynamic.yaml and waits until its file
+// provider has loaded our routers (the API answers before that).
+func startTraefik(t *testing.T) string {
+	t.Helper()
+	compose := func(args ...string) string {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), "docker", append([]string{"compose", "-p", "trg-e2e", "-f", "compose.yaml"}, args...)...)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("docker compose %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	t.Cleanup(func() {
+		// t.Context() is already cancelled when cleanups run.
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "docker", "compose", "-p", "trg-e2e", "-f", "compose.yaml", "down", "--volumes", "--remove-orphans")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Logf("docker compose down: %v\n%s", err, out)
+		}
+	})
+	compose("up", "-d", "--quiet-pull")
+	url := "http://" + compose("port", "traefik", "8080")
+
+	waitFor(t, "Traefik to load dynamic.yaml", func() bool {
+		var routers []struct{ Name string }
+		return tryGetJSON(url+"/api/http/routers", &routers) == nil &&
+			slices.ContainsFunc(routers, func(r struct{ Name string }) bool { return r.Name == "broken@file" })
+	})
+	return url
+}
+
+// startApp builds the binary with coverage, runs it against traefikURL and
+// stops it with SIGTERM, so a clean shutdown (and coverage output) is exercised.
+func startApp(t *testing.T, traefikURL string) string {
+	t.Helper()
+	binary := filepath.Join(t.TempDir(), "app")
+	build := exec.CommandContext(t.Context(), "go", "build", "-cover", "-o", binary, "../cmd/traefik-routing-graph")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+
+	addr := freeAddr(t)
+	var logs bytes.Buffer
+	// Not tied to t.Context(): the cleanup stops it with SIGTERM to exercise shutdown.
+	app := exec.CommandContext(context.Background(), binary)
+	app.Env = append(os.Environ(), "TRG_TRAEFIK_API_URL="+traefikURL, "TRG_LISTEN_ADDR="+addr)
+	app.Stdout, app.Stderr = &logs, &logs
+	if err := app.Start(); err != nil {
+		t.Fatalf("start app: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = app.Process.Signal(syscall.SIGTERM)
+		if err := app.Wait(); err != nil {
+			t.Errorf("app did not shut down cleanly: %v\n%s", err, logs.String())
+		}
+		if t.Failed() {
+			t.Logf("app log:\n%s", logs.String())
+		}
+	})
+
+	url := "http://" + addr
+	waitFor(t, "app to serve /api/graph", func() bool {
+		return tryGetJSON(url+"/api/graph", &graphJSON{}) == nil
+	})
+	return url
+}
+
+func freeAddr(t *testing.T) string {
+	t.Helper()
+	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("find free port: %v", err)
+	}
+	defer func() { _ = l.Close() }()
+	return l.Addr().String()
+}
+
+func waitFor(t *testing.T, what string, ready func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(30 * time.Second)
+	for !ready() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
+func getJSON(t *testing.T, url string, v any) {
+	t.Helper()
+	if err := tryGetJSON(url, v); err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+}
+
+func tryGetJSON(url string, v any) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return json.NewDecoder(resp.Body).Decode(v)
+}
+
+func node(t *testing.T, g graphJSON, id string) nodeJSON {
+	t.Helper()
+	i := slices.IndexFunc(g.Nodes, func(n nodeJSON) bool { return n.ID == id })
+	if i < 0 {
+		t.Fatalf("node %s missing", id)
+	}
+	return g.Nodes[i]
+}
+
+func hasEdge(g graphJSON, from, to string) bool {
+	return slices.ContainsFunc(g.Edges, func(e edgeJSON) bool { return e.From == from && e.To == to })
+}
