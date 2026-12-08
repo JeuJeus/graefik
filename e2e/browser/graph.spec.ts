@@ -1,4 +1,4 @@
-import { expect, type Route, test } from "@playwright/test";
+import { expect, type Locator, type Route, test } from "@playwright/test";
 
 test("loads and draws the routing graph", async ({ page }) => {
   await page.goto("/");
@@ -46,15 +46,27 @@ test("refresh button loads the graph again", async ({ page }) => {
 test("refresh with unchanged data keeps the drawing identical", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
-  const before = await page.locator("#graph").screenshot();
+  const before = await settledScreenshot(page.locator("#graph"));
 
   const reload = page.waitForResponse("**/api/graph");
   await page.locator("#refresh").click();
   await reload;
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  const after = await settledScreenshot(page.locator("#graph"));
 
-  expect(await page.locator("#graph").screenshot()).toEqual(before);
+  expect(after.equals(before), "drawing changed after refresh").toBe(true);
 });
+
+// Cytoscape draws in animation frames (and labels may wait for fonts): only a
+// screenshot that equals the next one shows the finished drawing.
+const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
+  await expect(async () => {
+    const first = await locator.screenshot();
+    const second = await locator.screenshot();
+    expect(first.equals(second)).toBe(true);
+  }).toPass({ timeout: 10_000 });
+  return locator.screenshot();
+};
 
 ([
   ["the app answers 502", (route: Route) => route.fulfill({ status: 502, body: "routing data unavailable" })],
