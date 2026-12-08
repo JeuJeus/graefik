@@ -30,3 +30,14 @@ test("renders HTML in Traefik names as text, never as markup", async ({ page }) 
   await expect(page.locator("img")).toHaveCount(0);
   await expect(page.locator("b")).toHaveCount(0);
 });
+
+test("refresh button loads the graph again", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+
+  const reload = page.waitForRequest("**/api/graph", { timeout: 5000 });
+  await page.locator("#refresh").click();
+
+  await reload;
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+});
