@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Route, test } from "@playwright/test";
 
 test("loads and draws the routing graph", async ({ page }) => {
   await page.goto("/");
@@ -40,4 +40,17 @@ test("refresh button loads the graph again", async ({ page }) => {
 
   await reload;
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
+});
+
+([
+  ["the app answers 502", (route: Route) => route.fulfill({ status: 502, body: "routing data unavailable" })],
+  ["the request fails", (route: Route) => route.abort("connectionrefused")],
+] as const).forEach(([failure, handle]) => {
+  test(`reports unavailable routing data when ${failure}`, async ({ page }) => {
+    await page.route("**/api/graph", handle);
+
+    await page.goto("/");
+
+    await expect(page.locator("#status")).toHaveText("Routing data unavailable");
+  });
 });

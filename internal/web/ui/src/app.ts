@@ -11,13 +11,18 @@ const show = (cy: Graph, graph: GraphJSON): void => {
   cy.layout({ name: "breadthfirst", directed: true }).run();
 };
 
+// fetchGraph resolves to undefined on any failure: network, HTTP status or JSON.
+const fetchGraph = async (url: string): Promise<GraphJSON | undefined> => {
+  const response = await fetch(url).catch(() => undefined);
+  return response?.ok === true ? ((await response.json().catch(() => undefined)) as GraphJSON | undefined) : undefined;
+};
+
 const load = async (status: HTMLElement, cy: Graph): Promise<void> => {
-  const response = await fetch("/api/graph");
-  if (!response.ok) {
+  const graph = await fetchGraph("/api/graph");
+  if (graph === undefined) {
     status.textContent = "Routing data unavailable";
     return;
   }
-  const graph = (await response.json()) as GraphJSON;
   show(cy, graph);
   status.textContent = `Loaded ${String(graph.nodes.length)} nodes, ${String(graph.edges.length)} edges`;
 };
