@@ -67,6 +67,15 @@ export default defineConfig(
     },
   },
   {
+    // is-immutable-type 5.0.4 caches immutability by a type's recursion
+    // identity, which generic instances share (every `readonly X[]` is
+    // ReadonlyArray), across files. Test helpers then decided how graph.ts's
+    // types were rated, so lint results depended on file order. Production
+    // code keeps the check; tests don't feed the shared cache.
+    files: [unitTests],
+    rules: { "functional/prefer-immutable-types": "off" },
+  },
+  {
     // Tests set up and assert step by step, so they may be a little longer.
     files: [unitTests, browserTests],
     rules: {
