@@ -21,3 +21,6 @@ updates:
       # lift once it supports TypeScript 7.
       - dependency-name: typescript
         versions: [">=6.1.0"]
+      # Node's types follow the Node runtime in .nvmrc: bump both together.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
