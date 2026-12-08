@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
 	"github.com/JeuJeus/traefik-routing-graph/internal/web"
@@ -24,7 +25,7 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 		},
 		Edges: []graph.Edge{{From: router, To: service}},
 	}
-	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return g, nil }, discardLogger())
+	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return g, nil }, discardLogger(), time.Minute)
 
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
@@ -53,7 +54,7 @@ func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	web.NewHandler(failing, logger).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+	web.NewHandler(failing, logger, time.Minute).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
 
 	if rec.Code != http.StatusBadGateway {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusBadGateway)
@@ -76,7 +77,7 @@ func TestAllResponses_CarrySecurityHeaders(t *testing.T) {
 		"Referrer-Policy":         "no-referrer",
 		"Cache-Control":           "no-store",
 	}
-	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return graph.Graph{}, nil }, discardLogger())
+	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return graph.Graph{}, nil }, discardLogger(), time.Minute)
 	for _, path := range []string{"/api/graph", "/does-not-exist"} {
 		t.Run(path, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -88,5 +89,31 @@ func TestAllResponses_CarrySecurityHeaders(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A slow Traefik must end in the designed 502, not in a request that runs
+// until the server's write deadline drops the connection.
+func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
+	hanging := func(ctx context.Context) (graph.Graph, error) {
+		<-ctx.Done()
+		return graph.Graph{}, ctx.Err()
+	}
+	handler := web.NewHandler(hanging, discardLogger(), 50*time.Millisecond)
+
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+		done <- rec
+	}()
+
+	select {
+	case rec := <-done:
+		if rec.Code != http.StatusBadGateway {
+			t.Errorf("status = %d, want %d", rec.Code, http.StatusBadGateway)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no response within 2s: fetch has no deadline")
 	}
 }

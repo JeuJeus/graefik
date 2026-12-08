@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/samber/lo"
 
@@ -15,11 +16,16 @@ import (
 // GraphSource supplies the current routing graph.
 type GraphSource func(context.Context) (graph.Graph, error)
 
-// NewHandler returns the HTTP handler of the application.
-func NewHandler(source GraphSource, logger *slog.Logger) http.Handler {
+// NewHandler returns the HTTP handler of the application. fetchTimeout bounds
+// how long one request may spend getting the graph from source.
+func NewHandler(source GraphSource, logger *slog.Logger, fetchTimeout time.Duration) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/graph", func(w http.ResponseWriter, r *http.Request) {
-		g, err := source(r.Context())
+		// One deadline for the whole fetch (possibly many Traefik pages), so a
+		// slow Traefik ends in a 502 instead of a dropped connection.
+		ctx, cancel := context.WithTimeout(r.Context(), fetchTimeout)
+		defer cancel()
+		g, err := source(ctx)
 		if err != nil {
 			// Details (hostnames, ports) stay in the server log.
 			logger.ErrorContext(r.Context(), "fetch routing graph", "error", err)

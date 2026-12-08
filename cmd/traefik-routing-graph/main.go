@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -19,6 +20,9 @@ import (
 	"github.com/JeuJeus/traefik-routing-graph/internal/traefik"
 	"github.com/JeuJeus/traefik-routing-graph/internal/web"
 )
+
+// graphFetchTimeout bounds one GET /api/graph, all Traefik pages included.
+const graphFetchTimeout = 30 * time.Second
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
@@ -49,12 +53,15 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 
 	server := &http.Server{
 		Addr:              cfg.ListenAddr,
-		Handler:           web.NewHandler(source, logger),
+		Handler:           web.NewHandler(source, logger, graphFetchTimeout),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      60 * time.Second, // fetching many pages from Traefik can take a while
+		WriteTimeout:      graphFetchTimeout + 5*time.Second, // backstop; the handler answers 502 first
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    64 << 10,
+		// Requests derive from ctx: on SIGTERM, fetches still running are
+		// cancelled, so graceful shutdown finishes within its timeout.
+		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	return serve(ctx, server, logger)
 }
