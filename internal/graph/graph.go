@@ -126,25 +126,34 @@ func routerNode(r Router) Node {
 	}
 }
 
-// routerEdges are the edges traffic takes through r: in from each entrypoint and
-// known parent router, out to its service if it has one (parent routers hand
-// traffic to their children instead; dead-end routers are disabled by Traefik).
-// Missing parents are skipped: Traefik already disables such a router and
-// reports why in its status and errors.
+// routerEdges are the edges traffic takes through r: in from its entrypoints
+// and parent routers, out to its service.
 func routerEdges(r Router, knownRouters map[string]bool) []Edge {
-	router := routerID(r)
-	fromEntryPoints := lo.Map(r.EntryPoints, func(ep string, _ int) Edge {
-		return Edge{From: NodeID{Kind: KindEntryPoint, Name: ep}, To: router}
+	return slices.Concat(entryPointEdges(r), parentEdges(r, knownRouters), serviceEdges(r))
+}
+
+func entryPointEdges(r Router) []Edge {
+	return lo.Map(r.EntryPoints, func(ep string, _ int) Edge {
+		return Edge{From: NodeID{Kind: KindEntryPoint, Name: ep}, To: routerID(r)}
 	})
+}
+
+// parentEdges skip missing parents: Traefik already disables such a router and
+// reports why in its status and errors.
+func parentEdges(r Router, knownRouters map[string]bool) []Edge {
 	parents := lo.Filter(r.Parents, func(parent string, _ int) bool { return knownRouters[parent] })
-	fromParents := lo.Map(parents, func(parent string, _ int) Edge {
-		return Edge{From: NodeID{Kind: KindRouter, Name: parent}, To: router}
+	return lo.Map(parents, func(parent string, _ int) Edge {
+		return Edge{From: NodeID{Kind: KindRouter, Name: parent}, To: routerID(r)}
 	})
-	toService := []Edge{}
-	if r.Service != "" {
-		toService = []Edge{{From: router, To: NodeID{Kind: KindService, Name: r.Service}}}
+}
+
+// serviceEdges is empty for routers without a service: parent routers hand
+// traffic to their children, dead-end routers are disabled by Traefik.
+func serviceEdges(r Router) []Edge {
+	if r.Service == "" {
+		return nil
 	}
-	return slices.Concat(fromEntryPoints, fromParents, toService)
+	return []Edge{{From: routerID(r), To: NodeID{Kind: KindService, Name: r.Service}}}
 }
 
 func routerID(r Router) NodeID {
