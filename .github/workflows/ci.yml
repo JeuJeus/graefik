@@ -72,3 +72,5 @@ jobs:
       - run: npm ci # ignore-scripts via .npmrc
       - name: Verify registry signatures and provenance
         run: npm audit signatures
+      - name: UI unit tests
+        run: npm test

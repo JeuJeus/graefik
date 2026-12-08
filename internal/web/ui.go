@@ -10,7 +10,7 @@ import (
 // uiFiles lists the served files explicitly, so tests or other files next to
 // them can never end up in the binary.
 //
-//go:embed ui/index.html ui/app.js ui/style.css ui/vendor/cytoscape.esm.min.mjs
+//go:embed ui/index.html ui/app.js ui/graph.js ui/style.css ui/vendor/cytoscape.esm.min.mjs
 var uiFiles embed.FS
 
 // registerUI serves the page at / and its files at /ui/... — files only, no
