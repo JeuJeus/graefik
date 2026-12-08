@@ -6,3 +6,27 @@ test("loads and draws the routing graph", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText(/^Loaded \d+ nodes, \d+ edges$/);
   await expect(page.locator("#graph canvas").first()).toBeVisible();
 });
+
+// The strict CSP (no inline scripts/styles, same origin only) must not break
+// the page; a violation would mean something is blocked or injected.
+test("runs without Content Security Policy violations", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+
+  const violations = (await page.consoleMessages())
+    .map((m) => m.text())
+    .filter((text) => text.includes("Content Security Policy"));
+  expect(violations).toEqual([]);
+});
+
+// e2e/dynamic.yaml has a router named "<img src=x onerror=alert(1)>" with a
+// middleware "<b>bold</b>" (Traefik's error message repeats it). Such names
+// may only ever be text: checked in the DOM, since the CSP alone would only
+// block execution, not the injection itself.
+test("renders HTML in Traefik names as text, never as markup", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+
+  await expect(page.locator("img")).toHaveCount(0);
+  await expect(page.locator("b")).toHaveCount(0);
+});

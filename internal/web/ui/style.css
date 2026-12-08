@@ -20,3 +20,8 @@ h1 {
 #graph {
   height: calc(100vh - 3.5rem);
 }
+
+/* Cytoscape would inject this as an inline <style>, which the CSP blocks. */
+.__________cytoscape_container {
+  position: relative;
+}

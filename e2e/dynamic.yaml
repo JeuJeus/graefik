@@ -22,6 +22,13 @@ http:
       entryPoints: [web]
       service: does-not-exist
 
+    # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
+    "<img src=x onerror=alert(1)>":
+      rule: Host(`xss.localhost`)
+      entryPoints: [web]
+      middlewares: ["<b>bold</b>"]
+      service: whoami
+
   middlewares:
     strip:
       stripPrefix:
