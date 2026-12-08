@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
@@ -20,6 +21,7 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 		"style module":     {path: "/ui/dist/style.js", wantContentType: "text/javascript; charset=utf-8"},
 		"vendored library": {path: "/ui/vendor/cytoscape.esm.min.mjs", wantContentType: "text/javascript; charset=utf-8"},
 		"stylesheet":       {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
+		"favicon":          {path: "/ui/favicon.svg", wantContentType: "image/svg+xml"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -32,6 +34,17 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 				t.Errorf("Content-Type = %q, want %q", got, tt.wantContentType)
 			}
 		})
+	}
+}
+
+func TestUI_IndexPageLinksTheFavicon(t *testing.T) {
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
+
+	body := get(t, handler, "/").Body.String()
+
+	const faviconLink = `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`
+	if !strings.Contains(body, faviconLink) {
+		t.Errorf("index page does not contain %s", faviconLink)
 	}
 }
 
