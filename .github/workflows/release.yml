@@ -56,6 +56,9 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           sbom: true
+          # Reads what the ci job of this run just wrote. No cache-to: a tag-scoped
+          # cache is never read again and only evicts main's.
+          cache-from: type=gha
       # GitHub stores attestations only for public repos (or Enterprise Cloud);
       # on a private user-owned repo the API rejects them and fails the release.
       - if: ${{ !github.event.repository.private }}
