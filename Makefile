@@ -11,4 +11,5 @@ build: ui
 
 test: ui
 	go test -race ./...
+	npm run lint
 	npm test

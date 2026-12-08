@@ -74,6 +74,7 @@ Needs Go and Node (see `.nvmrc`). The browser files Go embeds are generated from
 
 ```sh
 make ui                              # npm ci, vendor browser deps, compile TypeScript
+npm run lint                         # UI lint (strict + functional rules)
 npm test                             # UI type check + unit tests
 TRG_TRAEFIK_API_URL=http://localhost:8080 TRG_LISTEN_ADDR=127.0.0.1:9000 \
   go run ./cmd/traefik-routing-graph   # run from source

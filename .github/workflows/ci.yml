@@ -72,5 +72,7 @@ jobs:
       - run: npm ci # ignore-scripts via .npmrc
       - name: Verify registry signatures and provenance
         run: npm audit signatures
-      - name: UI unit tests
+      - name: UI lint (typescript-eslint strict + functional)
+        run: npm run lint
+      - name: UI type check and unit tests
         run: npm test
