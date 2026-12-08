@@ -1,5 +1,15 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
+const openLoaded = async (page: Page): Promise<void> => {
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+};
+
+const refreshGraph = async (page: Page): Promise<void> => {
+  await page.locator("#refresh").click();
+  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+};
+
 test("loads and draws the routing graph", async ({ page }) => {
   await page.goto("/");
 
@@ -10,8 +20,7 @@ test("loads and draws the routing graph", async ({ page }) => {
 // The strict CSP (no inline scripts/styles, same origin only) must not break
 // the page; a violation would mean something is blocked or injected.
 test("runs without Content Security Policy violations", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await openLoaded(page);
 
   const violations = (await page.consoleMessages())
     .map((m) => m.text())
@@ -24,8 +33,7 @@ test("runs without Content Security Policy violations", async ({ page }) => {
 // may only ever be text: checked in the DOM, since the CSP alone would only
 // block execution, not the injection itself.
 test("renders HTML in Traefik names as text, never as markup", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await openLoaded(page);
 
   await expect(page.locator("img")).toHaveCount(0);
   await expect(page.locator("b")).toHaveCount(0);
@@ -43,20 +51,17 @@ test("lists routers that are not enabled, with Traefik's errors as text", async 
 });
 
 test("refresh button loads the graph again", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await openLoaded(page);
 
   const reload = page.waitForRequest("**/api/graph", { timeout: 5000 });
-  await page.locator("#refresh").click();
+  await refreshGraph(page);
 
   await reload;
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
 });
 
 // Two refreshes in a row: the slower, older response must not overwrite the newer one.
 test("a slow earlier refresh does not overwrite a newer one", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await openLoaded(page);
   const slowAnswered = Promise.withResolvers<undefined>();
   const slowOld = async (route: Route): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -79,8 +84,8 @@ const graphWithRouters = (names: readonly string[]) => ({
   edges: [],
 });
 
-// Feedback while fetching; also what the refresh tests wait on, since the
-// "Loaded ..." text is the same before and after a refresh.
+// Feedback while fetching. The click sets it synchronously, so a refresh test
+// waiting for "Loaded" waits for the new load, not the old text.
 test("shows Loading… while the graph is fetched", async ({ page }) => {
   await page.route("**/api/graph", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -95,14 +100,10 @@ test("shows Loading… while the graph is fetched", async ({ page }) => {
 
 // Same data, deterministic layout: a refresh must not move, grow or shrink anything.
 test("refresh with unchanged data keeps the drawing identical", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await openLoaded(page);
   const before = await settledScreenshot(page.locator("#graph"));
 
-  const reload = page.waitForResponse("**/api/graph");
-  await page.locator("#refresh").click();
-  await reload;
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await refreshGraph(page);
   const after = await settledScreenshot(page.locator("#graph"));
 
   await test.info().attach("before refresh", { body: before, contentType: "image/png" });
@@ -169,8 +170,7 @@ const warnings = async (page: Page): Promise<readonly string[]> =>
 
 // Old data must not pass for current: after a failed refresh nothing stale stays visible.
 test("a failed refresh clears the graph and the problem list", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#problems li").first()).toBeVisible();
+  await openLoaded(page);
   await page.route("**/api/graph", (route) => route.fulfill({ status: 502, body: "routing data unavailable" }));
 
   await page.locator("#refresh").click();
