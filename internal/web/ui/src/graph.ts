@@ -72,8 +72,12 @@ const toNode = (node: NodeJSON): NodeElement => ({
 
 const toEdge = (edge: EdgeJSON): EdgeElement => ({
   group: "edges",
-  data: { id: `${edge.from}->${edge.to}`, source: edge.from, target: edge.to },
+  data: { id: edgeId(edge), source: edge.from, target: edge.to },
 });
+
+// Node ids start with their kind ("router:..."), never "edge:"; the JSON array
+// keeps the two ends apart whatever characters Traefik names contain.
+const edgeId = (edge: EdgeJSON): string => `edge:${JSON.stringify([edge.from, edge.to])}`;
 
 const isKnownClass = (value: string | undefined): value is string =>
   value !== undefined && knownClasses.has(value);

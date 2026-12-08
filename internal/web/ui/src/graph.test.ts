@@ -27,7 +27,7 @@ test("an edge connects its nodes in traffic direction", () => {
   assert.deepEqual(elements, [
     {
       group: "edges",
-      data: { id: "entrypoint:web->router:web@docker", source: "entrypoint:web", target: "router:web@docker" },
+      data: { id: 'edge:["entrypoint:web","router:web@docker"]', source: "entrypoint:web", target: "router:web@docker" },
     },
   ]);
 });
@@ -62,4 +62,20 @@ test("problems lists routers that are not enabled, with Traefik's errors", () =>
     { router: "broken@file", status: "disabled", errors: ["no service"] },
     { router: "odd@file", status: "warning", errors: ["cycle"] },
   ]);
+});
+
+// Names come from Traefik labels: "->" in a name must not let one edge's id
+// collide with another edge or a node (Cytoscape silently drops duplicates).
+test("element ids stay unique even when names contain the edge separator", () => {
+  const elements = toElements({
+    nodes: [{ id: "router:r->service:s", kind: "router", name: "r->service:s" }],
+    edges: [
+      { from: "router:x->service:y", to: "service:z" },
+      { from: "router:x", to: "service:y->service:z" },
+      { from: "router:r", to: "service:s" },
+    ],
+  });
+
+  const ids = elements.map((e) => e.data.id);
+  assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.join(", ")}`);
 });
