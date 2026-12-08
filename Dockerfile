@@ -14,7 +14,7 @@ RUN npm run ui
 
 # Binary: cross-compiled for the target platform, so no emulation is needed.
 # GOTOOLCHAIN=local fails the build instead of downloading another toolchain.
-FROM --platform=$BUILDPLATFORM golang:1.26.11-trixie@sha256:9d04cecbc3a5e9781700b86e19d52cb120f13a4bd201f5efb35de29e4c25ba1d AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS build
 ARG TARGETOS TARGETARCH
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /src
