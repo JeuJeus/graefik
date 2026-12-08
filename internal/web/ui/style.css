@@ -1,5 +1,9 @@
 /* Styles live here only: the CSP forbids inline styles. */
+/* Header takes what it needs, the rest of the viewport goes to the layout. */
 body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
   margin: 0;
   font-family: system-ui, sans-serif;
 }
@@ -20,11 +24,6 @@ h1 {
 #layout {
   display: grid;
   grid-template-columns: 1fr 22rem;
-  height: calc(100vh - 3.5rem);
-}
-
-#graph {
-  height: 100%;
 }
 
 aside {
