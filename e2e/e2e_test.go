@@ -85,9 +85,9 @@ func checkServesGraph(appURL string) func(*testing.T) {
 
 func checkServesUI(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		resp := getWithoutBody(t, appURL+"/", "")
-		if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Security-Policy") == "" {
-			t.Errorf("GET / = %d, CSP %q; want 200 with a CSP", resp.StatusCode, resp.Header.Get("Content-Security-Policy"))
+		status, header := getStatusAndHeader(t, appURL+"/", "")
+		if status != http.StatusOK || header.Get("Content-Security-Policy") == "" {
+			t.Errorf("GET / = %d, CSP %q; want 200 with a CSP", status, header.Get("Content-Security-Policy"))
 		}
 	}
 }
@@ -154,9 +154,8 @@ func checkParentHasNoServiceEdge(g graphJSON) func(*testing.T) {
 
 func checkForeignHostRejected(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		resp := getWithoutBody(t, appURL+"/api/graph", "attacker.example")
-		if resp.StatusCode != http.StatusMisdirectedRequest {
-			t.Errorf("status = %d, want %d", resp.StatusCode, http.StatusMisdirectedRequest)
+		if status, _ := getStatusAndHeader(t, appURL+"/api/graph", "attacker.example"); status != http.StatusMisdirectedRequest {
+			t.Errorf("status = %d, want %d", status, http.StatusMisdirectedRequest)
 		}
 	}
 }
@@ -307,16 +306,16 @@ func tryGetJSON(ctx context.Context, url string, v any) error {
 	return json.NewDecoder(resp.Body).Decode(v)
 }
 
-// getWithoutBody returns the response to GET url with its body already
-// closed: for checks of status and headers. host as in get.
-func getWithoutBody(t *testing.T, url, host string) *http.Response {
+// getStatusAndHeader returns status and header of the response to GET url,
+// for checks that ignore the body. host as in get.
+func getStatusAndHeader(t *testing.T, url, host string) (int, http.Header) {
 	t.Helper()
 	resp, err := get(t.Context(), url, host)
 	if err != nil {
 		t.Fatalf("GET %s: %v", url, err)
 	}
 	_ = resp.Body.Close()
-	return resp
+	return resp.StatusCode, resp.Header
 }
 
 // get sends GET url with host as Host header ("" keeps the URL's host, as in
