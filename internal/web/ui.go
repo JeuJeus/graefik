@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// uiFiles lists the served files explicitly, so tests or other files next to
-// them can never end up in the binary.
+// uiFiles lists the served files explicitly, so sources, tests or other files
+// next to them can never end up in the binary. ui/dist holds only what
+// tsconfig.build.json compiles (no tests).
 //
-//go:embed ui/index.html ui/dist/app.js ui/dist/graph.js ui/style.css ui/vendor/cytoscape.esm.min.mjs
+//go:embed ui/index.html ui/dist/*.js ui/style.css ui/vendor/cytoscape.esm.min.mjs
 var uiFiles embed.FS
 
 // registerUI serves the page at / and its files at /ui/... — files only, no

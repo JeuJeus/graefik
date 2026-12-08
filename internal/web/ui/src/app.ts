@@ -4,6 +4,7 @@ import type { Core as Graph } from "cytoscape";
 import cytoscape from "../vendor/cytoscape.esm.min.mjs";
 
 import { type GraphJSON, toElements } from "./graph.ts";
+import { graphStyle } from "./style.ts";
 
 const show = (cy: Graph, graph: GraphJSON): void => {
   cy.elements().remove();
@@ -28,7 +29,7 @@ const load = async (status: HTMLElement, cy: Graph): Promise<void> => {
 };
 
 const run = (status: HTMLElement, container: HTMLElement, refresh: HTMLElement): Promise<void> => {
-  const cy = cytoscape({ container });
+  const cy = cytoscape({ container, style: graphStyle });
   refresh.addEventListener("click", () => {
     load(status, cy);
   });

@@ -42,7 +42,7 @@ export type EdgeElement = {
 export type Element = NodeElement | EdgeElement;
 
 // Classes drive styling, so only these known values may become one.
-const knownClasses: ReadonlySet<string> = new Set([
+export const knownClasses: ReadonlySet<string> = new Set([
   "entrypoint",
   "router",
   "service",

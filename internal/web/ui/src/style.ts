@@ -1,0 +1,35 @@
+// Cytoscape stylesheet: plain data, applied on the canvas (CSP-compatible).
+// Kind is shown by shape, status by color.
+import type { StylesheetJson } from "cytoscape";
+
+export const graphStyle: StylesheetJson = [
+  {
+    selector: "node",
+    style: {
+      label: "data(label)",
+      "font-size": 11,
+      "text-valign": "bottom",
+      "text-margin-y": 4,
+      "background-color": "#9e9e9e",
+      width: 24,
+      height: 24,
+    },
+  },
+  {
+    selector: "edge",
+    style: {
+      width: 1.5,
+      "line-color": "#b0b0b0",
+      "target-arrow-color": "#b0b0b0",
+      "target-arrow-shape": "triangle",
+      "curve-style": "bezier",
+    },
+  },
+  { selector: "node.entrypoint", style: { shape: "round-tag", "background-color": "#1565c0" } },
+  { selector: "node.router", style: { shape: "round-rectangle" } },
+  { selector: "node.service", style: { shape: "ellipse", "background-color": "#6a1b9a" } },
+  { selector: "node.enabled", style: { "background-color": "#2e7d32" } },
+  { selector: "node.warning", style: { "background-color": "#ef6c00" } },
+  { selector: "node.disabled", style: { "background-color": "#c62828" } },
+  { selector: "node.unknown", style: { "background-color": "#757575" } },
+];
