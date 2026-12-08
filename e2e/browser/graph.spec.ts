@@ -106,6 +106,52 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
   expect(await nodeAreaOverlap(page, before, after), "nodes moved or resized after refresh").toBeGreaterThan(0.95);
 });
 
+const chain = {
+  nodes: [
+    { id: "entrypoint:web", kind: "entrypoint", name: "web" },
+    { id: "router:app", kind: "router", name: "app", status: "enabled" },
+    { id: "service:app", kind: "service", name: "app" },
+  ],
+  edges: [
+    { from: "entrypoint:web", to: "router:app" },
+    { from: "router:app", to: "service:app" },
+  ],
+};
+
+// Colours from style.ts: entrypoint blue, enabled router green, service purple.
+const entrypointBlue = [0x15, 0x65, 0xc0] as const;
+const routerGreen = [0x2e, 0x7d, 0x32] as const;
+const servicePurple = [0x6a, 0x1b, 0x9a] as const;
+
+test("requests flow left to right: entrypoint, then router, then service", async ({ page }) => {
+  await page.route("**/api/graph", (route) => route.fulfill({ json: chain }));
+  await openLoaded(page);
+
+  const screenshot = await settledScreenshot(page.locator("#graph"));
+  const [entrypoint = 0, router = 0, service = 0] = await Promise.all(
+    [entrypointBlue, routerGreen, servicePurple].map((colour) => meanX(page, screenshot, colour)),
+  );
+
+  expect(router - entrypoint, "router right of the entrypoint").toBeGreaterThan(50);
+  expect(service - router, "service right of the router").toBeGreaterThan(50);
+});
+
+// Mean x of the pixels in exactly this colour (a node's fill), decoded in the browser.
+const meanX = (page: Page, screenshot: Buffer, colour: readonly [number, number, number]): Promise<number> =>
+  page.evaluate(
+    async ([base64, [red, green, blue]]) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))]));
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+      context?.drawImage(image, 0, 0);
+      const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
+      const xs = Array.from({ length: pixels.length / 4 }, (_, i) => i)
+        .filter((i) => pixels[i * 4] === red && pixels[i * 4 + 1] === green && pixels[i * 4 + 2] === blue)
+        .map((i) => i % image.width);
+      return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+    },
+    [screenshot.toString("base64"), colour] as const,
+  );
+
 // Share of node-coloured pixels the two screenshots have in common
 // (intersection over union). Compares node positions and sizes only: label
 // text is grey/black and may be anti-aliased differently between draws.

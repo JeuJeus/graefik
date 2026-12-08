@@ -4,6 +4,7 @@ import type { Core as GraphView, ElementDefinition, LayoutOptions } from "cytosc
 import cytoscape from "../vendor/cytoscape.esm.min.mjs";
 
 import { type Element, type GraphJSON, parseGraphJSON, type Problem, problems, toElements } from "./graph.ts";
+import { layout } from "./layout.ts";
 import { graphStyle } from "./style.ts";
 
 /** The page elements the UI works with. */
@@ -95,7 +96,7 @@ const reportFailure = (reason: unknown): undefined => {
 
 const render = (view: GraphView, graph: GraphJSON): void => {
   replaceElements(view, toElements(graph));
-  view.layout(layoutOptions(view)).run();
+  view.layout(layoutOptions(graph)).run();
 };
 
 const replaceElements = (view: GraphView, elements: readonly Element[]): void => {
@@ -109,13 +110,14 @@ const toCytoscapeElement = (element: Element): ElementDefinition => ({
   classes: "classes" in element ? [...element.classes] : [],
 });
 
-// Without a boundingBox, breadthfirst lays out within view.extent() - the
-// current, zoomed viewport - so each refresh spread the graph further and fit
-// zoomed out further. The container size keeps it independent of zoom.
-const layoutOptions = (view: GraphView): LayoutOptions => ({
-  name: "breadthfirst",
-  directed: true,
-  boundingBox: { x1: 0, y1: 0, w: view.width(), h: view.height() },
+// Positions come from the pure layout (left to right, few crossings); Cytoscape
+// only places the nodes there and fits them into view. A map, not a function:
+// Cytoscape's types say a position function gets the id, but it gets the node.
+const layoutOptions = (graph: GraphJSON): LayoutOptions => ({
+  name: "preset",
+  positions: Object.fromEntries(layout(graph)),
+  fit: true,
+  padding: 40,
 });
 
 const summary = (graph: GraphJSON): string =>
