@@ -5,6 +5,42 @@
 
 Shows how a running Traefik routes traffic — entrypoints → routers → services — as a graph, read live from the Traefik API.
 
+<!-- Screenshot: add once the web UI exists. -->
+
+## Quick start
+
+> The image is not published yet (see [Status](#status)); this is the intended usage.
+
+Run it next to Traefik, in the same Docker network, with Traefik's API enabled (`--api`):
+
+```yaml
+services:
+  traefik-routing-graph:
+    image: ghcr.io/jeujeus/traefik-routing-graph:latest
+    environment:
+      TRG_TRAEFIK_API_URL: http://traefik:8080
+    ports:
+      - "127.0.0.1:9000:9000" # reachable from this machine only
+```
+
+Then open <http://127.0.0.1:9000/api/graph>.
+
+## Configuration
+
+| Variable              | Default         | Meaning                                                   |
+|-----------------------|-----------------|-----------------------------------------------------------|
+| `TRG_TRAEFIK_API_URL` | — (required)    | Traefik API base URL, `http(s)://`, no credentials        |
+| `TRG_LISTEN_ADDR`     | `:9000` (image) | Address the tool listens on inside the container          |
+| `TRG_TRAEFIK_TIMEOUT` | `5s`            | Timeout per request to the Traefik API                    |
+| `TRG_ALLOWED_HOSTS`   | — (planned)     | Host names the UI may be reached by (DNS-rebinding guard) |
+
+## Security
+
+The graph reveals your internal network layout. The tool has no login — publish
+its port on localhost only, or put it on an internal network behind
+authentication. The image will run as non-root on a read-only, minimal base.
+Details: [threat model](docs/threat-model.md).
+
 ## Technologies
 
 - Go (standard library, [samber/lo](https://github.com/samber/lo))
@@ -27,6 +63,19 @@ Shows how a running Traefik routes traffic — entrypoints → routers → servi
 - Keeps disabled routers with Traefik's status and errors, to show broken routes
 - Serves the graph as JSON at `GET /api/graph` with strict security headers
 
+## Development
+
+```sh
+TRG_TRAEFIK_API_URL=http://localhost:8080 TRG_LISTEN_ADDR=127.0.0.1:9000 \
+  go run ./cmd/traefik-routing-graph   # run from source
+go test -race ./...                  # unit tests
+golangci-lint run                    # lint incl. gosec
+govulncheck ./...                    # known vulnerabilities
+go test -tags e2e ./e2e/...          # against a real Traefik (needs Docker)
+```
+
+Design decisions: [architecture](docs/architecture.md).
+
 ## Status
 
 - [x] Graph model and Traefik API client
@@ -34,4 +83,4 @@ Shows how a running Traefik routes traffic — entrypoints → routers → servi
 - [x] End-to-end test against Traefik v3.8.1
 - [ ] Web UI
 - [ ] Protection against DNS rebinding (Host allowlist)
-- [ ] Container image
+- [ ] Docker image (distroless, non-root, read-only), published to GHCR
