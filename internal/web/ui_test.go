@@ -15,8 +15,8 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 		wantContentType string
 	}{
 		"index page":       {path: "/", wantContentType: "text/html; charset=utf-8"},
-		"app script":       {path: "/ui/app.js", wantContentType: "text/javascript; charset=utf-8"},
-		"graph module":     {path: "/ui/graph.js", wantContentType: "text/javascript; charset=utf-8"},
+		"app script":       {path: "/ui/dist/app.js", wantContentType: "text/javascript; charset=utf-8"},
+		"graph module":     {path: "/ui/dist/graph.js", wantContentType: "text/javascript; charset=utf-8"},
 		"vendored library": {path: "/ui/vendor/cytoscape.esm.min.mjs", wantContentType: "text/javascript; charset=utf-8"},
 		"stylesheet":       {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
 	}
@@ -34,9 +34,9 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 	}
 }
 
-func TestUI_NoDirectoryListingsOrTests(t *testing.T) {
+func TestUI_NoDirectoryListingsOrSources(t *testing.T) {
 	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
-	for _, path := range []string{"/ui/", "/ui/vendor/", "/ui/graph.test.js"} {
+	for _, path := range []string{"/ui/", "/ui/vendor/", "/ui/dist/", "/ui/src/graph.ts", "/ui/src/graph.test.ts"} {
 		t.Run(path, func(t *testing.T) {
 			if rec := get(t, handler, path); rec.Code != http.StatusNotFound {
 				t.Errorf("status = %d, want %d", rec.Code, http.StatusNotFound)

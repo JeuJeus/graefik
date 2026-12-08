@@ -16,6 +16,7 @@
 node_modules/
 internal/web/ui/vendor/*
 !internal/web/ui/vendor/README.md
+internal/web/ui/dist/
 
 # build output
 bin/

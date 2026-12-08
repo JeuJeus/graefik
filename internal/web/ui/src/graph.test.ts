@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { toElements } from "./graph.js";
+import { toElements } from "./graph.ts";
 
 test("a router becomes a node labelled with its name, classed by kind and status", () => {
   const elements = toElements({
@@ -35,7 +35,7 @@ test("an edge connects its nodes in traffic direction", () => {
 // Classes drive styling; only known values may become one (defense in depth,
 // the server already validates statuses).
 test("classes contain only known kinds and statuses", () => {
-  const [service, odd] = toElements({
+  const elements = toElements({
     nodes: [
       { id: "service:svc@docker", kind: "service", name: "svc@docker" },
       { id: "x:y", kind: "x onerror=alert(1)", name: "y", status: "<b>" },
@@ -43,6 +43,6 @@ test("classes contain only known kinds and statuses", () => {
     edges: [],
   });
 
-  assert.deepEqual(service.classes, ["service"]);
-  assert.deepEqual(odd.classes, []);
+  const classes = elements.flatMap((e) => (e.group === "nodes" ? [e.classes] : []));
+  assert.deepEqual(classes, [["service"], []]);
 });

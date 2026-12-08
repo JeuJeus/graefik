@@ -1,0 +1,79 @@
+// Pure transformation of the /api/graph JSON into Cytoscape elements.
+// Strings from Traefik only ever go into `data` (drawn on a canvas, never HTML).
+
+/** JSON contract of GET /api/graph. */
+export type GraphJSON = {
+  readonly nodes: readonly NodeJSON[];
+  readonly edges: readonly EdgeJSON[];
+};
+
+export type NodeJSON = {
+  readonly id: string;
+  readonly kind: string;
+  readonly name: string;
+  readonly status?: string;
+  readonly middlewares?: readonly string[];
+  readonly errors?: readonly string[];
+};
+
+export type EdgeJSON = {
+  readonly from: string;
+  readonly to: string;
+};
+
+export type NodeElement = {
+  readonly group: "nodes";
+  readonly data: {
+    readonly id: string;
+    readonly label: string;
+    readonly kind: string;
+    readonly status: string | undefined;
+    readonly middlewares: readonly string[];
+    readonly errors: readonly string[];
+  };
+  readonly classes: readonly string[];
+};
+
+export type EdgeElement = {
+  readonly group: "edges";
+  readonly data: { readonly id: string; readonly source: string; readonly target: string };
+};
+
+export type Element = NodeElement | EdgeElement;
+
+// Classes drive styling, so only these known values may become one.
+const knownClasses: ReadonlySet<string> = new Set([
+  "entrypoint",
+  "router",
+  "service",
+  "enabled",
+  "warning",
+  "disabled",
+  "unknown",
+]);
+
+export const toElements = (graph: GraphJSON): readonly Element[] => [
+  ...graph.nodes.map(toNode),
+  ...graph.edges.map(toEdge),
+];
+
+const toNode = (node: NodeJSON): NodeElement => ({
+  group: "nodes",
+  data: {
+    id: node.id,
+    label: node.name,
+    kind: node.kind,
+    status: node.status,
+    middlewares: node.middlewares ?? [],
+    errors: node.errors ?? [],
+  },
+  classes: [node.kind, node.status].filter(isKnownClass),
+});
+
+const toEdge = (edge: EdgeJSON): EdgeElement => ({
+  group: "edges",
+  data: { id: `${edge.from}->${edge.to}`, source: edge.from, target: edge.to },
+});
+
+const isKnownClass = (value: string | undefined): value is string =>
+  value !== undefined && knownClasses.has(value);
