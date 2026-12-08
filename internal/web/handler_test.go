@@ -117,3 +117,22 @@ func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
 		t.Fatal("no response within 2s: fetch has no deadline")
 	}
 }
+
+// A failed write (e.g. client gone) must not vanish silently.
+func TestGetGraph_WriteFails_IsLogged(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return graph.Graph{}, nil }, logger, time.Minute)
+
+	handler.ServeHTTP(failingWriter{header: http.Header{}}, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+
+	if !strings.Contains(logs.String(), "connection reset") {
+		t.Errorf("write error not logged; logs = %q", logs.String())
+	}
+}
+
+type failingWriter struct{ header http.Header }
+
+func (w failingWriter) Header() http.Header     { return w.header }
+func (failingWriter) WriteHeader(int)           {}
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("connection reset") }

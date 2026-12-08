@@ -33,7 +33,10 @@ func NewHandler(source GraphSource, logger *slog.Logger, fetchTimeout time.Durat
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(toResponse(g))
+		if err := json.NewEncoder(w).Encode(toResponse(g)); err != nil {
+			// Headers are sent already; all we can do is record it.
+			logger.WarnContext(r.Context(), "write routing graph", "error", err)
+		}
 	})
 	return withSecurityHeaders(mux)
 }
