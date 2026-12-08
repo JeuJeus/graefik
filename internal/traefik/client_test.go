@@ -239,6 +239,19 @@ func TestRouters_RouterOnTwoPages_NewestCopyWins(t *testing.T) {
 	})
 }
 
+// Fewer, larger pages: 10x fewer sequential round trips than Traefik's default of 100.
+func TestRouters_RequestsPagesOf1000(t *testing.T) {
+	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if got := r.URL.Query().Get("per_page"); got != "1000" {
+			t.Errorf("per_page = %q, want 1000", got)
+		}
+		w.Header().Set("X-Next-Page", "1")
+		_, _ = w.Write([]byte(`[]`))
+	})
+
+	mustRouters(t, server)
+}
+
 func TestRouters_ServerAlwaysReportsNextPage_StopsWithTooManyPagesError(t *testing.T) {
 	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
@@ -255,7 +268,7 @@ func TestRouters_ServerAlwaysReportsNextPage_StopsWithTooManyPagesError(t *testi
 
 func TestRouters_OversizedPage_ReturnsResponseTooLargeError(t *testing.T) {
 	router := `{"name": "a@file", "service": "svc@file"},`
-	body := "[" + strings.Repeat(router, 5<<20/len(router)) + `{"name": "b@file", "service": "svc@file"}]`
+	body := "[" + strings.Repeat(router, 17<<20/len(router)) // above the 16 MiB limit + `{"name": "b@file", "service": "svc@file"}]`
 	server := fakeTraefik(t, body)
 
 	_, err := newClient(t, server).Routers(t.Context())

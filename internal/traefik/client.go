@@ -18,12 +18,16 @@ import (
 	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
 )
 
-// maxPages bounds pagination (Traefik's default page size is 100 routers), so a
-// misbehaving server cannot keep us fetching forever.
+// pageSize is the routers per page we ask for (Traefik's default is 100): fewer,
+// larger pages mean fewer sequential round trips.
+const pageSize = 1000
+
+// maxPages bounds pagination (up to 100,000 routers), so a misbehaving server
+// cannot keep us fetching forever.
 const maxPages = 100
 
-// maxPageBytes bounds one response page (100 routers are typically well below 1 MiB).
-const maxPageBytes = 4 << 20
+// maxPageBytes bounds one response page (1000 routers are typically a few MiB).
+const maxPageBytes = 16 << 20
 
 // ErrTooManyPages reports that Traefik kept announcing further pages beyond our limit.
 var ErrTooManyPages = errors.New("too many pages")
@@ -110,7 +114,10 @@ func newestPerName(routers []apiRouter) []apiRouter {
 // the following page, so a misbehaving server cannot send us backwards.
 func (c *Client) fetchPage(ctx context.Context, page int) (routers []apiRouter, hasNext bool, err error) {
 	endpoint := c.baseURL.JoinPath("api/http/routers")
-	endpoint.RawQuery = url.Values{"page": {strconv.Itoa(page)}}.Encode()
+	endpoint.RawQuery = url.Values{
+		"page":     {strconv.Itoa(page)},
+		"per_page": {strconv.Itoa(pageSize)},
+	}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
 	if err != nil {
 		return nil, false, fmt.Errorf("build request: %w", err)
