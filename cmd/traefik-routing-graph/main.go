@@ -1,0 +1,85 @@
+// Command traefik-routing-graph serves a web UI and JSON API showing how a
+// Traefik instance routes traffic, read live from the Traefik API.
+//
+// This is the imperative shell: it only wires the tested packages together.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
+	"github.com/JeuJeus/traefik-routing-graph/internal/traefik"
+	"github.com/JeuJeus/traefik-routing-graph/internal/web"
+)
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, os.Getenv, logger); err != nil {
+		logger.Error("exiting", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) error {
+	cfg, err := loadConfig(getenv)
+	if err != nil {
+		return err
+	}
+	client, err := traefik.NewClient(cfg.TraefikAPIURL, &http.Client{Timeout: cfg.TraefikTimeout})
+	if err != nil {
+		return err
+	}
+	source := func(ctx context.Context) (graph.Graph, error) {
+		routers, err := client.Routers(ctx)
+		if err != nil {
+			return graph.Graph{}, err
+		}
+		return graph.Build(routers)
+	}
+
+	server := &http.Server{
+		Addr:              cfg.ListenAddr,
+		Handler:           web.NewHandler(source, logger),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      60 * time.Second, // fetching many pages from Traefik can take a while
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    64 << 10,
+	}
+	return serve(ctx, server, logger)
+}
+
+// serve runs server until ctx is cancelled, then shuts it down gracefully.
+func serve(ctx context.Context, server *http.Server, logger *slog.Logger) error {
+	errs := make(chan error, 1)
+	go func() {
+		logger.Info("listening", "addr", server.Addr)
+		errs <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errs:
+		return fmt.Errorf("serve: %w", err)
+	case <-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("shutdown: %w", err)
+	}
+	if err := <-errs; !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("serve: %w", err)
+	}
+	return nil
+}
