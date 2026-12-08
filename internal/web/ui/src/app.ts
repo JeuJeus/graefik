@@ -38,13 +38,15 @@ const load = async (page: Page, view: GraphView): Promise<void> => {
   page.refresh.disabled = true;
   const graph = await fetchGraph("/api/graph");
   page.refresh.disabled = false;
-  if (graph === undefined) {
-    page.status.textContent = "Routing data unavailable";
-    return;
-  }
+  show(page, view, graph ?? noGraph); // old data must not pass for current
+  page.status.textContent = graph === undefined ? "Routing data unavailable" : summary(graph);
+};
+
+const noGraph: GraphJSON = { nodes: [], edges: [] };
+
+const show = (page: Page, view: GraphView, graph: GraphJSON): void => {
   render(view, graph);
   renderProblems(page.problems, problems(graph));
-  page.status.textContent = summary(graph);
 };
 
 // Traefik's names and messages are attacker-controllable: text only, never HTML.

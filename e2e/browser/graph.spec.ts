@@ -115,31 +115,27 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
 // Share of node-coloured pixels the two screenshots have in common
 // (intersection over union). Compares node positions and sizes only: label
 // text is grey/black and may be anti-aliased differently between draws.
-const nodeAreaOverlap = (page: Page, first: Buffer, second: Buffer): Promise<number> =>
-  page.evaluate(
-    async ([a, b]) => {
-      const decodePixels = async (base64: string): Promise<Uint8ClampedArray> => {
-        const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-        const image = await createImageBitmap(new Blob([bytes]));
-        const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
-        context?.drawImage(image, 0, 0);
-        return context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-      };
-      const isColoured = (rgb: Uint8ClampedArray): boolean => Math.max(...rgb) - Math.min(...rgb) > 60;
-      const nodeMask = async (base64: string): Promise<readonly boolean[]> => {
-        const pixels = await decodePixels(base64);
-        return Array.from({ length: pixels.length / 4 }, (_, i) => isColoured(pixels.subarray(i * 4, i * 4 + 3)));
-      };
-      const intersectionOverUnion = (x: readonly boolean[], y: readonly boolean[]): number => {
-        const both = x.filter((isNode, i) => isNode && y[i] === true).length;
-        const either = x.filter((isNode, i) => isNode || y[i] === true).length;
-        return either === 0 ? 0 : both / either;
-      };
-      const [maskA, maskB] = await Promise.all([nodeMask(a), nodeMask(b)]);
-      return intersectionOverUnion(maskA, maskB);
-    },
-    [first.toString("base64"), second.toString("base64")] as const,
-  );
+const nodeAreaOverlap = async (page: Page, first: Buffer, second: Buffer): Promise<number> => {
+  const [maskA, maskB] = await Promise.all([nodeMask(page, first), nodeMask(page, second)]);
+  const both = maskA.filter((isNode, i) => isNode && maskB[i] === true).length;
+  const either = maskA.filter((isNode, i) => isNode || maskB[i] === true).length;
+  return either === 0 ? 0 : both / either;
+};
+
+const nodePixelCount = async (page: Page, screenshot: Buffer): Promise<number> =>
+  (await nodeMask(page, screenshot)).filter(Boolean).length;
+
+// Per pixel: is it node-coloured? Decoded in the browser, which has the PNG codec.
+const nodeMask = (page: Page, screenshot: Buffer): Promise<readonly boolean[]> =>
+  page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes]));
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    context?.drawImage(image, 0, 0);
+    const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
+    const isColoured = (rgb: Uint8ClampedArray): boolean => Math.max(...rgb) - Math.min(...rgb) > 60;
+    return Array.from({ length: pixels.length / 4 }, (_, i) => isColoured(pixels.subarray(i * 4, i * 4 + 3)));
+  }, screenshot.toString("base64"));
 
 // Cytoscape draws in animation frames (and labels may wait for fonts): only a
 // screenshot that equals the next one shows the finished drawing.
@@ -164,4 +160,17 @@ const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
 
     await expect(page.locator("#status")).toHaveText("Routing data unavailable");
   });
+});
+
+// Old data must not pass for current: after a failed refresh nothing stale stays visible.
+test("a failed refresh clears the graph and the problem list", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#problems li").first()).toBeVisible();
+  await page.route("**/api/graph", (route) => route.fulfill({ status: 502, body: "routing data unavailable" }));
+
+  await page.locator("#refresh").click();
+
+  await expect(page.locator("#status")).toHaveText("Routing data unavailable");
+  await expect(page.locator("#problems li")).toHaveCount(0);
+  expect(await nodePixelCount(page, await settledScreenshot(page.locator("#graph"))), "graph still drawn").toBe(0);
 });
