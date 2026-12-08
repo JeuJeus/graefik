@@ -30,35 +30,44 @@ type Options struct {
 func NewHandler(source GraphSource, logger *slog.Logger, opts Options) http.Handler {
 	shared := &sharedSource{source: source, timeout: opts.FetchTimeout}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/graph", func(w http.ResponseWriter, r *http.Request) {
-		// One deadline for the whole fetch (possibly many Traefik pages), so a
-		// slow Traefik ends in a 502 instead of a dropped connection.
-		ctx, cancel := context.WithTimeout(r.Context(), opts.FetchTimeout)
+	mux.Handle("GET /api/graph", graphHandler(shared, logger, opts.FetchTimeout))
+	registerUI(mux)
+	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, mux))
+}
+
+// graphHandler serves the routing graph as JSON. One deadline covers the whole
+// fetch (possibly many Traefik pages), so a slow Traefik ends in a 502 instead
+// of a dropped connection.
+func graphHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.Duration) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), fetchTimeout)
 		defer cancel()
-		g, err := shared.get(ctx)
+		routingGraph, err := shared.get(ctx)
 		if err != nil {
 			// Details (hostnames, ports) stay in the server log.
 			logger.ErrorContext(r.Context(), "fetch routing graph", "error", err)
 			http.Error(w, "routing data unavailable", http.StatusBadGateway)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(toResponse(g)); err != nil {
-			// Headers are sent already; all we can do is record it.
-			logger.WarnContext(r.Context(), "write routing graph", "error", err)
-		}
-	})
-	registerUI(mux)
-	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, mux))
+		writeGraph(w, r, logger, toResponse(routingGraph))
+	}
+}
+
+func writeGraph(w http.ResponseWriter, r *http.Request, logger *slog.Logger, response graphResponse) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		// Headers are sent already; all we can do is record it.
+		logger.WarnContext(r.Context(), "write routing graph", "error", err)
+	}
 }
 
 // withAllowedHosts rejects requests addressed to any other host name. Binding
 // to localhost is not enough: via DNS rebinding a web page the operator visits
 // can make the browser send it requests and read the answers.
 func withAllowedHosts(allowed []string, next http.Handler) http.Handler {
-	allowedSet := lo.Keyify(lo.Map(allowed, func(h string, _ int) string { return strings.ToLower(h) }))
+	allowedHosts := lo.Keyify(lo.Map(allowed, func(h string, _ int) string { return strings.ToLower(h) }))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := allowedSet[hostname(r.Host)]; !ok {
+		if _, isAllowed := allowedHosts[hostname(r.Host)]; !isAllowed {
 			http.Error(w, "host not allowed", http.StatusMisdirectedRequest)
 			return
 		}
@@ -114,20 +123,24 @@ type edgeResponse struct {
 	To   string `json:"to"`
 }
 
-func toResponse(g graph.Graph) graphResponse {
+func toResponse(routingGraph graph.Graph) graphResponse {
 	return graphResponse{
-		Nodes: lo.Map(g.Nodes, func(n graph.Node, _ int) nodeResponse {
-			return nodeResponse{
-				ID:          n.ID.String(),
-				Kind:        string(n.ID.Kind),
-				Name:        n.ID.Name,
-				Middlewares: n.Middlewares,
-				Status:      string(n.Status),
-				Errors:      n.Errors,
-			}
-		}),
-		Edges: lo.Map(g.Edges, func(e graph.Edge, _ int) edgeResponse {
-			return edgeResponse{From: e.From.String(), To: e.To.String()}
-		}),
+		Nodes: lo.Map(routingGraph.Nodes, func(n graph.Node, _ int) nodeResponse { return toNodeResponse(n) }),
+		Edges: lo.Map(routingGraph.Edges, func(e graph.Edge, _ int) edgeResponse { return toEdgeResponse(e) }),
 	}
+}
+
+func toNodeResponse(n graph.Node) nodeResponse {
+	return nodeResponse{
+		ID:          n.ID.String(),
+		Kind:        string(n.ID.Kind),
+		Name:        n.ID.Name,
+		Middlewares: n.Middlewares,
+		Status:      string(n.Status),
+		Errors:      n.Errors,
+	}
+}
+
+func toEdgeResponse(e graph.Edge) edgeResponse {
+	return edgeResponse{From: e.From.String(), To: e.To.String()}
 }
