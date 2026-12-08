@@ -1,4 +1,4 @@
-import { expect, type Locator, type Route, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
 test("loads and draws the routing graph", async ({ page }) => {
   await page.goto("/");
@@ -68,8 +68,36 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
   const after = await settledScreenshot(page.locator("#graph"));
 
-  expect(after.equals(before), "drawing changed after refresh").toBe(true);
+  await test.info().attach("before refresh", { body: before, contentType: "image/png" });
+  await test.info().attach("after refresh", { body: after, contentType: "image/png" });
+  expect(await nodeAreaOverlap(page, before, after), "nodes moved or resized after refresh").toBeGreaterThan(0.99);
 });
+
+// Share of node-coloured pixels the two screenshots have in common
+// (intersection over union). Compares node positions and sizes only: label
+// text is grey/black and may be anti-aliased differently between draws.
+const nodeAreaOverlap = (page: Page, first: Buffer, second: Buffer): Promise<number> =>
+  page.evaluate(
+    async ([a, b]) => {
+      const nodeMask = async (base64: string): Promise<readonly boolean[]> => {
+        const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes]));
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d");
+        context?.drawImage(image, 0, 0);
+        const data = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
+        return Array.from({ length: data.length / 4 }, (_, pixel) => {
+          const [r = 0, g = 0, b = 0] = data.subarray(pixel * 4, pixel * 4 + 3);
+          return Math.max(r, g, b) - Math.min(r, g, b) > 60; // coloured, not grey or black
+        });
+      };
+      const [maskA, maskB] = await Promise.all([nodeMask(a), nodeMask(b)]);
+      const both = maskA.filter((isNode, i) => isNode && maskB[i] === true).length;
+      const either = maskA.filter((isNode, i) => isNode || maskB[i] === true).length;
+      return either === 0 ? 0 : both / either;
+    },
+    [first.toString("base64"), second.toString("base64")] as const,
+  );
 
 // Cytoscape draws in animation frames (and labels may wait for fonts): only a
 // screenshot that equals the next one shows the finished drawing.

@@ -38,6 +38,14 @@ export default defineConfig(
     },
   },
   {
+    // Browser tests pass Playwright's Page and Node Buffers around - mutable
+    // objects by nature, like the DOM in the shell.
+    files: ["e2e/browser/**/*.ts"],
+    rules: {
+      "functional/prefer-immutable-types": "off",
+    },
+  },
+  {
     // The shell writes status text to the DOM; every other mutation stays forbidden.
     files: ["internal/web/ui/src/app.ts"],
     rules: {

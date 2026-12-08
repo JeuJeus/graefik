@@ -6,6 +6,6 @@ export default defineConfig({
   testDir: "e2e/browser",
   forbidOnly: true,
   reporter: "list",
-  use: { baseURL: process.env.TRG_E2E_APP_URL },
+  use: { baseURL: process.env.TRG_E2E_APP_URL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
 });
