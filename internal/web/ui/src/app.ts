@@ -1,46 +1,84 @@
 // The imperative shell of the UI: DOM and network access live only here.
-import type { Core as Graph } from "cytoscape";
+import type { Core as GraphView, ElementDefinition, LayoutOptions } from "cytoscape";
 
 import cytoscape from "../vendor/cytoscape.esm.min.mjs";
 
-import { type GraphJSON, toElements } from "./graph.ts";
+import { type Element, type GraphJSON, toElements } from "./graph.ts";
 import { graphStyle } from "./style.ts";
 
-const show = (cy: Graph, graph: GraphJSON): void => {
-  cy.elements().remove();
-  cy.add(toElements(graph).map((e) => ({ ...e, classes: "classes" in e ? [...e.classes] : [] })));
-  // Without a boundingBox, breadthfirst lays out within cy.extent() - the
-  // current, zoomed viewport - so each refresh spread the graph further and
-  // fit zoomed out further. The container size keeps it independent of zoom.
-  cy.layout({ name: "breadthfirst", directed: true, boundingBox: { x1: 0, y1: 0, w: cy.width(), h: cy.height() } }).run();
+/** The page elements the UI works with. */
+type Page = {
+  readonly status: HTMLElement;
+  readonly graph: HTMLElement;
+  readonly refresh: HTMLElement;
 };
 
-// fetchGraph resolves to undefined on any failure: network, HTTP status or JSON.
-const fetchGraph = async (url: string): Promise<GraphJSON | undefined> => {
-  const response = await fetch(url).catch(() => undefined);
-  return response?.ok === true ? ((await response.json().catch(() => undefined)) as GraphJSON | undefined) : undefined;
+const findPage = (document: Document): Page | undefined => {
+  const status = document.querySelector<HTMLElement>("#status");
+  const graph = document.querySelector<HTMLElement>("#graph");
+  const refresh = document.querySelector<HTMLElement>("#refresh");
+  return status === null || graph === null || refresh === null ? undefined : { status, graph, refresh };
 };
 
-const load = async (status: HTMLElement, cy: Graph): Promise<void> => {
+const mount = (page: Page): Promise<void> => {
+  const view = cytoscape({ container: page.graph, style: graphStyle });
+  page.refresh.addEventListener("click", () => {
+    load(page.status, view);
+  });
+  return load(page.status, view);
+};
+
+const load = async (status: HTMLElement, view: GraphView): Promise<void> => {
   status.textContent = "Loading…"; // set synchronously, before the first await
   const graph = await fetchGraph("/api/graph");
   if (graph === undefined) {
     status.textContent = "Routing data unavailable";
     return;
   }
-  show(cy, graph);
-  status.textContent = `Loaded ${String(graph.nodes.length)} nodes, ${String(graph.edges.length)} edges`;
+  render(view, graph);
+  status.textContent = summary(graph);
 };
 
-const run = (status: HTMLElement, container: HTMLElement, refresh: HTMLElement): Promise<void> => {
-  const cy = cytoscape({ container, style: graphStyle });
-  refresh.addEventListener("click", () => {
-    load(status, cy);
-  });
-  return load(status, cy);
+// fetchGraph resolves to undefined on any failure: network, HTTP status or JSON.
+const fetchGraph = async (url: string): Promise<GraphJSON | undefined> => {
+  const response = await fetch(url).catch(() => undefined);
+  return response?.ok === true ? parseGraph(response) : undefined;
 };
 
-const start = (status: HTMLElement | null, container: HTMLElement | null, refresh: HTMLElement | null): Promise<void> =>
-  status === null || container === null || refresh === null ? Promise.resolve() : run(status, container, refresh);
+const parseGraph = (response: Response): Promise<GraphJSON | undefined> =>
+  response.json().then(
+    (json: unknown) => json as GraphJSON,
+    () => undefined,
+  );
 
-start(document.querySelector("#status"), document.querySelector("#graph"), document.querySelector("#refresh"));
+const render = (view: GraphView, graph: GraphJSON): void => {
+  replaceElements(view, toElements(graph));
+  view.layout(layoutOptions(view)).run();
+};
+
+const replaceElements = (view: GraphView, elements: readonly Element[]): void => {
+  view.elements().remove();
+  view.add(elements.map(toCytoscapeElement));
+};
+
+// Cytoscape's API takes mutable arrays; our elements are readonly.
+const toCytoscapeElement = (element: Element): ElementDefinition => ({
+  ...element,
+  classes: "classes" in element ? [...element.classes] : [],
+});
+
+// Without a boundingBox, breadthfirst lays out within view.extent() - the
+// current, zoomed viewport - so each refresh spread the graph further and fit
+// zoomed out further. The container size keeps it independent of zoom.
+const layoutOptions = (view: GraphView): LayoutOptions => ({
+  name: "breadthfirst",
+  directed: true,
+  boundingBox: { x1: 0, y1: 0, w: view.width(), h: view.height() },
+});
+
+const summary = (graph: GraphJSON): string =>
+  `Loaded ${String(graph.nodes.length)} nodes, ${String(graph.edges.length)} edges`;
+
+const start = (page: Page | undefined): Promise<void> => (page === undefined ? Promise.resolve() : mount(page));
+
+start(findPage(document));
