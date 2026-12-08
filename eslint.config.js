@@ -25,6 +25,12 @@ export default defineConfig(
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
       // Per-field `readonly` is as strict as Readonly<T> and idiomatic TS.
       "functional/readonly-type": ["error", "keyword"],
+      // Clean code: small, simple functions (limits just above today's maxima).
+      complexity: ["error", 6],
+      "max-lines-per-function": ["error", { max: 20, skipBlankLines: true, skipComments: true }],
+      "max-depth": ["error", 2],
+      "max-params": ["error", 3],
+      "max-nested-callbacks": ["error", 3],
     },
   },
   {
@@ -35,6 +41,13 @@ export default defineConfig(
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",
       "@typescript-eslint/no-floating-promises": "off",
+    },
+  },
+  {
+    // Tests set up and assert step by step, so they may be a little longer.
+    files: ["internal/web/ui/src/**/*.test.ts", "e2e/browser/**/*.ts"],
+    rules: {
+      "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
     },
   },
   {

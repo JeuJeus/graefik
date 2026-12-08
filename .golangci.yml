@@ -13,6 +13,31 @@ linters:
     - revive
     - unconvert
     - unparam
+    # Clean code: small, simple functions (limits just above today's maxima,
+    # far below the defaults - see CLAUDE.md "Clean code").
+    - cyclop
+    - dupl
+    - funlen
+    - gocognit
+    - goconst
+    - maintidx
+    - nakedret
+    - nestif
+  settings:
+    funlen:
+      lines: 25
+      statements: 15
+      ignore-comments: true
+    gocognit:
+      min-complexity: 10
+    cyclop:
+      max-complexity: 10
+    nestif:
+      min-complexity: 3
+    dupl:
+      threshold: 100
+    nakedret:
+      max-func-lines: 0
   exclusions:
     rules:
       # e2e tests start docker compose and the binary they just built; the
@@ -20,6 +45,10 @@ linters:
       - path: ^e2e/
         linters: [gosec]
         text: G204
+      # Table-driven tests are long by design, and literal test data reads
+      # better than constants defined elsewhere.
+      - path: _test\.go$
+        linters: [funlen, goconst]
 
 formatters:
   enable:
