@@ -9,7 +9,7 @@ Shows how a running Traefik routes traffic — entrypoints → routers → servi
 
 ## Quick start
 
-> The image is not published yet (see [Status](#status)); this is the intended usage.
+> Images are published from the first release (`v*` tag) on; until then, build it with `docker build -t traefik-routing-graph .`.
 
 Run it next to Traefik, in the same Docker network, with Traefik's API enabled (`--api`):
 
@@ -21,9 +21,21 @@ services:
       TRG_TRAEFIK_API_URL: http://traefik:8080
     ports:
       - "127.0.0.1:9000:9000" # reachable from this machine only
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
 ```
 
-Then open <http://127.0.0.1:9000/api/graph>.
+Then open <http://127.0.0.1:9000/>. Reaching it by another name (e.g. a host name
+behind a reverse proxy)? Add it to `TRG_ALLOWED_HOSTS`.
+
+Images are built for amd64 and arm64 and carry an SBOM and a signed build
+provenance attestation:
+
+```sh
+gh attestation verify oci://ghcr.io/jeujeus/traefik-routing-graph:<version> --owner jeujeus
+```
 
 ## Configuration
 
@@ -32,16 +44,18 @@ Then open <http://127.0.0.1:9000/api/graph>.
 | `TRG_TRAEFIK_API_URL` | — (required)    | Traefik API base URL, `http(s)://`, no credentials        |
 | `TRG_LISTEN_ADDR`     | `:9000` (image) | Address the tool listens on inside the container          |
 | `TRG_TRAEFIK_TIMEOUT` | `5s`            | Timeout per request to the Traefik API                    |
-
-¹ `localhost`, `127.0.0.1`, `::1` when listening on loopback only; otherwise required.
-Requests for any other host get `421` — this blocks DNS-rebinding attacks from web pages.
 | `TRG_ALLOWED_HOSTS`   | loopback names¹ | Comma-separated host names the tool may be reached by     |
+
+¹ `localhost`, `127.0.0.1`, `::1` (set in the image; outside it, the default when
+listening on loopback only, otherwise required). Requests for any other host get
+`421` — this blocks DNS-rebinding attacks from web pages.
 
 ## Security
 
 The graph reveals your internal network layout. The tool has no login — publish
 its port on localhost only, or put it on an internal network behind
-authentication. The image will run as non-root on a read-only, minimal base.
+authentication. The image runs as non-root on a minimal distroless base and
+works with a read-only filesystem and no capabilities.
 Details: [threat model](docs/threat-model.md).
 
 ## Technologies
@@ -65,6 +79,7 @@ Details: [threat model](docs/threat-model.md).
 - Reads all HTTP routers from the Traefik API (paginated, size- and time-limited)
 - Builds the routing graph, including multi-layer routing (parent/child routers)
 - Keeps disabled routers with Traefik's status and errors, to show broken routes
+- Web UI: draws the graph, lists broken routers with Traefik's errors, refreshes on demand
 - Serves the graph as JSON at `GET /api/graph` with strict security headers
 
 ## Development
@@ -83,6 +98,8 @@ go test -race ./...                  # unit tests
 golangci-lint run                    # lint incl. gosec
 govulncheck ./...                    # known vulnerabilities
 go test -tags e2e ./e2e/...          # against a real Traefik (needs Docker)
+TRG_E2E_BROWSER=1 TRG_E2E_IMAGE=1 \
+  go test -tags e2e ./e2e/...        # plus browser tests and the Docker image
 ```
 
 Design decisions: [architecture](docs/architecture.md).
@@ -92,6 +109,7 @@ Design decisions: [architecture](docs/architecture.md).
 - [x] Graph model and Traefik API client
 - [x] JSON API, configuration, graceful shutdown
 - [x] End-to-end test against Traefik v3.8.1
-- [ ] Web UI
+- [x] Web UI
 - [x] Protection against DNS rebinding (Host allowlist)
-- [ ] Docker image (distroless, non-root, read-only), published to GHCR
+- [x] Docker image (distroless, non-root, read-only, amd64 + arm64)
+- [ ] First release published to GHCR
