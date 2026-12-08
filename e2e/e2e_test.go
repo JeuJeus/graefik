@@ -76,10 +76,10 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 		})
 	}
 	t.Run("parent router has no service edge", func(t *testing.T) {
-		for _, e := range g.Edges {
-			if e.From == "router:api@file" && strings.HasPrefix(e.To, "service:") {
-				t.Errorf("unexpected edge %s -> %s", e.From, e.To)
-			}
+		if slices.ContainsFunc(g.Edges, func(e edgeJSON) bool {
+			return e.From == "router:api@file" && strings.HasPrefix(e.To, "service:")
+		}) {
+			t.Errorf("unexpected service edge from router:api@file; edges = %+v", g.Edges)
 		}
 	})
 }
@@ -88,10 +88,11 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 // provider has loaded our routers (the API answers before that).
 func startTraefik(t *testing.T) string {
 	t.Helper()
+	// Unique per run, so parallel runs on one Docker host don't share a stack.
+	project := fmt.Sprintf("trg-e2e-%d", os.Getpid())
 	compose := func(args ...string) string {
 		t.Helper()
-		cmd := exec.CommandContext(t.Context(), "docker", append([]string{"compose", "-p", "trg-e2e", "-f", "compose.yaml"}, args...)...)
-		out, err := cmd.CombinedOutput()
+		out, err := composeCommand(t.Context(), project, args...).CombinedOutput()
 		if err != nil {
 			t.Fatalf("docker compose %s: %v\n%s", strings.Join(args, " "), err, out)
 		}
@@ -101,8 +102,7 @@ func startTraefik(t *testing.T) string {
 		// t.Context() is already cancelled when cleanups run.
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, "docker", "compose", "-p", "trg-e2e", "-f", "compose.yaml", "down", "--volumes", "--remove-orphans")
-		if out, err := cmd.CombinedOutput(); err != nil {
+		if out, err := composeCommand(ctx, project, "down", "--volumes", "--remove-orphans").CombinedOutput(); err != nil {
 			t.Logf("docker compose down: %v\n%s", err, out)
 		}
 	})
@@ -115,6 +115,10 @@ func startTraefik(t *testing.T) string {
 			slices.ContainsFunc(routers, func(r struct{ Name string }) bool { return r.Name == "broken@file" })
 	})
 	return url
+}
+
+func composeCommand(ctx context.Context, project string, args ...string) *exec.Cmd {
+	return exec.CommandContext(ctx, "docker", append([]string{"compose", "-p", project, "-f", "compose.yaml"}, args...)...)
 }
 
 // startApp builds the binary with coverage, runs it against traefikURL and

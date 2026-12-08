@@ -5,39 +5,35 @@ import (
 	"time"
 )
 
-func TestLoadConfig_OnlyAPIURLSet_UsesSafeDefaults(t *testing.T) {
-	env := map[string]string{"TRG_TRAEFIK_API_URL": "http://traefik:8080"}
-
-	got, err := loadConfig(func(key string) string { return env[key] })
-	if err != nil {
-		t.Fatalf("loadConfig: %v", err)
+func TestLoadConfig_ValidValues(t *testing.T) {
+	tests := map[string]struct {
+		env  map[string]string
+		want config
+	}{
+		"only API URL set uses safe defaults": {
+			env:  map[string]string{"TRG_TRAEFIK_API_URL": "http://traefik:8080"},
+			want: config{TraefikAPIURL: "http://traefik:8080", ListenAddr: "127.0.0.1:8080", TraefikTimeout: 5 * time.Second},
+		},
+		"all set uses given values": {
+			env: map[string]string{
+				"TRG_TRAEFIK_API_URL": "http://traefik:8080",
+				"TRG_LISTEN_ADDR":     ":9000",
+				"TRG_TRAEFIK_TIMEOUT": "2s",
+			},
+			want: config{TraefikAPIURL: "http://traefik:8080", ListenAddr: ":9000", TraefikTimeout: 2 * time.Second},
+		},
 	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got, err := loadConfig(func(key string) string { return tt.env[key] })
+			if err != nil {
+				t.Fatalf("loadConfig: %v", err)
+			}
 
-	want := config{
-		TraefikAPIURL:  "http://traefik:8080",
-		ListenAddr:     "127.0.0.1:8080",
-		TraefikTimeout: 5 * time.Second,
-	}
-	if got != want {
-		t.Errorf("config = %+v, want %+v", got, want)
-	}
-}
-
-func TestLoadConfig_AllSet_UsesGivenValues(t *testing.T) {
-	env := map[string]string{
-		"TRG_TRAEFIK_API_URL": "http://traefik:8080",
-		"TRG_LISTEN_ADDR":     ":9000",
-		"TRG_TRAEFIK_TIMEOUT": "2s",
-	}
-
-	got, err := loadConfig(func(key string) string { return env[key] })
-	if err != nil {
-		t.Fatalf("loadConfig: %v", err)
-	}
-
-	want := config{TraefikAPIURL: "http://traefik:8080", ListenAddr: ":9000", TraefikTimeout: 2 * time.Second}
-	if got != want {
-		t.Errorf("config = %+v, want %+v", got, want)
+			if got != tt.want {
+				t.Errorf("config = %+v, want %+v", got, tt.want)
+			}
+		})
 	}
 }
 

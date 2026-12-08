@@ -25,10 +25,7 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 		},
 		Edges: []graph.Edge{{From: router, To: service}},
 	}
-	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return g, nil }, discardLogger(), time.Minute)
-
-	rec := httptest.NewRecorder()
-	handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), time.Minute), "/api/graph")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -53,8 +50,7 @@ func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 		return graph.Graph{}, errors.New("dial tcp traefik.internal:8080: connection refused")
 	}
 
-	rec := httptest.NewRecorder()
-	web.NewHandler(failing, logger, time.Minute).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+	rec := get(t, web.NewHandler(failing, logger, time.Minute), "/api/graph")
 
 	if rec.Code != http.StatusBadGateway {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusBadGateway)
@@ -67,8 +63,6 @@ func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	}
 }
 
-func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
-
 // Every response, including errors, carries the headers from docs/threat-model.md.
 func TestAllResponses_CarrySecurityHeaders(t *testing.T) {
 	want := map[string]string{
@@ -77,11 +71,10 @@ func TestAllResponses_CarrySecurityHeaders(t *testing.T) {
 		"Referrer-Policy":         "no-referrer",
 		"Cache-Control":           "no-store",
 	}
-	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return graph.Graph{}, nil }, discardLogger(), time.Minute)
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), time.Minute)
 	for _, path := range []string{"/api/graph", "/does-not-exist"} {
 		t.Run(path, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+			rec := get(t, handler, path)
 
 			for name, value := range want {
 				if got := rec.Header().Get(name); got != value {
@@ -102,11 +95,7 @@ func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
 	handler := web.NewHandler(hanging, discardLogger(), 50*time.Millisecond)
 
 	done := make(chan *httptest.ResponseRecorder, 1)
-	go func() {
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
-		done <- rec
-	}()
+	go func() { done <- get(t, handler, "/api/graph") }()
 
 	select {
 	case rec := <-done:
@@ -122,9 +111,9 @@ func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
 func TestGetGraph_WriteFails_IsLogged(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	handler := web.NewHandler(func(context.Context) (graph.Graph, error) { return graph.Graph{}, nil }, logger, time.Minute)
+	handler := web.NewHandler(staticSource(graph.Graph{}), logger, time.Minute)
 
-	handler.ServeHTTP(failingWriter{header: http.Header{}}, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+	handler.ServeHTTP(failingWriter{header: http.Header{}}, request(t, "/api/graph"))
 
 	if !strings.Contains(logs.String(), "connection reset") {
 		t.Errorf("write error not logged; logs = %q", logs.String())
@@ -136,3 +125,21 @@ type failingWriter struct{ header http.Header }
 func (w failingWriter) Header() http.Header     { return w.header }
 func (failingWriter) WriteHeader(int)           {}
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("connection reset") }
+
+func get(t *testing.T, handler http.Handler, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, request(t, path))
+	return rec
+}
+
+func request(t *testing.T, path string) *http.Request {
+	t.Helper()
+	return httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
+}
+
+func staticSource(g graph.Graph) web.GraphSource {
+	return func(context.Context) (graph.Graph, error) { return g, nil }
+}
+
+func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
