@@ -3,8 +3,7 @@
 
 ui: ## install browser deps (install scripts disabled), vendor them, compile TypeScript
 	npm ci
-	npm run vendor
-	npm run build
+	npm run ui
 
 build: ui
 	go build -o bin/traefik-routing-graph ./cmd/traefik-routing-graph

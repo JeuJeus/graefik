@@ -8,7 +8,5 @@ runs:
         node-version-file: .nvmrc
     - run: npm ci # install scripts disabled via .npmrc
       shell: bash
-    - run: npm run vendor
-      shell: bash
-    - run: npm run build # TypeScript -> internal/web/ui/dist
+    - run: npm run ui # vendor + TypeScript -> internal/web/ui/vendor, dist
       shell: bash
