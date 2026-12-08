@@ -26,7 +26,8 @@ const findPage = (document: Document): Page | undefined => {
 };
 
 const mount = (page: Page): Promise<void> => {
-  const view = cytoscape({ container: page.graph, style: graphStyle });
+  // Fit zooms in on small graphs; beyond this nodes would be blown up.
+  const view = cytoscape({ container: page.graph, style: graphStyle, maxZoom: 1.5 });
   page.refresh.addEventListener("click", () => {
     load(page, view);
   });

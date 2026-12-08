@@ -4,8 +4,8 @@ import type { EdgeJSON, GraphJSON, NodeJSON } from "./graph.ts";
 
 export type Position = { readonly x: number; readonly y: number };
 
-const columnGap = 200;
-const rowGap = 80;
+const columnGap = 240;
+const rowGap = 96;
 const sweeps = 4;
 
 type Columns = ReadonlyMap<string, number>;
