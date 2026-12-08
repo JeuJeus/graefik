@@ -151,9 +151,11 @@ const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
   return settled.promise;
 };
 
+const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
+
 // The page shows one generic message; the console says why, for debugging.
 ([
-  ["the app answers 502", (route: Route) => route.fulfill({ status: 502, body: "routing data unavailable" }), "HTTP 502"],
+  ["the app answers 502", answer502, "HTTP 502"],
   ["the request fails", (route: Route) => route.abort("connectionrefused"), "Failed to fetch"],
   ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} }), "unexpected shape"],
 ] as const).forEach(([failure, handle, reason]) => {
@@ -173,7 +175,7 @@ const warnings = async (page: Page): Promise<readonly string[]> =>
 // Old data must not pass for current: after a failed refresh nothing stale stays visible.
 test("a failed refresh clears the graph and the problem list", async ({ page }) => {
   await openLoaded(page);
-  await page.route("**/api/graph", (route) => route.fulfill({ status: 502, body: "routing data unavailable" }));
+  await page.route("**/api/graph", answer502);
 
   await page.locator("#refresh").click();
 
