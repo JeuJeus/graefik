@@ -88,7 +88,12 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   as ties the pairs left undefined whose hosts may overlap: a shared name,
   any host, a `HostRegexp`, a wildcard or an unread rule
   (`internal/graph/order.go`). Equal priority alone is common, because the
-  default priority is the rule length.
+  default priority is the rule length. Pairs of equal priority from different
+  providers whose hosts may overlap are listed apart, as `precedenceTies`:
+  Traefik decides them, but only by the assumed default precedence.
+  Traefik disables a router whose priority is above MaxInt64−1000, so user
+  routers never tie with the API and dashboard routers. An entrypoint
+  redirect takes its configured priority, so it can tie with them.
 - A rule is evaluated against a request host, routing path and query, the
   way v3.8.1 matches them (`pkg/muxer/http/matcher.go`,
   `internal/graph/evaluate.go`). `Host` ignores case. `*.x` stands for

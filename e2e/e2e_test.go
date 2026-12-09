@@ -40,6 +40,8 @@ type routerOrderJSON struct {
 	TLS        bool      `json:"tls"`
 	Routers    []string  `json:"routers"`
 	Ties       []tieJSON `json:"ties"`
+	// PrecedenceTies are decided by the assumed default providers.precedence.
+	PrecedenceTies []tieJSON `json:"precedenceTies"`
 }
 
 type tieJSON struct {
@@ -218,6 +220,18 @@ func checkRouterOrders(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		checkWebRouterOrder(t, routerOrder(t, g, "web", false))
 		checkWebsecureRouterOrders(t, routerOrder(t, g, "websecure", false), routerOrder(t, g, "websecure", true))
+		checkBounceRouterOrder(t, routerOrder(t, g, "bounce", false))
+	}
+}
+
+// A file router with the priority of bounce's entrypoint redirect: the file
+// provider precedes internal, so precedence decides the pair.
+func checkBounceRouterOrder(t *testing.T, bounce routerOrderJSON) {
+	t.Helper()
+	want := []tieJSON{{First: "bounce-app@file", Second: "bounce-to-websecure@internal"}}
+	if !slices.Equal(bounce.PrecedenceTies, want) || len(bounce.Ties) > 0 {
+		t.Errorf("bounce precedence ties = %v, ties = %v, want precedence ties %v and no ties",
+			bounce.PrecedenceTies, bounce.Ties, want)
 	}
 }
 

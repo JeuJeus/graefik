@@ -61,6 +61,14 @@ http:
       rule: Host(`two.localhost`) && Path(`/x`)
       entryPoints: [web]
       service: whoami
+    # Same priority as bounce's entrypoint redirect (an internal router): the
+    # default providers.precedence puts file first, so precedence decides.
+    # (Traefik caps user priorities at MaxInt64-1000, below the API/dashboard.)
+    bounce-app:
+      rule: Host(`bounce.localhost`)
+      entryPoints: [bounce]
+      priority: 50
+      service: whoami
 
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
     "<img src=x onerror=alert(1)>":
