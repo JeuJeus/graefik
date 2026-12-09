@@ -1,62 +1,140 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { GraphJSON } from "./graph.ts";
-import { scene } from "./scene.ts";
+import type { GraphJSON, NodeJSON } from "./graph.ts";
+import { type Part, scene, type SceneNode } from "./scene.ts";
+
+const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };
+const app: NodeJSON = {
+  id: "router:app@docker",
+  kind: "router",
+  name: "app@docker",
+  status: "enabled",
+  hosts: ["app.example"],
+  paths: ["/api"],
+};
+const appService: NodeJSON = { id: "service:app@docker", kind: "service", name: "app@docker" };
 
 const chain: GraphJSON = {
-  nodes: [
-    { id: "entrypoint:web", kind: "entrypoint", name: "web" },
-    { id: "router:app@docker", kind: "router", name: "app@docker", status: "enabled" },
-    { id: "service:app@docker", kind: "service", name: "app@docker" },
-  ],
+  nodes: [web, app, appService],
   edges: [
     { from: "entrypoint:web", to: "router:app@docker" },
     { from: "router:app@docker", to: "service:app@docker" },
   ],
+  routerOrders: [{ entryPoint: "web", routers: ["app@docker"] }],
 };
 
-test("each node is drawn at its place in the layout, named for assistive technology", () => {
-  const nodes = scene(chain).nodes.map(({ id, name, position }) => ({ id, name, position }));
+const nodeOf = (graph: GraphJSON, id: string): SceneNode => {
+  const found = scene(graph).nodes.find((node) => node.id === id);
+  assert.ok(found, `no node ${id}`);
+  return found;
+};
 
-  assert.deepEqual(nodes, [
-    { id: "entrypoint:web", name: "web", position: { x: 0, y: 0 } },
-    { id: "router:app@docker", name: "app@docker", position: { x: 240, y: 0 } },
-    { id: "service:app@docker", name: "app@docker", position: { x: 480, y: 0 } },
-  ]);
+const texts = (node: SceneNode): readonly string[] => node.parts.flatMap((part: Part) => part.text ?? []);
+
+test("entrypoints, router rows and services are drawn left to right, named for assistive technology", () => {
+  const nodes = scene(chain).nodes.map(({ id, name, position }) => ({ id, name, x: position.x }));
+
+  assert.deepEqual(
+    nodes.map(({ id, name }) => ({ id, name })),
+    [
+      { id: "entrypoint:web", name: "web" },
+      { id: "router:app@docker", name: "app@docker" },
+      { id: "service:app@docker", name: "app@docker" },
+    ],
+  );
+  const [entryPoint = 0, row = 0, service = 0] = nodes.map((node) => node.x);
+  assert.ok(entryPoint < row && row < service, "x increases along the flow");
 });
 
-// Classes drive styling: kind for every node, status for routers only (a
-// service keeps its kind colour), and only known values (defense in depth,
-// the server already validates kinds and statuses).
-test("a node is classed by kind and, for routers, by status, with known values only", () => {
+// Classes drive styling: kind for every node, a router's status unless it is
+// simply enabled, an entrypoint's zone, and only known values (defense in depth, the server
+// already validates kinds and statuses).
+test("a node is classed by kind, a router by a status other than enabled, an entrypoint by zone, known values only", () => {
   const classes = scene({
     nodes: [
       { id: "router:a", kind: "router", name: "a", status: "warning" },
-      { id: "service:s", kind: "service", name: "s", status: "enabled" },
-      { id: "x:y", kind: "x onerror=alert(1)", name: "y", status: "<b>" },
+      { id: "router:b", kind: "router", name: "b", status: "enabled" },
+      { id: "service:s", kind: "service", name: "s", status: "disabled" },
+      { id: "router:c", kind: "router", name: "c", status: "<b> onerror=alert(1)" },
+      { id: "entrypoint:e", kind: "entrypoint", name: "e", zone: "unknown" },
+      { id: "entrypoint:f", kind: "entrypoint", name: "f", zone: "<i>" },
     ],
     edges: [],
   }).nodes.map((node) => node.classes);
 
-  assert.deepEqual(classes, [["router", "warning"], ["service"], []]);
+  assert.deepEqual(classes, [
+    ["entrypoint", "zone-unknown"],
+    ["entrypoint"],
+    ["router", "warning"],
+    ["router"],
+    ["router"],
+    ["service"],
+  ]);
 });
 
-// Kind is shown by shape as well as colour, so it stays readable without colour.
-test("the shape shows the kind: a tag for an entrypoint, a box for a router, a circle for a service", () => {
-  const tags = scene(chain).nodes.map((node) => node.parts[0]?.tag);
+test("a router row shows the host and path its rule matches; the box comes first", () => {
+  const row = nodeOf(chain, "router:app@docker");
 
-  assert.deepEqual(tags, ["polygon", "rect", "circle"]);
+  assert.equal(row.parts[0]?.tag, "rect");
+  assert.deepEqual(texts(row), ["app.example/api"]);
 });
 
-// Names are Traefik's: text content, never markup or an attribute that could act.
-test("the label below a node is its name, as text", () => {
-  const labels = scene(chain).nodes.map((node) => node.parts.filter((part) => part.tag === "text"));
+const rowLabel = (fields: Partial<NodeJSON>): readonly string[] =>
+  texts(nodeOf({ ...chain, nodes: [web, { ...app, hosts: [], paths: [], ...fields }, appService] }, app.id));
+
+test("a row says how many more hosts and paths the rule matches than it shows", () => {
+  assert.deepEqual(rowLabel({ hosts: ["a.example", "b.example"], hostPatterns: ["^c"], paths: ["/x", "/y"] }), [
+    "a.example/x +3",
+  ]);
+});
+
+test("a rule without a host reads as any host; a host pattern shows as written", () => {
+  assert.deepEqual(
+    [rowLabel({ anyHost: true, paths: ["/metrics"] }), rowLabel({ hostPatterns: ["^.+\\.example$"] })],
+    [["any host/metrics"], ["^.+\\.example$"]],
+  );
+});
+
+// Without a read rule there are no hosts to show, which isn't "any host".
+test("a row whose rule graefik cannot read shows the router's name", () => {
+  assert.deepEqual(rowLabel({ ruleError: "unknown matcher" }), ["app@docker"]);
+});
+
+test("a label too long for its box is cut short with an ellipsis", () => {
+  const [label = ""] = rowLabel({
+    hosts: ["a-very-long-subdomain.of-an-even-longer-domain.example"],
+    paths: ["/and/a/long/path/too"],
+  });
+
+  assert.ok(label.length < 50 && label.endsWith("…"), label);
+});
+
+test("an entrypoint box shows its name and port, its zone and its middlewares or redirect", () => {
+  const lan: NodeJSON = {
+    ...web,
+    id: "entrypoint:lan",
+    name: "lan",
+    address: "0.0.0.0:8443",
+    zone: "lan",
+    zoneSource: "inferred",
+    middlewares: ["allow@file", "auth@file"],
+  };
+  const plain: NodeJSON = { id: "entrypoint:plain", kind: "entrypoint", name: "plain", zone: "unknown", redirectTo: "web" };
+  const graph: GraphJSON = { nodes: [web, lan, plain], edges: [] };
 
   assert.deepEqual(
-    labels.map((parts) => parts.map(({ text, attributes }) => ({ text, below: Number(attributes.y) > 22 }))),
-    [[{ text: "web", below: true }], [{ text: "app@docker", below: true }], [{ text: "app@docker", below: true }]],
+    [web, lan, plain].map((entryPoint) => texts(nodeOf(graph, entryPoint.id))),
+    [
+      ["web :80", "Internet", "no middlewares"],
+      ["lan :8443", "LAN (inferred)", "allow@file, auth@file"],
+      ["plain", "Unknown reach", "redirect to web"],
+    ],
   );
+});
+
+test("a service box shows its name", () => {
+  assert.deepEqual(texts(nodeOf(chain, "service:app@docker")), ["app@docker"]);
 });
 
 const endsOf = (path: string): readonly number[] => {
@@ -64,27 +142,70 @@ const endsOf = (path: string): readonly number[] => {
   return [...numbers.slice(0, 2), ...numbers.slice(-2)];
 };
 
-test("an edge runs from the right side of its source to the left side of its target", () => {
-  const ends = scene(chain).edges.map((edge) => endsOf(edge.path));
+type Sides = { readonly left: number; readonly right: number; readonly middle: number };
 
-  assert.deepEqual(ends, [
-    [22, 0, 218, 0],
-    [262, 0, 458, 0],
-  ]);
+const sidesOf = (node: SceneNode): Sides => {
+  const box = node.parts[0]?.attributes ?? {};
+  const [width, height] = [Number(box.width), Number(box.height)];
+  return { left: node.position.x, right: node.position.x + width, middle: node.position.y + height / 2 };
+};
+
+test("edges run from an entrypoint's right side to a row's left side, and from the row to its service", () => {
+  const [entryPoint, row, service] = [web, app, appService].map((node) => sidesOf(nodeOf(chain, node.id)));
+  assert.ok(entryPoint && row && service);
+
+  assert.deepEqual(
+    scene(chain).edges.map((edge) => endsOf(edge.path)),
+    [
+      [entryPoint.right, entryPoint.middle, row.left, row.middle],
+      [row.right, row.middle, service.left, service.middle],
+    ],
+  );
 });
 
-// Untrusted data: an edge to a node the graph does not list has nowhere to go.
-test("an edge whose end is not a node of the graph is left out", () => {
-  const edges = scene({ ...chain, edges: [...chain.edges, { from: "router:app@docker", to: "service:gone" }] }).edges;
+const child: NodeJSON = { ...app, id: "router:child@docker", name: "child@docker" };
 
-  assert.equal(edges.length, 2);
+const parentAndChild: GraphJSON = {
+  ...chain,
+  nodes: [web, { ...app, paths: [] }, child, appService],
+  edges: [
+    { from: "entrypoint:web", to: app.id },
+    { from: app.id, to: child.id },
+    { from: child.id, to: appService.id },
+  ],
+};
+
+// A child is reached through its parent, not from the entrypoint directly.
+test("a child row hangs off its parent's row, not off the entrypoint", () => {
+  const edges = scene(parentAndChild).edges.map((edge) => endsOf(edge.path));
+  const [parentRow, childRow] = [app, child].map((node) => sidesOf(nodeOf(parentAndChild, node.id)));
+  assert.ok(parentRow && childRow);
+
+  const [startX = 0, , endX, endY] = edges[1] ?? [];
+  assert.equal(edges.length, 3);
+  assert.deepEqual([endX, endY], [childRow.left, childRow.middle], "second edge ends at the child");
+  assert.ok(startX > parentRow.left && startX < childRow.left, "it leaves the parent from below");
 });
 
-// Fit shows the whole drawing: every shape and the labels below them. Text
-// isn't measured in the pure core: a label counts as 8 px per character,
-// so the service's "app@docker" reaches 40 px right of its centre at 480.
-test("the bounds enclose every node with its label", () => {
-  assert.deepEqual(scene(chain).bounds, { x: -22, y: -22, width: 542, height: 70 });
+test("an entrypoint redirect is a labelled line between the two entrypoints", () => {
+  const plain: NodeJSON = { ...web, id: "entrypoint:plain", name: "plain", redirectTo: "web" };
+  const graph: GraphJSON = { ...chain, nodes: [plain, ...chain.nodes] };
+
+  const redirects = scene(graph).edges.filter((edge) => edge.classes.includes("redirect"));
+
+  assert.deepEqual(
+    redirects.map((edge) => edge.label?.text),
+    ["redirects"],
+  );
+});
+
+// Fit shows the whole drawing: every box.
+test("the bounds enclose every box", () => {
+  const drawn = scene(chain);
+  const right = Math.max(...drawn.nodes.map((node) => sidesOf(node).right));
+
+  assert.equal(drawn.bounds.x, 0);
+  assert.equal(drawn.bounds.x + drawn.bounds.width, right);
 });
 
 test("an empty graph has empty bounds", () => {

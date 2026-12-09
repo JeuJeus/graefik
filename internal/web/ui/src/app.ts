@@ -107,7 +107,7 @@ const setView = (page: Page, state: Ref, view: Viewport): void => {
 const draw = (page: Page, drawn: Scene): ReadonlyMap<Element, string> => {
   const document = page.drawing.ownerDocument;
   const nodes = drawn.nodes.map((node) => [nodeElement(document, node), node.id] as const);
-  page.edges.replaceChildren(...drawn.edges.map((edge) => edgeElement(document, edge)));
+  page.edges.replaceChildren(...drawn.edges.flatMap((edge) => edgeElements(document, edge)));
   page.nodes.replaceChildren(...nodes.map(([element]) => element));
   return new Map(nodes);
 };
@@ -131,8 +131,21 @@ const partElement = (document: Document, part: Part): SVGElement => {
   return element;
 };
 
-const edgeElement = (document: Document, edge: SceneEdge): SVGElement =>
-  svgElement(document, "path", { class: "edge", d: edge.path, "marker-end": "url(#arrow)" });
+// The arrowhead marks the way traffic flows; a label names what the edge is.
+const edgeElements = (document: Document, edge: SceneEdge): readonly SVGElement[] => [
+  svgElement(document, "path", { class: ["edge", ...edge.classes].join(" "), d: edge.path, "marker-end": "url(#arrow)" }),
+  ...(edge.label === undefined ? [] : [edgeLabel(document, edge.label)]),
+];
+
+const edgeLabel = (document: Document, label: NonNullable<SceneEdge["label"]>): SVGElement => {
+  const element = svgElement(document, "text", {
+    class: "edge-label",
+    x: String(label.position.x),
+    y: String(label.position.y),
+  });
+  element.textContent = label.text;
+  return element;
+};
 
 const svgElement = (document: Document, tag: string, attributes: Readonly<Record<string, string>>): SVGElement => {
   const element = document.createElementNS("http://www.w3.org/2000/svg", tag);

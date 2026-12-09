@@ -1,7 +1,8 @@
-// Pure: what the SVG shows for a graph — plain descriptions the shell turns
-// into elements. Traefik strings only ever become text or aria-label values.
-import { type EdgeJSON, type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
-import { layout } from "./layout.ts";
+// Pure: what the SVG shows for a graph, drawn as mock-up D: entrypoint boxes,
+// router rows and service boxes in columns. Plain descriptions the shell
+// turns into elements; Traefik strings only ever become text or aria-label values.
+import { type Columns, columns, type PlacedRow } from "./columns.ts";
+import { type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
 import type { Box, Point } from "./viewport.ts";
 
 export type Scene = {
@@ -10,6 +11,7 @@ export type Scene = {
   readonly bounds: Box;
 };
 
+/** A node's box at position (its top left), with the box's parts drawn relative to it. */
 export type SceneNode = {
   readonly id: string;
   readonly name: string;
@@ -18,90 +20,208 @@ export type SceneNode = {
   readonly parts: readonly Part[];
 };
 
-/** An SVG path's data; the arrowhead is the path's end marker. */
-export type SceneEdge = { readonly path: string };
+/** An SVG path's data, its known classes, and an optional text beside it. */
+export type SceneEdge = {
+  readonly path: string;
+  readonly classes: readonly string[];
+  readonly label?: { readonly position: Point; readonly text: string };
+};
 
 /** An SVG element without children; the shell creates it with these attributes and text. */
 export type Part = {
-  readonly tag: "polygon" | "rect" | "circle" | "text";
+  readonly tag: "rect" | "text";
   readonly attributes: Readonly<Record<string, string>>;
   readonly text?: string;
 };
 
+type Parts = (node: NodeJSON, box: Box) => readonly Part[];
+
 export const scene = (graph: GraphJSON): Scene => {
-  const positions = layout(graph);
-  const nodes = graph.nodes.map((node) => toSceneNode(node, positions.get(node.id) ?? origin));
+  const placed = columns(graph);
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const draw = (id: string, box: Box, parts: Parts): readonly SceneNode[] => {
+    const node = byId.get(id);
+    return node === undefined ? [] : [toSceneNode(node, box, parts(node, box))];
+  };
   return {
-    nodes,
-    edges: graph.edges.flatMap((edge) => toSceneEdges(edge, positions)),
-    bounds: boundsOf(nodes.map(extentOf)),
+    nodes: [
+      ...placed.entryPoints.flatMap((item) => draw(item.id, item.box, entryPointParts)),
+      ...placed.rows.flatMap((item) => draw(item.row.router, item.box, rowParts)),
+      ...placed.services.flatMap((item) => draw(item.id, item.box, serviceParts)),
+    ],
+    edges: edgesOf(graph, placed),
+    bounds: boundsOf([...placed.entryPoints, ...placed.rows, ...placed.services].map((item) => item.box)),
   };
 };
 
-const origin: Point = { x: 0, y: 0 };
-
-const toSceneNode = (node: NodeJSON, position: Point): SceneNode => ({
+const toSceneNode = (node: NodeJSON, box: Box, parts: readonly Part[]): SceneNode => ({
   id: node.id,
   name: node.name,
-  position,
+  position: { x: box.x, y: box.y },
   classes: nodeClasses(node),
-  parts: [shapeOf(node.kind), labelOf(node.name)],
+  parts,
 });
 
-// Parts are centred on the node's position; shapes fit a box of nodeSize.
-const nodeSize = 44;
-const half = String(nodeSize / 2);
-// Where the entrypoint tag's point begins, left of its tip.
-const tagPointLength = 12;
-const tagShoulder = String(nodeSize / 2 - tagPointLength);
-const routerCornerRadius = "8";
+const frame = (box: Box, cornerRadius: number): Part => ({
+  tag: "rect",
+  attributes: { width: String(box.width), height: String(box.height), rx: String(cornerRadius) },
+});
 
-const circle: Part = { tag: "circle", attributes: { r: half } };
+// Where a line of text starts inside its box, and its kind of font.
+type Line = { readonly x: number; readonly baseline: number; readonly font: "name" | "sub" };
 
-const shapes: Readonly<Record<string, Part>> = {
-  // A tag pointing the way traffic flows.
-  entrypoint: { tag: "polygon", attributes: { points: `-${half},-${half} ${tagShoulder},-${half} ${half},0 ${tagShoulder},${half} -${half},${half}` } },
-  router: { tag: "rect", attributes: { x: `-${half}`, y: `-${half}`, width: String(nodeSize), height: String(nodeSize), rx: routerCornerRadius } },
+// Text isn't measured in the pure core: generous estimates per font, in px.
+const characterWidths = { name: 7.8, sub: 6.2 } as const;
+
+const text = (line: Line, content: string, box: Box): Part => ({
+  tag: "text",
+  attributes: { x: String(line.x), y: String(line.baseline), class: line.font },
+  text: fitted(content, box.width - 2 * line.x, characterWidths[line.font]),
+});
+
+const fitted = (content: string, room: number, characterWidth: number): string => {
+  const fits = Math.floor(room / characterWidth);
+  return content.length <= fits ? content : `${content.slice(0, Math.max(0, fits - 1))}…`;
 };
 
-const shapeOf = (kind: string): Part => shapes[kind] ?? circle;
+const boxCornerRadius = 3;
+const serviceCornerRadius = 10;
 
-// Below the shape, the text's baseline one line further down; generous
-// estimates of the text's size, which the pure core cannot measure.
-const labelLineHeight = 18;
-const labelDescent = 8;
-const labelCharacterWidth = 8;
-const labelBaseline = nodeSize / 2 + labelLineHeight;
-const labelBottom = labelBaseline + labelDescent;
+const entryPointLines: readonly Line[] = [
+  { x: 8, baseline: 15, font: "name" },
+  { x: 8, baseline: 28, font: "sub" },
+  { x: 8, baseline: 40, font: "sub" },
+];
 
-const labelOf = (name: string): Part => ({ tag: "text", attributes: { y: String(labelBaseline) }, text: name });
+const entryPointParts: Parts = (node, box) => [
+  frame(box, boxCornerRadius),
+  ...[titleOf(node), zoneOf(node), middlewaresOf(node)].flatMap((content, i) => {
+    const line = entryPointLines[i];
+    return line === undefined ? [] : [text(line, content, box)];
+  }),
+];
 
-const toSceneEdges = (edge: EdgeJSON, positions: ReadonlyMap<string, Point>): readonly SceneEdge[] => {
-  const [from, to] = [positions.get(edge.from), positions.get(edge.to)];
-  return from === undefined || to === undefined ? [] : [{ path: curve(from, to) }];
+const titleOf = (node: NodeJSON): string => `${node.name} ${portOf(node.address ?? "")}`.trim();
+
+const portOf = (address: string): string => {
+  const colon = address.lastIndexOf(":");
+  return colon < 0 ? "" : address.slice(colon);
 };
 
-// A curve leaving the source to the right and entering the target from the left.
+const zoneNames: Readonly<Record<string, string>> = { public: "Internet", lan: "LAN", unknown: "Unknown reach" };
+
+const zoneOf = (node: NodeJSON): string => {
+  const zone = zoneNames[node.zone ?? "unknown"] ?? "Unknown reach";
+  return node.zoneSource === "inferred" ? `${zone} (inferred)` : zone;
+};
+
+const middlewaresOf = (node: NodeJSON): string => {
+  if (node.redirectTo !== undefined && node.redirectTo !== "") return `redirect to ${node.redirectTo}`;
+  const names = node.middlewares ?? [];
+  return names.length === 0 ? "no middlewares" : names.join(", ");
+};
+
+const rowLine: Line = { x: 8, baseline: 17, font: "name" };
+
+const rowParts: Parts = (node, box) => [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), box)];
+
+// The first host and path the rule matches, and how many more it does.
+const rowLabel = (node: NodeJSON): string => {
+  if (isRuleUnread(node)) return node.name;
+  const [hosts, paths] = [hostChoices(node), pathChoices(node)];
+  const more = hosts.length - 1 + paths.length - 1;
+  return `${hosts[0] ?? ""}${paths[0] ?? ""}${more > 0 ? ` +${String(more)}` : ""}`;
+};
+
+const isRuleUnread = (node: NodeJSON): boolean => (node.ruleError ?? "") !== "";
+
+const hostChoices = (node: NodeJSON): readonly string[] =>
+  choices([...(node.hosts ?? []), ...(node.hostPatterns ?? [])], node.anyHost ?? false, "any host");
+
+const pathChoices = (node: NodeJSON): readonly string[] =>
+  choices([...(node.paths ?? []), ...(node.pathPatterns ?? [])], node.anyPath ?? false, "");
+
+// The values a rule names, plus "anything" when it also matches whatever
+// the value; only "anything" when it names none.
+const choices = (named: readonly string[], matchesAny: boolean, anything: string): readonly string[] =>
+  named.length === 0 ? [anything] : [...named, ...(matchesAny ? [anything] : [])];
+
+const serviceLine: Line = { x: 10, baseline: 16, font: "name" };
+
+const serviceParts: Parts = (node, box) => [frame(box, serviceCornerRadius), text(serviceLine, node.name, box)];
+
+const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
+  const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, item.box]));
+  const services = new Map(placed.services.map((item) => [item.id, item.box]));
+  const servicesOf = Map.groupBy(
+    graph.edges.filter((edge) => edge.to.startsWith("service:")),
+    (edge) => edge.from,
+  );
+  return [
+    ...placed.rows.flatMap((item, i) => [
+      ...incoming(item, placed.rows.slice(0, i), entryPoints),
+      ...(servicesOf.get(item.row.router) ?? []).flatMap((edge) => toService(item.box, services.get(edge.to))),
+    ]),
+    ...redirects(graph, entryPoints),
+  ];
+};
+
+// A root row is reached from its entrypoint; a child from its parent: the
+// nearest row above it one level up.
+const incoming = (item: PlacedRow, above: readonly PlacedRow[], entryPoints: ReadonlyMap<string, Box>): readonly SceneEdge[] => {
+  if (item.row.depth > 0) {
+    const parent = above.findLast((candidate) => candidate.row.depth === item.row.depth - 1);
+    return parent === undefined ? [] : [plainEdge(hanging(parent.box, item.box))];
+  }
+  const entryPoint = item.row.entryPoint === undefined ? undefined : entryPoints.get(item.row.entryPoint);
+  return entryPoint === undefined ? [] : [plainEdge(curve(rightMiddle(entryPoint), leftMiddle(item.box)))];
+};
+
+const toService = (row: Box, service: Box | undefined): readonly SceneEdge[] =>
+  service === undefined ? [] : [plainEdge(curve(rightMiddle(row), leftMiddle(service)))];
+
+const plainEdge = (path: string): SceneEdge => ({ path, classes: [] });
+
+// Down the parent's left margin, then across to the child.
+const hanging = (parent: Box, child: Box): string => {
+  const x = parent.x + (child.x - parent.x) / 2;
+  const end = leftMiddle(child);
+  return `M${xy({ x, y: parent.y + parent.height })} L${xy({ x, y: end.y })} L${xy(end)}`;
+};
+
+// A line where the redirecting entrypoint's box meets its target's, named.
+const redirectInset = 24;
+const redirectLabelOffset: Point = { x: 8, y: 4 };
+
+const redirects = (graph: GraphJSON, entryPoints: ReadonlyMap<string, Box>): readonly SceneEdge[] =>
+  graph.nodes.flatMap((node) => {
+    const [from, to] = [entryPoints.get(node.id), entryPoints.get(`entrypoint:${node.redirectTo ?? ""}`)];
+    return node.kind !== "entrypoint" || from === undefined || to === undefined ? [] : [redirectEdge(from, to)];
+  });
+
+const redirectEdge = (from: Box, to: Box): SceneEdge => {
+  const x = from.x + redirectInset;
+  const [start, end] = from.y < to.y ? [from.y + from.height, to.y] : [from.y, to.y + to.height];
+  const position = { x: x + redirectLabelOffset.x, y: (start + end) / 2 + redirectLabelOffset.y };
+  return { path: `M${xy({ x, y: start })} L${xy({ x, y: end })}`, classes: ["redirect"], label: { position, text: "redirects" } };
+};
+
+const rightMiddle = (box: Box): Point => ({ x: box.x + box.width, y: box.y + box.height / 2 });
+const leftMiddle = (box: Box): Point => ({ x: box.x, y: box.y + box.height / 2 });
+
+// A curve leaving to the right and entering from the left.
 const curve = (from: Point, to: Point): string => {
-  const [start, end] = [from.x + nodeSize / 2, to.x - nodeSize / 2];
-  const middle = (start + end) / 2;
-  return `M${xy(start, from.y)} C${xy(middle, from.y)} ${xy(middle, to.y)} ${xy(end, to.y)}`;
+  const middle = (from.x + to.x) / 2;
+  return `M${xy(from)} C${xy({ x: middle, y: from.y })} ${xy({ x: middle, y: to.y })} ${xy(to)}`;
 };
 
-const xy = (x: number, y: number): string => `${String(x)},${String(y)}`;
+const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
 
-// What a node covers around its position: the shape, and the label below it.
-const extentOf = (node: SceneNode): Box => {
-  const halfWidth = Math.max(nodeSize / 2, (node.name.length * labelCharacterWidth) / 2);
-  const top = node.position.y - nodeSize / 2;
-  return { x: node.position.x - halfWidth, y: top, width: 2 * halfWidth, height: node.position.y + labelBottom - top };
-};
-
-const boundsOf = (extents: readonly Box[]): Box => {
-  if (extents.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
-  const left = Math.min(...extents.map((extent) => extent.x));
-  const top = Math.min(...extents.map((extent) => extent.y));
-  const right = Math.max(...extents.map((extent) => extent.x + extent.width));
-  const bottom = Math.max(...extents.map((extent) => extent.y + extent.height));
+const boundsOf = (boxes: readonly Box[]): Box => {
+  if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
   return { x: left, y: top, width: right - left, height: bottom - top };
 };

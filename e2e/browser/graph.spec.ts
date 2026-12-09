@@ -180,19 +180,21 @@ test("a router is selected with the keyboard as well", async ({ page }) => {
   await expect(page.locator("#details")).toContainText("enabled");
 });
 
-const fillOf = (node: Locator): Promise<string> =>
-  node.locator(":first-child").evaluate((shape) => getComputedStyle(shape).fill);
+const lookOf = (node: Locator): Promise<string> =>
+  node.locator(":first-child").evaluate((box) => {
+    const style = getComputedStyle(box);
+    return `${style.fill} ${style.stroke} ${style.strokeDasharray}`;
+  });
 
-// Status is shown by colour: selecting a router must not repaint it.
-test("a clicked router keeps its status colour", async ({ page }) => {
+// A router's border shows its state: selecting it must not repaint it.
+test("a clicked router keeps its look", async ({ page }) => {
   await openWith(page, chain);
   const router = nodesOf(page, "router");
-  const before = await fillOf(router);
+  const before = await lookOf(router);
 
   await router.click();
 
-  expect(await fillOf(router), "router repainted").toBe(before);
-  expect(before, "router and service look alike").not.toBe(await fillOf(nodesOf(page, "service")));
+  expect(await lookOf(router), "router repainted").toBe(before);
 });
 
 test("clicking the background hides the details", async ({ page }) => {

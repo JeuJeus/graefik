@@ -21,6 +21,7 @@ export type NodeJSON = {
   readonly zoneSource?: string;
   readonly redirectTo?: string;
   // routers
+  readonly ruleError?: string;
   readonly entryPointMiddlewares?: number;
   readonly hosts?: readonly string[];
   readonly hostPatterns?: readonly string[];
@@ -50,16 +51,22 @@ export const knownClasses: ReadonlySet<string> = new Set([
   "entrypoint",
   "router",
   "service",
-  "enabled",
   "warning",
   "disabled",
   "unknown",
+  "zone-public",
+  "zone-lan",
+  "zone-unknown",
 ]);
 
-/** The classes that style a node: its kind and, for routers, its status — known values only. */
-export const nodeClasses = (node: NodeJSON): readonly string[] => [node.kind, statusClass(node)].filter(isKnownClass);
+/** The classes that style a node: its kind, a router's status other than enabled, an entrypoint's zone — known values only. */
+export const nodeClasses = (node: NodeJSON): readonly string[] =>
+  [node.kind, statusClass(node), zoneClass(node)].filter(isKnownClass);
 
-// Only routers are coloured by status; other kinds keep their kind colour.
+const zoneClass = (node: NodeJSON): string | undefined =>
+  node.kind === "entrypoint" && node.zone !== undefined ? `zone-${node.zone}` : undefined;
+
+// Only routers are styled by status.
 const statusClass = (node: NodeJSON): string | undefined => (node.kind === "router" ? node.status : undefined);
 
 const isKnownClass = (value: string | undefined): value is string =>
@@ -118,6 +125,7 @@ const isNodeJSON = shaped({
   zone: optional(isString),
   zoneSource: optional(isString),
   redirectTo: optional(isString),
+  ruleError: optional(isString),
   entryPointMiddlewares: optional(isNumber),
   hosts: optionalStrings,
   hostPatterns: optionalStrings,

@@ -65,49 +65,98 @@ h2 {
   user-select: none;
 }
 
+/* Mock-up D's palette; dark when the system is. */
+:root {
+  --ground: #e8ecef;
+  --paper: #f8fafb;
+  --ink: #17202a;
+  --muted: #5a6774;
+  --line: #c8d0d7;
+  --danger: #b42318;
+  --warn: #8a5a00;
+  --note: #3a57a0;
+  --focus: #1f5fd1;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #12181e;
+    --paper: #1a2129;
+    --ink: #e4e9ee;
+    --muted: #9aa7b3;
+    --line: #33404c;
+    --danger: #ff8a7a;
+    --warn: #e5b45a;
+    --note: #9db3ff;
+    --focus: #8ab4ff;
+  }
+}
+
+#graph {
+  background: var(--ground);
+}
+
 .edge {
   fill: none;
-  stroke: #7b8794;
-  stroke-width: 2.5;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.edge.redirect {
+  stroke: var(--muted);
+  stroke-dasharray: 5 4;
+}
+
+.edge-label {
+  font: 11px system-ui, sans-serif;
+  fill: var(--muted);
 }
 
 #arrow path {
-  fill: #7b8794;
+  fill: var(--line);
 }
 
-/* Kind is shown by shape, a router's status by colour; the shape comes first. */
+/* Each node is a box (its first child) with lines of text. */
 .node {
   cursor: pointer;
 }
 
-.node > :first-child {
-  fill: #9e9e9e;
+.node > rect {
+  fill: var(--paper);
+  stroke: var(--line);
+  stroke-width: 1.5;
 }
 
-.node.entrypoint > :first-child { fill: #1565c0; }
-.node.router > :first-child { fill: #9e9e9e; }
-.node.service > :first-child { fill: #6a1b9a; }
-.node.enabled > :first-child { fill: #2e7d32; }
-.node.warning > :first-child { fill: #ef6c00; }
-.node.disabled > :first-child { fill: #c62828; }
-.node.unknown > :first-child { fill: #757575; }
+.node text {
+  font: 12px var(--mono);
+  fill: var(--ink);
+}
+
+.node text.sub {
+  font: 11px system-ui, sans-serif;
+  fill: var(--muted);
+}
 
 .node:focus-visible {
   outline: none;
 }
 
-.node:focus-visible > :first-child {
-  stroke: #1c2733;
+.node:focus-visible > rect {
+  stroke: var(--focus);
   stroke-width: 3;
 }
 
-/* Edges may pass behind a label; the white outline keeps the text readable. */
-.node text {
-  font-size: 15px;
-  text-anchor: middle;
-  fill: #1c2733;
-  stroke: #ffffff;
-  stroke-width: 4px;
-  stroke-opacity: 0.85;
-  paint-order: stroke;
-}
+.node.entrypoint > rect { fill: var(--ink); stroke: var(--ink); }
+.node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }
+.node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
+.node.zone-public > rect { stroke: var(--ink); }
+.node.zone-lan > rect { stroke: var(--ink); }
+.node.zone-unknown > rect { fill: var(--paper); stroke-dasharray: 5 3; }
+.node.zone-unknown text { fill: var(--ink); }
+.node.router > rect { fill: var(--paper); }
+.node.service > rect { fill: var(--paper); }
+.node.warning > rect { stroke: var(--warn); stroke-width: 2; }
+.node.disabled > rect { fill: var(--ground); stroke-dasharray: 4 3; }
+.node.disabled text { fill: var(--muted); }
+.node.unknown > rect { stroke: var(--muted); stroke-dasharray: 2 2; }
