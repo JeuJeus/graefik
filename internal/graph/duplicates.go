@@ -17,11 +17,5 @@ func duplicateFinding(n Node, listed []Middleware) (Finding, bool) {
 	if n.ID.Kind != KindRouter || len(twice) == 0 {
 		return Finding{}, false
 	}
-	return Finding{
-		Level:  LevelWarning,
-		Router: n.ID.Name,
-		Hosts:  n.Hosts,
-		Title:  "Middleware runs twice",
-		Detail: "on the entrypoint and the router: " + strings.Join(twice, ", "),
-	}, true
+	return routerFinding(n, LevelWarning, "Middleware runs twice", "on the entrypoint and the router: "+strings.Join(twice, ", ")), true
 }

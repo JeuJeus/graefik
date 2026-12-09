@@ -49,6 +49,11 @@ func present(candidates ...lo.Tuple2[Finding, bool]) []Finding {
 	return lo.FilterMap(candidates, func(c lo.Tuple2[Finding, bool], _ int) (Finding, bool) { return c.Unpack() })
 }
 
+// routerFinding is a finding about the router n.
+func routerFinding(n Node, level Level, title, detail string) Finding {
+	return Finding{Level: level, Router: n.ID.Name, Hosts: n.Hosts, Title: title, Detail: detail}
+}
+
 // childRouters are the routers a parent router hands requests to.
 func childRouters(edges []Edge) map[NodeID]bool {
 	fromRouter := lo.Filter(edges, func(e Edge, _ int) bool { return e.From.Kind == KindRouter && e.To.Kind == KindRouter })
@@ -61,13 +66,7 @@ func statusFinding(n Node, isChild bool) (Finding, bool) {
 	if n.ID.Kind != KindRouter || title == "" {
 		return Finding{}, false
 	}
-	return Finding{
-		Level:  level,
-		Router: n.ID.Name,
-		Hosts:  n.Hosts,
-		Title:  title,
-		Detail: strings.Join(n.Errors, "; "),
-	}, true
+	return routerFinding(n, level, title, strings.Join(n.Errors, "; ")), true
 }
 
 // isLeftOut reports whether Traefik serves nothing through a router of this

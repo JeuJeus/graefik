@@ -42,13 +42,7 @@ func exposureFinding(n Node, view exposureView) (Finding, bool) {
 	if len(public) == 0 {
 		return Finding{}, false
 	}
-	return Finding{
-		Level:  LevelNote,
-		Router: n.ID.Name,
-		Hosts:  n.Hosts,
-		Title:  "Public router without login",
-		Detail: "public entrypoints: " + strings.Join(public, ", "),
-	}, true
+	return routerFinding(n, LevelNote, "Public router without login", "public entrypoints: "+strings.Join(public, ", ")), true
 }
 
 // bypassFinding notes a router that serves without a login on entrypoints
@@ -61,13 +55,7 @@ func bypassFinding(n Node, view exposureView) (Finding, bool) {
 	if len(login) == 0 || len(open) == 0 {
 		return Finding{}, false
 	}
-	return Finding{
-		Level:  LevelNote,
-		Router: n.ID.Name,
-		Hosts:  n.Hosts,
-		Title:  "Login on other entrypoints only",
-		Detail: "login on: " + strings.Join(login, ", ") + "; none on: " + strings.Join(open, ", "),
-	}, true
+	return routerFinding(n, LevelNote, "Login on other entrypoints only", "login on: "+strings.Join(login, ", ")+"; none on: "+strings.Join(open, ", ")), true
 }
 
 // waysInto are the ways a request reaches the service of router n; none if n

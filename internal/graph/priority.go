@@ -18,13 +18,7 @@ func priorityBypassFinding(n Node, view exposureView) (Finding, bool) {
 	if len(skipped) == 0 {
 		return Finding{}, false
 	}
-	return Finding{
-		Level:  LevelNote,
-		Router: n.ID.Name,
-		Hosts:  n.Hosts,
-		Title:  "Tried before a router with login",
-		Detail: "skips the login of: " + strings.Join(skipped, ", "),
-	}, true
+	return routerFinding(n, LevelNote, "Tried before a router with login", "skips the login of: "+strings.Join(skipped, ", ")), true
 }
 
 // skippedLogins name, as "router on entrypoint", each router with a login
