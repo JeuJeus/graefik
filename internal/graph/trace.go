@@ -125,9 +125,9 @@ func entryPointRedirect(hop Trace, entryPoints map[string]EntryPoint) (handlerKe
 }
 
 // redirectRouterName is the name of the internal router Traefik creates for
-// the entrypoint's redirect.
+// the entrypoint's redirect (v3.8.1 pkg/provider/traefik/internal.go).
 func redirectRouterName(entryPoint EntryPoint) string {
-	return entryPoint.Name + "-to-" + entryPoint.RedirectTo + "@internal"
+	return traefikNormalized(entryPoint.Name+"-to-"+entryPoint.RedirectTo) + "@internal"
 }
 
 // isListed reports whether Traefik lists an entrypoint with that name.

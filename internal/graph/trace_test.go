@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/samber/lo"
 
@@ -597,6 +599,26 @@ func TestTraceRequest_EntryPointRedirect_IsFollowedToItsTarget(t *testing.T) {
 	})
 }
 
+// Traefik names the redirect router after the entrypoints with every run of
+// other characters made "-": web_plain's is web-plain-to-websecure.
+func TestTraceRequest_RedirectOfAnEntryPointWithAnUnderscore_IsFollowed(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`)", 10)
+	app.EntryPoints = []string{"websecure"}
+	app.TLS = true
+	routing := tracedRouting(app)
+	routing.EntryPoints[0].Name = "web_plain"
+	routing = withEntryPointRedirect(routing, "web_plain", "websecure", "https")
+
+	got, err := graph.TraceRequest(routing, "web_plain", "http://app.example/")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 2 || got[1].Service != "app@file" {
+		t.Errorf("hops = %+v, want web_plain, then websecure to app@file", got)
+	}
+}
+
 // The redirect sends the client to the URL as it sent it (v3.8.1 redirect
 // rawURL: the request URI), so the target entrypoint applies its own request
 // options to it: here, encodeQuerySemicolons keeps b=2 inside a's value.
@@ -674,7 +696,9 @@ func withRedirectPriority(routing graph.Routing, priority int64) graph.Routing {
 // withEntryPointRedirect is routing with Traefik's redirect from one entrypoint
 // to another: the internal router and middleware it creates for it.
 func withEntryPointRedirect(routing graph.Routing, from, to, scheme string) graph.Routing {
-	name := from + "-to-" + to
+	// Traefik joins the runs of letters and digits of the name with "-"
+	// (v3.8.1 pkg/provider/configuration.go Normalize).
+	name := strings.Join(strings.FieldsFunc(from+"-to-"+to, func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsNumber(c) }), "-")
 	redirect := graph.Router{
 		Name: name + "@internal", Provider: "internal", EntryPoints: []string{from},
 		Middlewares: []string{"redirect-" + name + "@internal"}, Service: "noop@internal",
