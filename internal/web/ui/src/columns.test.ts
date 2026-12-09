@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { EdgeJSON, GraphJSON, NodeJSON } from "./graph.ts";
+import { type Columns, columns } from "./columns.ts";
+import type { Box } from "./viewport.ts";
+
+const entrypoint = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({
+  id: `entrypoint:${name}`,
+  kind: "entrypoint",
+  name,
+  zone: "public",
+  ...fields,
+});
+const router = (name: string): NodeJSON => ({ id: `router:${name}`, kind: "router", name, status: "enabled" });
+const service = (name: string): NodeJSON => ({ id: `service:${name}`, kind: "service", name });
+const edge = (from: string, to: string): EdgeJSON => ({ from, to });
+
+// web: a (with child a1), b; both a1 and b go to app; unused is no one's.
+const graph: GraphJSON = {
+  nodes: [entrypoint("web"), router("a"), router("a1"), router("b"), service("app"), service("unused")],
+  edges: [
+    edge("entrypoint:web", "router:a"),
+    edge("entrypoint:web", "router:b"),
+    edge("router:a", "router:a1"),
+    edge("router:a1", "service:app"),
+    edge("router:b", "service:app"),
+  ],
+  routerOrders: [{ entryPoint: "web", routers: ["a", "b"] }],
+};
+
+const boxOf = (placed: Columns, id: string): Box => {
+  const found = [...placed.entryPoints, ...placed.rows, ...placed.services].find((item) => item.id === id);
+  assert.ok(found, `no box for ${id}`);
+  return found.box;
+};
+
+const rowBoxes = (placed: Columns): readonly Box[] => placed.rows.map((placedRow) => placedRow.box);
+
+const centreY = (box: Box): number => box.y + box.height / 2;
+
+test("router rows stack down the middle column, a child's indented under its parent", () => {
+  const [a, a1, b] = rowBoxes(columns(graph));
+  assert.ok(a && a1 && b);
+
+  assert.deepEqual([a1.y - a.y, b.y - a1.y], [32, 32], "one row pitch apart");
+  assert.ok(a1.x > a.x && a1.x + a1.width === a.x + a.width, "indented, right edges aligned");
+  assert.equal(b.x, a.x);
+});
+
+test("traffic flows left to right: entrypoints, then router rows, then services", () => {
+  const placed = columns(graph);
+  const [entryPoint, row, app] = [boxOf(placed, "entrypoint:web"), placed.rows[0]?.box, boxOf(placed, "service:app")];
+  assert.ok(row);
+
+  assert.ok(entryPoint.x + entryPoint.width < row.x && row.x + row.width < app.x);
+});
+
+test("an entrypoint is centred on its rows, a service on the rows that use it", () => {
+  const placed = columns(graph);
+  const [a, a1, b] = rowBoxes(placed);
+  assert.ok(a && a1 && b);
+
+  assert.equal(centreY(boxOf(placed, "entrypoint:web")), centreY(a1));
+  assert.equal(centreY(boxOf(placed, "service:app")), (centreY(a1) + centreY(b)) / 2);
+});
+
+test("a service no router uses goes below the rows", () => {
+  const placed = columns(graph);
+  const lastRow = rowBoxes(placed).at(-1);
+  assert.ok(lastRow);
+
+  assert.ok(boxOf(placed, "service:unused").y >= lastRow.y + lastRow.height);
+});
+
+const overlaps = (boxes: readonly Box[]): boolean =>
+  boxes.some((box, i) => boxes.slice(i + 1).some((other) => box.y < other.y + other.height && other.y < box.y + box.height));
+
+// Two entrypoints whose rows lie side by side would want the same place.
+test("entrypoints and services never overlap", () => {
+  const names = ["a", "b", "c", "d"];
+  const crowded: GraphJSON = {
+    nodes: [entrypoint("one"), entrypoint("two"), ...names.map(router), ...names.map(service)],
+    edges: names.flatMap((name, i) => [
+      edge(`entrypoint:${i % 2 === 0 ? "one" : "two"}`, `router:${name}`),
+      edge(`router:${name}`, `service:${name}`),
+    ]),
+  };
+
+  const placed = columns(crowded);
+
+  assert.equal(overlaps(placed.entryPoints.map((item) => item.box)), false, "entrypoints overlap");
+  assert.equal(overlaps(placed.services.map((item) => item.box)), false, "services overlap");
+});
+
+// An entrypoint that redirects everything has no rows of its own.
+test("an entrypoint that only redirects sits above the entrypoint it redirects to", () => {
+  const redirecting: GraphJSON = {
+    ...graph,
+    nodes: [entrypoint("plain", { redirectTo: "web" }), ...graph.nodes],
+  };
+
+  const placed = columns(redirecting);
+  const [plain, web] = [boxOf(placed, "entrypoint:plain"), boxOf(placed, "entrypoint:web")];
+
+  assert.ok(plain.y + plain.height < web.y);
+});
+
+// A refresh with unchanged data must not move anything, whatever order the API lists it in.
+test("the same graph in a different order gets the same layout", () => {
+  const reordered: GraphJSON = { ...graph, nodes: graph.nodes.toReversed() };
+  const byId = (placed: Columns): readonly (readonly [string, Box])[] =>
+    [...placed.entryPoints, ...placed.rows, ...placed.services]
+      .map((item) => [item.id, item.box] as const)
+      .toSorted(([a], [b]) => a.localeCompare(b));
+
+  assert.deepEqual(byId(columns(reordered)), byId(columns(graph)));
+});
+
+// Columns runs on the page's main thread at every load.
+test("a graph with thousands of routers is laid out in columns within a second", () => {
+  const names = Array.from({ length: 3000 }, (_, i) => `r${String(i)}`);
+  const large: GraphJSON = {
+    nodes: [entrypoint("web"), ...names.flatMap((name) => [router(name), service(name)])],
+    edges: names.flatMap((name) => [edge("entrypoint:web", `router:${name}`), edge(`router:${name}`, `service:${name}`)]),
+    routerOrders: [{ entryPoint: "web", routers: names }],
+  };
+
+  const start = performance.now();
+  columns(large);
+
+  assert.ok(performance.now() - start < 1000, "layout took a second or more");
+});
