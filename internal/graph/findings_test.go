@@ -288,6 +288,44 @@ func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
 	}
 }
 
+// Traefik prepends an entrypoint's middlewares to the router's own, so one
+// that both list runs twice; a path rewrite run twice changes the request.
+func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testing.T) {
+	tests := []struct {
+		name        string
+		own         []string
+		wantFinding bool
+	}{
+		{name: "listed again", own: []string{"strip@file"}, wantFinding: true},
+		{name: "inside a chain", own: []string{"secure@file"}, wantFinding: true},
+		{name: "not repeated", own: []string{"auth@file"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			router := orderedRouter("app@file", "Host(`a.example`)", 10)
+			router.Middlewares = slices.Concat([]string{"strip@file"}, tt.own)
+			routing := graph.Routing{
+				Routers:     []graph.Router{router},
+				EntryPoints: []graph.EntryPoint{{Name: "web", Middlewares: []string{"strip"}}},
+				Middlewares: []graph.Middleware{
+					basicAuth(), {Name: "strip@file", Type: "stripprefix"},
+					{Name: "secure@file", Type: "chain", Chain: []string{"auth@file", "strip@file"}},
+				},
+			}
+
+			got := mustBuildRouting(t, routing)
+
+			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
+				Level: graph.LevelWarning, Router: "app@file", Hosts: graph.Hosts{Names: []string{"a.example"}},
+				Title: "Middleware runs twice", Detail: "on the entrypoint and the router: strip@file",
+			}}, nil)
+			if !slices.EqualFunc(got.Findings, want, equalFinding) {
+				t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+			}
+		})
+	}
+}
+
 // publicRouting is routers on the entrypoint web, which the operator declared public.
 func publicRouting(routers ...graph.Router) graph.Routing {
 	return graph.Routing{

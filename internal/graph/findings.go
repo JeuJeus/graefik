@@ -39,6 +39,7 @@ func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOr
 			lo.T2(exposureFinding(n, view)),
 			lo.T2(bypassFinding(n, view)),
 			lo.T2(priorityBypassFinding(n, view)),
+			lo.T2(duplicateFinding(n, listed)),
 		)
 	})
 }
