@@ -32,7 +32,9 @@ services:
       - no-new-privileges:true
 ```
 
-Open <http://127.0.0.1:9000/>. The graph is also served as JSON at `GET /api/graph`.
+Open <http://127.0.0.1:9000/>. The graph is also served as JSON at `GET /api/graph`, and
+`GET /api/trace?entrypoint=<name>&url=<http(s) URL>` traces where Traefik would
+route a request for that URL (the URL is only parsed, never requested).
 
 Images: `ghcr.io/jeujeus/graefik` with tags `latest`, `X.Y` and
 `X.Y.Z` ([all versions](https://github.com/JeuJeus/graefik/pkgs/container/graefik)),

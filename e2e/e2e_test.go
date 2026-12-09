@@ -14,6 +14,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -102,6 +103,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	getJSON(t, appURL+"/api/graph", &routingGraph)
 
 	t.Run("unqualified middleware gets the router's provider", checkMiddlewaresQualified(routingGraph))
+	t.Run("trace: precedence, entrypoint redirect, child router", checkTraces(appURL))
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("disabled router is an error finding, enabled one no status finding", checkStatusFindings(routingGraph))
@@ -682,4 +684,59 @@ func routerOrder(t *testing.T, g graphJSON, entryPoint string, tls bool) routerO
 
 func hasEdge(g graphJSON, from, to string) bool {
 	return slices.ContainsFunc(g.Edges, func(e edgeJSON) bool { return e.From == from && e.To == to })
+}
+
+// traceJSON mirrors GET /api/trace.
+type traceJSON struct {
+	Hops []hopJSON `json:"hops"`
+}
+
+type hopJSON struct {
+	EntryPoint     string           `json:"entryPoint"`
+	Outcome        string           `json:"outcome"`
+	PrecedenceOver []string         `json:"precedenceOver"`
+	Routers        []routerStepJSON `json:"routers"`
+}
+
+type routerStepJSON struct {
+	Name string `json:"name"`
+}
+
+func traceURL(t *testing.T, appURL, entryPoint, tracedURL string) traceJSON {
+	t.Helper()
+	var traced traceJSON
+	getJSON(t, appURL+"/api/trace?entrypoint="+entryPoint+"&url="+url.QueryEscape(tracedURL), &traced)
+	return traced
+}
+
+// tracedRouters are the router names each hop passes.
+func tracedRouters(traced traceJSON) [][]string {
+	return lo.Map(traced.Hops, func(hop hopJSON, _ int) []string {
+		return lo.Map(hop.Routers, func(step routerStepJSON, _ int) string { return step.Name })
+	})
+}
+
+// bounce's entrypoint redirect ties with bounce-app at priority 50: for
+// bounce.localhost the file provider wins by the default precedence; other
+// hosts follow the redirect to websecure. The child api-v1 is reached through
+// its parent api.
+func checkTraces(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		byPrecedence := traceURL(t, appURL, "bounce", "http://bounce.localhost/")
+		if len(byPrecedence.Hops) != 1 || byPrecedence.Hops[0].Outcome != "routed" ||
+			!slices.Equal(byPrecedence.Hops[0].PrecedenceOver, []string{"bounce-to-websecure@internal"}) {
+			t.Errorf("bounce.localhost on bounce = %+v, want routed to bounce-app over the redirect by precedence", byPrecedence)
+		}
+		if redirected := traceURL(t, appURL, "bounce", "http://other.localhost/"); len(redirected.Hops) != 2 ||
+			redirected.Hops[0].Outcome != "redirected" || redirected.Hops[1].EntryPoint != "websecure" {
+			t.Errorf("other.localhost on bounce = %+v, want redirected on to websecure", redirected)
+		}
+		if child := traceURL(t, appURL, "websecure", "http://any.localhost/api/v1/users"); !slices.EqualFunc(tracedRouters(child),
+			[][]string{{"api@file", "api-v1@file"}}, slices.Equal[[]string]) {
+			t.Errorf("/api/v1 on websecure passes %v, want [[api@file api-v1@file]]", tracedRouters(child))
+		}
+		if status, _ := getStatusAndHeader(t, appURL+"/api/trace?entrypoint=web&url="+url.QueryEscape("file:///etc/passwd"), ""); status != http.StatusBadRequest {
+			t.Errorf("trace of a file URL: status %d, want 400 (parsed, never fetched)", status)
+		}
+	}
 }
