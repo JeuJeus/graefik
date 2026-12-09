@@ -323,6 +323,13 @@ func TestTraceRequest_ParentPathRewrite_ChangesThePathItsChildrenSee(t *testing.
 		{"replace path regex", "/old/users", "/new/users", graph.Middleware{
 			Type: "replacepathregex", PathRewrite: graph.PathRewrite{Regex: "^/old/(.*)", Replacement: "/new/$1"},
 		}},
+		// Traefik builds no middleware with an invalid regex; it strips or replaces nothing.
+		{"strip prefix regex skips an invalid one", "/v2/users", "/users", graph.Middleware{
+			Type: "stripprefixregex", PathRewrite: graph.PathRewrite{Regexes: []string{"(", "^/v[0-9]+"}},
+		}},
+		{"replace path regex, invalid", "/users", "/users", graph.Middleware{
+			Type: "replacepathregex", PathRewrite: graph.PathRewrite{Regex: "(", Replacement: "/x"},
+		}},
 		{"add prefix", "/users", "/added/users", graph.Middleware{
 			Type: "addprefix", PathRewrite: graph.PathRewrite{Prefix: "/added"},
 		}},
