@@ -13,11 +13,10 @@ type RowView = {
   readonly graph: GraphJSON;
 };
 
-// The routers already placed; a map, as the lint rates a ReadonlySet
-// parameter only shallowly immutable.
-type Placed = { readonly rows: readonly Row[]; readonly seen: ReadonlyMap<string, true> };
+// The routers already placed.
+type Placed = { readonly rows: readonly Row[]; readonly seen: ReadonlySet<string> };
 
-const nothingPlaced: Placed = { rows: [], seen: new Map() };
+const nothingPlaced: Placed = { rows: [], seen: new Set() };
 
 // Untrusted data: a chain of parents deeper than this goes on as rows of its own.
 const maxDepth = 32;
@@ -87,9 +86,9 @@ type Step = { readonly id: string; readonly entryPoint: string | undefined; read
 
 // A router's row and, below it, its children's: each router once per column,
 // which also ends a loop of parents.
-const descend = (view: RowView, step: Step, seen: ReadonlyMap<string, true>): Placed => {
+const descend = (view: RowView, step: Step, seen: ReadonlySet<string>): Placed => {
   if (seen.has(step.id) || step.depth > maxDepth) return { rows: [], seen };
-  const own: Placed = { rows: [{ router: step.id, entryPoint: step.entryPoint, depth: step.depth }], seen: new Map([...seen, [step.id, true]]) };
+  const own: Placed = { rows: [{ router: step.id, entryPoint: step.entryPoint, depth: step.depth }], seen: new Set([...seen, step.id]) };
   return (view.children.get(step.id) ?? []).reduce<Placed>(
     (placed, child) => withRows(placed, descend(view, { ...step, id: child, depth: step.depth + 1 }, placed.seen)),
     own,
@@ -101,7 +100,7 @@ const withRows = (placed: Placed, more: Placed): Placed => ({ rows: [...placed.r
 // Routers no entrypoint reaches (a loop of parents, a missing parent): rows
 // of their own at the end, so nothing Traefik lists goes unseen.
 const unreachedRows = (view: RowView, placedRows: readonly Row[]): readonly Row[] => {
-  const placed = new Map(placedRows.map((placedRow) => [placedRow.router, true] as const));
+  const placed = new Set(placedRows.map((placedRow) => placedRow.router));
   const unreached = [...view.routers.keys()].filter((id) => !placed.has(id) && isRowRouter(view, id));
   return unreached.reduce<Placed>(
     (soFar, id) => withRows(soFar, descend(view, { id, entryPoint: undefined, depth: 0 }, soFar.seen)),
