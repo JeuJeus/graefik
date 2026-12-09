@@ -296,6 +296,8 @@ func checkMiddlewareRoles(g graphJSON) func(*testing.T) {
 			"admin-auth@file":     "login",
 			"secure-headers@file": "other",
 			"<b>bold</b>@file":    "missing", // referenced by a router, not defined
+			// Traefik's own, for the entrypoint redirect: the trace relies on its role.
+			"redirect-web-to-websecure@internal": "redirect",
 		} {
 			if got := roles[name]; got != want {
 				t.Errorf("role of %s = %q, want %q", name, got, want)
