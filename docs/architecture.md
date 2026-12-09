@@ -147,6 +147,11 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `pkg/server/router/router.go` `buildChildRoutersMuxer`). The trace
   (`internal/graph/trace.go`) follows this.
 - Router status and errors are kept in the graph (decision: show broken routes).
+  `findings` in the JSON lists, per router, what an operator should look at,
+  with a level `error`/`warning`/`note`, the router's hosts, a fixed title and
+  a detail that may hold Traefik's untrusted error texts
+  (`internal/graph/findings.go`). A disabled router is an error; one with
+  warnings or an unknown status is a warning.
 
 ## Structure (ports & adapters)
 

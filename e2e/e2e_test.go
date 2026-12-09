@@ -33,6 +33,15 @@ type graphJSON struct {
 	Edges        []edgeJSON        `json:"edges"`
 	Middlewares  []middlewareJSON  `json:"middlewares"`
 	RouterOrders []routerOrderJSON `json:"routerOrders"`
+	Findings     []findingJSON     `json:"findings"`
+}
+
+type findingJSON struct {
+	Level  string   `json:"level"`
+	Router string   `json:"router"`
+	Hosts  []string `json:"hosts"`
+	Title  string   `json:"title"`
+	Detail string   `json:"detail"`
 }
 
 type routerOrderJSON struct {
@@ -93,6 +102,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("unqualified middleware gets the router's provider", checkMiddlewaresQualified(routingGraph))
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
+	t.Run("disabled router is an error finding, enabled one none", checkStatusFindings(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
@@ -175,6 +185,20 @@ func checkDisabledRouter(g graphJSON) func(*testing.T) {
 		n := node(t, g, "router:broken@file")
 		if n.Status != "disabled" || len(n.Errors) == 0 {
 			t.Errorf("status = %q, errors = %v; want disabled with errors", n.Status, n.Errors)
+		}
+	}
+}
+
+func checkStatusFindings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
+		broken := byRouter["broken@file"]
+		if len(broken) != 1 || broken[0].Level != "error" || !slices.Equal(broken[0].Hosts, []string{"broken.localhost"}) ||
+			broken[0].Detail == "" {
+			t.Errorf("findings of broken@file = %+v, want one error for broken.localhost with a detail", broken)
+		}
+		if enabled := byRouter["whoami@file"]; len(enabled) != 0 {
+			t.Errorf("findings of whoami@file = %+v, want none", enabled)
 		}
 	}
 }

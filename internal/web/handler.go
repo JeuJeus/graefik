@@ -116,6 +116,7 @@ type graphResponse struct {
 	Middlewares []middlewareResponse `json:"middlewares,omitempty"`
 	// RouterOrders lists, per entrypoint and TLS, the order routers are tried in.
 	RouterOrders []routerOrderResponse `json:"routerOrders,omitempty"`
+	Findings     []findingResponse     `json:"findings,omitempty"`
 }
 
 type nodeResponse struct {
@@ -163,6 +164,16 @@ type tieResponse struct {
 	Second string `json:"second"`
 }
 
+type findingResponse struct {
+	Level        string   `json:"level"`
+	Router       string   `json:"router"`
+	Hosts        []string `json:"hosts,omitempty"`
+	HostPatterns []string `json:"hostPatterns,omitempty"`
+	AnyHost      bool     `json:"anyHost,omitempty"`
+	Title        string   `json:"title"`
+	Detail       string   `json:"detail,omitempty"`
+}
+
 type edgeResponse struct {
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -178,6 +189,7 @@ func toResponse(routingGraph graph.Graph) graphResponse {
 		RouterOrders: lo.Map(routingGraph.RouterOrders, func(o graph.RouterOrder, _ int) routerOrderResponse {
 			return toRouterOrderResponse(o)
 		}),
+		Findings: lo.Map(routingGraph.Findings, func(f graph.Finding, _ int) findingResponse { return toFindingResponse(f) }),
 	}
 }
 
@@ -227,4 +239,16 @@ func toRouterOrderResponse(o graph.RouterOrder) routerOrderResponse {
 
 func toTieResponse(t graph.Tie, _ int) tieResponse {
 	return tieResponse{First: t.First, Second: t.Second}
+}
+
+func toFindingResponse(f graph.Finding) findingResponse {
+	return findingResponse{
+		Level:        string(f.Level),
+		Router:       f.Router,
+		Hosts:        f.Hosts.Names,
+		HostPatterns: f.Hosts.Patterns,
+		AnyHost:      f.Hosts.Any,
+		Title:        f.Title,
+		Detail:       f.Detail,
+	}
 }

@@ -190,6 +190,23 @@ func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
 	}
 }
 
+func TestGetGraph_Findings_AreListedBesideTheGraph(t *testing.T) {
+	g := graph.Graph{Findings: []graph.Finding{{
+		Level: graph.LevelError, Router: "app@file",
+		Hosts: graph.Hosts{Names: []string{"a.example"}, Patterns: []string{`^b\.`}, Any: true},
+		Title: "Router disabled", Detail: `the service "<x>" does not exist`,
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"findings":[{"level":"error","router":"app@file",` +
+		`"hosts":["a.example"],"hostPatterns":["^b\\."],"anyHost":true,` +
+		`"title":"Router disabled","detail":"the service \"\u003cx\u003e\" does not exist"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_ServiceServersAndStatus_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{
 		{ID: graph.NodeID{Kind: graph.KindService, Name: "app@file"}, Servers: []string{"http://10.0.0.5:8080"}, Status: graph.StatusEnabled},
