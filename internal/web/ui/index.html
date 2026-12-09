@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Graefik</title>
   <link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">
-  <!-- The id tells Cytoscape its rules are present, so it doesn't inject an
-       inline <style> (blocked by our CSP); the rule itself is in style.css. -->
-  <link id="__________cytoscape_stylesheet" rel="stylesheet" href="/ui/style.css">
+  <link rel="stylesheet" href="/ui/style.css">
   <script type="module" src="/ui/dist/app.js"></script>
 </head>
 <body>
@@ -17,7 +15,16 @@
     <span id="status" role="status"></span>
   </header>
   <div id="layout">
-    <main id="graph"></main>
+    <main id="graph">
+      <svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Routing graph">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z"/>
+          </marker>
+        </defs>
+        <g id="viewport"><g id="edges"></g><g id="nodes"></g></g>
+      </svg>
+    </main>
     <aside>
       <section id="details" hidden>
         <h2 id="details-title"></h2>

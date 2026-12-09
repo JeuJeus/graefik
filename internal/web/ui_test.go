@@ -18,7 +18,7 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 		"index page":       {path: "/", wantContentType: "text/html; charset=utf-8"},
 		"app script":       {path: "/ui/dist/app.js", wantContentType: "text/javascript; charset=utf-8"},
 		"graph module":     {path: "/ui/dist/graph.js", wantContentType: "text/javascript; charset=utf-8"},
-		"style module":     {path: "/ui/dist/style.js", wantContentType: "text/javascript; charset=utf-8"},
+		"scene module":     {path: "/ui/dist/scene.js", wantContentType: "text/javascript; charset=utf-8"},
 		"vendored library": {path: "/ui/vendor/cytoscape.esm.min.mjs", wantContentType: "text/javascript; charset=utf-8"},
 		"stylesheet":       {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
 		"favicon":          {path: "/ui/favicon.svg", wantContentType: "image/svg+xml"},

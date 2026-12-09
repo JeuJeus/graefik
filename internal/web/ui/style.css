@@ -51,7 +51,63 @@ h2 {
   margin-left: 1rem;
 }
 
-/* Cytoscape would inject this as an inline <style>, which the CSP blocks. */
-.__________cytoscape_container {
-  position: relative;
+/* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */
+#graph {
+  overflow: hidden;
+}
+
+#graph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.edge {
+  fill: none;
+  stroke: #7b8794;
+  stroke-width: 2.5;
+}
+
+#arrow path {
+  fill: #7b8794;
+}
+
+/* Kind is shown by shape, a router's status by colour; the shape comes first. */
+.node {
+  cursor: pointer;
+}
+
+.node > :first-child {
+  fill: #9e9e9e;
+}
+
+.node.entrypoint > :first-child { fill: #1565c0; }
+.node.router > :first-child { fill: #9e9e9e; }
+.node.service > :first-child { fill: #6a1b9a; }
+.node.enabled > :first-child { fill: #2e7d32; }
+.node.warning > :first-child { fill: #ef6c00; }
+.node.disabled > :first-child { fill: #c62828; }
+.node.unknown > :first-child { fill: #757575; }
+
+.node:focus-visible {
+  outline: none;
+}
+
+.node:focus-visible > :first-child {
+  stroke: #1c2733;
+  stroke-width: 3;
+}
+
+/* Edges may pass behind a label; the white outline keeps the text readable. */
+.node text {
+  font-size: 15px;
+  text-anchor: middle;
+  fill: #1c2733;
+  stroke: #ffffff;
+  stroke-width: 4px;
+  stroke-opacity: 0.85;
+  paint-order: stroke;
 }

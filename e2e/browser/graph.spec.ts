@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
 import type { GraphJSON } from "../../internal/web/ui/src/graph.ts";
-import { nodeColours } from "../../internal/web/ui/src/style.ts";
 
 const openLoaded = async (page: Page): Promise<void> => {
   await page.goto("/");
@@ -17,7 +16,7 @@ test("loads and draws the routing graph", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.locator("#status")).toHaveText(/^Loaded \d+ nodes, \d+ edges$/);
-  await expect(page.locator("#graph canvas").first()).toBeVisible();
+  await expect(nodesOf(page).first()).toBeVisible();
 });
 
 // The strict CSP (no inline scripts/styles, same origin only) must not break
@@ -97,17 +96,16 @@ test("shows Loading… while the graph is fetched", async ({ page }) => {
 // Same data, deterministic layout: a refresh must not move, grow or shrink anything.
 test("refresh with unchanged data keeps the drawing identical", async ({ page }) => {
   await openLoaded(page);
-  const before = await settledScreenshot(page.locator("#graph"));
+  const before = await drawing(page).innerHTML();
 
   await refreshGraph(page);
-  const after = await settledScreenshot(page.locator("#graph"));
 
-  await test.info().attach("before refresh", { body: before, contentType: "image/png" });
-  await test.info().attach("after refresh", { body: after, contentType: "image/png" });
-  // Anti-aliased node edges vary by up to ~1.5% between draws; the layout bug
-  // this guards against drops the overlap to ~0.4.
-  expect(await nodeAreaOverlap(page, before, after), "nodes moved or resized after refresh").toBeGreaterThan(0.95);
+  expect(await drawing(page).innerHTML(), "drawing changed after refresh").toBe(before);
 });
+
+const drawing = (page: Page): Locator => page.locator("#graph svg");
+
+const nodesOf = (page: Page, kind = "node"): Locator => page.locator(`#graph g.${kind}`);
 
 const chain = {
   nodes: [
@@ -126,22 +124,17 @@ const openWith = async (page: Page, graph: GraphJSON): Promise<void> => {
   await openLoaded(page);
 };
 
-type Rgb = readonly [number, number, number];
-
-const rgbOf = (hex: string): Rgb => [channel(hex, 1), channel(hex, 3), channel(hex, 5)];
-
-const channel = (hex: string, start: number): number => Number.parseInt(hex.slice(start, start + 2), 16);
-
-const entrypointBlue = rgbOf(nodeColours.entrypoint);
-const routerGreen = rgbOf(nodeColours.enabled);
-const servicePurple = rgbOf(nodeColours.service);
+const centreXOf = async (node: Locator): Promise<number> => {
+  const box = await node.boundingBox();
+  expect(box, "node not drawn").not.toBeNull();
+  return (box?.x ?? 0) + (box?.width ?? 0) / 2;
+};
 
 test("requests flow left to right: entrypoint, then router, then service", async ({ page }) => {
   await openWith(page, chain);
 
-  const screenshot = await settledScreenshot(page.locator("#graph"));
   const [entrypoint = 0, router = 0, service = 0] = await Promise.all(
-    [entrypointBlue, routerGreen, servicePurple].map(async (colour) => (await centreOf(page, screenshot, colour)).x),
+    ["entrypoint", "router", "service"].map((kind) => centreXOf(nodesOf(page, kind))),
   );
 
   expect(router - entrypoint, "router right of the entrypoint").toBeGreaterThan(50);
@@ -156,22 +149,17 @@ const chainWithMiddlewares = {
   ),
 };
 
-const clickRouter = async (page: Page): Promise<void> => {
-  const graph = page.locator("#graph");
-  await graph.click({ position: await centreOf(page, await settledScreenshot(graph), routerGreen) });
-};
-
 // Details visible, ready for a test of what hides them.
 const openWithRouterSelected = async (page: Page): Promise<void> => {
   await openWith(page, chain);
-  await clickRouter(page);
+  await nodesOf(page, "router").click();
   await expect(page.locator("#details")).toBeVisible();
 };
 
 test("clicking a router shows its details, Traefik's names as text", async ({ page }) => {
   await openWith(page, chainWithMiddlewares);
 
-  await clickRouter(page);
+  await nodesOf(page, "router").click();
 
   const details = page.locator("#details");
   await expect(details).toBeVisible();
@@ -182,16 +170,29 @@ test("clicking a router shows its details, Traefik's names as text", async ({ pa
   await expect(details.locator("b")).toHaveCount(0);
 });
 
+// Nodes are buttons: reachable with Tab, and Enter shows their details too.
+test("a router is selected with the keyboard as well", async ({ page }) => {
+  await openWith(page, chain);
+
+  await nodesOf(page, "router").focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator("#details")).toContainText("enabled");
+});
+
+const fillOf = (node: Locator): Promise<string> =>
+  node.locator(":first-child").evaluate((shape) => getComputedStyle(shape).fill);
+
 // Status is shown by colour: selecting a router must not repaint it.
 test("a clicked router keeps its status colour", async ({ page }) => {
   await openWith(page, chain);
-  const graph = page.locator("#graph");
-  const before = await centreOf(page, await settledScreenshot(graph), routerGreen);
+  const router = nodesOf(page, "router");
+  const before = await fillOf(router);
 
-  await clickRouter(page);
+  await router.click();
 
-  const after = await centreOf(page, await settledScreenshot(graph), routerGreen);
-  expect(after.x, "router no longer green").toBeCloseTo(before.x, 0);
+  expect(await fillOf(router), "router repainted").toBe(before);
+  expect(before, "router and service look alike").not.toBe(await fillOf(nodesOf(page, "service")));
 });
 
 test("clicking the background hides the details", async ({ page }) => {
@@ -202,75 +203,27 @@ test("clicking the background hides the details", async ({ page }) => {
   await expect(page.locator("#details")).toBeHidden();
 });
 
-// Centre of the pixels in exactly this colour (a node's fill).
-// Screenshot pixels are CSS pixels at Desktop Chrome's device scale factor of 1.
-const centreOf = async (page: Page, screenshot: Buffer, colour: Rgb): Promise<{ x: number; y: number }> => {
-  const { width, indexes } = await pixelsIn(page, screenshot, colour);
-  expect(indexes.length, `no pixels in rgb(${colour.join(", ")})`).toBeGreaterThan(0);
-  return { x: mean(indexes.map((i) => i % width)), y: mean(indexes.map((i) => Math.floor(i / width))) };
-};
+test("the wheel zooms the drawing", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await nodesOf(page, "router").boundingBox();
 
-const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+  await page.locator("#graph").hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, 300);
 
-// Share of node-coloured pixels the two screenshots have in common
-// (intersection over union). Compares node positions and sizes only: label
-// text is grey/black and may be anti-aliased differently between draws.
-const nodeAreaOverlap = async (page: Page, first: Buffer, second: Buffer): Promise<number> => {
-  const [inFirst, inSecond] = await Promise.all([nodePixelSet(page, first), nodePixelSet(page, second)]);
-  const inBoth = [...inFirst].filter((i) => inSecond.has(i)).length;
-  const inEither = inFirst.size + inSecond.size - inBoth;
-  return inEither === 0 ? 0 : inBoth / inEither;
-};
+  await expect.poll(async () => (await nodesOf(page, "router").boundingBox())?.width).toBeLessThan(before?.width ?? 0);
+});
 
-const nodePixelCount = async (page: Page, screenshot: Buffer): Promise<number> =>
-  (await nodePixelSet(page, screenshot)).size;
+test("dragging the background pans the drawing", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await centreXOf(nodesOf(page, "router"));
 
-const nodePixelSet = async (page: Page, screenshot: Buffer): Promise<ReadonlySet<number>> =>
-  new Set((await pixelsIn(page, screenshot, "any node colour")).indexes);
+  await page.mouse.move(5, 300);
+  await page.mouse.down();
+  await page.mouse.move(105, 300, { steps: 5 });
+  await page.mouse.up();
 
-// One exact colour (a node's fill), or any node colour: saturated, unlike the
-// grey/black labels, edges and background.
-type PixelColour = Rgb | "any node colour";
-
-// The indexes of the pixels in this colour. Decoded in the browser, which has
-// the PNG codec, so only the matches come back instead of one value per pixel.
-const pixelsIn = (
-  page: Page,
-  screenshot: Buffer,
-  colour: PixelColour,
-): Promise<{ width: number; indexes: readonly number[] }> =>
-  page.evaluate(
-    async ([base64, wanted]) => {
-      const decode = async (png: string): Promise<{ width: number; pixels: Uint8ClampedArray }> => {
-        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))]));
-        const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
-        context?.drawImage(image, 0, 0);
-        const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-        return { width: image.width, pixels };
-      };
-      const isWanted = (rgb: Uint8ClampedArray): boolean =>
-        wanted === "any node colour"
-          ? Math.max(...rgb) - Math.min(...rgb) > 60
-          : rgb.every((value, channel) => value === wanted[channel]);
-      const { width, pixels } = await decode(base64);
-      const pixelIndexes = Array.from({ length: pixels.length / 4 }, (_, i) => i);
-      return { width, indexes: pixelIndexes.filter((i) => isWanted(pixels.subarray(i * 4, i * 4 + 3))) };
-    },
-    [screenshot.toString("base64"), colour] as const,
-  );
-
-// Cytoscape draws in animation frames (and labels may wait for fonts): only a
-// screenshot that equals the next one shows the finished drawing.
-const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
-  const settled = Promise.withResolvers<Buffer>();
-  await expect(async () => {
-    const first = await locator.screenshot();
-    const second = await locator.screenshot();
-    expect(first.equals(second)).toBe(true);
-    settled.resolve(second);
-  }).toPass({ timeout: 10_000 });
-  return settled.promise;
-};
+  expect((await centreXOf(nodesOf(page, "router"))) - before).toBeCloseTo(100, 0);
+});
 
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
@@ -302,7 +255,7 @@ test("a failed refresh clears the graph and the problem list", async ({ page }) 
 
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
   await expect(page.locator("#problems li")).toHaveCount(0);
-  expect(await nodePixelCount(page, await settledScreenshot(page.locator("#graph"))), "graph still drawn").toBe(0);
+  await expect(nodesOf(page), "graph still drawn").toHaveCount(0);
 });
 
 // The selected node may be gone after a reload: its details must not stay.

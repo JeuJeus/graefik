@@ -1,40 +1,35 @@
 // The imperative shell of the UI: DOM and network access live only here.
-import type {
-  Core as GraphView,
-  ElementDefinition,
-  EventObject,
-  EventObjectEdge,
-  EventObjectNode,
-  LayoutOptions,
-} from "cytoscape";
-
-import cytoscape from "../vendor/cytoscape.esm.min.mjs";
-
 import { type DetailRow, type NodeDetails, nodeDetails } from "./details.ts";
-import { type Element, type GraphJSON, parseGraphJSON, type Problem, problems, toElements } from "./graph.ts";
-import { layout } from "./layout.ts";
-import { graphStyle } from "./style.ts";
+import { type GraphJSON, parseGraphJSON, type Problem, problems } from "./graph.ts";
+import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
+import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
 
 /** The page elements the UI works with. */
 type Page = {
   readonly status: HTMLElement;
-  readonly graph: HTMLElement;
   readonly refresh: HTMLButtonElement;
   readonly problems: HTMLElement;
   readonly details: HTMLElement;
   readonly detailsTitle: HTMLElement;
   readonly detailsRows: HTMLElement;
+  readonly drawing: SVGSVGElement;
+  readonly viewport: SVGGElement;
+  readonly edges: SVGGElement;
+  readonly nodes: SVGGElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
   const candidates = {
     status: document.querySelector<HTMLElement>("#status"),
-    graph: document.querySelector<HTMLElement>("#graph"),
     refresh: document.querySelector<HTMLButtonElement>("#refresh"),
     problems: document.querySelector<HTMLElement>("#problems"),
     details: document.querySelector<HTMLElement>("#details"),
     detailsTitle: document.querySelector<HTMLElement>("#details-title"),
     detailsRows: document.querySelector<HTMLElement>("#details-rows"),
+    drawing: document.querySelector<SVGSVGElement>("#graph svg"),
+    viewport: document.querySelector<SVGGElement>("#viewport"),
+    edges: document.querySelector<SVGGElement>("#edges"),
+    nodes: document.querySelector<SVGGElement>("#nodes"),
   };
   return isComplete(candidates) ? candidates : undefined;
 };
@@ -42,57 +37,189 @@ const findPage = (document: Document): Page | undefined => {
 const isComplete = (candidates: { readonly [K in keyof Page]: Page[K] | null }): candidates is Page =>
   Object.values(candidates).every((element) => element !== null);
 
+/** What the shell keeps between events: replaced as a whole, never changed in place. */
+type State = {
+  readonly graph: GraphJSON;
+  // Drawn node → its id: ids are Traefik's, so they never go into the DOM.
+  readonly nodeIds: ReadonlyMap<Element, string>;
+  readonly view: Viewport;
+  readonly pointers: ReadonlyMap<number, Point>;
+  readonly pressedAt: Point | undefined;
+  readonly dragged: boolean;
+};
+
+// The one mutable holder (see eslint.config.js); it only ever gets new values.
+type Ref = { current: State };
+
+const noGraph: GraphJSON = { nodes: [], edges: [] };
+
+const initialState: State = {
+  graph: noGraph,
+  nodeIds: new Map(),
+  view: { x: 0, y: 0, scale: 1 },
+  pointers: new Map(),
+  pressedAt: undefined,
+  dragged: false,
+};
+
 const mount = (page: Page): Promise<void> => {
-  // Fit zooms in on small graphs; beyond this nodes would be blown up.
-  const view = cytoscape({ container: page.graph, style: graphStyle, maxZoom: 1.5 });
-  hideDetailsOnOtherTaps(page, view);
+  const state: Ref = { current: initialState };
+  selectOnClickOrKey(page, state);
+  zoomOnWheel(page, state);
+  panAndPinchOnPointers(page, state);
   page.refresh.addEventListener("click", () => {
-    load(page, view);
+    load(page, state);
   });
-  return load(page, view);
+  return load(page, state);
 };
 
 // One load at a time (refresh disabled while loading), so a slower earlier
 // response cannot overwrite a newer one.
-const load = async (page: Page, view: GraphView): Promise<void> => {
+const load = async (page: Page, state: Ref): Promise<void> => {
   page.status.textContent = "Loading…"; // set synchronously, before the first await
   page.refresh.disabled = true;
   const graph = await fetchGraph("/api/graph").catch(reportFailure);
   page.refresh.disabled = false;
-  show(page, view, graph ?? noGraph); // old data must not pass for current
+  show(page, state, graph ?? noGraph); // old data must not pass for current
   page.status.textContent = graph === undefined ? "Routing data unavailable" : summary(graph);
 };
 
-const noGraph: GraphJSON = { nodes: [], edges: [] };
-
-const show = (page: Page, view: GraphView, graph: GraphJSON): void => {
-  render(view, graph);
+const show = (page: Page, state: Ref, graph: GraphJSON): void => {
+  const drawn = scene(graph);
+  const nodeIds = draw(page, drawn);
   renderProblems(page.problems, problems(graph));
   renderDetails(page, undefined); // the selected node may be gone
-  showDetailsOnNodeTap(page, view, graph);
+  state.current = { ...state.current, graph, nodeIds };
+  setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
 };
 
-// Bound to the nodes, which every load replaces: their listeners go with them,
-// and each looks its node up in the graph it was drawn from.
-const showDetailsOnNodeTap = (page: Page, view: GraphView, graph: GraphJSON): void => {
-  view.nodes().on("tap", (event: EventObjectNode) => {
-    renderDetails(page, nodeDetails(graph, event.target.id()));
+const sizeOf = (element: Element): { readonly width: number; readonly height: number } => ({
+  width: element.clientWidth,
+  height: element.clientHeight,
+});
+
+const setView = (page: Page, state: Ref, view: Viewport): void => {
+  state.current = { ...state.current, view };
+  page.viewport.setAttribute("transform", transformOf(view));
+};
+
+const draw = (page: Page, drawn: Scene): ReadonlyMap<Element, string> => {
+  const document = page.drawing.ownerDocument;
+  const nodes = drawn.nodes.map((node) => [nodeElement(document, node), node.id] as const);
+  page.edges.replaceChildren(...drawn.edges.map((edge) => edgeElement(document, edge)));
+  page.nodes.replaceChildren(...nodes.map(([element]) => element));
+  return new Map(nodes);
+};
+
+// A button for assistive technology and the keyboard; the name only as text.
+const nodeElement = (document: Document, node: SceneNode): SVGElement => {
+  const element = svgElement(document, "g", {
+    class: ["node", ...node.classes].join(" "),
+    transform: `translate(${String(node.position.x)} ${String(node.position.y)})`,
+    tabindex: "0",
+    role: "button",
+    "aria-label": node.name,
+  });
+  element.append(...node.parts.map((part) => partElement(document, part)));
+  return element;
+};
+
+const partElement = (document: Document, part: Part): SVGElement => {
+  const element = svgElement(document, part.tag, part.attributes);
+  element.textContent = part.text ?? null;
+  return element;
+};
+
+const edgeElement = (document: Document, edge: SceneEdge): SVGElement =>
+  svgElement(document, "path", { class: "edge", d: edge.path, "marker-end": "url(#arrow)" });
+
+const svgElement = (document: Document, tag: string, attributes: Readonly<Record<string, string>>): SVGElement => {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attributes).forEach(([name, value]) => {
+    element.setAttribute(name, value);
+  });
+  return element;
+};
+
+// Bound once, on the drawing: a click or Enter/Space on a node shows its
+// details; on the background or an edge it hides them. A drag is no click.
+const selectOnClickOrKey = (page: Page, state: Ref): void => {
+  page.drawing.addEventListener("click", (event) => {
+    if (state.current.dragged) return;
+    select(page, state, event.target);
+  });
+  page.drawing.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault(); // Space would scroll the page
+    select(page, state, event.target);
   });
 };
 
-// Bound once: a tap on the background or on an edge hides the details.
-const hideDetailsOnOtherTaps = (page: Page, view: GraphView): void => {
-  view.on("tap", (event: EventObject) => {
-    if (isNodeTap(view, event)) return; // the node's own listener shows its details
-    renderDetails(page, undefined);
+const select = (page: Page, state: Ref, target: EventTarget | null): void => {
+  const node = target instanceof Element ? target.closest(".node") : null;
+  const id = node === null ? undefined : state.current.nodeIds.get(node);
+  renderDetails(page, id === undefined ? undefined : nodeDetails(state.current.graph, id));
+};
+
+const zoomOnWheel = (page: Page, state: Ref): void => {
+  page.drawing.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault(); // the wheel zooms the graph, not the page
+      setView(page, state, zoomAt(state.current.view, pointOf(page, event), wheelFactor(event.deltaY)));
+    },
+    { passive: false },
+  );
+};
+
+const panAndPinchOnPointers = (page: Page, state: Ref): void => {
+  page.drawing.addEventListener("pointerdown", (event) => {
+    press(state, event.pointerId, pointOf(page, event));
+  });
+  page.drawing.addEventListener("pointermove", (event) => {
+    move(page, state, event);
+  });
+  ["pointerup", "pointercancel"].forEach((type) => {
+    page.drawing.addEventListener(type, (event) => {
+      if (!(event instanceof PointerEvent)) return;
+      release(state, event.pointerId);
+    });
   });
 };
 
-const isNodeTap = (view: GraphView, event: EventObject): event is EventObjectNode =>
-  isElementTap(view, event) && event.target.isNode();
+const press = (state: Ref, pointerId: number, point: Point): void => {
+  const pointers = new Map([...state.current.pointers, [pointerId, point]]);
+  state.current = { ...state.current, pointers, pressedAt: point, dragged: false };
+};
 
-const isElementTap = (view: GraphView, event: EventObject): event is EventObjectNode | EventObjectEdge =>
-  event.target !== view;
+// Captured only once it is a drag, so a plain click still reaches the node.
+const move = (page: Page, state: Ref, event: PointerEvent): void => {
+  const before = state.current.pointers;
+  if (!before.has(event.pointerId)) return;
+  const point = pointOf(page, event);
+  const after = new Map([...before, [event.pointerId, point]]);
+  const dragged = state.current.dragged || isDrag(state.current.pressedAt, point);
+  state.current = { ...state.current, pointers: after, dragged };
+  if (!dragged) return;
+  page.drawing.setPointerCapture(event.pointerId);
+  setView(page, state, follow(state.current.view, [...before.values()], [...after.values()]));
+};
+
+// A hand on a mouse or a finger on glass wobbles a little during a click.
+const dragThreshold = 4;
+
+const isDrag = (pressedAt: Point | undefined, point: Point): boolean =>
+  pressedAt !== undefined && Math.hypot(point.x - pressedAt.x, point.y - pressedAt.y) > dragThreshold;
+
+const release = (state: Ref, pointerId: number): void => {
+  const pointers = new Map([...state.current.pointers].filter(([id]) => id !== pointerId));
+  state.current = { ...state.current, pointers };
+};
+
+const pointOf = (page: Page, event: MouseEvent): Point => {
+  const area = page.drawing.getBoundingClientRect();
+  return { x: event.clientX - area.left, y: event.clientY - area.top };
+};
 
 // Text only, like the problems: the details are Traefik's names and messages.
 const renderDetails = (page: Page, details: NodeDetails | undefined): void => {
@@ -149,32 +276,6 @@ const reportFailure = (reason: unknown): undefined => {
   console.warn(`Routing data unavailable: ${String(reason)}`);
   return undefined;
 };
-
-const render = (view: GraphView, graph: GraphJSON): void => {
-  replaceElements(view, toElements(graph));
-  view.layout(layoutOptions(graph)).run();
-};
-
-const replaceElements = (view: GraphView, elements: readonly Element[]): void => {
-  view.elements().remove();
-  view.add(elements.map(toCytoscapeElement));
-};
-
-// Cytoscape's API takes mutable arrays; our elements are readonly.
-const toCytoscapeElement = (element: Element): ElementDefinition => ({
-  ...element,
-  classes: "classes" in element ? [...element.classes] : [],
-});
-
-// Positions come from the pure layout (left to right, few crossings); Cytoscape
-// only places the nodes there and fits them into view. A map, not a function:
-// Cytoscape's types say a position function gets the id, but it gets the node.
-const layoutOptions = (graph: GraphJSON): LayoutOptions => ({
-  name: "preset",
-  positions: Object.fromEntries(layout(graph)),
-  fit: true,
-  padding: 40,
-});
 
 const summary = (graph: GraphJSON): string =>
   `Loaded ${String(graph.nodes.length)} nodes, ${String(graph.edges.length)} edges`;

@@ -1,5 +1,4 @@
-// Pure transformation of the /api/graph JSON into Cytoscape elements.
-// Strings from Traefik only ever go into `data` (drawn on a canvas, never HTML).
+// Pure: the /api/graph JSON, validated at the boundary, and what follows from it.
 
 /** JSON contract of GET /api/graph. */
 export type GraphJSON = {
@@ -21,19 +20,6 @@ export type EdgeJSON = {
   readonly to: string;
 };
 
-export type NodeElement = {
-  readonly group: "nodes";
-  readonly data: { readonly id: string; readonly label: string };
-  readonly classes: readonly string[];
-};
-
-export type EdgeElement = {
-  readonly group: "edges";
-  readonly data: { readonly id: string; readonly source: string; readonly target: string };
-};
-
-export type Element = NodeElement | EdgeElement;
-
 // Classes drive styling, so only these known values may become one.
 export const knownClasses: ReadonlySet<string> = new Set([
   "entrypoint",
@@ -45,31 +31,11 @@ export const knownClasses: ReadonlySet<string> = new Set([
   "unknown",
 ]);
 
-export const toElements = (graph: GraphJSON): readonly Element[] => [
-  ...graph.nodes.map(toNode),
-  ...graph.edges.map(toEdge),
-];
-
-const toNode = (node: NodeJSON): NodeElement => ({
-  group: "nodes",
-  data: { id: node.id, label: node.name },
-  classes: nodeClasses(node),
-});
-
 /** The classes that style a node: its kind and, for routers, its status — known values only. */
 export const nodeClasses = (node: NodeJSON): readonly string[] => [node.kind, statusClass(node)].filter(isKnownClass);
 
 // Only routers are coloured by status; other kinds keep their kind colour.
 const statusClass = (node: NodeJSON): string | undefined => (node.kind === "router" ? node.status : undefined);
-
-const toEdge = (edge: EdgeJSON): EdgeElement => ({
-  group: "edges",
-  data: { id: edgeId(edge), source: edge.from, target: edge.to },
-});
-
-// Node ids start with their kind ("router:..."), never "edge:"; the JSON array
-// keeps the two ends apart whatever characters Traefik names contain.
-const edgeId = (edge: EdgeJSON): string => `edge:${JSON.stringify([edge.from, edge.to])}`;
 
 const isKnownClass = (value: string | undefined): value is string =>
   value !== undefined && knownClasses.has(value);
