@@ -23,13 +23,24 @@ export const layout = (graph: GraphJSON): ReadonlyMap<string, Position> => {
 const neighbours = (edges: readonly EdgeJSON[], ends: (e: EdgeJSON) => readonly [string, string]): Neighbours =>
   new Map([...Map.groupBy(edges.map(ends), ([id]) => id)].map(([id, pairs]) => [id, pairs.map(([, other]) => other)]));
 
-// A node's column is one past its furthest predecessor. Relaxing once per node
-// is enough for any acyclic graph and bounds the work if the data has a cycle.
+// A node's column is one past its furthest predecessor. Relaxing stops once a
+// pass changes nothing, after a few passes for Traefik's shallow graphs; once
+// per node is enough for any acyclic graph and bounds the work if the data has a cycle.
 const longestPathColumns = (graph: GraphJSON, predecessors: Neighbours): Columns =>
-  graph.nodes.reduce<Columns>(
-    (columns) => relax(columns, predecessors),
-    new Map(graph.nodes.map((node) => [node.id, 0])),
-  );
+  graph.nodes.reduce<Relaxation>(
+    (relaxation) => (relaxation.settled ? relaxation : relaxOnce(relaxation.columns, predecessors)),
+    { columns: new Map(graph.nodes.map((node) => [node.id, 0])), settled: false },
+  ).columns;
+
+type Relaxation = { readonly columns: Columns; readonly settled: boolean };
+
+const relaxOnce = (columns: Columns, predecessors: Neighbours): Relaxation => {
+  const relaxed = relax(columns, predecessors);
+  return { columns: relaxed, settled: isSameColumns(relaxed, columns) };
+};
+
+const isSameColumns = (first: Columns, second: Columns): boolean =>
+  [...first].every(([id, column]) => second.get(id) === column);
 
 const relax = (columns: Columns, predecessors: Neighbours): Columns =>
   new Map(

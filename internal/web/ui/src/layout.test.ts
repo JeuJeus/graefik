@@ -98,6 +98,21 @@ test("a cycle between routers leaves no empty columns", () => {
   assert.equal(new Set(gaps).size, 1, `uneven column gaps: ${gaps.join(", ")}`);
 });
 
+// Layout runs on the page's main thread at every load: a large Traefik setup
+// must not freeze it. The bound is generous; the slow version took seconds.
+test("a graph with thousands of routers is laid out within a second", () => {
+  const routers = Array.from({ length: 3000 }, (_, i) => String(i));
+  const graph = graphOf(
+    ["entrypoint:web", ...routers.flatMap((i) => [`router:r${i}`, `service:s${i}`])],
+    routers.flatMap((i) => [edge("entrypoint:web", `router:r${i}`), edge(`router:r${i}`, `service:s${i}`)]),
+  );
+
+  const start = performance.now();
+  layout(graph);
+
+  assert.ok(performance.now() - start < 1000, "layout took a second or more");
+});
+
 // A refresh with unchanged data must not move anything, whatever order the API lists it in.
 test("the same graph in a different order gets the same positions", () => {
   const ids = ["entrypoint:web", "entrypoint:websecure", "router:a", "router:b", "service:x", "service:y"];
