@@ -154,6 +154,8 @@ type routerOrderResponse struct {
 	TLS        bool          `json:"tls,omitempty"`
 	Routers    []string      `json:"routers"`
 	Ties       []tieResponse `json:"ties,omitempty"`
+	// PrecedenceTies are decided by the assumed default providers.precedence.
+	PrecedenceTies []tieResponse `json:"precedenceTies,omitempty"`
 }
 
 type tieResponse struct {
@@ -215,9 +217,14 @@ func toMiddlewareResponse(m graph.Middleware) middlewareResponse {
 
 func toRouterOrderResponse(o graph.RouterOrder) routerOrderResponse {
 	return routerOrderResponse{
-		EntryPoint: o.EntryPoint,
-		TLS:        o.TLS,
-		Routers:    o.Routers,
-		Ties:       lo.Map(o.Ties, func(t graph.Tie, _ int) tieResponse { return tieResponse{First: t.First, Second: t.Second} }),
+		EntryPoint:     o.EntryPoint,
+		TLS:            o.TLS,
+		Routers:        o.Routers,
+		Ties:           lo.Map(o.Ties, toTieResponse),
+		PrecedenceTies: lo.Map(o.PrecedenceTies, toTieResponse),
 	}
+}
+
+func toTieResponse(t graph.Tie, _ int) tieResponse {
+	return tieResponse{First: t.First, Second: t.Second}
 }

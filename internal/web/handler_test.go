@@ -155,6 +155,22 @@ func TestGetGraph_MiddlewareRoles_AreInJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_PrecedenceTies_AreListedApartFromTies(t *testing.T) {
+	g := graph.Graph{RouterOrders: []graph.RouterOrder{{
+		EntryPoint: "web", Routers: []string{"app@docker", "app@file"},
+		PrecedenceTies: []graph.Tie{{First: "app@docker", Second: "app@file"}},
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"routerOrders":[` +
+		`{"entryPoint":"web","routers":["app@docker","app@file"],` +
+		`"precedenceTies":[{"first":"app@docker","second":"app@file"}]}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
 	g := graph.Graph{RouterOrders: []graph.RouterOrder{
 		{EntryPoint: "web", Routers: []string{"plain@file"}},
