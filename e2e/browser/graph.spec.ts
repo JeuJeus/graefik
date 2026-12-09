@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
+import { nodeColours } from "../../internal/web/ui/src/style.ts";
+
 const openLoaded = async (page: Page): Promise<void> => {
   await page.goto("/");
   await expect(page.locator("#status")).toHaveText(/^Loaded/);
@@ -118,10 +120,15 @@ const chain = {
   ],
 };
 
-// Colours from style.ts: entrypoint blue, enabled router green, service purple.
-const entrypointBlue = [0x15, 0x65, 0xc0] as const;
-const routerGreen = [0x2e, 0x7d, 0x32] as const;
-const servicePurple = [0x6a, 0x1b, 0x9a] as const;
+type Rgb = readonly [number, number, number];
+
+const rgbOf = (hex: string): Rgb => [channel(hex, 1), channel(hex, 3), channel(hex, 5)];
+
+const channel = (hex: string, start: number): number => Number.parseInt(hex.slice(start, start + 2), 16);
+
+const entrypointBlue = rgbOf(nodeColours.entrypoint);
+const routerGreen = rgbOf(nodeColours.enabled);
+const servicePurple = rgbOf(nodeColours.service);
 
 test("requests flow left to right: entrypoint, then router, then service", async ({ page }) => {
   await page.route("**/api/graph", (route) => route.fulfill({ json: chain }));
@@ -193,7 +200,7 @@ test("clicking the background hides the details", async ({ page }) => {
 const centreOf = (
   page: Page,
   screenshot: Buffer,
-  colour: readonly [number, number, number],
+  colour: Rgb,
 ): Promise<{ x: number; y: number }> =>
   page.evaluate(
     async ([base64, [red, green, blue]]) => {

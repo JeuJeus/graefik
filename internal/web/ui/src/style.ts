@@ -2,6 +2,16 @@
 // Kind is shown by shape, status by color.
 import type { StylesheetJson } from "cytoscape";
 
+/** Node fill colours, by kind or (for routers) status; the browser tests find nodes by them. */
+export const nodeColours = {
+  entrypoint: "#1565c0",
+  service: "#6a1b9a",
+  enabled: "#2e7d32",
+  warning: "#ef6c00",
+  disabled: "#c62828",
+  unknown: "#757575",
+} as const;
+
 export const graphStyle: StylesheetJson = [
   {
     selector: "node",
@@ -33,11 +43,11 @@ export const graphStyle: StylesheetJson = [
       "curve-style": "bezier",
     },
   },
-  { selector: "node.entrypoint", style: { shape: "round-tag", "background-color": "#1565c0" } },
+  { selector: "node.entrypoint", style: { shape: "round-tag", "background-color": nodeColours.entrypoint } },
   { selector: "node.router", style: { shape: "round-rectangle" } },
-  { selector: "node.service", style: { shape: "ellipse", "background-color": "#6a1b9a" } },
-  { selector: "node.enabled", style: { "background-color": "#2e7d32" } },
-  { selector: "node.warning", style: { "background-color": "#ef6c00" } },
-  { selector: "node.disabled", style: { "background-color": "#c62828" } },
-  { selector: "node.unknown", style: { "background-color": "#757575" } },
+  { selector: "node.service", style: { shape: "ellipse", "background-color": nodeColours.service } },
+  { selector: "node.enabled", style: { "background-color": nodeColours.enabled } },
+  { selector: "node.warning", style: { "background-color": nodeColours.warning } },
+  { selector: "node.disabled", style: { "background-color": nodeColours.disabled } },
+  { selector: "node.unknown", style: { "background-color": nodeColours.unknown } },
 ];
