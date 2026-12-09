@@ -81,6 +81,8 @@ type nodeJSON struct {
 	Hosts                 []string `json:"hosts"`
 	HostPatterns          []string `json:"hostPatterns"`
 	AnyHost               bool     `json:"anyHost"`
+	Paths                 []string `json:"paths"`
+	AnyPath               bool     `json:"anyPath"`
 	Priority              int64    `json:"priority"`
 	TLS                   bool     `json:"tls"`
 	Address               string   `json:"address"`
@@ -112,6 +114,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
+	t.Run("routers list the paths their rule matches", checkRouterPaths(routingGraph))
 	t.Run("entrypoints order routers by priority and flag ties", checkRouterOrders(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
@@ -289,6 +292,17 @@ func checkRouterHosts(g graphJSON) func(*testing.T) {
 		}
 		if redirect := node(t, g, "router:web-to-websecure@internal"); !slices.Equal(redirect.HostPatterns, []string{"^.+$"}) {
 			t.Errorf("redirect router = %+v, want host pattern ^.+$", redirect)
+		}
+	}
+}
+
+func checkRouterPaths(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if admin := node(t, g, "router:shop-admin@file"); !slices.Equal(admin.Paths, []string{"/admin"}) || admin.AnyPath {
+			t.Errorf("shop-admin = %+v, want path /admin only", admin)
+		}
+		if whoami := node(t, g, "router:whoami@file"); len(whoami.Paths) != 0 || !whoami.AnyPath {
+			t.Errorf("whoami = %+v, want any path", whoami)
 		}
 	}
 }

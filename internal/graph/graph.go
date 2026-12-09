@@ -72,6 +72,7 @@ type Node struct {
 	Rule                  string     // routers only; untrusted text from Traefik
 	RuleError             string     // routers only; why Rule cannot be parsed, empty if it can
 	Hosts                 Hosts      // routers only; empty if the rule cannot be parsed
+	Paths                 Paths      // routers only; empty if the rule cannot be parsed
 	Priority              int64      // routers only; the effective priority Traefik reports
 	TLS                   bool       // routers only
 }
@@ -241,6 +242,7 @@ func routerNode(r Router, entryPoints map[string]EntryPoint) Node {
 		Rule:                  r.Rule,
 		RuleError:             ruleError(r),
 		Hosts:                 hostsOf(r),
+		Paths:                 pathsOf(r),
 		Priority:              r.Priority,
 		TLS:                   r.TLS,
 	}

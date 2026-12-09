@@ -74,16 +74,17 @@ func TestGetGraph_EntryPointMiddlewareCount_IsInJSON(t *testing.T) {
 	}
 }
 
-func TestGetGraph_RouterHosts_AreInJSON(t *testing.T) {
+func TestGetGraph_RouterHostsAndPaths_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{{
 		ID:    graph.NodeID{Kind: graph.KindRouter, Name: "a@file"},
 		Hosts: graph.Hosts{Names: []string{"a.example"}, Patterns: []string{"^b"}, Any: true},
+		Paths: graph.Paths{Values: []string{"/api"}, Patterns: []string{"^/v1"}, Any: true},
 	}}}
 
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
-	want := `{"nodes":[` +
-		`{"id":"router:a@file","kind":"router","name":"a@file","hosts":["a.example"],"hostPatterns":["^b"],"anyHost":true}],` +
+	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file",` +
+		`"hosts":["a.example"],"hostPatterns":["^b"],"anyHost":true,"paths":["/api"],"pathPatterns":["^/v1"],"anyPath":true}],` +
 		`"edges":[]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)

@@ -27,23 +27,29 @@ func (h Hosts) clone() Hosts {
 // hostsOf are the hosts r's rule can match; none if the rule isn't read
 // (see readRule).
 func hostsOf(r Router) Hosts {
+	return matchesOf(r, matcherHosts)
+}
+
+// matchesOf are the values r's rule can match of one request part, each
+// matcher's read by ofMatcher (hosts or paths); none if the rule isn't read.
+func matchesOf(r Router, ofMatcher func(Matcher) Hosts) Hosts {
 	expr, err := readRule(r)
 	if err != nil {
 		return Hosts{}
 	}
-	return hostsOfExpr(expr)
+	return matchesOfExpr(expr, ofMatcher)
 }
 
-// hostsOfExpr recurses as deep as the rule nests, which ParseRule bounds.
-func hostsOfExpr(expr Expr) Hosts {
+// matchesOfExpr recurses as deep as the rule nests, which ParseRule bounds.
+func matchesOfExpr(expr Expr, ofMatcher func(Matcher) Hosts) Hosts {
 	switch e := expr.(type) {
 	case Matcher:
-		return matcherHosts(e)
+		return ofMatcher(e)
 	case Or:
-		return either(hostsOfExpr(e.Left), hostsOfExpr(e.Right))
+		return either(matchesOfExpr(e.Left, ofMatcher), matchesOfExpr(e.Right, ofMatcher))
 	case And:
-		return both(hostsOfExpr(e.Left), hostsOfExpr(e.Right))
-	default: // Not: a negated host leaves every other host
+		return both(matchesOfExpr(e.Left, ofMatcher), matchesOfExpr(e.Right, ofMatcher))
+	default: // Not: a negated value leaves every other value
 		return Hosts{Any: true}
 	}
 }

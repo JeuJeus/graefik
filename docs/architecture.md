@@ -85,7 +85,10 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `**.x` wildcards. A router's hosts come from its own rule
   (`internal/graph/hosts.go`): `Host` names (lower-cased), `HostRegexp`
   patterns, and "any host" when some request matches regardless of host
-  (no `Host`, `Host(*)`, a negated or OR-ed host).
+  (no `Host`, `Host(*)`, a negated or OR-ed host). Its paths are read the
+  same way (`internal/graph/paths.go`): `Path`/`PathPrefix` values as written
+  (Traefik matches paths case-sensitively), `PathRegexp` patterns, and "any
+  path".
 - Each entrypoint has two router handlers, one for TLS routers and one for the
   rest, so the two never compete. A handler holds only enabled root routers
   (child routers sit in their parent's handler) and tries them by priority,

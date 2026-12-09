@@ -145,6 +145,9 @@ type nodeResponse struct {
 	Priority              int64    `json:"priority,omitempty"`
 	TLS                   bool     `json:"tls,omitempty"`
 	hostsResponse
+	Paths        []string `json:"paths,omitempty"`
+	PathPatterns []string `json:"pathPatterns,omitempty"`
+	AnyPath      bool     `json:"anyPath,omitempty"`
 }
 
 // hostsResponse are a router's hosts, inlined into the object that embeds it.
@@ -224,6 +227,9 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Priority:              n.Priority,
 		TLS:                   n.TLS,
 		hostsResponse:         toHostsResponse(n.Hosts),
+		Paths:                 n.Paths.Values,
+		PathPatterns:          n.Paths.Patterns,
+		AnyPath:               n.Paths.Any,
 	}
 }
 
