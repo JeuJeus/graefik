@@ -52,7 +52,11 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `loadBalancer.servers[].url` (which may carry user info). Every listed
   service becomes a graph node, also one no router uses.
 - Middleware `type` is lower-case (`ipallowlist`, `headers`, …); services list
-  their routers in `usedBy` (empty when unused).
+  their routers in `usedBy` (empty when unused). A plugin middleware reports
+  its lower-cased plugin key, which the user chooses in the static config
+  (source only, not pinned by e2e). The graph maps types to protection roles
+  (`allow`, `ban` for CrowdSec plugins, `login`, `redirect`, `other`) and
+  lists middlewares a router references but Traefik doesn't as `missing`.
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.

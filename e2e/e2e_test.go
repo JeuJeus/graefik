@@ -39,6 +39,7 @@ type middlewareJSON struct {
 	Type         string   `json:"type"`
 	Status       string   `json:"status"`
 	SourceRanges []string `json:"sourceRanges"`
+	Role         string   `json:"role"`
 }
 
 type nodeJSON struct {
@@ -74,6 +75,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
+	t.Run("middlewares have roles, missing ones included", checkMiddlewareRoles(routingGraph))
 	t.Run("router counts the middlewares its entrypoint prepends", checkEntryPointMiddlewareCount(routingGraph))
 	t.Run("services carry servers, unused ones included", checkServices(routingGraph))
 	t.Run("credentials never reach the JSON", checkNoSecrets(appURL))
@@ -172,6 +174,22 @@ func checkEntryPoints(g graphJSON) func(*testing.T) {
 		websecure := node(t, g, "entrypoint:websecure")
 		if want := []string{"lan-allow@file", "secure-headers"}; !slices.Equal(websecure.Middlewares, want) {
 			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
+		}
+	}
+}
+
+func checkMiddlewareRoles(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		roles := lo.SliceToMap(g.Middlewares, func(m middlewareJSON) (string, string) { return m.Name, m.Role })
+		for name, want := range map[string]string{
+			"lan-allow@file":      "allow",
+			"admin-auth@file":     "login",
+			"secure-headers@file": "other",
+			"<b>bold</b>@file":    "missing", // referenced by a router, not defined
+		} {
+			if got := roles[name]; got != want {
+				t.Errorf("role of %s = %q, want %q", name, got, want)
+			}
 		}
 	}
 }
