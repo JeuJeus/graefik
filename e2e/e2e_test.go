@@ -170,7 +170,7 @@ func checkEntryPoints(g graphJSON) func(*testing.T) {
 			t.Errorf("spare = %+v, want an entrypoint node with address :8000 although no router uses it", spare)
 		}
 		websecure := node(t, g, "entrypoint:websecure")
-		if want := []string{"lan-allow@file", "secure-headers@file"}; !slices.Equal(websecure.Middlewares, want) {
+		if want := []string{"lan-allow@file", "secure-headers"}; !slices.Equal(websecure.Middlewares, want) {
 			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
 		}
 	}
@@ -181,6 +181,9 @@ func checkEntryPointMiddlewareCount(g graphJSON) func(*testing.T) {
 		split := node(t, g, "router:websecure-shop@file")
 		if want := []string{"lan-allow@file", "secure-headers@file", "strip@file"}; !slices.Equal(split.Middlewares, want) || split.EntryPointMiddlewares != 2 {
 			t.Errorf("websecure-shop = %+v, want middlewares %v of which the first 2 from the entrypoint", split, want)
+		}
+		if parent := node(t, g, "router:api@file"); parent.EntryPointMiddlewares != 2 {
+			t.Errorf("api = %+v, want both websecure middlewares counted", parent)
 		}
 		if unsplit := node(t, g, "router:shop@file"); unsplit.EntryPointMiddlewares != 0 {
 			t.Errorf("shop = %+v, want no entrypoint middlewares (web has none)", unsplit)

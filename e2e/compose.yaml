@@ -9,7 +9,7 @@ services:
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
-      - --entrypoints.websecure.http.middlewares=lan-allow@file,secure-headers@file
+      - --entrypoints.websecure.http.middlewares=lan-allow@file,secure-headers # unqualified: Traefik qualifies it with each router's provider
       - --entrypoints.spare.address=:8000 # no routers: an open port without routes
       - --providers.file.filename=/etc/traefik/dynamic.yaml
     volumes:

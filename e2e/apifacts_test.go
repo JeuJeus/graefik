@@ -75,7 +75,7 @@ func runAPIFactChecks(traefikURL string) func(*testing.T) {
 
 func checkEntryPointMiddlewares(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
-		want := []string{"lan-allow@file", "secure-headers@file"}
+		want := []string{"lan-allow@file", "secure-headers"}
 		if got := find(t, api.entryPoints, "websecure", entryPointName).HTTP.Middlewares; !slices.Equal(got, want) {
 			t.Errorf("websecure middlewares = %v, want %v", got, want)
 		}
@@ -104,6 +104,8 @@ func checkSplitRouters(api rawAPI) func(*testing.T) {
 	}
 }
 
+// The entrypoint lists secure-headers unqualified; the chain has it qualified
+// with the router's provider.
 func checkPrependedMiddlewares(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
 		want := []string{"lan-allow@file", "secure-headers@file", "strip@file"}
