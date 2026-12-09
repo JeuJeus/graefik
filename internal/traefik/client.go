@@ -206,6 +206,7 @@ type apiRouter struct {
 	Status      string    `json:"status"`
 	Errors      []string  `json:"error"`
 	Rule        string    `json:"rule"`
+	RuleSyntax  string    `json:"ruleSyntax"` // set when a router or the core default asks for one
 	Priority    int64     `json:"priority"`
 	TLS         *struct{} `json:"tls"` // only whether it is set; its options aren't needed
 }
@@ -227,6 +228,7 @@ func toRouter(r apiRouter) graph.Router {
 		Status:      toStatus(r.Status),
 		Errors:      r.Errors,
 		Rule:        r.Rule,
+		RuleSyntax:  r.RuleSyntax,
 		Priority:    r.Priority,
 		TLS:         r.TLS != nil,
 	}

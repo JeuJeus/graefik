@@ -70,14 +70,14 @@ func TestRouters_UnqualifiedNames_AreQualifiedWithRouterProvider(t *testing.T) {
 func TestRouters_MatchSettings_AreReturnedWithTLSAsFlag(t *testing.T) {
 	server := fakeTraefik(t, `[
 		{"name": "secure@file", "provider": "file", "rule": "Host(\u0060a.example\u0060)", "priority": 1000, "tls": {"certResolver": "le"}},
-		{"name": "plain@file", "provider": "file", "rule": "PathPrefix(\u0060/\u0060)", "priority": 15}
+		{"name": "plain@file", "provider": "file", "rule": "PathPrefix(\u0060/\u0060)", "priority": 15, "ruleSyntax": "v2"}
 	]`)
 
 	got := mustRouters(t, server)
 
 	want := []graph.Router{
 		{Name: "secure@file", Provider: "file", Rule: "Host(`a.example`)", Priority: 1000, TLS: true, Status: graph.StatusUnknown},
-		{Name: "plain@file", Provider: "file", Rule: "PathPrefix(`/`)", Priority: 15, Status: graph.StatusUnknown},
+		{Name: "plain@file", Provider: "file", RuleSyntax: "v2", Rule: "PathPrefix(`/`)", Priority: 15, Status: graph.StatusUnknown},
 	}
 	assertRouters(t, got, want)
 }
@@ -439,7 +439,7 @@ func assertRouters(t *testing.T, got, want []graph.Router) {
 
 func routersEqual(a, b graph.Router) bool {
 	return a.Name == b.Name && a.Provider == b.Provider && a.Service == b.Service && a.Status == b.Status &&
-		a.Rule == b.Rule && a.Priority == b.Priority && a.TLS == b.TLS && routerListsEqual(a, b)
+		a.Rule == b.Rule && a.RuleSyntax == b.RuleSyntax && a.Priority == b.Priority && a.TLS == b.TLS && routerListsEqual(a, b)
 }
 
 func routerListsEqual(a, b graph.Router) bool {
