@@ -50,6 +50,7 @@ type nodeJSON struct {
 	Status                string   `json:"status"`
 	Errors                []string `json:"errors"`
 	Rule                  string   `json:"rule"`
+	RuleError             string   `json:"ruleError"`
 	Priority              int64    `json:"priority"`
 	TLS                   bool     `json:"tls"`
 	Address               string   `json:"address"`
@@ -75,6 +76,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
+	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
 	t.Run("entrypoints have zones: configured, inferred, unknown", checkZones(routingGraph))
@@ -162,6 +164,20 @@ func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
 		n := node(t, g, "router:shop-admin@file")
 		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != 1000 || !n.TLS {
 			t.Errorf("router = %+v, want its rule, priority 1000 and TLS", n)
+		}
+	}
+}
+
+func checkRulesParse(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		withRules := lo.Filter(g.Nodes, func(n nodeJSON, _ int) bool { return n.Rule != "" })
+		if len(withRules) < 5 {
+			t.Fatalf("only %d routers with rules, want the whole fixture", len(withRules))
+		}
+		for _, n := range withRules {
+			if n.RuleError != "" {
+				t.Errorf("%s: rule %q: %s", n.ID, n.Rule, n.RuleError)
+			}
 		}
 	}
 }

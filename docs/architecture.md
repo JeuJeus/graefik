@@ -62,6 +62,14 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `public` (configured); else an entrypoint allow-list of private ranges only
   ⇒ `lan` (inferred); else `unknown`. An unqualified entrypoint middleware
   resolves only if one provider alone has a middleware of that name.
+- Rules (v3 syntax) are Go expressions: Traefik parses them with
+  `vulcand/predicate` on stdlib `go/parser`. We parse them the same way
+  (`internal/graph/rule.go`) and accept only matcher calls with string
+  arguments, `&&`, `||`, `!` and parentheses. Matchers and their argument
+  counts come from `pkg/muxer/http/matcher.go`; names are accepted as given,
+  lower-, upper- and title-case. A router's `ruleSyntax` (the core default is
+  copied into it) of `v2` is flagged as unsupported, not misread. Rules from
+  the e2e fixture, internal and redirect routers included, all parse.
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.
