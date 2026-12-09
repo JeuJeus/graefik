@@ -10,6 +10,7 @@ services:
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.middlewares=lan-allow@file,secure-headers@file
+      - --entrypoints.spare.address=:8000 # no routers: an open port without routes
       - --providers.file.filename=/etc/traefik/dynamic.yaml
     volumes:
       - ./dynamic.yaml:/etc/traefik/dynamic.yaml:ro

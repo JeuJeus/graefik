@@ -149,6 +149,9 @@ func checkEntryPoints(g graphJSON) func(*testing.T) {
 		if web := node(t, g, "entrypoint:web"); web.Address != ":80" || web.RedirectTo != "websecure" {
 			t.Errorf("web = %+v, want address :80, redirect to websecure", web)
 		}
+		if spare := node(t, g, "entrypoint:spare"); spare.Address != ":8000" {
+			t.Errorf("spare = %+v, want an entrypoint node with address :8000 although no router uses it", spare)
+		}
 		websecure := node(t, g, "entrypoint:websecure")
 		if want := []string{"lan-allow@file", "secure-headers@file"}; !slices.Equal(websecure.Middlewares, want) {
 			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
