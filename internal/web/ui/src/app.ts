@@ -16,14 +16,17 @@ type Page = {
 };
 
 const findPage = (document: Document): Page | undefined => {
-  const status = document.querySelector<HTMLElement>("#status");
-  const graph = document.querySelector<HTMLElement>("#graph");
-  const refresh = document.querySelector<HTMLButtonElement>("#refresh");
-  const problemList = document.querySelector<HTMLElement>("#problems");
-  return status === null || graph === null || refresh === null || problemList === null
-    ? undefined
-    : { status, graph, refresh, problems: problemList };
+  const candidates = {
+    status: document.querySelector<HTMLElement>("#status"),
+    graph: document.querySelector<HTMLElement>("#graph"),
+    refresh: document.querySelector<HTMLButtonElement>("#refresh"),
+    problems: document.querySelector<HTMLElement>("#problems"),
+  };
+  return isComplete(candidates) ? candidates : undefined;
 };
+
+const isComplete = (candidates: { readonly [K in keyof Page]: Page[K] | null }): candidates is Page =>
+  Object.values(candidates).every((element) => element !== null);
 
 const mount = (page: Page): Promise<void> => {
   // Fit zooms in on small graphs; beyond this nodes would be blown up.
