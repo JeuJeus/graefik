@@ -148,6 +148,28 @@ func TestEntryPoints_ReturnsRequestOptions(t *testing.T) {
 	}
 }
 
+// encodedCharacters is reported only when set, and then without the allow
+// fields that are false (apifacts): each of those denies its character.
+func TestEntryPoints_ReturnsDeniedEncodedCharacters(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "strict", "http": {"encodedCharacters": {
+			"allowEncodedBackSlash": true, "allowEncodedNullCharacter": true, "allowEncodedSemicolon": true,
+			"allowEncodedPercent": true, "allowEncodedQuestionMark": true, "allowEncodedHash": true}}},
+		{"name": "strictest", "http": {"encodedCharacters": {}}},
+		{"name": "default", "http": {}}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	want := [][]byte{[]byte("/"), []byte("/\\\x00;%?#"), nil}
+	if gotDenied := lo.Map(got, func(ep graph.EntryPoint, _ int) []byte { return ep.DeniedEncodedCharacters }); !slices.EqualFunc(gotDenied, want, slices.Equal) {
+		t.Errorf("denied encoded characters = %q, want %q", gotDenied, want)
+	}
+}
+
 // Middleware config holds credentials (basicAuth hashes, header tokens,
 // forwardAuth URLs, plugin API keys); only allowlisted fields may come out.
 func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {
