@@ -57,6 +57,21 @@ func TestGetGraph_RouterMatchSettings_AreInJSON(t *testing.T) {
 	}
 }
 
+// The UI marks the leading middlewares that come from the entrypoint.
+func TestGetGraph_EntryPointMiddlewareCount_IsInJSON(t *testing.T) {
+	router := graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}
+	g := graph.Graph{Nodes: []graph.Node{{ID: router, Middlewares: []string{"lan-allow@file", "auth@file"}, EntryPointMiddlewares: 1}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"router:a@file","kind":"router","name":"a@file","middlewares":["lan-allow@file","auth@file"],"entryPointMiddlewares":1}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_EntryPointSettings_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{
 		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "web"}, Address: ":80", RedirectTo: "websecure"},
