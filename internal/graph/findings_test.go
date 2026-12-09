@@ -92,7 +92,10 @@ func TestBuild_ChildRouterWithWarnings_IsAnError(t *testing.T) {
 
 // Router findings are about routers; a service's status is not one of them.
 func TestBuild_DisabledService_IsNoRouterFinding(t *testing.T) {
-	routing := graph.Routing{Services: []graph.Service{{Name: "app@file", Status: graph.StatusDisabled}}}
+	routing := graph.Routing{
+		Routers:  []graph.Router{orderedRouter("app@file", "Host(`a.example`)", 10)},
+		Services: []graph.Service{{Name: "app@file", Status: graph.StatusDisabled}},
+	}
 
 	got := mustBuildRouting(t, routing)
 
@@ -323,6 +326,25 @@ func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testin
 				t.Errorf("Findings = %+v, want %+v", got.Findings, want)
 			}
 		})
+	}
+}
+
+// Housekeeping: a service no router hands requests to serves nothing.
+// Traefik's own services can't be removed, so they're left out.
+func TestBuild_ServiceNoRouterUses_IsANote(t *testing.T) {
+	routing := graph.Routing{
+		Routers:  []graph.Router{orderedRouter("app@file", "Host(`a.example`)", 10)},
+		Services: []graph.Service{{Name: "app@file"}, {Name: "unused@file"}, {Name: "api@internal"}},
+	}
+
+	got := mustBuildRouting(t, routing)
+
+	want := []graph.Finding{{
+		Level: graph.LevelNote, Node: graph.NodeID{Kind: graph.KindService, Name: "unused@file"},
+		Title: "Service used by no router",
+	}}
+	if !slices.EqualFunc(got.Findings, want, equalFinding) {
+		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
 	}
 }
 
