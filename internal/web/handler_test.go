@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -460,6 +461,69 @@ func get(t *testing.T, handler http.Handler, path string) *httptest.ResponseReco
 func request(t *testing.T, path string) *http.Request {
 	t.Helper()
 	return httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
+}
+
+func TestGetTrace_RoutedRequest_IsTracedAsJSON(t *testing.T) {
+	rec := get(t, web.NewHandler(routingSource(tracedRouting()), discardLogger(), options()),
+		"/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/x"))
+
+	want := `{"hops":[{"entryPoint":"web","outcome":"routed",` +
+		`"routers":[{"name":"app@file","middlewares":["headers@file"]}],` +
+		`"service":"app@file","servers":["http://10.0.0.1:80"]}]}` + "\n"
+	if rec.Code != http.StatusOK || rec.Body.String() != want {
+		t.Errorf("status %d, body =\n%s\nwant\n%s", rec.Code, rec.Body.String(), want)
+	}
+}
+
+// Bad input is the client's fault: a 400 with a fixed message that never
+// echoes the input back.
+func TestGetTrace_BadInput_IsABadRequest(t *testing.T) {
+	for _, tt := range []struct{ name, query, message string }{
+		{"unknown entrypoint", "entrypoint=<x>&url=" + url.QueryEscape("http://a.example/"), "unknown entrypoint\n"},
+		{"no entrypoint", "url=" + url.QueryEscape("http://a.example/"), "unknown entrypoint\n"},
+		{"not http", "entrypoint=web&url=" + url.QueryEscape("file:///etc/passwd"), "invalid URL\n"},
+		{"no url", "entrypoint=web", "invalid URL\n"},
+		{"url too long", "entrypoint=web&url=" + url.QueryEscape("http://a.example/"+strings.Repeat("a", 2048)), "URL too long\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := get(t, web.NewHandler(routingSource(tracedRouting()), discardLogger(), options()), "/api/trace?"+tt.query)
+
+			if rec.Code != http.StatusBadRequest || rec.Body.String() != tt.message {
+				t.Errorf("status %d, body %q, want 400 %q", rec.Code, rec.Body.String(), tt.message)
+			}
+		})
+	}
+}
+
+// As for the graph, details of a failed fetch stay in the server log.
+func TestGetTrace_TraefikUnavailable_IsABadGatewayWithoutDetails(t *testing.T) {
+	failing := func(context.Context) (web.Snapshot, error) {
+		return web.Snapshot{}, errors.New("dial tcp traefik.internal:8080: connection refused")
+	}
+
+	rec := get(t, web.NewHandler(failing, discardLogger(), options()), "/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/"))
+
+	if rec.Code != http.StatusBadGateway || rec.Body.String() != "routing data unavailable\n" {
+		t.Errorf("status %d, body %q, want 502 routing data unavailable", rec.Code, rec.Body.String())
+	}
+}
+
+// tracedRouting is one router for a.example on web, with a service.
+func tracedRouting() graph.Routing {
+	return graph.Routing{
+		Routers: []graph.Router{{
+			Name: "app@file", Provider: "file", EntryPoints: []string{"web"}, Status: graph.StatusEnabled,
+			Rule: "Host(`a.example`)", Priority: 10, Middlewares: []string{"headers@file"}, Service: "app@file",
+		}},
+		EntryPoints: []graph.EntryPoint{{Name: "web"}},
+		Middlewares: []graph.Middleware{{Name: "headers@file", Type: "headers"}},
+		Services:    []graph.Service{{Name: "app@file", Servers: []string{"http://10.0.0.1:80"}}},
+	}
+}
+
+// routingSource serves a snapshot holding just routing.
+func routingSource(routing graph.Routing) web.Source {
+	return func(context.Context) (web.Snapshot, error) { return web.Snapshot{Routing: routing}, nil }
 }
 
 // staticSource serves a snapshot holding just g.

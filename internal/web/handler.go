@@ -37,6 +37,7 @@ func NewHandler(source Source, logger *slog.Logger, opts Options) http.Handler {
 	shared := &sharedSource{source: source, timeout: opts.FetchTimeout}
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/graph", graphHandler(shared, logger, opts.FetchTimeout))
+	mux.Handle("GET /api/trace", traceHandler(shared, logger, opts.FetchTimeout))
 	registerUI(mux)
 	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, mux))
 }
