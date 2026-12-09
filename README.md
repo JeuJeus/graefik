@@ -2,6 +2,7 @@
 
 [![ci](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/ci.yml)
 [![security](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/security.yml/badge.svg)](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/security.yml)
+[![image](https://img.shields.io/github/v/tag/JeuJeus/traefik-routing-graph?sort=semver&label=ghcr.io&logo=docker)](https://github.com/JeuJeus/traefik-routing-graph/pkgs/container/traefik-routing-graph)
 [![license: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 
 See how requests flow through a running Traefik: entrypoint → router →
