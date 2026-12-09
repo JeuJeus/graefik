@@ -31,6 +31,7 @@ func TestRouters_SinglePage_ReturnsRoutersWithEffectiveEntryPoints(t *testing.T)
 
 	want := []graph.Router{{
 		Name:        "web@docker",
+		Provider:    "docker",
 		EntryPoints: []string{"web", "websecure"},
 		Service:     "app@docker",
 		Status:      graph.StatusEnabled,
@@ -38,7 +39,9 @@ func TestRouters_SinglePage_ReturnsRoutersWithEffectiveEntryPoints(t *testing.T)
 	assertRouters(t, got, want)
 }
 
-// Traefik qualifies names without "@provider" with the router's own provider.
+// Traefik qualifies names without "@provider" with the router's own provider;
+// the router keeps it for references the domain qualifies later (entrypoint
+// middlewares).
 func TestRouters_UnqualifiedNames_AreQualifiedWithRouterProvider(t *testing.T) {
 	server := fakeTraefik(t, `[{
 		"name": "api-v1@myprovider",
@@ -54,6 +57,7 @@ func TestRouters_UnqualifiedNames_AreQualifiedWithRouterProvider(t *testing.T) {
 
 	want := []graph.Router{{
 		Name:        "api-v1@myprovider",
+		Provider:    "myprovider",
 		Middlewares: []string{"strip@myprovider", "auth@file"},
 		Service:     "v1@myprovider",
 		Parents:     []string{"api@file"},
@@ -72,8 +76,8 @@ func TestRouters_MatchSettings_AreReturnedWithTLSAsFlag(t *testing.T) {
 	got := mustRouters(t, server)
 
 	want := []graph.Router{
-		{Name: "secure@file", Rule: "Host(`a.example`)", Priority: 1000, TLS: true, Status: graph.StatusUnknown},
-		{Name: "plain@file", Rule: "PathPrefix(`/`)", Priority: 15, Status: graph.StatusUnknown},
+		{Name: "secure@file", Provider: "file", Rule: "Host(`a.example`)", Priority: 1000, TLS: true, Status: graph.StatusUnknown},
+		{Name: "plain@file", Provider: "file", Rule: "PathPrefix(`/`)", Priority: 15, Status: graph.StatusUnknown},
 	}
 	assertRouters(t, got, want)
 }
@@ -178,7 +182,7 @@ func TestRouters_ParentRouterWithoutService_KeepsServiceEmpty(t *testing.T) {
 
 	got := mustRouters(t, server)
 
-	assertRouters(t, got, []graph.Router{{Name: "api@myprovider", EntryPoints: []string{"websecure"}, Status: graph.StatusEnabled}})
+	assertRouters(t, got, []graph.Router{{Name: "api@myprovider", Provider: "myprovider", EntryPoints: []string{"websecure"}, Status: graph.StatusEnabled}})
 }
 
 // Status is untrusted text; the graph only ever carries one of its known values.
@@ -434,7 +438,7 @@ func assertRouters(t *testing.T, got, want []graph.Router) {
 }
 
 func routersEqual(a, b graph.Router) bool {
-	return a.Name == b.Name && a.Service == b.Service && a.Status == b.Status &&
+	return a.Name == b.Name && a.Provider == b.Provider && a.Service == b.Service && a.Status == b.Status &&
 		a.Rule == b.Rule && a.Priority == b.Priority && a.TLS == b.TLS && routerListsEqual(a, b)
 }
 

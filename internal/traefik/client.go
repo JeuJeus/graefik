@@ -219,6 +219,7 @@ func toRouters(routers []apiRouter) []graph.Router {
 func toRouter(r apiRouter) graph.Router {
 	return graph.Router{
 		Name:        r.Name,
+		Provider:    r.Provider,
 		EntryPoints: r.Using,
 		Middlewares: graph.QualifiedNames(r.Middlewares, r.Provider),
 		Service:     graph.QualifiedName(r.Service, r.Provider),

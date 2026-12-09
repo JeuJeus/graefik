@@ -58,14 +58,18 @@ const (
 type Node struct {
 	ID          NodeID
 	Middlewares []string // routers and entrypoints, in the order they are applied
-	Address     string   // entrypoints only
-	RedirectTo  string   // entrypoints only; the entrypoint all requests are redirected to
-	Servers     []string // services only: the URLs it balances over
-	Status      Status   // routers and services
-	Errors      []string // routers only; untrusted text from Traefik
-	Rule        string   // routers only; untrusted text from Traefik
-	Priority    int64    // routers only; the effective priority Traefik reports
-	TLS         bool     // routers only
+
+	// EntryPointMiddlewares counts, for routers, the leading Middlewares that
+	// the router's entrypoint prepends; the rest are the router's own.
+	EntryPointMiddlewares int
+	Address               string   // entrypoints only
+	RedirectTo            string   // entrypoints only; the entrypoint all requests are redirected to
+	Servers               []string // services only: the URLs it balances over
+	Status                Status   // routers and services
+	Errors                []string // routers only; untrusted text from Traefik
+	Rule                  string   // routers only; untrusted text from Traefik
+	Priority              int64    // routers only; the effective priority Traefik reports
+	TLS                   bool     // routers only
 }
 
 // Graph is the routing graph. Middlewares are listed beside it, not as nodes
@@ -79,6 +83,7 @@ type Graph struct {
 // Router is the routing information the graph needs about a Traefik router.
 type Router struct {
 	Name        string
+	Provider    string // qualifies the router's unqualified references, as Traefik does
 	EntryPoints []string
 	Middlewares []string // applied in this order
 	Service     string   // empty for parent routers and for dead-end routers Traefik disabled
@@ -169,7 +174,8 @@ func validateNames(names []string, what string, invalid error) error {
 func nodes(routers []Router, edges []Edge, routing Routing) []Node {
 	endpoints := endpointIDs(edges)
 	listed := listedNodes(routing)
-	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r) })
+	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
+	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r, entryPoints) })
 	return slices.Concat(routerNodes, endpointNodes(endpoints, listed), unconnectedNodes(endpoints, listed))
 }
 
@@ -202,15 +208,16 @@ func unconnectedNodes(connected []NodeID, listed []Node) []Node {
 	})
 }
 
-func routerNode(r Router) Node {
+func routerNode(r Router, entryPoints map[string]EntryPoint) Node {
 	return Node{
-		ID:          routerID(r),
-		Middlewares: slices.Clone(r.Middlewares),
-		Status:      r.Status,
-		Errors:      slices.Clone(r.Errors),
-		Rule:        r.Rule,
-		Priority:    r.Priority,
-		TLS:         r.TLS,
+		ID:                    routerID(r),
+		Middlewares:           slices.Clone(r.Middlewares),
+		EntryPointMiddlewares: entryPointMiddlewareCount(r, entryPoints),
+		Status:                r.Status,
+		Errors:                slices.Clone(r.Errors),
+		Rule:                  r.Rule,
+		Priority:              r.Priority,
+		TLS:                   r.TLS,
 	}
 }
 
