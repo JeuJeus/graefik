@@ -92,6 +92,23 @@ func TestBuild_ChildRouterWithWarnings_IsAnError(t *testing.T) {
 	}
 }
 
+// The trace follows enabled children only; a status graefik doesn't know is
+// no promise that the parent keeps the child, so exposure leaves it out too.
+func TestBuild_PublicChildRouterOfUnknownStatus_IsLeftOut(t *testing.T) {
+	parent := graph.Router{Name: "api@file", EntryPoints: []string{"web"}, Status: graph.StatusEnabled, Rule: "Host(`a.example`)"}
+	child := graph.Router{Name: "api-v1@file", Parents: []string{"api@file"}, Service: "app@file", Status: graph.StatusUnknown, Rule: "PathPrefix(`/v1`)"}
+
+	got := mustBuildRouting(t, publicRouting(parent, child))
+
+	want := []graph.Finding{{
+		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Any: true},
+		Title: "Child router left out by its parent",
+	}}
+	if !slices.EqualFunc(got.Findings, want, equalFinding) {
+		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+	}
+}
+
 // Router findings are about routers; a service's status is not one of them.
 func TestBuild_DisabledService_IsNoRouterFinding(t *testing.T) {
 	routing := graph.Routing{
