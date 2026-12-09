@@ -28,6 +28,12 @@ const (
 	OutcomeRedirectLoop Outcome = "redirect loop"
 )
 
+// RouterStep is a router a traced request passes, with its own middlewares.
+type RouterStep struct {
+	Name        string
+	Middlewares []string
+}
+
 // ErrUnknownEntryPoint reports a traced entrypoint Traefik doesn't list.
 var ErrUnknownEntryPoint = errors.New("unknown entrypoint")
 
@@ -43,11 +49,11 @@ type Trace struct {
 	// PrecedenceOver are routers of equal priority that may match too, but
 	// Router comes first only by the assumed default providers.precedence.
 	PrecedenceOver []string
-	Router         string
-
-	EntryPointMiddlewares []string // the router's chain as its entrypoint prepends it
-	RouterMiddlewares     []string // the rest of the router's chain, its own
-	RedirectedBy          string   // OutcomeRedirected: the first redirect middleware of the chain
+	// EntryPointMiddlewares run first: the entrypoint prepends them to the
+	// chain of the router it hands the request to.
+	EntryPointMiddlewares []string
+	Routers               []RouterStep // the routers the request passes, the one that takes it last
+	RedirectedBy          string       // OutcomeRedirected: the first redirect middleware of the chain
 	Service               string
 	Servers               []string
 }
@@ -97,7 +103,7 @@ func hasPassed(hops []Trace, handler handlerKey) bool {
 func entryPointRedirect(hop Trace, entryPoints map[string]EntryPoint) (handlerKey, bool) {
 	from := entryPoints[hop.EntryPoint]
 	_, isTargetListed := entryPoints[from.RedirectTo]
-	isRedirect := isTargetListed && hop.Router == redirectRouterName(from)
+	isRedirect := isTargetListed && slices.Equal(routerNames(hop.Routers), []string{redirectRouterName(from)})
 	return handlerKey{entryPoint: from.RedirectTo, tls: isTLSScheme(from.RedirectScheme)}, isRedirect
 }
 
@@ -219,9 +225,8 @@ func routedTo(trace Trace, winner Router, routing Routing) Trace {
 	service, _ := lo.Find(routing.Services, func(s Service) bool { return s.Name == winner.Service })
 	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
 	prepended := entryPointMiddlewareCount(winner, entryPoints)
-	trace.Router = winner.Name
 	trace.EntryPointMiddlewares = slices.Clone(winner.Middlewares[:prepended])
-	trace.RouterMiddlewares = slices.Clone(winner.Middlewares[prepended:])
+	trace.Routers = []RouterStep{{Name: winner.Name, Middlewares: slices.Clone(winner.Middlewares[prepended:])}}
 	trace.Service = winner.Service
 	trace.Servers = slices.Clone(service.Servers)
 	trace.RedirectedBy, _ = firstRedirect(winner.Middlewares, routing.Middlewares)
@@ -251,4 +256,8 @@ func isParent(r Router, routers []Router) bool {
 func firstRedirect(chain []string, listed []Middleware) (string, bool) {
 	roles := lo.SliceToMap(listed, func(m Middleware) (string, Role) { return m.Name, roleOf(m.Type) })
 	return lo.Find(chain, func(name string) bool { return roles[name] == RoleRedirect })
+}
+
+func routerNames(steps []RouterStep) []string {
+	return lo.Map(steps, func(step RouterStep, _ int) string { return step.Name })
 }

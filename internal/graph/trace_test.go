@@ -19,7 +19,7 @@ func TestTraceRequest_MatchingRouter_RoutesToItsServiceAndServers(t *testing.T) 
 	got := mustTraceRequest(t, routing, "http://app.example/")
 
 	assertTrace(t, got, graph.Trace{
-		EntryPoint: "web", Outcome: graph.OutcomeRouted, Router: "app@file",
+		EntryPoint: "web", Outcome: graph.OutcomeRouted, Routers: []graph.RouterStep{{Name: "app@file"}},
 		Service: "app@file", Servers: []string{"http://10.0.0.5:8080"},
 	})
 }
@@ -38,8 +38,8 @@ func TestTraceRequest_FirstMatchInPriorityOrderOnTheEntryPoint_Wins(t *testing.T
 
 	got := mustTraceRequest(t, routing, "http://app.example/api/users")
 
-	if got.Router != "specific@file" {
-		t.Errorf("router = %q, want specific@file", got.Router)
+	if takenBy(got) != "specific@file" {
+		t.Errorf("router = %q, want specific@file", takenBy(got))
 	}
 }
 
@@ -60,8 +60,8 @@ func TestTraceRequest_SchemePicksTLSOrPlainRouters(t *testing.T) {
 		t.Run(test.url, func(t *testing.T) {
 			got := mustTraceRequest(t, routing, test.url)
 
-			if got.Router != test.wantRouter || got.TLS != test.wantTLS {
-				t.Errorf("router, TLS = %q, %v, want %q, %v", got.Router, got.TLS, test.wantRouter, test.wantTLS)
+			if takenBy(got) != test.wantRouter || got.TLS != test.wantTLS {
+				t.Errorf("router, TLS = %q, %v, want %q, %v", takenBy(got), got.TLS, test.wantRouter, test.wantTLS)
 			}
 		})
 	}
@@ -111,9 +111,9 @@ func TestTraceRequest_ChainIsSplitIntoEntryPointAndRouterMiddlewares(t *testing.
 	got := mustTraceRequest(t, routing, "http://app.example/")
 
 	if !slices.Equal(got.EntryPointMiddlewares, []string{"crowdsec@file"}) ||
-		!slices.Equal(got.RouterMiddlewares, []string{"auth@file"}) {
+		!slices.Equal(got.Routers[0].Middlewares, []string{"auth@file"}) {
 		t.Errorf("entrypoint, router middlewares = %v, %v, want [crowdsec@file], [auth@file]",
-			got.EntryPointMiddlewares, got.RouterMiddlewares)
+			got.EntryPointMiddlewares, got.Routers[0].Middlewares)
 	}
 }
 
@@ -133,8 +133,8 @@ func TestTraceRequest_UndecidableRoutersTriedBeforeTheWinner_AreCandidates(t *te
 
 	got := mustTraceRequest(t, routing, "http://app.example/")
 
-	if want := []string{"by-header@file", "legacy@file"}; got.Router != "app@file" || !slices.Equal(got.Candidates, want) {
-		t.Errorf("router, candidates = %q, %v, want app@file, %v", got.Router, got.Candidates, want)
+	if want := []string{"by-header@file", "legacy@file"}; takenBy(got) != "app@file" || !slices.Equal(got.Candidates, want) {
+		t.Errorf("router, candidates = %q, %v, want app@file, %v", takenBy(got), got.Candidates, want)
 	}
 }
 
@@ -162,8 +162,8 @@ func TestTraceRequest_UndecidableRouterTiedWithTheWinner_IsACandidate(t *testing
 
 	got := mustTraceRequest(t, routing, "http://app.example/")
 
-	if got.Router != "tie-a@file" || !slices.Equal(got.Candidates, []string{"tie-b@file"}) {
-		t.Errorf("router, candidates = %q, %v, want tie-a@file, [tie-b@file]", got.Router, got.Candidates)
+	if takenBy(got) != "tie-a@file" || !slices.Equal(got.Candidates, []string{"tie-b@file"}) {
+		t.Errorf("router, candidates = %q, %v, want tie-a@file, [tie-b@file]", takenBy(got), got.Candidates)
 	}
 }
 
@@ -180,8 +180,8 @@ func TestTraceRequest_WinOverAnEqualPriorityRouterOfAnotherProvider_IsByPreceden
 
 	got := mustTraceRequest(t, routing, "http://app.example/")
 
-	if got.Router != "app@docker" || !slices.Equal(got.PrecedenceOver, []string{"app@file"}) {
-		t.Errorf("router, precedence over = %q, %v, want app@docker, [app@file]", got.Router, got.PrecedenceOver)
+	if takenBy(got) != "app@docker" || !slices.Equal(got.PrecedenceOver, []string{"app@file"}) {
+		t.Errorf("router, precedence over = %q, %v, want app@docker, [app@file]", takenBy(got), got.PrecedenceOver)
 	}
 }
 
@@ -210,7 +210,7 @@ func TestTraceRequest_RouterWhoseServiceIsMissing_HasNoServers(t *testing.T) {
 
 	got := mustTraceRequest(t, routing, "http://app.example/")
 
-	assertTrace(t, got, graph.Trace{EntryPoint: "web", Outcome: graph.OutcomeRouted, Router: "app@file", Service: "app@file"})
+	assertTrace(t, got, graph.Trace{EntryPoint: "web", Outcome: graph.OutcomeRouted, Routers: []graph.RouterStep{{Name: "app@file"}}, Service: "app@file"})
 }
 
 // Without a matching router Traefik answers 404, unless one of the routers
@@ -239,8 +239,7 @@ func TestTraceRequest_MatchingParentRouter_LeavesItsChildrenUntraced(t *testing.
 	got := mustTraceRequest(t, tracedRouting(parent, child), "http://app.example/api")
 
 	assertTrace(t, got, graph.Trace{
-		EntryPoint: "web", Outcome: graph.OutcomeChildrenNotTraced, Router: "parent@file",
-		RouterMiddlewares: []string{"auth@file"},
+		EntryPoint: "web", Outcome: graph.OutcomeChildrenNotTraced, Routers: []graph.RouterStep{{Name: "parent@file", Middlewares: []string{"auth@file"}}},
 	})
 }
 
@@ -258,12 +257,13 @@ func TestTraceRequest_EntryPointRedirect_IsFollowedToItsTarget(t *testing.T) {
 		t.Fatalf("hops = %+v, want web and websecure", got)
 	}
 	assertTrace(t, got[0], graph.Trace{
-		EntryPoint: "web", Outcome: graph.OutcomeRedirected, Router: "web-to-websecure@internal",
-		RouterMiddlewares: []string{"redirect-web-to-websecure@internal"},
-		RedirectedBy:      "redirect-web-to-websecure@internal", Service: "noop@internal",
+		EntryPoint: "web", Outcome: graph.OutcomeRedirected, Routers: []graph.RouterStep{{
+			Name: "web-to-websecure@internal", Middlewares: []string{"redirect-web-to-websecure@internal"},
+		}},
+		RedirectedBy: "redirect-web-to-websecure@internal", Service: "noop@internal",
 	})
 	assertTrace(t, got[1], graph.Trace{
-		EntryPoint: "websecure", TLS: true, Outcome: graph.OutcomeRouted, Router: "app@file", Service: "app@file",
+		EntryPoint: "websecure", TLS: true, Outcome: graph.OutcomeRouted, Routers: []graph.RouterStep{{Name: "app@file"}}, Service: "app@file",
 	})
 }
 
@@ -289,9 +289,9 @@ func TestTraceRequest_RouterBeatingTheEntryPointRedirect_IsNotRedirected(t *test
 	t.Run("its host", func(t *testing.T) {
 		got := mustTraceRequest(t, routing, "http://bounce.example/")
 
-		if got.Router != "bounce-app@file" || !slices.Equal(got.PrecedenceOver, []string{"web-to-websecure@internal"}) {
+		if takenBy(got) != "bounce-app@file" || !slices.Equal(got.PrecedenceOver, []string{"web-to-websecure@internal"}) {
 			t.Errorf("router, precedence over = %q, %v, want bounce-app@file, [web-to-websecure@internal]",
-				got.Router, got.PrecedenceOver)
+				takenBy(got), got.PrecedenceOver)
 		}
 	})
 	t.Run("another host", func(t *testing.T) {
@@ -307,8 +307,8 @@ func TestTraceRequest_EntryPointRedirectToAnUnlistedEntryPoint_IsNotFollowed(t *
 
 	got := mustTraceRequest(t, routing, "http://app.example/")
 
-	if got.Outcome != graph.OutcomeRedirected || got.Router != "web-to-ghost@internal" {
-		t.Errorf("outcome, router = %q, %q, want redirected, web-to-ghost@internal", got.Outcome, got.Router)
+	if got.Outcome != graph.OutcomeRedirected || takenBy(got) != "web-to-ghost@internal" {
+		t.Errorf("outcome, router = %q, %q, want redirected, web-to-ghost@internal", got.Outcome, takenBy(got))
 	}
 }
 
@@ -369,6 +369,15 @@ func mustTraceHops(t *testing.T, routing graph.Routing, rawURL string) []graph.T
 		t.Fatalf("TraceRequest(web, %q): %v", rawURL, err)
 	}
 	return hops
+}
+
+// takenBy is the router that takes the traced request, the innermost of its
+// router steps; empty if none does.
+func takenBy(trace graph.Trace) string {
+	if len(trace.Routers) == 0 {
+		return ""
+	}
+	return trace.Routers[len(trace.Routers)-1].Name
 }
 
 func assertTrace(t *testing.T, got, want graph.Trace) {
