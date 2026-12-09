@@ -3,18 +3,12 @@ package traefik
 import (
 	"context"
 
-	"github.com/samber/lo"
-
 	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 // Middlewares returns all HTTP middlewares Traefik knows about, following pagination.
 func (c *Client) Middlewares(ctx context.Context) ([]graph.Middleware, error) {
-	middlewares, err := fetchAll[apiMiddleware](ctx, c, "api/http/middlewares", "middlewares")
-	if err != nil {
-		return nil, err
-	}
-	return lo.Map(middlewares, func(m apiMiddleware, _ int) graph.Middleware { return toMiddleware(m) }), nil
+	return fetchAs(ctx, c, "api/http/middlewares", "middlewares", toMiddleware)
 }
 
 // apiMiddleware is a field allowlist, not just the subset we happen to use:

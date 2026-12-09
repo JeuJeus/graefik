@@ -10,11 +10,7 @@ import (
 
 // EntryPoints returns all entrypoints Traefik listens on, following pagination.
 func (c *Client) EntryPoints(ctx context.Context) ([]graph.EntryPoint, error) {
-	entryPoints, err := fetchAll[apiEntryPoint](ctx, c, "api/entrypoints", "entrypoints")
-	if err != nil {
-		return nil, err
-	}
-	return lo.Map(entryPoints, func(ep apiEntryPoint, _ int) graph.EntryPoint { return toEntryPoint(ep) }), nil
+	return fetchAs(ctx, c, "api/entrypoints", "entrypoints", toEntryPoint)
 }
 
 // apiEntryPoint is the subset of Traefik's entrypoint representation we use.

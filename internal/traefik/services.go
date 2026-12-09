@@ -11,11 +11,7 @@ import (
 
 // Services returns all HTTP services Traefik knows about, following pagination.
 func (c *Client) Services(ctx context.Context) ([]graph.Service, error) {
-	services, err := fetchAll[apiService](ctx, c, "api/http/services", "services")
-	if err != nil {
-		return nil, err
-	}
-	return lo.Map(services, func(s apiService, _ int) graph.Service { return toService(s) }), nil
+	return fetchAs(ctx, c, "api/http/services", "services", toService)
 }
 
 // apiService is the subset of Traefik's service representation we use.

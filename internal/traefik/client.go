@@ -89,11 +89,16 @@ func parseBaseURL(raw string) (*url.URL, error) {
 
 // Routers returns all HTTP routers Traefik knows about, following pagination.
 func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
-	routers, err := fetchAll[apiRouter](ctx, c, "api/http/routers", "routers")
+	return fetchAs(ctx, c, "api/http/routers", "routers", toRouter)
+}
+
+// fetchAs is every item of a paginated Traefik list, each converted.
+func fetchAs[T named, U any](ctx context.Context, c *Client, path, what string, convert func(T) U) ([]U, error) {
+	items, err := fetchAll[T](ctx, c, path, what)
 	if err != nil {
 		return nil, err
 	}
-	return toRouters(routers), nil
+	return lo.Map(items, func(item T, _ int) U { return convert(item) }), nil
 }
 
 // named is an item of a paginated Traefik list; names are unique per list.
@@ -212,10 +217,6 @@ type apiRouter struct {
 }
 
 func (r apiRouter) name() string { return r.Name }
-
-func toRouters(routers []apiRouter) []graph.Router {
-	return lo.Map(routers, func(r apiRouter, _ int) graph.Router { return toRouter(r) })
-}
 
 func toRouter(r apiRouter) graph.Router {
 	return graph.Router{
