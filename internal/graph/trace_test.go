@@ -314,6 +314,18 @@ func TestTraceRequest_ParentPathRewrite_ChangesThePathItsChildrenSee(t *testing.
 	}{
 		{"strip prefix", "/api/users", "/users", stripPrefix("/api")},
 		{"strip prefix keeps escapes", "/api/a%2Fb", "/a%2Fb", stripPrefix("/api")},
+		{"strip prefix regex", "/v2/users", "/users", graph.Middleware{
+			Type: "stripprefixregex", PathRewrite: graph.PathRewrite{Regexes: []string{"[0-9]/", "^/v[0-9]+"}},
+		}},
+		{"replace path", "/anything", "/replaced", graph.Middleware{
+			Type: "replacepath", PathRewrite: graph.PathRewrite{Path: "/replaced"},
+		}},
+		{"replace path regex", "/old/users", "/new/users", graph.Middleware{
+			Type: "replacepathregex", PathRewrite: graph.PathRewrite{Regex: "^/old/(.*)", Replacement: "/new/$1"},
+		}},
+		{"add prefix", "/users", "/added/users", graph.Middleware{
+			Type: "addprefix", PathRewrite: graph.PathRewrite{Prefix: "/added"},
+		}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got := traceBehindRewrite(t, test.rewrite, test.url, test.childSees)
@@ -331,6 +343,17 @@ func TestTraceRequest_ParentPathRewriteLeavingAnUncleanPath_IsRejected(t *testin
 
 	if got.Outcome != graph.OutcomeRejected || got.RejectedBy != "rewrite@file" || takenBy(got) != "parent@file" {
 		t.Errorf("trace = %+v, want rejected by rewrite@file in parent@file", got)
+	}
+}
+
+// replacePath answers 500 for a configured path that doesn't decode.
+func TestTraceRequest_ParentReplacingThePathWithAnUndecodableOne_IsRejected(t *testing.T) {
+	broken := graph.Middleware{Type: "replacepath", PathRewrite: graph.PathRewrite{Path: "/a%zz"}}
+
+	got := traceBehindRewrite(t, broken, "/x", "/x")
+
+	if got.Outcome != graph.OutcomeRejected || got.RejectedBy != "rewrite@file" {
+		t.Errorf("trace = %+v, want rejected by rewrite@file", got)
 	}
 }
 
