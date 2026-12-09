@@ -114,6 +114,8 @@ type graphResponse struct {
 	Nodes       []nodeResponse       `json:"nodes"`
 	Edges       []edgeResponse       `json:"edges"`
 	Middlewares []middlewareResponse `json:"middlewares,omitempty"`
+	// RouterOrders lists, per entrypoint and TLS, the order routers are tried in.
+	RouterOrders []routerOrderResponse `json:"routerOrders,omitempty"`
 }
 
 type nodeResponse struct {
@@ -147,6 +149,18 @@ type middlewareResponse struct {
 	Role         string   `json:"role,omitempty"`
 }
 
+type routerOrderResponse struct {
+	EntryPoint string        `json:"entryPoint"`
+	TLS        bool          `json:"tls,omitempty"`
+	Routers    []string      `json:"routers"`
+	Ties       []tieResponse `json:"ties,omitempty"`
+}
+
+type tieResponse struct {
+	First  string `json:"first"`
+	Second string `json:"second"`
+}
+
 type edgeResponse struct {
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -158,6 +172,9 @@ func toResponse(routingGraph graph.Graph) graphResponse {
 		Edges: lo.Map(routingGraph.Edges, func(e graph.Edge, _ int) edgeResponse { return toEdgeResponse(e) }),
 		Middlewares: lo.Map(routingGraph.Middlewares, func(m graph.Middleware, _ int) middlewareResponse {
 			return toMiddlewareResponse(m)
+		}),
+		RouterOrders: lo.Map(routingGraph.RouterOrders, func(o graph.RouterOrder, _ int) routerOrderResponse {
+			return toRouterOrderResponse(o)
 		}),
 	}
 }
@@ -193,5 +210,14 @@ func toEdgeResponse(e graph.Edge) edgeResponse {
 func toMiddlewareResponse(m graph.Middleware) middlewareResponse {
 	return middlewareResponse{
 		Name: m.Name, Type: m.Type, Status: string(m.Status), SourceRanges: m.SourceRanges, Role: string(m.Role),
+	}
+}
+
+func toRouterOrderResponse(o graph.RouterOrder) routerOrderResponse {
+	return routerOrderResponse{
+		EntryPoint: o.EntryPoint,
+		TLS:        o.TLS,
+		Routers:    o.Routers,
+		Ties:       lo.Map(o.Ties, func(t graph.Tie, _ int) tieResponse { return tieResponse{First: t.First, Second: t.Second} }),
 	}
 }

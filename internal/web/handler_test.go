@@ -155,6 +155,25 @@ func TestGetGraph_MiddlewareRoles_AreInJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
+	g := graph.Graph{RouterOrders: []graph.RouterOrder{
+		{EntryPoint: "web", Routers: []string{"plain@file"}},
+		{
+			EntryPoint: "web", TLS: true, Routers: []string{"api@file", "app@file"},
+			Ties: []graph.Tie{{First: "api@file", Second: "app@file"}},
+		},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"routerOrders":[` +
+		`{"entryPoint":"web","routers":["plain@file"]},` +
+		`{"entryPoint":"web","tls":true,"routers":["api@file","app@file"],"ties":[{"first":"api@file","second":"app@file"}]}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_ServiceServersAndStatus_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{
 		{ID: graph.NodeID{Kind: graph.KindService, Name: "app@file"}, Servers: []string{"http://10.0.0.5:8080"}, Status: graph.StatusEnabled},
