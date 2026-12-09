@@ -34,6 +34,7 @@ func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOr
 		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), nodes: nodes, edges: edges,
 		children: childRouters(edges), listed: listed, orders: orders,
 	}
+	view.ways = lo.SliceToMap(nodes, func(n Node) (NodeID, []wayIn) { return n.ID, waysInto(n, view) })
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
 			lo.T2(statusFinding(n, view.children[n.ID])),

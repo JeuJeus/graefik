@@ -15,6 +15,7 @@ type exposureView struct {
 	children map[NodeID]bool
 	listed   []Middleware
 	orders   []RouterOrder
+	ways     map[NodeID][]wayIn // into each router's service
 }
 
 // guard is what first stops a request on its way to a router's service.
@@ -36,7 +37,7 @@ type wayIn struct {
 // exposureFinding notes a router that serves requests from the internet
 // without a login. It may be meant to be open, so it is only a note.
 func exposureFinding(n Node, view exposureView) (Finding, bool) {
-	public := lo.Filter(entryPointsGuardedBy(waysInto(n, view), guardNone), func(name string, _ int) bool {
+	public := lo.Filter(entryPointsGuardedBy(view.ways[n.ID], guardNone), func(name string, _ int) bool {
 		return view.byID[entryPointID(name)].Zone == ZonePublic
 	})
 	if len(public) == 0 {
@@ -50,8 +51,8 @@ func exposureFinding(n Node, view exposureView) (Finding, bool) {
 // bypassed through them.
 func bypassFinding(n Node, view exposureView) (Finding, bool) {
 	twins := lo.Filter(view.nodes, func(other Node, _ int) bool { return other.Rule == n.Rule })
-	login := entryPointsGuardedBy(lo.FlatMap(twins, func(twin Node, _ int) []wayIn { return waysInto(twin, view) }), guardLogin)
-	open := lo.Without(entryPointsGuardedBy(waysInto(n, view), guardNone), login...)
+	login := entryPointsGuardedBy(lo.FlatMap(twins, func(twin Node, _ int) []wayIn { return view.ways[twin.ID] }), guardLogin)
+	open := lo.Without(entryPointsGuardedBy(view.ways[n.ID], guardNone), login...)
 	if len(login) == 0 || len(open) == 0 {
 		return Finding{}, false
 	}
@@ -63,7 +64,7 @@ func bypassFinding(n Node, view exposureView) (Finding, bool) {
 // internet, so the operator should declare it.
 func unknownZoneFinding(n Node, view exposureView) (Finding, bool) {
 	open := lo.Filter(view.nodes, func(r Node, _ int) bool {
-		return slices.Contains(entryPointsGuardedBy(waysInto(r, view), guardNone), n.ID.Name)
+		return slices.Contains(entryPointsGuardedBy(view.ways[r.ID], guardNone), n.ID.Name)
 	})
 	if n.ID.Kind != KindEntryPoint || n.Zone != ZoneUnknown || len(open) == 0 {
 		return Finding{}, false
