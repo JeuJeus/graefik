@@ -32,7 +32,7 @@ type Finding struct {
 func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOrder) []Finding {
 	view := exposureView{
 		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), edges: edges,
-		children: childRouters(edges), listed: listed, orders: orders,
+		parents: parentsOf(edges), listed: listed, orders: orders,
 	}
 	routers := lo.Filter(nodes, func(n Node, _ int) bool { return n.ID.Kind == KindRouter })
 	view.ways = lo.SliceToMap(routers, func(n Node) (NodeID, []wayIn) { return n.ID, waysInto(n, view) })
@@ -40,7 +40,7 @@ func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOr
 	view.openOn = routersOpenOn(routers, view.ways)
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
-			lo.T2(statusFinding(n, view.children)),
+			lo.T2(statusFinding(n, view.parents)),
 			lo.T2(exposureFinding(n, view)),
 			lo.T2(bypassFinding(n, view)),
 			lo.T2(priorityBypassFinding(n, view)),
@@ -61,15 +61,9 @@ func routerFinding(n Node, level Level, title, detail string) Finding {
 	return Finding{Level: level, Node: n.ID, Router: n.ID.Name, Hosts: n.Hosts.clone(), Title: title, Detail: detail}
 }
 
-// childRouters are the routers a parent router hands requests to.
-func childRouters(edges []Edge) map[NodeID]bool {
-	fromRouter := lo.Filter(edges, func(e Edge, _ int) bool { return e.From.Kind == KindRouter && e.To.Kind == KindRouter })
-	return lo.SliceToMap(fromRouter, func(e Edge) (NodeID, bool) { return e.To, true })
-}
-
 // statusFinding reports a router Traefik didn't fully enable, with its reasons.
-func statusFinding(n Node, children map[NodeID]bool) (Finding, bool) {
-	level, title := routerProblem(n, children)
+func statusFinding(n Node, parents map[NodeID][]NodeID) (Finding, bool) {
+	level, title := routerProblem(n, parents)
 	if n.ID.Kind != KindRouter || title == "" {
 		return Finding{}, false
 	}
@@ -77,15 +71,15 @@ func statusFinding(n Node, children map[NodeID]bool) (Finding, bool) {
 }
 
 // isLeftOut reports whether Traefik serves nothing through router n.
-func isLeftOut(n Node, children map[NodeID]bool) bool {
-	level, _ := routerProblem(n, children)
+func isLeftOut(n Node, parents map[NodeID][]NodeID) bool {
+	level, _ := routerProblem(n, parents)
 	return level == LevelError
 }
 
 // routerProblem rates router n's status; no title means no problem. Traefik
 // leaves a child with warnings out of its parent's muxer, so it serves nothing.
-func routerProblem(n Node, children map[NodeID]bool) (Level, string) {
-	if children[n.ID] && n.Status == StatusWarning {
+func routerProblem(n Node, parents map[NodeID][]NodeID) (Level, string) {
+	if len(parents[n.ID]) > 0 && n.Status == StatusWarning {
 		return LevelError, "Child router left out by its parent"
 	}
 	return statusProblem(n.Status)

@@ -9,14 +9,14 @@ import (
 
 // exposureView is what deciding a router's exposure needs of the graph.
 type exposureView struct {
-	byID     map[NodeID]Node
-	edges    []Edge
-	children map[NodeID]bool
-	listed   []Middleware
-	orders   []RouterOrder
-	ways     map[NodeID][]wayIn // into each router's service
-	byRule   map[string][]Node  // routers by rule
-	openOn   map[string][]Node  // per entrypoint, the routers serving through it without a login
+	byID    map[NodeID]Node
+	edges   []Edge
+	parents map[NodeID][]NodeID // per router, the routers that hand requests to it
+	listed  []Middleware
+	orders  []RouterOrder
+	ways    map[NodeID][]wayIn // into each router's service
+	byRule  map[string][]Node  // routers by rule
+	openOn  map[string][]Node  // per entrypoint, the routers serving through it without a login
 }
 
 // guard is what first stops a request on its way to a router's service.
@@ -83,7 +83,7 @@ func waysInto(n Node, view exposureView) []wayIn {
 	if n.ID.Kind != KindRouter || !hasService(n.ID, view.edges) {
 		return nil
 	}
-	starts := wayStarts{view: view, parents: parentsOf(view.edges), known: map[NodeID][]wayStart{}}.into(n.ID, nil)
+	starts := wayStarts{view: view, known: map[NodeID][]wayStart{}}.into(n.ID, nil)
 	return lo.Map(starts, func(start wayStart, _ int) wayIn {
 		return wayIn{entryPoints: entryPointsOf(start.root, view.edges), guard: start.guard}
 	})
@@ -120,9 +120,8 @@ func (start wayStart) then(g guard) wayStart {
 // wayStarts finds the ways into routers through serving routers, each
 // router's ways found once.
 type wayStarts struct {
-	view    exposureView
-	parents map[NodeID][]NodeID
-	known   map[NodeID][]wayStart
+	view  exposureView
+	known map[NodeID][]wayStart
 }
 
 func (w wayStarts) into(id NodeID, onPath []NodeID) []wayStart {
@@ -140,15 +139,15 @@ func (w wayStarts) into(id NodeID, onPath []NodeID) []wayStart {
 // graphs a cycle never serves and the ways known first hold for every path.
 func (w wayStarts) find(id NodeID, onPath []NodeID) []wayStart {
 	router := w.view.byID[id]
-	if isLeftOut(router, w.view.children) {
+	if isLeftOut(router, w.view.parents) {
 		return nil
 	}
 	own := guardOf(router.Middlewares, w.view.listed)
-	if len(w.parents[id]) == 0 {
+	if len(w.view.parents[id]) == 0 {
 		return []wayStart{{root: id, guard: own}}
 	}
 	path := slices.Concat(onPath, []NodeID{id})
-	return lo.Uniq(lo.FlatMap(w.parents[id], func(parent NodeID, _ int) []wayStart {
+	return lo.Uniq(lo.FlatMap(w.view.parents[id], func(parent NodeID, _ int) []wayStart {
 		// A plain if: lo.Ternary would evaluate the recursion even on a cycle.
 		if slices.Contains(path, parent) {
 			return nil
