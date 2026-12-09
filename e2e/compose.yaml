@@ -6,7 +6,10 @@ services:
     command:
       - --api.insecure=true
       - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.middlewares=lan-allow@file,secure-headers@file
       - --providers.file.filename=/etc/traefik/dynamic.yaml
     volumes:
       - ./dynamic.yaml:/etc/traefik/dynamic.yaml:ro

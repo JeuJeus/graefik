@@ -1,0 +1,191 @@
+//go:build e2e
+
+package e2e_test
+
+import (
+	"math"
+	"slices"
+	"testing"
+)
+
+// The raw Traefik API shapes the domain code relies on (docs/architecture.md,
+// "Traefik API facts"). Checked against the real Traefik so the facts can't
+// silently change with an upgrade.
+type rawRouter struct {
+	Name        string   `json:"name"`
+	Rule        string   `json:"rule"`
+	Priority    int64    `json:"priority"`
+	Using       []string `json:"using"`
+	Middlewares []string `json:"middlewares"`
+	Service     string   `json:"service"`
+}
+
+type rawEntryPoint struct {
+	Name string `json:"name"`
+	HTTP struct {
+		Middlewares  []string `json:"middlewares"`
+		Redirections *struct {
+			EntryPoint struct {
+				To     string `json:"to"`
+				Scheme string `json:"scheme"`
+			} `json:"entryPoint"`
+		} `json:"redirections"`
+	} `json:"http"`
+}
+
+type rawService struct {
+	Name   string   `json:"name"`
+	UsedBy []string `json:"usedBy"`
+}
+
+type rawMiddleware struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+type rawAPI struct {
+	routers     []rawRouter
+	entryPoints []rawEntryPoint
+	services    []rawService
+	middlewares []rawMiddleware
+}
+
+func runAPIFactChecks(traefikURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		var api rawAPI
+		getJSON(t, traefikURL+"/api/http/routers", &api.routers)
+		getJSON(t, traefikURL+"/api/entrypoints", &api.entryPoints)
+		getJSON(t, traefikURL+"/api/http/services", &api.services)
+		getJSON(t, traefikURL+"/api/http/middlewares", &api.middlewares)
+
+		t.Run("entrypoint lists its middlewares", checkEntryPointMiddlewares(api))
+		t.Run("entrypoint lists its redirect target", checkEntryPointRedirect(api))
+		t.Run("router on a model entrypoint is split and named <ep>-<name>", checkSplitRouters(api))
+		t.Run("entrypoint middlewares are prepended to the router's own", checkPrependedMiddlewares(api))
+		t.Run("child router gets no entrypoint middlewares", checkChildRouterMiddlewares(api))
+		t.Run("default priority is the rule length", checkDefaultPriority(api))
+		t.Run("explicit priority is reported", checkExplicitPriority(api))
+		t.Run("entrypoint redirect is an internal router", checkRedirectRouter(api))
+		t.Run("middleware type is reported lower-case", checkMiddlewareTypes(api))
+		t.Run("unused service is listed without users", checkUnusedService(api))
+	}
+}
+
+func checkEntryPointMiddlewares(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		want := []string{"lan-allow@file", "secure-headers@file"}
+		if got := find(t, api.entryPoints, "websecure", entryPointName).HTTP.Middlewares; !slices.Equal(got, want) {
+			t.Errorf("websecure middlewares = %v, want %v", got, want)
+		}
+	}
+}
+
+func checkEntryPointRedirect(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		redirections := find(t, api.entryPoints, "web", entryPointName).HTTP.Redirections
+		if redirections == nil || redirections.EntryPoint.To != "websecure" || redirections.EntryPoint.Scheme != "https" {
+			t.Errorf("web redirections = %+v, want to websecure, scheme https", redirections)
+		}
+	}
+}
+
+func checkSplitRouters(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		for name, using := range map[string][]string{
+			"websecure-shop@file": {"websecure"}, // copy for the entrypoint with a model
+			"shop@file":           {"web"},       // the rest stays on the unsplit router
+		} {
+			if got := find(t, api.routers, name, routerName).Using; !slices.Equal(got, using) {
+				t.Errorf("%s using = %v, want %v", name, got, using)
+			}
+		}
+	}
+}
+
+func checkPrependedMiddlewares(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		want := []string{"lan-allow@file", "secure-headers@file", "strip@file"}
+		if got := find(t, api.routers, "websecure-shop@file", routerName).Middlewares; !slices.Equal(got, want) {
+			t.Errorf("middlewares = %v, want %v", got, want)
+		}
+	}
+}
+
+func checkChildRouterMiddlewares(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		if got := find(t, api.routers, "api-v1@file", routerName).Middlewares; len(got) != 0 {
+			t.Errorf("api-v1 middlewares = %v, want none (its parent api@file has them)", got)
+		}
+	}
+}
+
+func checkDefaultPriority(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		r := find(t, api.routers, "whoami@file", routerName)
+		if r.Priority != int64(len(r.Rule)) {
+			t.Errorf("priority = %d, want len(%q) = %d", r.Priority, r.Rule, len(r.Rule))
+		}
+	}
+}
+
+func checkExplicitPriority(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		if got := find(t, api.routers, "shop-admin@file", routerName).Priority; got != 1000 {
+			t.Errorf("priority = %d, want 1000", got)
+		}
+	}
+}
+
+func checkRedirectRouter(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		r := find(t, api.routers, "web-to-websecure@internal", routerName)
+		want := rawRouter{
+			Name:        "web-to-websecure@internal",
+			Rule:        "HostRegexp(`^.+$`)",
+			Priority:    math.MaxInt64 - 1,
+			Using:       []string{"web"},
+			Middlewares: []string{"redirect-web-to-websecure@internal"},
+			Service:     "noop@internal",
+		}
+		if !routersEqual(r, want) {
+			t.Errorf("router = %+v, want %+v", r, want)
+		}
+	}
+}
+
+func checkMiddlewareTypes(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		for name, want := range map[string]string{"lan-allow@file": "ipallowlist", "secure-headers@file": "headers"} {
+			if got := find(t, api.middlewares, name, middlewareName).Type; got != want {
+				t.Errorf("%s type = %q, want %q", name, got, want)
+			}
+		}
+	}
+}
+
+func checkUnusedService(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		if got := find(t, api.services, "unused@file", serviceName).UsedBy; len(got) != 0 {
+			t.Errorf("usedBy = %v, want none", got)
+		}
+	}
+}
+
+func routersEqual(a, b rawRouter) bool {
+	return a.Name == b.Name && a.Rule == b.Rule && a.Priority == b.Priority && a.Service == b.Service &&
+		slices.Equal(a.Using, b.Using) && slices.Equal(a.Middlewares, b.Middlewares)
+}
+
+func routerName(r rawRouter) string         { return r.Name }
+func entryPointName(e rawEntryPoint) string { return e.Name }
+func serviceName(s rawService) string       { return s.Name }
+func middlewareName(m rawMiddleware) string { return m.Name }
+
+func find[T any](t *testing.T, items []T, name string, nameOf func(T) string) T {
+	t.Helper()
+	i := slices.IndexFunc(items, func(item T) bool { return nameOf(item) == name })
+	if i < 0 {
+		t.Fatalf("%s missing", name)
+	}
+	return items[i]
+}

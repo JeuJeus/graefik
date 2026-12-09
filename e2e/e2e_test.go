@@ -57,6 +57,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
 	t.Run("browser", runBrowserTests(appURL))
+	t.Run("Traefik API facts", runAPIFactChecks(traefikURL))
 }
 
 // TestImage_RunsHardenedNextToTraefik runs the release image the way the README

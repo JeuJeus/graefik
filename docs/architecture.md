@@ -24,8 +24,24 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `provider`, `entryPoints` (configured), `using` (effective — use this one),
   `middlewares`, `service`, `rule`, `parentRefs`, `status`
   (`enabled`/`warning`/`disabled`), `error` (list of messages).
-- `service` and `middlewares` may be unqualified; Traefik qualifies them with the
-  router's provider (`GetQualifiedName`). `parentRefs` are already qualified.
+- `service` may be unqualified; Traefik qualifies it with the router's provider
+  (`GetQualifiedName`). `middlewares` and `parentRefs` are reported qualified
+  (we still qualify defensively).
+- Entrypoint middlewares (`/api/entrypoints`, `http.middlewares`) are
+  **prepended** to the router's own in `/api/http/routers`; child routers
+  (`parentRefs`) never get them.
+- A root router on several entrypoints, some of which have a model
+  (middlewares, TLS, …), is split into one copy per model entrypoint named
+  `<ep>-<name>`; the other entrypoints stay on the unsplit router. With a
+  single entrypoint the name is unchanged.
+- `priority` is the effective one: default `len(rule)`, explicit values as given.
+- An entrypoint redirect (`http.redirections.entryPoint.to`) is the internal
+  router `<ep>-to-<target>@internal`: rule ``HostRegexp(`^.+$`)``, middleware
+  `redirect-<ep>-to-<target>@internal`, service `noop@internal`, priority
+  `MaxInt64-1`.
+- Middleware `type` is lower-case (`ipallowlist`, `headers`, …); services list
+  their routers in `usedBy` (empty when unused).
+- These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.
 - Multi-layer routing: child routers reference parents via `parentRefs` and have

@@ -22,6 +22,20 @@ http:
       entryPoints: [web]
       service: does-not-exist
 
+    # Two entrypoints, only websecure has a model (its middlewares): Traefik
+    # splits it into websecure-shop (entrypoint middlewares prepended) and shop.
+    shop:
+      rule: Host(`shop.localhost`)
+      entryPoints: [web, websecure]
+      middlewares: [strip]
+      service: whoami
+    # Explicit priority, reported as given. One entrypoint: not renamed.
+    shop-admin:
+      rule: Host(`shop.localhost`) && PathPrefix(`/admin`)
+      entryPoints: [websecure]
+      priority: 1000
+      service: whoami
+
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
     "<img src=x onerror=alert(1)>":
       rule: Host(`xss.localhost`)
@@ -33,9 +47,21 @@ http:
     strip:
       stripPrefix:
         prefixes: [/strip]
+    # Entrypoint middlewares of websecure (see compose.yaml).
+    lan-allow:
+      ipAllowList:
+        sourceRange: [10.0.0.0/8, 192.168.0.0/16]
+    secure-headers:
+      headers:
+        frameDeny: true
 
   services:
     whoami:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9
+    # Referenced by no router.
+    unused:
       loadBalancer:
         servers:
           - url: http://127.0.0.1:9
