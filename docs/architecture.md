@@ -102,6 +102,18 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   doesn't report it. The graph assumes it is off. With it off, Traefik
   matches `HostRegexp` against an empty string as well, so a pattern that
   matches `""` matches every host.
+- Before routing, an entrypoint changes the request path. First it decodes
+  escaped unreserved characters (`%61` becomes `a`). Then, with
+  `http.sanitizePath` (on by default), it drops path parameters from dot
+  segments and removes `.`/`..` segments and duplicate slashes, so
+  `/x/../admin` is routed as `/admin`. In the query, `;` separates parameters
+  unless `http.encodeQuerySemicolons` is set. The muxer then matches the path
+  with every escape decoded except reserved characters (`%2F` stays). The
+  host is lower-cased and loses its port. `graph.RequestOf`
+  (`internal/graph/request.go`) does these steps on a traced URL with the
+  same stdlib calls and never requests the URL. The entrypoint's
+  `http.encodedCharacters` check doesn't change routing: Traefik applies it
+  in the matched router's middleware chain.
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.
