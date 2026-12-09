@@ -77,6 +77,31 @@ func TestRouters_MatchSettings_AreReturnedWithTLSAsFlag(t *testing.T) {
 	assertRouters(t, got, want)
 }
 
+// Entrypoint middlewares stay as configured: an unqualified name belongs to
+// the provider of each router using the entrypoint, not to one fixed provider.
+func TestEntryPoints_ReturnsAddressRawMiddlewaresAndRedirectTarget(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "web", "address": ":80", "transport": {"lifeCycle": {"graceTimeOut": "10s"}},
+		 "http": {"redirections": {"entryPoint": {"to": "websecure", "scheme": "https", "permanent": true}}}},
+		{"name": "websecure", "address": ":443", "http": {"middlewares": ["lan-allow", "headers@file"]}},
+		{"name": "metrics", "address": ":8082"}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	want := []graph.EntryPoint{
+		{Name: "web", Address: ":80", RedirectTo: "websecure"},
+		{Name: "websecure", Address: ":443", Middlewares: []string{"lan-allow", "headers@file"}},
+		{Name: "metrics", Address: ":8082"},
+	}
+	if !slices.EqualFunc(got, want, entryPointsEqual) {
+		t.Errorf("entrypoints = %+v, want %+v", got, want)
+	}
+}
+
 func TestRouters_ParentRouterWithoutService_KeepsServiceEmpty(t *testing.T) {
 	server := fakeTraefik(t, `[{"name": "api@myprovider", "provider": "myprovider", "using": ["websecure"], "status": "enabled"}]`)
 
@@ -345,6 +370,11 @@ func routersEqual(a, b graph.Router) bool {
 func routerListsEqual(a, b graph.Router) bool {
 	return slices.Equal(a.EntryPoints, b.EntryPoints) && slices.Equal(a.Middlewares, b.Middlewares) &&
 		slices.Equal(a.Parents, b.Parents) && slices.Equal(a.Errors, b.Errors)
+}
+
+func entryPointsEqual(a, b graph.EntryPoint) bool {
+	return a.Name == b.Name && a.Address == b.Address && a.RedirectTo == b.RedirectTo &&
+		slices.Equal(a.Middlewares, b.Middlewares)
 }
 
 // fakeTraefik serves body as the only page of GET /api/http/routers.

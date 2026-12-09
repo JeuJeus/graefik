@@ -39,6 +39,8 @@ type nodeJSON struct {
 	Rule        string   `json:"rule"`
 	Priority    int64    `json:"priority"`
 	TLS         bool     `json:"tls"`
+	Address     string   `json:"address"`
+	RedirectTo  string   `json:"redirectTo"`
 }
 
 type edgeJSON struct {
@@ -57,6 +59,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
+	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
@@ -137,6 +140,18 @@ func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
 		n := node(t, g, "router:shop-admin@file")
 		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != 1000 || !n.TLS {
 			t.Errorf("router = %+v, want its rule, priority 1000 and TLS", n)
+		}
+	}
+}
+
+func checkEntryPoints(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if web := node(t, g, "entrypoint:web"); web.Address != ":80" || web.RedirectTo != "websecure" {
+			t.Errorf("web = %+v, want address :80, redirect to websecure", web)
+		}
+		websecure := node(t, g, "entrypoint:websecure")
+		if want := []string{"lan-allow@file", "secure-headers@file"}; !slices.Equal(websecure.Middlewares, want) {
+			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
 		}
 	}
 }

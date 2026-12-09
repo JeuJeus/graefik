@@ -54,15 +54,27 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	return serve(ctx, newServer(ctx, handler, logger), listener)
 }
 
-// newGraphSource fetches all routers from Traefik and builds the graph from them.
+// newGraphSource fetches the routing data from Traefik and builds the graph from it.
 func newGraphSource(client *traefik.Client) web.GraphSource {
 	return func(ctx context.Context) (graph.Graph, error) {
-		routers, err := client.Routers(ctx)
+		routing, err := fetchRouting(ctx, client)
 		if err != nil {
 			return graph.Graph{}, err
 		}
-		return graph.Build(graph.Routing{Routers: routers})
+		return graph.Build(routing)
 	}
+}
+
+func fetchRouting(ctx context.Context, client *traefik.Client) (graph.Routing, error) {
+	routers, err := client.Routers(ctx)
+	if err != nil {
+		return graph.Routing{}, err
+	}
+	entryPoints, err := client.EntryPoints(ctx)
+	if err != nil {
+		return graph.Routing{}, err
+	}
+	return graph.Routing{Routers: routers, EntryPoints: entryPoints}, nil
 }
 
 func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *http.Server {

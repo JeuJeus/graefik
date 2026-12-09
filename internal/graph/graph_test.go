@@ -242,7 +242,12 @@ func assertMiddlewares(t *testing.T, g graph.Graph, router graph.NodeID, want []
 
 func mustBuild(t *testing.T, routers []graph.Router) graph.Graph {
 	t.Helper()
-	g, err := graph.Build(graph.Routing{Routers: routers})
+	return mustBuildRouting(t, graph.Routing{Routers: routers})
+}
+
+func mustBuildRouting(t *testing.T, routing graph.Routing) graph.Graph {
+	t.Helper()
+	g, err := graph.Build(routing)
 	if err != nil {
 		t.Fatalf("Build: unexpected error: %v", err)
 	}

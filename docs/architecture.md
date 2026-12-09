@@ -27,6 +27,8 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 - `service` may be unqualified; Traefik qualifies it with the router's provider
   (`GetQualifiedName`). `middlewares` and `parentRefs` are reported qualified
   (we still qualify defensively).
+- `GET /api/entrypoints` is paginated like routers. Every listed entrypoint
+  becomes a graph node, also one no router uses (an open port).
 - Entrypoint middlewares (`/api/entrypoints`, `http.middlewares`) are
   **prepended** to the router's own in `/api/http/routers`; child routers
   (`parentRefs`) never get them.

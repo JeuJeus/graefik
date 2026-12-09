@@ -7,6 +7,7 @@
 package graph
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -56,7 +57,9 @@ const (
 // Node is a vertex of the routing graph together with its attributes.
 type Node struct {
 	ID          NodeID
-	Middlewares []string // routers only, in the order they are applied
+	Middlewares []string // routers and entrypoints, in the order they are applied
+	Address     string   // entrypoints only
+	RedirectTo  string   // entrypoints only; the entrypoint all requests are redirected to
 	Status      Status   // routers only
 	Errors      []string // routers only; untrusted text from Traefik
 	Rule        string   // routers only; untrusted text from Traefik
@@ -87,46 +90,85 @@ type Router struct {
 // ErrInvalidRouter reports router data that cannot be placed in the graph.
 var ErrInvalidRouter = errors.New("invalid router")
 
+// ErrInvalidEntryPoint reports entrypoint data that cannot be placed in the graph.
+var ErrInvalidEntryPoint = errors.New("invalid entrypoint")
+
 // Routing is everything Traefik reports that the graph is built from.
 type Routing struct {
-	Routers []Router
+	Routers     []Router
+	EntryPoints []EntryPoint
+}
+
+// EntryPoint is the routing information the graph needs about a Traefik entrypoint.
+type EntryPoint struct {
+	Name        string
+	Address     string
+	Middlewares []string // as configured: unqualified names are not yet tied to a provider
+	RedirectTo  string   // entrypoint every request is redirected to; empty if none
 }
 
 // Build constructs the routing graph from the given routing data.
 func Build(routing Routing) (Graph, error) {
-	routers := routing.Routers
-	if err := validateRouters(routers); err != nil {
+	if err := validate(routing); err != nil {
 		return Graph{}, err
 	}
+	routers := routing.Routers
 	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
-	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r) })
-	return Graph{
-		Nodes: slices.Concat(routerNodes, endpointNodes(edges)),
-		Edges: edges,
-	}, nil
+	return Graph{Nodes: nodes(routers, edges, routing.EntryPoints), Edges: edges}, nil
 }
 
-// validateRouters checks what the graph relies on: every router has a unique name.
-func validateRouters(routers []Router) error {
-	seen := make(map[string]bool, len(routers))
-	for i, r := range routers {
+// validate checks what the graph relies on: names are unique per kind.
+func validate(routing Routing) error {
+	routerNames := lo.Map(routing.Routers, func(r Router, _ int) string { return r.Name })
+	entryPointNames := lo.Map(routing.EntryPoints, func(ep EntryPoint, _ int) string { return ep.Name })
+	return cmp.Or(
+		validateNames(routerNames, "router", ErrInvalidRouter),
+		validateNames(entryPointNames, "entrypoint", ErrInvalidEntryPoint),
+	)
+}
+
+// validateNames requires every name to be non-empty and unique. Errors name
+// the item as what and wrap invalid.
+func validateNames(names []string, what string, invalid error) error {
+	seen := make(map[string]bool, len(names))
+	for i, name := range names {
 		switch {
-		case r.Name == "":
-			return fmt.Errorf("router #%d: empty name: %w", i, ErrInvalidRouter)
-		case seen[r.Name]:
-			return fmt.Errorf("router #%d: duplicate name %q: %w", i, r.Name, ErrInvalidRouter)
+		case name == "":
+			return fmt.Errorf("%s #%d: empty name: %w", what, i, invalid)
+		case seen[name]:
+			return fmt.Errorf("%s #%d: duplicate name %q: %w", what, i, name, invalid)
 		}
-		seen[r.Name] = true
+		seen[name] = true
 	}
 	return nil
 }
 
-// endpointNodes are the non-router nodes the edges connect, each once, in first-seen order.
-func endpointNodes(edges []Edge) []Node {
+// nodes lists routers first, then the nodes the edges connect, then the
+// entrypoints no router uses.
+func nodes(routers []Router, edges []Edge, entryPoints []EntryPoint) []Node {
+	endpoints := endpointIDs(edges)
+	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r) })
+	return slices.Concat(routerNodes, endpointNodes(endpoints, entryPoints), unconnectedEntryPointNodes(endpoints, entryPoints))
+}
+
+// endpointIDs are the non-router nodes the edges connect, each once, in first-seen order.
+func endpointIDs(edges []Edge) []NodeID {
 	ids := lo.FlatMap(edges, func(e Edge, _ int) []NodeID { return []NodeID{e.From, e.To} })
-	endpoints := lo.Filter(lo.Uniq(ids), func(id NodeID, _ int) bool { return id.Kind != KindRouter })
-	return lo.Map(endpoints, func(id NodeID, _ int) Node { return Node{ID: id} })
+	return lo.Filter(lo.Uniq(ids), func(id NodeID, _ int) bool { return id.Kind != KindRouter })
+}
+
+// endpointNodes are the nodes of endpoints; listed entrypoints carry their data.
+func endpointNodes(endpoints []NodeID, entryPoints []EntryPoint) []Node {
+	listed := lo.KeyBy(entryPoints, func(ep EntryPoint) NodeID { return entryPointID(ep.Name) })
+	return lo.Map(endpoints, func(id NodeID, _ int) Node { return endpointNode(id, listed) })
+}
+
+func endpointNode(id NodeID, listedEntryPoints map[NodeID]EntryPoint) Node {
+	if ep, isListed := listedEntryPoints[id]; isListed {
+		return entryPointNode(ep)
+	}
+	return Node{ID: id}
 }
 
 func routerNode(r Router) Node {
@@ -149,7 +191,7 @@ func routerEdges(r Router, knownRouters map[string]bool) []Edge {
 
 func entryPointEdges(r Router) []Edge {
 	return lo.Map(r.EntryPoints, func(ep string, _ int) Edge {
-		return Edge{From: NodeID{Kind: KindEntryPoint, Name: ep}, To: routerID(r)}
+		return Edge{From: entryPointID(ep), To: routerID(r)}
 	})
 }
 

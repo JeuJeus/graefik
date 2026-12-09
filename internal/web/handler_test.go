@@ -57,6 +57,23 @@ func TestGetGraph_RouterMatchSettings_AreInJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_EntryPointSettings_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "web"}, Address: ":80", RedirectTo: "websecure"},
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "websecure"}, Address: ":443", Middlewares: []string{"lan-allow@file"}},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"entrypoint:web","kind":"entrypoint","name":"web","address":":80","redirectTo":"websecure"},` +
+		`{"id":"entrypoint:websecure","kind":"entrypoint","name":"websecure","middlewares":["lan-allow@file"],"address":":443"}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // Error details (e.g. internal hostnames) go to the server log, never to the client.
 func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	var logs bytes.Buffer
