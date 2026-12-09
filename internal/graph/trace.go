@@ -114,11 +114,13 @@ func hasPassed(hops []Trace, handler handlerKey) bool {
 }
 
 // entryPointRedirect is the handler hop sends the request on to, if the
-// router that took it is its entrypoint's redirect to a listed entrypoint.
+// router that took it is its entrypoint's redirect to a listed entrypoint
+// and redirected it.
 func entryPointRedirect(hop Trace, entryPoints map[string]EntryPoint) (handlerKey, bool) {
 	from := entryPoints[hop.EntryPoint]
 	_, isTargetListed := entryPoints[from.RedirectTo]
-	isRedirect := isTargetListed && slices.Equal(routerNames(hop.Routers), []string{redirectRouterName(from)})
+	isRedirect := isTargetListed && hop.Outcome == OutcomeRedirected &&
+		slices.Equal(routerNames(hop.Routers), []string{redirectRouterName(from)})
 	return handlerKey{entryPoint: from.RedirectTo, tls: isTLSScheme(from.RedirectScheme)}, isRedirect
 }
 

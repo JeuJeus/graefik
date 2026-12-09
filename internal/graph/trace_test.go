@@ -429,6 +429,19 @@ func TestTraceRequest_EscapeTheEntryPointDenies_IsRejected(t *testing.T) {
 	})
 }
 
+// Traefik denies before the redirect router's chain, so the entrypoint
+// redirect isn't followed either.
+func TestTraceRequest_EscapeDeniedOnAnEntryPointRedirect_IsRejectedThere(t *testing.T) {
+	routing := withEntryPointRedirect(tracedRouting(), "web", "websecure", "https")
+	routing.EntryPoints[0].DeniedEncodedCharacters = []byte{'/'}
+
+	got := mustTraceHops(t, routing, "http://app.example/a%2Fb")
+
+	if len(got) != 1 || got[0].Outcome != graph.OutcomeRejected || got[0].RedirectedBy != "" {
+		t.Errorf("hops = %+v, want rejected on web without a redirect", got)
+	}
+}
+
 // traceBehindRewrite traces path on app.example through a parent with the
 // rewrite middleware to its only child, which matches childPath.
 func traceBehindRewrite(t *testing.T, rewrite graph.Middleware, path, childPath string) graph.Trace {
