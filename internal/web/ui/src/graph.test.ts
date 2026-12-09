@@ -22,15 +22,52 @@ test("problems lists routers that are not enabled, with Traefik's errors", () =>
 
 const validGraph = {
   nodes: [
-    { id: "router:a@file", kind: "router", name: "a@file", status: "disabled", errors: ["no service"] },
+    {
+      id: "entrypoint:web",
+      kind: "entrypoint",
+      name: "web",
+      address: ":80",
+      zone: "public",
+      zoneSource: "configured",
+      redirectTo: "websecure",
+      middlewares: ["lan-allow@file"],
+    },
+    {
+      id: "router:a@file",
+      kind: "router",
+      name: "a@file",
+      status: "disabled",
+      errors: ["no service"],
+      middlewares: ["lan-allow@file", "auth@file"],
+      entryPointMiddlewares: 1,
+      hosts: ["a.example"],
+      hostPatterns: ["^b"],
+      anyHost: true,
+      paths: ["/api"],
+      pathPatterns: ["^/v1"],
+      anyPath: true,
+      ways: [{ entryPoint: "web", guard: "login" }],
+      entryPointRedirect: true,
+    },
     { id: "service:s@file", kind: "service", name: "s@file" },
   ],
   edges: [{ from: "router:a@file", to: "service:s@file" }],
+  middlewares: [{ name: "auth@file", type: "basicauth", role: "login" }],
+  routerOrders: [{ entryPoint: "web", tls: true, routers: ["a@file"] }],
 };
 
 test("parseGraphJSON accepts the API's graph shape", () => {
   assert.deepEqual(parseGraphJSON(validGraph), validGraph);
 });
+
+// A router with one field of the wrong type, for each case.
+const invalidNodeFields = (
+  cases: readonly (readonly [string, Readonly<Record<string, unknown>>])[],
+): readonly (readonly [string, unknown])[] =>
+  cases.map(([description, field]) => [
+    description,
+    { nodes: [{ id: "router:a", kind: "router", name: "a", ...field }], edges: [] },
+  ]);
 
 // The UI must reject a wrong shape at the boundary instead of failing later.
 const invalidGraphs = [
@@ -41,6 +78,18 @@ const invalidGraphs = [
   ["a non-string status", { nodes: [{ id: "router:a", kind: "router", name: "a", status: 1 }], edges: [] }],
   ["errors that are not strings", { nodes: [{ id: "router:a", kind: "router", name: "a", errors: [1] }], edges: [] }],
   ["an edge without a target", { nodes: [], edges: [{ from: "router:a" }] }],
+  ...invalidNodeFields([
+    ["an address that is not a string", { address: 80 }],
+    ["a zone that is not a string", { zone: true }],
+    ["hosts that are not strings", { hosts: [1] }],
+    ["an any-host flag that is not a boolean", { anyHost: "yes" }],
+    ["paths that are not a list", { paths: "/api" }],
+    ["a way without a guard", { ways: [{ entryPoint: "web" }] }],
+    ["an entrypoint-middleware count that is not a number", { entryPointMiddlewares: "1" }],
+    ["a redirect mark that is not a boolean", { entryPointRedirect: 1 }],
+  ]),
+  ["a middleware without a name", { nodes: [], edges: [], middlewares: [{ type: "basicauth", role: "login" }] }],
+  ["a router order whose routers are not strings", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [1] }] }],
 ] as const;
 
 invalidGraphs.forEach(([description, value]) => {
