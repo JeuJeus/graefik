@@ -138,6 +138,7 @@ type middlewareResponse struct {
 	Type         string   `json:"type"`
 	Status       string   `json:"status,omitempty"`
 	SourceRanges []string `json:"sourceRanges,omitempty"`
+	Role         string   `json:"role,omitempty"`
 }
 
 type edgeResponse struct {
@@ -178,5 +179,7 @@ func toEdgeResponse(e graph.Edge) edgeResponse {
 }
 
 func toMiddlewareResponse(m graph.Middleware) middlewareResponse {
-	return middlewareResponse{Name: m.Name, Type: m.Type, Status: string(m.Status), SourceRanges: m.SourceRanges}
+	return middlewareResponse{
+		Name: m.Name, Type: m.Type, Status: string(m.Status), SourceRanges: m.SourceRanges, Role: string(m.Role),
+	}
 }

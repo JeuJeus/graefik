@@ -105,6 +105,22 @@ func TestGetGraph_Middlewares_AreListedBesideTheGraph(t *testing.T) {
 	}
 }
 
+func TestGetGraph_MiddlewareRoles_AreInJSON(t *testing.T) {
+	g := graph.Graph{Middlewares: []graph.Middleware{
+		{Name: "lan-allow@file", Type: "ipallowlist", Role: graph.RoleAllow},
+		{Name: "gone@file", Role: graph.RoleMissing},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"middlewares":[` +
+		`{"name":"lan-allow@file","type":"ipallowlist","role":"allow"},` +
+		`{"name":"gone@file","type":"","role":"missing"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_ServiceServersAndStatus_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{
 		{ID: graph.NodeID{Kind: graph.KindService, Name: "app@file"}, Servers: []string{"http://10.0.0.5:8080"}, Status: graph.StatusEnabled},
