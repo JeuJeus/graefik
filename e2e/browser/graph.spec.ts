@@ -129,25 +129,34 @@ test("requests flow left to right: entrypoint, then router, then service", async
 
   const screenshot = await settledScreenshot(page.locator("#graph"));
   const [entrypoint = 0, router = 0, service = 0] = await Promise.all(
-    [entrypointBlue, routerGreen, servicePurple].map((colour) => meanX(page, screenshot, colour)),
+    [entrypointBlue, routerGreen, servicePurple].map(async (colour) => (await centreOf(page, screenshot, colour)).x),
   );
 
   expect(router - entrypoint, "router right of the entrypoint").toBeGreaterThan(50);
   expect(service - router, "service right of the router").toBeGreaterThan(50);
 });
 
-// Mean x of the pixels in exactly this colour (a node's fill), decoded in the browser.
-const meanX = (page: Page, screenshot: Buffer, colour: readonly [number, number, number]): Promise<number> =>
+// Centre of the pixels in exactly this colour (a node's fill), decoded in the browser.
+// Screenshot pixels are CSS pixels at Desktop Chrome's device scale factor of 1.
+const centreOf = (
+  page: Page,
+  screenshot: Buffer,
+  colour: readonly [number, number, number],
+): Promise<{ x: number; y: number }> =>
   page.evaluate(
     async ([base64, [red, green, blue]]) => {
       const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))]));
       const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
       context?.drawImage(image, 0, 0);
       const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-      const xs = Array.from({ length: pixels.length / 4 }, (_, i) => i)
-        .filter((i) => pixels[i * 4] === red && pixels[i * 4 + 1] === green && pixels[i * 4 + 2] === blue)
-        .map((i) => i % image.width);
-      return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+      const matches = Array.from({ length: pixels.length / 4 }, (_, i) => i).filter(
+        (i) => pixels[i * 4] === red && pixels[i * 4 + 1] === green && pixels[i * 4 + 2] === blue,
+      );
+      const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+      return {
+        x: mean(matches.map((i) => i % image.width)),
+        y: mean(matches.map((i) => Math.floor(i / image.width))),
+      };
     },
     [screenshot.toString("base64"), colour] as const,
   );
