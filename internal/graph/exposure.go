@@ -10,12 +10,13 @@ import (
 // exposureView is what deciding a router's exposure needs of the graph.
 type exposureView struct {
 	byID     map[NodeID]Node
-	nodes    []Node
 	edges    []Edge
 	children map[NodeID]bool
 	listed   []Middleware
 	orders   []RouterOrder
 	ways     map[NodeID][]wayIn // into each router's service
+	byRule   map[string][]Node  // routers by rule
+	openOn   map[string][]Node  // per entrypoint, the routers serving through it without a login
 }
 
 // guard is what first stops a request on its way to a router's service.
@@ -50,8 +51,10 @@ func exposureFinding(n Node, view exposureView) (Finding, bool) {
 // where a router of the same rule asks for one on others: the login can be
 // bypassed through them.
 func bypassFinding(n Node, view exposureView) (Finding, bool) {
-	twins := lo.Filter(view.nodes, func(other Node, _ int) bool { return other.Rule == n.Rule })
-	login := entryPointsGuardedBy(lo.FlatMap(twins, func(twin Node, _ int) []wayIn { return view.ways[twin.ID] }), guardLogin)
+	if n.ID.Kind != KindRouter {
+		return Finding{}, false
+	}
+	login := entryPointsGuardedBy(lo.FlatMap(view.byRule[n.Rule], func(twin Node, _ int) []wayIn { return view.ways[twin.ID] }), guardLogin)
 	open := lo.Without(entryPointsGuardedBy(view.ways[n.ID], guardNone), login...)
 	if len(login) == 0 || len(open) == 0 {
 		return Finding{}, false
@@ -63,9 +66,7 @@ func bypassFinding(n Node, view exposureView) (Finding, bool) {
 // router serves without a login: graefik can't tell whether it faces the
 // internet, so the operator should declare it.
 func unknownZoneFinding(n Node, view exposureView) (Finding, bool) {
-	open := lo.Filter(view.nodes, func(r Node, _ int) bool {
-		return slices.Contains(entryPointsGuardedBy(view.ways[r.ID], guardNone), n.ID.Name)
-	})
+	open := view.openOn[n.ID.Name]
 	if n.ID.Kind != KindEntryPoint || n.Zone != ZoneUnknown || len(open) == 0 {
 		return Finding{}, false
 	}
@@ -86,6 +87,15 @@ func waysInto(n Node, view exposureView) []wayIn {
 	return lo.Map(starts, func(start wayStart, _ int) wayIn {
 		return wayIn{entryPoints: entryPointsOf(start.root, view.edges), guard: start.guard}
 	})
+}
+
+// routersOpenOn are, per entrypoint, the routers serving through it without
+// a login.
+func routersOpenOn(routers []Node, ways map[NodeID][]wayIn) map[string][]Node {
+	pairs := lo.FlatMap(routers, func(r Node, _ int) []lo.Tuple2[string, Node] {
+		return lo.Map(entryPointsGuardedBy(ways[r.ID], guardNone), func(entryPoint string, _ int) lo.Tuple2[string, Node] { return lo.T2(entryPoint, r) })
+	})
+	return lo.GroupByMap(pairs, func(pair lo.Tuple2[string, Node]) (string, Node) { return pair.Unpack() })
 }
 
 func entryPointsGuardedBy(ways []wayIn, g guard) []string {

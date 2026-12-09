@@ -31,10 +31,13 @@ type Finding struct {
 // orders which router an entrypoint tries first.
 func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOrder) []Finding {
 	view := exposureView{
-		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), nodes: nodes, edges: edges,
+		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), edges: edges,
 		children: childRouters(edges), listed: listed, orders: orders,
 	}
-	view.ways = lo.SliceToMap(nodes, func(n Node) (NodeID, []wayIn) { return n.ID, waysInto(n, view) })
+	routers := lo.Filter(nodes, func(n Node, _ int) bool { return n.ID.Kind == KindRouter })
+	view.ways = lo.SliceToMap(routers, func(n Node) (NodeID, []wayIn) { return n.ID, waysInto(n, view) })
+	view.byRule = lo.GroupBy(routers, func(n Node) string { return n.Rule })
+	view.openOn = routersOpenOn(routers, view.ways)
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
 			lo.T2(statusFinding(n, view.children[n.ID])),
