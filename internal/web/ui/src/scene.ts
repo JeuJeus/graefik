@@ -52,7 +52,8 @@ const toSceneNode = (node: NodeJSON, position: Point): SceneNode => ({
 const nodeSize = 44;
 const half = String(nodeSize / 2);
 // Where the entrypoint tag's point begins, left of its tip.
-const tagShoulder = String(nodeSize / 2 - 12);
+const tagPointLength = 12;
+const tagShoulder = String(nodeSize / 2 - tagPointLength);
 const routerCornerRadius = "8";
 
 const circle: Part = { tag: "circle", attributes: { r: half } };
