@@ -140,7 +140,7 @@ func (w wayStarts) into(id NodeID, onPath []NodeID) []wayStart {
 // graphs a cycle never serves and the ways known first hold for every path.
 func (w wayStarts) find(id NodeID, onPath []NodeID) []wayStart {
 	router := w.view.byID[id]
-	if isLeftOut(router.Status, w.view.children[id]) {
+	if isLeftOut(router, w.view.children) {
 		return nil
 	}
 	own := guardOf(router.Middlewares, w.view.listed)

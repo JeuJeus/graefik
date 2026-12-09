@@ -40,7 +40,7 @@ func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOr
 	view.openOn = routersOpenOn(routers, view.ways)
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
-			lo.T2(statusFinding(n, view.children[n.ID])),
+			lo.T2(statusFinding(n, view.children)),
 			lo.T2(exposureFinding(n, view)),
 			lo.T2(bypassFinding(n, view)),
 			lo.T2(priorityBypassFinding(n, view)),
@@ -68,28 +68,27 @@ func childRouters(edges []Edge) map[NodeID]bool {
 }
 
 // statusFinding reports a router Traefik didn't fully enable, with its reasons.
-func statusFinding(n Node, isChild bool) (Finding, bool) {
-	level, title := routerProblem(n.Status, isChild)
+func statusFinding(n Node, children map[NodeID]bool) (Finding, bool) {
+	level, title := routerProblem(n, children)
 	if n.ID.Kind != KindRouter || title == "" {
 		return Finding{}, false
 	}
 	return routerFinding(n, level, title, strings.Join(n.Errors, "; ")), true
 }
 
-// isLeftOut reports whether Traefik serves nothing through a router of this
-// status.
-func isLeftOut(status Status, isChild bool) bool {
-	level, _ := routerProblem(status, isChild)
+// isLeftOut reports whether Traefik serves nothing through router n.
+func isLeftOut(n Node, children map[NodeID]bool) bool {
+	level, _ := routerProblem(n, children)
 	return level == LevelError
 }
 
-// routerProblem rates a router's status; no title means no problem. Traefik
+// routerProblem rates router n's status; no title means no problem. Traefik
 // leaves a child with warnings out of its parent's muxer, so it serves nothing.
-func routerProblem(status Status, isChild bool) (Level, string) {
-	if isChild && status == StatusWarning {
+func routerProblem(n Node, children map[NodeID]bool) (Level, string) {
+	if children[n.ID] && n.Status == StatusWarning {
 		return LevelError, "Child router left out by its parent"
 	}
-	return statusProblem(status)
+	return statusProblem(n.Status)
 }
 
 // statusProblem rates a status alone. A disabled router serves nothing, one
