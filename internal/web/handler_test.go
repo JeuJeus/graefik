@@ -74,6 +74,22 @@ func TestGetGraph_EntryPointSettings_AreInJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_Middlewares_AreListedBesideTheGraph(t *testing.T) {
+	g := graph.Graph{Middlewares: []graph.Middleware{
+		{Name: "lan-allow@file", Type: "ipallowlist", Status: graph.StatusEnabled, SourceRanges: []string{"10.0.0.0/8"}},
+		{Name: "auth@file", Type: "basicauth", Status: graph.StatusEnabled},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"middlewares":[` +
+		`{"name":"lan-allow@file","type":"ipallowlist","status":"enabled","sourceRanges":["10.0.0.0/8"]},` +
+		`{"name":"auth@file","type":"basicauth","status":"enabled"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // Error details (e.g. internal hostnames) go to the server log, never to the client.
 func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	var logs bytes.Buffer

@@ -1,7 +1,6 @@
 package graph_test
 
 import (
-	"errors"
 	"slices"
 	"testing"
 
@@ -53,20 +52,4 @@ func nodeIDs(g graph.Graph) []string {
 		ids = append(ids, n.ID.String())
 	}
 	return ids
-}
-
-func TestBuild_InvalidEntryPoint_ReturnsInvalidEntryPointError(t *testing.T) {
-	tests := map[string][]graph.EntryPoint{
-		"empty name":     {{Name: "", Address: ":80"}},
-		"duplicate name": {{Name: "web", Address: ":80"}, {Name: "web", Address: ":81"}},
-	}
-	for name, entryPoints := range tests {
-		t.Run(name, func(t *testing.T) {
-			_, err := graph.Build(graph.Routing{EntryPoints: entryPoints})
-
-			if !errors.Is(err, graph.ErrInvalidEntryPoint) {
-				t.Errorf("err = %v, want %v", err, graph.ErrInvalidEntryPoint)
-			}
-		})
-	}
 }

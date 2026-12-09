@@ -214,20 +214,45 @@ func TestBuild_RouterWithoutServiceOrChildren_IsKeptWithoutServiceEdge(t *testin
 	}
 }
 
-func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
-	tests := map[string][]graph.Router{
-		"empty name": {{Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"}},
-		"duplicate name": {
-			{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s1@file"},
-			{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s2@file"},
+func TestBuild_InvalidName_ReturnsErrorOfTheItemKind(t *testing.T) {
+	tests := map[string]struct {
+		routing graph.Routing
+		want    error
+	}{
+		"router with empty name": {
+			graph.Routing{Routers: []graph.Router{{Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"}}},
+			graph.ErrInvalidRouter,
+		},
+		"routers with duplicate name": {
+			graph.Routing{Routers: []graph.Router{
+				{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s1@file"},
+				{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s2@file"},
+			}},
+			graph.ErrInvalidRouter,
+		},
+		"entrypoint with empty name": {
+			graph.Routing{EntryPoints: []graph.EntryPoint{{Name: "", Address: ":80"}}},
+			graph.ErrInvalidEntryPoint,
+		},
+		"entrypoints with duplicate name": {
+			graph.Routing{EntryPoints: []graph.EntryPoint{{Name: "web", Address: ":80"}, {Name: "web", Address: ":81"}}},
+			graph.ErrInvalidEntryPoint,
+		},
+		"middleware with empty name": {
+			graph.Routing{Middlewares: []graph.Middleware{{Name: "", Type: "headers"}}},
+			graph.ErrInvalidMiddleware,
+		},
+		"middlewares with duplicate name": {
+			graph.Routing{Middlewares: []graph.Middleware{{Name: "auth@file", Type: "basicauth"}, {Name: "auth@file", Type: "forwardauth"}}},
+			graph.ErrInvalidMiddleware,
 		},
 	}
-	for name, routers := range tests {
+	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := graph.Build(graph.Routing{Routers: routers})
+			_, err := graph.Build(test.routing)
 
-			if !errors.Is(err, graph.ErrInvalidRouter) {
-				t.Errorf("err = %v, want %v", err, graph.ErrInvalidRouter)
+			if !errors.Is(err, test.want) {
+				t.Errorf("err = %v, want %v", err, test.want)
 			}
 		})
 	}

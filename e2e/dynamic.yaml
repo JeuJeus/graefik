@@ -55,6 +55,13 @@ http:
     secure-headers:
       headers:
         frameDeny: true
+        customRequestHeaders:
+          X-Api-Token: e2e-secret-marker # must never reach our JSON (field allowlist)
+    # Fake credentials: the graph JSON must not contain them.
+    admin-auth:
+      basicAuth:
+        realm: e2e-secret-marker
+        users: ["admin:e2e-secret-marker"]
 
   services:
     whoami:

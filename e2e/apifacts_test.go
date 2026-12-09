@@ -5,6 +5,7 @@ package e2e_test
 import (
 	"math"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -68,6 +69,7 @@ func runAPIFactChecks(traefikURL string) func(*testing.T) {
 		t.Run("entrypoint redirect is an internal router", checkRedirectRouter(api))
 		t.Run("middleware type is reported lower-case", checkMiddlewareTypes(api))
 		t.Run("unused service is listed without users", checkUnusedService(api))
+		t.Run("middleware config with credentials is exposed", checkMiddlewareConfigExposed(traefikURL))
 	}
 }
 
@@ -167,6 +169,16 @@ func checkUnusedService(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
 		if got := find(t, api.services, "unused@file", serviceName).UsedBy; len(got) != 0 {
 			t.Errorf("usedBy = %v, want none", got)
+		}
+	}
+}
+
+// Why the client decodes middlewares through a field allowlist; also keeps
+// the graph's "no secrets" check from passing trivially.
+func checkMiddlewareConfigExposed(traefikURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		if body := getBody(t, traefikURL+"/api/http/middlewares"); !strings.Contains(body, "e2e-secret-marker") {
+			t.Errorf("Traefik no longer exposes middleware config; body = %s", body)
 		}
 	}
 }

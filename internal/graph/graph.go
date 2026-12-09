@@ -67,10 +67,12 @@ type Node struct {
 	TLS         bool     // routers only
 }
 
-// Graph is the routing graph.
+// Graph is the routing graph. Middlewares are listed beside it, not as nodes
+// (see the package comment); routers and entrypoints refer to them by name.
 type Graph struct {
-	Nodes []Node
-	Edges []Edge
+	Nodes       []Node
+	Edges       []Edge
+	Middlewares []Middleware
 }
 
 // Router is the routing information the graph needs about a Traefik router.
@@ -93,10 +95,14 @@ var ErrInvalidRouter = errors.New("invalid router")
 // ErrInvalidEntryPoint reports entrypoint data that cannot be placed in the graph.
 var ErrInvalidEntryPoint = errors.New("invalid entrypoint")
 
+// ErrInvalidMiddleware reports middleware data that cannot be listed with the graph.
+var ErrInvalidMiddleware = errors.New("invalid middleware")
+
 // Routing is everything Traefik reports that the graph is built from.
 type Routing struct {
 	Routers     []Router
 	EntryPoints []EntryPoint
+	Middlewares []Middleware
 }
 
 // EntryPoint is the routing information the graph needs about a Traefik entrypoint.
@@ -115,16 +121,22 @@ func Build(routing Routing) (Graph, error) {
 	routers := routing.Routers
 	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
-	return Graph{Nodes: nodes(routers, edges, routing.EntryPoints), Edges: edges}, nil
+	return Graph{
+		Nodes:       nodes(routers, edges, routing.EntryPoints),
+		Edges:       edges,
+		Middlewares: cloneMiddlewares(routing.Middlewares),
+	}, nil
 }
 
 // validate checks what the graph relies on: names are unique per kind.
 func validate(routing Routing) error {
 	routerNames := lo.Map(routing.Routers, func(r Router, _ int) string { return r.Name })
 	entryPointNames := lo.Map(routing.EntryPoints, func(ep EntryPoint, _ int) string { return ep.Name })
+	middlewareNames := lo.Map(routing.Middlewares, func(m Middleware, _ int) string { return m.Name })
 	return cmp.Or(
 		validateNames(routerNames, "router", ErrInvalidRouter),
 		validateNames(entryPointNames, "entrypoint", ErrInvalidEntryPoint),
+		validateNames(middlewareNames, "middleware", ErrInvalidMiddleware),
 	)
 }
 

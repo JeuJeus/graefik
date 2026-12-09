@@ -111,8 +111,9 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 // graphResponse is the JSON form of the graph; the domain stays free of
 // serialization concerns.
 type graphResponse struct {
-	Nodes []nodeResponse `json:"nodes"`
-	Edges []edgeResponse `json:"edges"`
+	Nodes       []nodeResponse       `json:"nodes"`
+	Edges       []edgeResponse       `json:"edges"`
+	Middlewares []middlewareResponse `json:"middlewares,omitempty"`
 }
 
 type nodeResponse struct {
@@ -129,6 +130,13 @@ type nodeResponse struct {
 	TLS         bool     `json:"tls,omitempty"`
 }
 
+type middlewareResponse struct {
+	Name         string   `json:"name"`
+	Type         string   `json:"type"`
+	Status       string   `json:"status,omitempty"`
+	SourceRanges []string `json:"sourceRanges,omitempty"`
+}
+
 type edgeResponse struct {
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -138,6 +146,9 @@ func toResponse(routingGraph graph.Graph) graphResponse {
 	return graphResponse{
 		Nodes: lo.Map(routingGraph.Nodes, func(n graph.Node, _ int) nodeResponse { return toNodeResponse(n) }),
 		Edges: lo.Map(routingGraph.Edges, func(e graph.Edge, _ int) edgeResponse { return toEdgeResponse(e) }),
+		Middlewares: lo.Map(routingGraph.Middlewares, func(m graph.Middleware, _ int) middlewareResponse {
+			return toMiddlewareResponse(m)
+		}),
 	}
 }
 
@@ -159,4 +170,8 @@ func toNodeResponse(n graph.Node) nodeResponse {
 
 func toEdgeResponse(e graph.Edge) edgeResponse {
 	return edgeResponse{From: e.From.String(), To: e.To.String()}
+}
+
+func toMiddlewareResponse(m graph.Middleware) middlewareResponse {
+	return middlewareResponse{Name: m.Name, Type: m.Type, Status: string(m.Status), SourceRanges: m.SourceRanges}
 }

@@ -2,6 +2,7 @@ package traefik_test
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -99,6 +100,42 @@ func TestEntryPoints_ReturnsAddressRawMiddlewaresAndRedirectTarget(t *testing.T)
 	}
 	if !slices.EqualFunc(got, want, entryPointsEqual) {
 		t.Errorf("entrypoints = %+v, want %+v", got, want)
+	}
+}
+
+// Middleware config holds credentials (basicAuth hashes, header tokens,
+// forwardAuth URLs, plugin API keys); only allowlisted fields may come out.
+func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "lan-allow@file", "provider": "file", "type": "ipallowlist", "status": "enabled",
+		 "ipAllowList": {"sourceRange": ["10.0.0.0/8", "192.168.0.0/16"], "ipStrategy": {"depth": 1}}, "usedBy": ["a@file"]},
+		{"name": "auth@file", "provider": "file", "type": "basicauth", "status": "enabled",
+		 "basicAuth": {"users": ["admin:SECRET-HASH"], "realm": "SECRET-REALM"}},
+		{"name": "headers@file", "provider": "file", "type": "headers", "status": "warning",
+		 "headers": {"customRequestHeaders": {"Authorization": "Bearer SECRET-TOKEN"}}},
+		{"name": "sso@docker", "provider": "docker", "type": "forwardauth", "status": "disabled",
+		 "forwardAuth": {"address": "https://user:SECRET-PASSWORD@auth.internal/verify"}, "error": ["SECRET-ERROR"]},
+		{"name": "crowdsec@docker", "provider": "docker", "type": "crowdsec-bouncer-traefik-plugin", "status": "enabled",
+		 "plugin": {"crowdsec-bouncer-traefik-plugin": {"crowdsecLapiKey": "SECRET-KEY"}}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatalf("Middlewares: unexpected error: %v", err)
+	}
+
+	want := []graph.Middleware{
+		{Name: "lan-allow@file", Type: "ipallowlist", Status: graph.StatusEnabled, SourceRanges: []string{"10.0.0.0/8", "192.168.0.0/16"}},
+		{Name: "auth@file", Type: "basicauth", Status: graph.StatusEnabled},
+		{Name: "headers@file", Type: "headers", Status: graph.StatusWarning},
+		{Name: "sso@docker", Type: "forwardauth", Status: graph.StatusDisabled},
+		{Name: "crowdsec@docker", Type: "crowdsec-bouncer-traefik-plugin", Status: graph.StatusEnabled},
+	}
+	if !slices.EqualFunc(got, want, middlewaresEqual) {
+		t.Errorf("middlewares = %+v, want %+v", got, want)
+	}
+	if dump := fmt.Sprintf("%#v", got); strings.Contains(dump, "SECRET") {
+		t.Errorf("middlewares leak a secret: %s", dump)
 	}
 }
 
@@ -375,6 +412,10 @@ func routerListsEqual(a, b graph.Router) bool {
 func entryPointsEqual(a, b graph.EntryPoint) bool {
 	return a.Name == b.Name && a.Address == b.Address && a.RedirectTo == b.RedirectTo &&
 		slices.Equal(a.Middlewares, b.Middlewares)
+}
+
+func middlewaresEqual(a, b graph.Middleware) bool {
+	return a.Name == b.Name && a.Type == b.Type && a.Status == b.Status && slices.Equal(a.SourceRanges, b.SourceRanges)
 }
 
 // fakeTraefik serves body as the only page of GET /api/http/routers.

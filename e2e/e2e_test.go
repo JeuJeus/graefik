@@ -10,6 +10,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -27,8 +29,16 @@ import (
 // graphJSON mirrors the public JSON contract of GET /api/graph; the test treats
 // the app as a black box and does not import its packages.
 type graphJSON struct {
-	Nodes []nodeJSON `json:"nodes"`
-	Edges []edgeJSON `json:"edges"`
+	Nodes       []nodeJSON       `json:"nodes"`
+	Edges       []edgeJSON       `json:"edges"`
+	Middlewares []middlewareJSON `json:"middlewares"`
+}
+
+type middlewareJSON struct {
+	Name         string   `json:"name"`
+	Type         string   `json:"type"`
+	Status       string   `json:"status"`
+	SourceRanges []string `json:"sourceRanges"`
 }
 
 type nodeJSON struct {
@@ -60,6 +70,8 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
+	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
+	t.Run("middleware credentials never reach the JSON", checkNoMiddlewareSecrets(appURL))
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
@@ -155,6 +167,32 @@ func checkEntryPoints(g graphJSON) func(*testing.T) {
 		websecure := node(t, g, "entrypoint:websecure")
 		if want := []string{"lan-allow@file", "secure-headers@file"}; !slices.Equal(websecure.Middlewares, want) {
 			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
+		}
+	}
+}
+
+func checkMiddlewares(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		want := map[string]middlewareJSON{
+			"lan-allow@file":  {Name: "lan-allow@file", Type: "ipallowlist", Status: "enabled", SourceRanges: []string{"10.0.0.0/8", "192.168.0.0/16"}},
+			"admin-auth@file": {Name: "admin-auth@file", Type: "basicauth", Status: "enabled"},
+		}
+		for _, m := range g.Middlewares {
+			if w, listed := want[m.Name]; listed && (m.Type != w.Type || m.Status != w.Status || !slices.Equal(m.SourceRanges, w.SourceRanges)) {
+				t.Errorf("middleware = %+v, want %+v", m, w)
+			}
+			delete(want, m.Name)
+		}
+		if len(want) > 0 {
+			t.Errorf("middlewares missing: %v", slices.Collect(maps.Keys(want)))
+		}
+	}
+}
+
+func checkNoMiddlewareSecrets(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		if body := getBody(t, appURL+"/api/graph"); strings.Contains(body, "e2e-secret-marker") {
+			t.Errorf("graph JSON leaks middleware config: %s", body)
 		}
 	}
 }
@@ -324,6 +362,20 @@ func getJSON(t *testing.T, url string, v any) {
 	if err := tryGetJSON(t.Context(), url, v); err != nil {
 		t.Fatalf("GET %s: %v", url, err)
 	}
+}
+
+func getBody(t *testing.T, url string) string {
+	t.Helper()
+	resp, err := get(t.Context(), url, "")
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read %s: %v", url, err)
+	}
+	return string(body)
 }
 
 func tryGetJSON(ctx context.Context, url string, v any) error {

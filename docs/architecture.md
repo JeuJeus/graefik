@@ -41,6 +41,10 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   router `<ep>-to-<target>@internal`: rule ``HostRegexp(`^.+$`)``, middleware
   `redirect-<ep>-to-<target>@internal`, service `noop@internal`, priority
   `MaxInt64-1`.
+- `GET /api/http/middlewares` is paginated like routers and returns each
+  middleware's **full config, credentials included** (basicAuth users,
+  header values, forwardAuth addresses, plugin keys) — read only through a
+  field allowlist (threat model, "Secrets leakage").
 - Middleware `type` is lower-case (`ipallowlist`, `headers`, …); services list
   their routers in `usedBy` (empty when unused).
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
