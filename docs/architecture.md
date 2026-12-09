@@ -43,7 +43,8 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 - An entrypoint redirect (`http.redirections.entryPoint.to`) is the internal
   router `<ep>-to-<target>@internal`: rule ``HostRegexp(`^.+$`)``, middleware
   `redirect-<ep>-to-<target>@internal`, service `noop@internal`, priority
-  `MaxInt64-1`.
+  `MaxInt64-1`. The entrypoint reports the redirect's `scheme`, `https` by
+  default when none is configured.
 - `GET /api/http/middlewares` is paginated like routers and returns each
   middleware's **full config, credentials included** (basicAuth users,
   header values, forwardAuth addresses, plugin keys) — read only through a

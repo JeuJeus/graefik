@@ -25,7 +25,8 @@ type apiEntryPoint struct {
 		Middlewares  []string `json:"middlewares"` // unqualified ones belong to each router's provider
 		Redirections struct {
 			EntryPoint struct {
-				To string `json:"to"`
+				To     string `json:"to"`
+				Scheme string `json:"scheme"` // Traefik reports its default, https, when unset
 			} `json:"entryPoint"`
 		} `json:"redirections"`
 	} `json:"http"`
@@ -35,9 +36,10 @@ func (ep apiEntryPoint) name() string { return ep.Name }
 
 func toEntryPoint(ep apiEntryPoint) graph.EntryPoint {
 	return graph.EntryPoint{
-		Name:        ep.Name,
-		Address:     ep.Address,
-		Middlewares: ep.HTTP.Middlewares,
-		RedirectTo:  ep.HTTP.Redirections.EntryPoint.To,
+		Name:           ep.Name,
+		Address:        ep.Address,
+		Middlewares:    ep.HTTP.Middlewares,
+		RedirectTo:     ep.HTTP.Redirections.EntryPoint.To,
+		RedirectScheme: ep.HTTP.Redirections.EntryPoint.Scheme,
 	}
 }

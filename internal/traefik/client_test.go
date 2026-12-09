@@ -107,6 +107,24 @@ func TestEntryPoints_ReturnsAddressRawMiddlewaresAndRedirectTarget(t *testing.T)
 	}
 }
 
+// The redirect scheme picks the handler the redirected request reaches on its
+// target entrypoint: TLS routers for https, the others for http.
+func TestEntryPoints_ReturnsRedirectScheme(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "web", "address": ":80",
+		 "http": {"redirections": {"entryPoint": {"to": "alt", "scheme": "http", "permanent": true}}}}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	if len(got) != 1 || got[0].RedirectScheme != "http" {
+		t.Errorf("entrypoints = %+v, want web with redirect scheme http", got)
+	}
+}
+
 // Middleware config holds credentials (basicAuth hashes, header tokens,
 // forwardAuth URLs, plugin API keys); only allowlisted fields may come out.
 func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {

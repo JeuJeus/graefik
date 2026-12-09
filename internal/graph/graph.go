@@ -131,6 +131,9 @@ type EntryPoint struct {
 	Address     string
 	Middlewares []string // as configured: unqualified names are not yet tied to a provider
 	RedirectTo  string   // entrypoint every request is redirected to; empty if none
+	// RedirectScheme is the scheme of that redirect, as Traefik reports it
+	// (its default is https).
+	RedirectScheme string
 }
 
 // Build constructs the routing graph from the given routing data.

@@ -84,9 +84,12 @@ func checkEntryPointMiddlewares(api rawAPI) func(*testing.T) {
 
 func checkEntryPointRedirect(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
-		redirections := find(t, api.entryPoints, "web", entryPointName).HTTP.Redirections
-		if redirections == nil || redirections.EntryPoint.To != "websecure" || redirections.EntryPoint.Scheme != "https" {
-			t.Errorf("web redirections = %+v, want to websecure, scheme https", redirections)
+		// bounce sets no scheme: Traefik reports its default.
+		for _, name := range []string{"web", "bounce"} {
+			redirections := find(t, api.entryPoints, name, entryPointName).HTTP.Redirections
+			if redirections == nil || redirections.EntryPoint.To != "websecure" || redirections.EntryPoint.Scheme != "https" {
+				t.Errorf("%s redirections = %+v, want to websecure, scheme https", name, redirections)
+			}
 		}
 	}
 }
