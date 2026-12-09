@@ -10,6 +10,8 @@ const padding = 40;
 const maxScale = 1.5;
 // Keeps the scale positive and finite, so the view can always be zoomed back.
 const minScale = 0.01;
+// A typical wheel notch (100 px) zooms by about a fifth.
+const wheelSensitivity = 0.002;
 
 /** The view that shows the whole drawing (its bounds) centred in the container. */
 export const fit = (bounds: Box, container: Size): Viewport => {
@@ -39,3 +41,33 @@ export const panBy = (view: Viewport, distance: Point): Viewport => ({
   y: view.y + distance.y,
   scale: view.scale,
 });
+
+/** The SVG transform attribute that applies the view. */
+export const transformOf = (view: Viewport): string =>
+  `translate(${String(view.x)} ${String(view.y)}) scale(${String(view.scale)})`;
+
+/** The zoom factor for a wheel's vertical scroll, in pixels. */
+export const wheelFactor = (deltaY: number): number => Math.exp(-deltaY * wheelSensitivity);
+
+/** The view after the pointers on it moved from before to after (same pointers, same order). */
+export const follow = (view: Viewport, before: readonly Point[], after: readonly Point[]): Viewport => {
+  const [from, to] = [midpoint(before), midpoint(after)];
+  return zoomAt(panBy(view, { x: to.x - from.x, y: to.y - from.y }), to, spreadRatio(before, after));
+};
+
+const midpoint = (points: readonly Point[]): Point => ({
+  x: mean(points.map((point) => point.x)),
+  y: mean(points.map((point) => point.y)),
+});
+
+const mean = (values: readonly number[]): number =>
+  values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
+
+// How much farther apart the first two pointers are now; a single pointer doesn't zoom.
+const spreadRatio = (before: readonly Point[], after: readonly Point[]): number => {
+  const [from, to] = [spread(before), spread(after)];
+  return from > 0 && to > 0 ? to / from : 1;
+};
+
+const spread = ([first, second]: readonly Point[]): number =>
+  first === undefined || second === undefined ? 0 : Math.hypot(second.x - first.x, second.y - first.y);

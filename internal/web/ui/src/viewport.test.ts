@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fit, panBy, zoomAt } from "./viewport.ts";
+import { fit, follow, panBy, transformOf, wheelFactor, zoomAt } from "./viewport.ts";
 
 const container = { width: 880, height: 480 };
 
@@ -57,4 +57,37 @@ test("zoomAt stops at the scale limits", () => {
 
 test("panBy moves the drawing with the pointer, at any scale", () => {
   assert.deepEqual(panBy({ x: 100, y: 50, scale: 0.5 }, { x: -30, y: 20 }), { x: 70, y: 70, scale: 0.5 });
+});
+
+test("transformOf is the SVG transform that applies the view", () => {
+  assert.equal(transformOf({ x: 100, y: -50.5, scale: 0.5 }), "translate(100 -50.5) scale(0.5)");
+});
+
+// Scrolling down zooms out; a scroll back up undoes it exactly.
+test("wheelFactor zooms out on scrolling down and back in by as much on scrolling up", () => {
+  const [down, up] = [wheelFactor(100), wheelFactor(-100)];
+
+  assert.ok(down < 1, `scrolling down zooms by ${String(down)}`);
+  assert.equal(down * up, 1);
+});
+
+const view = { x: 100, y: 50, scale: 0.5 };
+
+test("follow pans with a single pointer's movement", () => {
+  assert.deepEqual(follow(view, [{ x: 10, y: 10 }], [{ x: 40, y: 0 }]), { x: 130, y: 40, scale: 0.5 });
+});
+
+// Pinch: the fingers spread twice as far apart around a midpoint that moves
+// 10 px right; what was under the midpoint stays under it.
+test("follow zooms with two pointers by their spread, around their midpoint", () => {
+  const before = [
+    { x: 290, y: 250 },
+    { x: 310, y: 250 },
+  ];
+  const after = [
+    { x: 290, y: 250 },
+    { x: 330, y: 250 },
+  ];
+
+  assert.deepEqual(follow(view, before, after), { x: -90, y: -150, scale: 1 });
 });
