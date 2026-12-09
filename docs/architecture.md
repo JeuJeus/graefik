@@ -150,8 +150,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `pkg/server/router/router.go` `buildChildRoutersMuxer`). The trace
   (`internal/graph/trace.go`) follows this.
 - Router status and errors are kept in the graph (decision: show broken routes).
-  `findings` in the JSON lists, per router, what an operator should look at,
-  with a level `error`/`warning`/`note`, the router's hosts, a fixed title and
+  `findings` in the JSON lists what an operator should look at, each naming
+  its `node` (and `router` for router findings), with a level
+  `error`/`warning`/`note`, a router's hosts, a fixed title and
   a detail that may hold Traefik's untrusted error texts
   (`internal/graph/findings.go`). A disabled router is an error, and so is a
   child router with warnings (its parent leaves it out); a root router with
@@ -170,6 +171,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   A middleware that both the entrypoint prepends and the router's own part
   runs (chains expanded) is a warning: it runs twice, and a rewrite run twice
   changes the request (`internal/graph/duplicates.go`).
+  A service no router uses is a note (Traefik's own `@internal` services
+  aside), and so is an entrypoint of unknown zone through which routers serve
+  without a login: graefik can't tell whether it faces the internet.
 
 ## Structure (ports & adapters)
 

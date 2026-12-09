@@ -38,6 +38,7 @@ type graphJSON struct {
 
 type findingJSON struct {
 	Level  string   `json:"level"`
+	Node   string   `json:"node"`
 	Router string   `json:"router"`
 	Hosts  []string `json:"hosts"`
 	Title  string   `json:"title"`
@@ -105,6 +106,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("disabled router is an error finding, enabled one no status finding", checkStatusFindings(routingGraph))
 	t.Run("protection findings: exposure, bypasses, duplicates", checkExposureFindings(routingGraph))
+	t.Run("entrypoint and service findings name their node", checkNodeFindings(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
@@ -226,6 +228,22 @@ func checkExposureFindings(g graphJSON) func(*testing.T) {
 		} {
 			if got := lo.Map(byRouter[router], noteText); !slices.Equal(got, want) {
 				t.Errorf("findings of %s = %q, want notes %q", router, got, want)
+			}
+		}
+	}
+}
+
+// spare's zone is unknown (not public, no allow-list): admin-spare serves on
+// it without login. unused@file is a service no router uses.
+func checkNodeFindings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		byNode := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Node })
+		for node, want := range map[string][]string{
+			"entrypoint:spare":    {"Unknown zone, serves without login: routers without login: admin-spare@file"},
+			"service:unused@file": {"Service used by no router: "},
+		} {
+			if got := lo.Map(byNode[node], noteText); !slices.Equal(got, want) {
+				t.Errorf("findings of %s = %q, want notes %q", node, got, want)
 			}
 		}
 	}
