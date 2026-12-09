@@ -130,6 +130,8 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   same stdlib calls and never requests the URL. The trace applies the
   options of each entrypoint the request reaches: an entrypoint redirect
   sends the client the URL as it sent it, and the target applies its own.
+  A redirect to a port instead of an entrypoint (`to: ":443"`) isn't
+  followed: the trace ends at `redirected`.
 - `/api/entrypoints` always reports `http.sanitizePath`, and reports
   `http.encodeQuerySemicolons` only when it is true. A missing `sanitizePath`
   counts as off, as Traefik reads it.
