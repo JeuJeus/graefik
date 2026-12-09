@@ -76,6 +76,11 @@ http:
       entryPoints: [web]
       middlewares: [admin-chain]
       service: whoami
+    # Longer rule, so a higher default priority: tried before admin, no login.
+    admin-health:
+      rule: Host(`admin.localhost`) && Path(`/health`)
+      entryPoints: [web]
+      service: whoami
     # admin's rule on another entrypoint without its login: a bypass note.
     admin-spare:
       rule: Host(`admin.localhost`)

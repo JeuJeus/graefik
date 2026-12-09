@@ -164,6 +164,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   A router serving without a login on entrypoints where a router with the
   identical rule asks for one elsewhere is a note too: the login can be
   bypassed. A way in that redirects first serves nothing and isn't compared.
+  A serving root router without a login that an entrypoint tries before a
+  router with a login for a host name they share is a note as well: the first
+  match wins, so its requests skip that login (`internal/graph/priority.go`).
 
 ## Structure (ports & adapters)
 

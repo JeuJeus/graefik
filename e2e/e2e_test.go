@@ -209,22 +209,29 @@ func checkStatusFindings(g graphJSON) func(*testing.T) {
 
 // web is public (GRAEFIK_PUBLIC_ENTRYPOINTS): whoami serves on it without a
 // login, admin only behind one inside a chain. admin-spare has admin's rule
-// on spare without that login.
+// on spare without that login; admin-health is tried before admin.
 func checkExposureFindings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
-		if whoami := byRouter["whoami@file"]; len(whoami) != 1 || whoami[0].Level != "note" ||
-			whoami[0].Title != "Public router without login" || whoami[0].Detail != "public entrypoints: web" {
-			t.Errorf("findings of whoami@file = %+v, want one note: public router without login on web", whoami)
-		}
-		if admin := byRouter["admin@file"]; len(admin) != 0 {
-			t.Errorf("findings of admin@file = %+v, want none", admin)
-		}
-		if spare := byRouter["admin-spare@file"]; len(spare) != 1 || spare[0].Title != "Login on other entrypoints only" ||
-			spare[0].Detail != "login on: web; none on: spare" {
-			t.Errorf("findings of admin-spare@file = %+v, want one note: login on web, none on spare", spare)
+		for router, want := range map[string][]string{
+			"whoami@file":      {"Public router without login: public entrypoints: web"},
+			"admin@file":       nil,
+			"admin-spare@file": {"Login on other entrypoints only: login on: web; none on: spare"},
+			"admin-health@file": {
+				"Public router without login: public entrypoints: web",
+				"Tried before a router with login: skips the login of: admin@file on web",
+			},
+		} {
+			if got := lo.Map(byRouter[router], noteText); !slices.Equal(got, want) {
+				t.Errorf("findings of %s = %q, want notes %q", router, got, want)
+			}
 		}
 	}
+}
+
+// noteText is f as "title: detail", or marked when it isn't a note.
+func noteText(f findingJSON, _ int) string {
+	return lo.Ternary(f.Level == "note", "", f.Level+" ") + f.Title + ": " + f.Detail
 }
 
 func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
