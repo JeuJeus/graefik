@@ -40,8 +40,25 @@ type rawService struct {
 }
 
 type rawMiddleware struct {
-	Name string `json:"name"`
-	Type string `json:"type"`
+	Name        string `json:"name"`
+	Type        string `json:"type"`
+	StripPrefix struct {
+		Prefixes   []string `json:"prefixes"`
+		ForceSlash *bool    `json:"forceSlash"`
+	} `json:"stripPrefix"`
+	StripPrefixRegex struct {
+		Regex []string `json:"regex"`
+	} `json:"stripPrefixRegex"`
+	ReplacePath struct {
+		Path string `json:"path"`
+	} `json:"replacePath"`
+	ReplacePathRegex struct {
+		Regex       string `json:"regex"`
+		Replacement string `json:"replacement"`
+	} `json:"replacePathRegex"`
+	AddPrefix struct {
+		Prefix string `json:"prefix"`
+	} `json:"addPrefix"`
 }
 
 type rawAPI struct {
@@ -69,6 +86,7 @@ func runAPIFactChecks(traefikURL string) func(*testing.T) {
 		t.Run("entrypoint redirect is an internal router", checkRedirectRouter(api))
 		t.Run("middleware type is reported lower-case", checkMiddlewareTypes(api))
 		t.Run("unused service is listed without users", checkUnusedService(api))
+		t.Run("path rewrite config is reported", checkPathRewrites(api))
 		t.Run("middleware config and server URLs with credentials are exposed", checkCredentialsExposed(traefikURL))
 	}
 }
@@ -167,6 +185,33 @@ func checkMiddlewareTypes(api rawAPI) func(*testing.T) {
 				t.Errorf("%s type = %q, want %q", name, got, want)
 			}
 		}
+	}
+}
+
+// The trace simulates these rewrites from the fields the client allowlists.
+func checkPathRewrites(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		strip := find(t, api.middlewares, "strip@file", middlewareName).StripPrefix
+		if !slices.Equal(strip.Prefixes, []string{"/strip"}) || strip.ForceSlash != nil {
+			t.Errorf("stripPrefix = %+v, want prefixes [/strip] and no forceSlash (unset means false)", strip)
+		}
+		if got := find(t, api.middlewares, "strip-regex@file", middlewareName).StripPrefixRegex.Regex; !slices.Equal(got, []string{"^/v[0-9]+"}) {
+			t.Errorf("stripPrefixRegex.regex = %v, want [^/v[0-9]+]", got)
+		}
+		checkPathReplacements(t, api)
+	}
+}
+
+func checkPathReplacements(t *testing.T, api rawAPI) {
+	t.Helper()
+	if got := find(t, api.middlewares, "replace@file", middlewareName).ReplacePath.Path; got != "/replaced" {
+		t.Errorf("replacePath.path = %q, want /replaced", got)
+	}
+	if got := find(t, api.middlewares, "replace-regex@file", middlewareName).ReplacePathRegex; got.Regex != "^/old/(.*)" || got.Replacement != "/new/$1" {
+		t.Errorf("replacePathRegex = %+v, want ^/old/(.*) -> /new/$1", got)
+	}
+	if got := find(t, api.middlewares, "add-prefix@file", middlewareName).AddPrefix.Prefix; got != "/added" {
+		t.Errorf("addPrefix.prefix = %q, want /added", got)
 	}
 }
 

@@ -52,6 +52,11 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 - `GET /api/http/services` is paginated like routers; load balancers list
   `loadBalancer.servers[].url` (which may carry user info). Every listed
   service becomes a graph node, also one no router uses.
+- Path rewrites report their config as `stripPrefix.prefixes` (+ `forceSlash`,
+  absent when unset, which means false), `stripPrefixRegex.regex` (a list),
+  `replacePath.path`, `replacePathRegex.regex`/`replacement` and
+  `addPrefix.prefix` (pinned in apifacts e2e). A parent's rewrites change the
+  path its children are matched on.
 - Middleware `type` is lower-case (`ipallowlist`, `headers`, …); services list
   their routers in `usedBy` (empty when unused). A plugin middleware reports
   its lower-cased plugin key, which the user chooses in the static config

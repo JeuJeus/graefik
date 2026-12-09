@@ -81,6 +81,20 @@ http:
     strip:
       stripPrefix:
         prefixes: [/strip]
+    # Path rewrites: a parent's rewrite changes the path its children see.
+    strip-regex:
+      stripPrefixRegex:
+        regex: ["^/v[0-9]+"]
+    replace:
+      replacePath:
+        path: /replaced
+    replace-regex:
+      replacePathRegex:
+        regex: "^/old/(.*)"
+        replacement: /new/$1
+    add-prefix:
+      addPrefix:
+        prefix: /added
     # Entrypoint middlewares of websecure (see compose.yaml).
     lan-allow:
       ipAllowList:

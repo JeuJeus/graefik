@@ -12,8 +12,21 @@ type Middleware struct {
 	Name         string
 	Type         string // Traefik's lower-case type, e.g. "ipallowlist"; plugins report their plugin name
 	Status       Status
-	SourceRanges []string // ipallowlist only: the client ranges it lets through
-	Role         Role     // set by Build from Type
+	SourceRanges []string    // ipallowlist only: the client ranges it lets through
+	PathRewrite  PathRewrite // path-rewriting types only
+	Role         Role        // set by Build from Type
+}
+
+// PathRewrite is how a middleware rewrites the request path. Which fields
+// apply depends on its type; the others are empty.
+type PathRewrite struct {
+	Prefixes    []string // stripprefix: the first that prefixes the path is removed
+	ForceSlash  bool     // stripprefix: the deprecated mode that also strips the slashes left over
+	Regexes     []string // stripprefixregex: the first that matches at the start is removed
+	Path        string   // replacepath: the new path
+	Regex       string   // replacepathregex: each match is replaced with Replacement
+	Replacement string
+	Prefix      string // addprefix: put before the path
 }
 
 // Role is what a middleware does for protection, derived from its type.

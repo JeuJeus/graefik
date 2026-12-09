@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/samber/lo"
+
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/traefik"
 )
@@ -158,6 +160,38 @@ func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {
 	}
 	if dump := fmt.Sprintf("%#v", got); strings.Contains(dump, "SECRET") {
 		t.Errorf("middlewares leak a secret: %s", dump)
+	}
+}
+
+// A parent router's path rewrites change the path its children see; the
+// fields that describe them are allowlisted, nothing else of their config.
+func TestMiddlewares_ReturnsPathRewrites(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "strip@file", "type": "stripprefix", "status": "enabled",
+		 "stripPrefix": {"prefixes": ["/a", "/b"], "forceSlash": true}},
+		{"name": "strip-regex@file", "type": "stripprefixregex", "status": "enabled",
+		 "stripPrefixRegex": {"regex": ["^/v[0-9]+"]}},
+		{"name": "replace@file", "type": "replacepath", "status": "enabled", "replacePath": {"path": "/new"}},
+		{"name": "replace-regex@file", "type": "replacepathregex", "status": "enabled",
+		 "replacePathRegex": {"regex": "^/old/(.*)", "replacement": "/new/$1"}},
+		{"name": "add@file", "type": "addprefix", "status": "enabled", "addPrefix": {"prefix": "/added"}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatalf("Middlewares: unexpected error: %v", err)
+	}
+
+	want := []graph.PathRewrite{
+		{Prefixes: []string{"/a", "/b"}, ForceSlash: true},
+		{Regexes: []string{"^/v[0-9]+"}},
+		{Path: "/new"},
+		{Regex: "^/old/(.*)", Replacement: "/new/$1"},
+		{Prefix: "/added"},
+	}
+	rewrites := lo.Map(got, func(m graph.Middleware, _ int) graph.PathRewrite { return m.PathRewrite })
+	if fmt.Sprintf("%+v", rewrites) != fmt.Sprintf("%+v", want) {
+		t.Errorf("path rewrites = %+v, want %+v", rewrites, want)
 	}
 }
 

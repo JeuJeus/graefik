@@ -28,6 +28,23 @@ type apiMiddleware struct {
 	IPAllowList struct {
 		SourceRange []string `json:"sourceRange"`
 	} `json:"ipAllowList"`
+	StripPrefix struct {
+		Prefixes   []string `json:"prefixes"`
+		ForceSlash bool     `json:"forceSlash"` // unset means false (v3.8.1 stripprefix.New)
+	} `json:"stripPrefix"`
+	StripPrefixRegex struct {
+		Regex []string `json:"regex"`
+	} `json:"stripPrefixRegex"`
+	ReplacePath struct {
+		Path string `json:"path"`
+	} `json:"replacePath"`
+	ReplacePathRegex struct {
+		Regex       string `json:"regex"`
+		Replacement string `json:"replacement"`
+	} `json:"replacePathRegex"`
+	AddPrefix struct {
+		Prefix string `json:"prefix"`
+	} `json:"addPrefix"`
 }
 
 func (m apiMiddleware) name() string { return m.Name }
@@ -38,5 +55,18 @@ func toMiddleware(m apiMiddleware) graph.Middleware {
 		Type:         m.Type,
 		Status:       toStatus(m.Status),
 		SourceRanges: m.IPAllowList.SourceRange,
+		PathRewrite:  toPathRewrite(m),
+	}
+}
+
+func toPathRewrite(m apiMiddleware) graph.PathRewrite {
+	return graph.PathRewrite{
+		Prefixes:    m.StripPrefix.Prefixes,
+		ForceSlash:  m.StripPrefix.ForceSlash,
+		Regexes:     m.StripPrefixRegex.Regex,
+		Path:        m.ReplacePath.Path,
+		Regex:       m.ReplacePathRegex.Regex,
+		Replacement: m.ReplacePathRegex.Replacement,
+		Prefix:      m.AddPrefix.Prefix,
 	}
 }
