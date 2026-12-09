@@ -57,6 +57,11 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   (source only, not pinned by e2e). The graph maps types to protection roles
   (`allow`, `ban` for CrowdSec plugins, `login`, `redirect`, `other`) and
   lists middlewares a router references but Traefik doesn't as `missing`.
+- Traefik doesn't know which entrypoints are internet-facing (port forwarding
+  happens outside it). Entrypoint zones: `GRAEFIK_PUBLIC_ENTRYPOINTS` ⇒
+  `public` (configured); else an entrypoint allow-list of private ranges only
+  ⇒ `lan` (inferred); else `unknown`. An unqualified entrypoint middleware
+  resolves only if one provider alone has a middleware of that name.
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.

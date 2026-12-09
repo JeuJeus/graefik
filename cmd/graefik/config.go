@@ -24,6 +24,8 @@ type config struct {
 	ListenAddr     string
 	TraefikTimeout time.Duration
 	AllowedHosts   []string
+	// PublicEntryPoints are internet-facing; Traefik can't know it (zones).
+	PublicEntryPoints []string
 }
 
 // loadConfig reads the configuration through getenv (os.Getenv in production).
@@ -43,10 +45,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 		return config{}, err
 	}
 	return config{
-		TraefikAPIURL:  apiURL,
-		ListenAddr:     listenAddr,
-		TraefikTimeout: timeout,
-		AllowedHosts:   allowedHosts,
+		TraefikAPIURL:     apiURL,
+		ListenAddr:        listenAddr,
+		TraefikTimeout:    timeout,
+		AllowedHosts:      allowedHosts,
+		PublicEntryPoints: commaSeparated(getenv("GRAEFIK_PUBLIC_ENTRYPOINTS")),
 	}, nil
 }
 
@@ -54,7 +57,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 // defaults to the loopback names when listening on loopback only; anything
 // else is an exposure decision and has to name its hosts explicitly.
 func parseAllowedHosts(raw, listenAddr string) ([]string, error) {
-	hosts := lo.Compact(lo.Map(strings.Split(raw, ","), func(h string, _ int) string { return strings.TrimSpace(h) }))
+	hosts := commaSeparated(raw)
 	switch {
 	case len(hosts) > 0:
 		return hosts, nil
@@ -63,6 +66,11 @@ func parseAllowedHosts(raw, listenAddr string) ([]string, error) {
 	default:
 		return nil, fmt.Errorf("GRAEFIK_ALLOWED_HOSTS is required when listening on %q (not loopback-only)", listenAddr)
 	}
+}
+
+// commaSeparated splits a comma-separated list, dropping blanks.
+func commaSeparated(raw string) []string {
+	return lo.Compact(lo.Map(strings.Split(raw, ","), func(item string, _ int) string { return strings.TrimSpace(item) }))
 }
 
 func isLoopback(listenAddr string) bool {

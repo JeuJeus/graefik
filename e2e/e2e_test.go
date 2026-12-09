@@ -54,6 +54,8 @@ type nodeJSON struct {
 	TLS                   bool     `json:"tls"`
 	Address               string   `json:"address"`
 	RedirectTo            string   `json:"redirectTo"`
+	Zone                  string   `json:"zone"`
+	ZoneSource            string   `json:"zoneSource"`
 	Servers               []string `json:"servers"`
 }
 
@@ -75,6 +77,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
+	t.Run("entrypoints have zones: configured, inferred, unknown", checkZones(routingGraph))
 	t.Run("middlewares have roles, missing ones included", checkMiddlewareRoles(routingGraph))
 	t.Run("router counts the middlewares its entrypoint prepends", checkEntryPointMiddlewareCount(routingGraph))
 	t.Run("services carry servers, unused ones included", checkServices(routingGraph))
@@ -174,6 +177,20 @@ func checkEntryPoints(g graphJSON) func(*testing.T) {
 		websecure := node(t, g, "entrypoint:websecure")
 		if want := []string{"lan-allow@file", "secure-headers"}; !slices.Equal(websecure.Middlewares, want) {
 			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
+		}
+	}
+}
+
+func checkZones(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for id, want := range map[string][2]string{
+			"entrypoint:web":       {"public", "configured"}, // GRAEFIK_PUBLIC_ENTRYPOINTS
+			"entrypoint:websecure": {"lan", "inferred"},      // lan-allow: private ranges only
+			"entrypoint:spare":     {"unknown", ""},
+		} {
+			if n := node(t, g, id); n.Zone != want[0] || n.ZoneSource != want[1] {
+				t.Errorf("%s zone = %q (%q), want %q (%q)", id, n.Zone, n.ZoneSource, want[0], want[1])
+			}
 		}
 	}
 }
@@ -361,7 +378,8 @@ func startApp(t *testing.T, traefikURL string) string {
 	var logs bytes.Buffer
 	// Not tied to t.Context(): the cleanup stops it with SIGTERM to exercise shutdown.
 	app := exec.CommandContext(context.Background(), binary)
-	app.Env = append(os.Environ(), "GRAEFIK_TRAEFIK_API_URL="+traefikURL, "GRAEFIK_LISTEN_ADDR="+addr)
+	app.Env = append(os.Environ(), "GRAEFIK_TRAEFIK_API_URL="+traefikURL, "GRAEFIK_LISTEN_ADDR="+addr,
+		"GRAEFIK_PUBLIC_ENTRYPOINTS=web")
 	app.Stdout, app.Stderr = &logs, &logs
 	if err := app.Start(); err != nil {
 		t.Fatalf("start app: %v", err)

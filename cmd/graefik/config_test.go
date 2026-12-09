@@ -18,20 +18,24 @@ func TestLoadConfig_ValidValues(t *testing.T) {
 				ListenAddr:     "127.0.0.1:8080",
 				TraefikTimeout: 5 * time.Second,
 				AllowedHosts:   []string{"localhost", "127.0.0.1", "::1"},
+				// No entrypoint is declared public: zones are inferred only.
+				PublicEntryPoints: []string{},
 			},
 		},
 		"all set uses given values": {
 			env: map[string]string{
-				"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080",
-				"GRAEFIK_LISTEN_ADDR":     ":9000",
-				"GRAEFIK_TRAEFIK_TIMEOUT": "2s",
-				"GRAEFIK_ALLOWED_HOSTS":   "graph.internal, localhost",
+				"GRAEFIK_TRAEFIK_API_URL":    "http://traefik:8080",
+				"GRAEFIK_LISTEN_ADDR":        ":9000",
+				"GRAEFIK_TRAEFIK_TIMEOUT":    "2s",
+				"GRAEFIK_ALLOWED_HOSTS":      "graph.internal, localhost",
+				"GRAEFIK_PUBLIC_ENTRYPOINTS": "public, ,websecure",
 			},
 			want: config{
-				TraefikAPIURL:  "http://traefik:8080",
-				ListenAddr:     ":9000",
-				TraefikTimeout: 2 * time.Second,
-				AllowedHosts:   []string{"graph.internal", "localhost"},
+				TraefikAPIURL:     "http://traefik:8080",
+				ListenAddr:        ":9000",
+				TraefikTimeout:    2 * time.Second,
+				AllowedHosts:      []string{"graph.internal", "localhost"},
+				PublicEntryPoints: []string{"public", "websecure"},
 			},
 		},
 	}

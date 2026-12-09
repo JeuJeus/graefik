@@ -41,16 +41,22 @@ for amd64 and arm64, with an SBOM and signed build provenance
 
 ## Configuration
 
-| Variable                  | Default         | Meaning                                               |
-|---------------------------|-----------------|-------------------------------------------------------|
-| `GRAEFIK_TRAEFIK_API_URL` | — (required)    | Traefik API base URL, `http(s)://`, no credentials    |
-| `GRAEFIK_LISTEN_ADDR`     | `:9000` (image) | Address the tool listens on inside the container      |
-| `GRAEFIK_TRAEFIK_TIMEOUT` | `5s`            | Timeout per request to the Traefik API                |
-| `GRAEFIK_ALLOWED_HOSTS`   | loopback names¹ | Comma-separated host names the tool may be reached by |
+| Variable                     | Default         | Meaning                                                  |
+|------------------------------|-----------------|----------------------------------------------------------|
+| `GRAEFIK_TRAEFIK_API_URL`    | — (required)    | Traefik API base URL, `http(s)://`, no credentials       |
+| `GRAEFIK_LISTEN_ADDR`        | `:9000` (image) | Address the tool listens on inside the container         |
+| `GRAEFIK_TRAEFIK_TIMEOUT`    | `5s`            | Timeout per request to the Traefik API                   |
+| `GRAEFIK_ALLOWED_HOSTS`      | loopback names¹ | Comma-separated host names the tool may be reached by    |
+| `GRAEFIK_PUBLIC_ENTRYPOINTS` | — (none)        | Comma-separated entrypoints reachable from the internet² |
 
 ¹ `localhost`, `127.0.0.1`, `::1` (set in the image; outside it, the default when
 listening on loopback only, otherwise required). Requests for any other host get
 `421`, which blocks DNS rebinding. Reaching it via a reverse proxy? Add that host name.
+
+² Traefik can't know which ports are forwarded from the internet. Entrypoints
+listed here are shown as **public**. Others are shown as **LAN (inferred)** when
+an entrypoint middleware is an IP allow-list admitting only private, loopback or
+link-local ranges, otherwise as **unknown**.
 
 ## Security
 

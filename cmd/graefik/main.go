@@ -43,7 +43,7 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	if err != nil {
 		return err
 	}
-	handler := web.NewHandler(newGraphSource(client), logger, web.Options{
+	handler := web.NewHandler(newGraphSource(client, cfg.PublicEntryPoints), logger, web.Options{
 		FetchTimeout: graphFetchTimeout,
 		AllowedHosts: cfg.AllowedHosts,
 	})
@@ -54,13 +54,15 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	return serve(ctx, newServer(ctx, handler, logger), listener)
 }
 
-// newGraphSource fetches the routing data from Traefik and builds the graph from it.
-func newGraphSource(client *traefik.Client) web.GraphSource {
+// newGraphSource fetches the routing data from Traefik and builds the graph
+// from it, with the entrypoints the operator declared public.
+func newGraphSource(client *traefik.Client, publicEntryPoints []string) web.GraphSource {
 	return func(ctx context.Context) (graph.Graph, error) {
 		routing, err := fetchRouting(ctx, client)
 		if err != nil {
 			return graph.Graph{}, err
 		}
+		routing.PublicEntryPoints = publicEntryPoints
 		return graph.Build(routing)
 	}
 }
