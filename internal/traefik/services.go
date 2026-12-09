@@ -43,10 +43,11 @@ func toService(s apiService) graph.Service {
 }
 
 // withoutCredentials drops the user info of a server URL. A URL that doesn't
-// parse is left out (ok false): its credentials can't be stripped reliably.
+// parse, or has no "//host" so that user info would hide in its opaque part,
+// is left out (ok false): its credentials can't be stripped reliably.
 func withoutCredentials(raw string) (string, bool) {
 	serverURL, err := url.Parse(raw)
-	if err != nil {
+	if err != nil || serverURL.Host == "" {
 		return "", false
 	}
 	serverURL.User = nil

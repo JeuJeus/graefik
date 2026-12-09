@@ -258,14 +258,17 @@ func TestMiddlewares_ReturnsChainMembersQualified(t *testing.T) {
 }
 
 // A server URL may carry credentials (http://user:password@host); they are
-// stripped, and a URL too broken to strip them from is left out.
+// stripped, and a URL too broken to strip them from, or without "//" so that
+// they hide in its opaque part, is left out.
 func TestServices_ReturnsServerURLsWithoutCredentials(t *testing.T) {
 	server := fakeList(t, "/api/http/services", `[
 		{"name": "app@docker", "provider": "docker", "type": "loadbalancer", "status": "enabled",
 		 "loadBalancer": {"servers": [
 			{"url": "http://10.0.0.5:8080"},
 			{"url": "https://user:SECRET-PASSWORD@10.0.0.6/base"},
-			{"url": "http://user:SECRET-BROKEN@[::1"}
+			{"url": "http://user:SECRET-BROKEN@[::1"},
+			{"url": "user:SECRET-OPAQUE@backend:8080"},
+			{"url": "http:user:SECRET-NO-SLASHES@backend"}
 		 ]},
 		 "serverStatus": {"http://10.0.0.5:8080": "UP"}, "usedBy": ["a@docker"]},
 		{"name": "canary@file", "provider": "file", "type": "weighted", "status": "warning",
