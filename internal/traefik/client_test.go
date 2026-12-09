@@ -238,6 +238,25 @@ func TestMiddlewares_ReturnsPathRewrites(t *testing.T) {
 	}
 }
 
+// Traefik qualifies a chain's members with the chain's provider, as it does a
+// router's middlewares.
+func TestMiddlewares_ReturnsChainMembersQualified(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "secure@docker", "provider": "docker", "type": "chain", "status": "enabled",
+		 "chain": {"middlewares": ["auth", "strip@file"]}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatalf("Middlewares: unexpected error: %v", err)
+	}
+
+	want := []string{"auth@docker", "strip@file"}
+	if len(got) != 1 || !slices.Equal(got[0].Chain, want) {
+		t.Errorf("middlewares = %+v, want one chain of %v", got, want)
+	}
+}
+
 // A server URL may carry credentials (http://user:password@host); they are
 // stripped, and a URL too broken to strip them from is left out.
 func TestServices_ReturnsServerURLsWithoutCredentials(t *testing.T) {

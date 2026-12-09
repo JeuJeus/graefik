@@ -62,6 +62,9 @@ type rawMiddleware struct {
 	AddPrefix struct {
 		Prefix string `json:"prefix"`
 	} `json:"addPrefix"`
+	Chain struct {
+		Middlewares []string `json:"middlewares"`
+	} `json:"chain"`
 }
 
 type rawAPI struct {
@@ -92,6 +95,7 @@ func runAPIFactChecks(traefikURL string) func(*testing.T) {
 		t.Run("middleware type is reported lower-case", checkMiddlewareTypes(api))
 		t.Run("unused service is listed without users", checkUnusedService(api))
 		t.Run("path rewrite config is reported", checkPathRewrites(api))
+		t.Run("chain members are reported as configured", checkChainMembers(api))
 		t.Run("middleware config and server URLs with credentials are exposed", checkCredentialsExposed(traefikURL))
 	}
 }
@@ -287,4 +291,15 @@ func find[T any](t *testing.T, items []T, name string, nameOf func(T) string) T 
 		t.Fatalf("%s missing", name)
 	}
 	return items[i]
+}
+
+// The API doesn't qualify a chain's members: the client qualifies them with
+// the chain's provider, as Traefik does when it builds the chain.
+func checkChainMembers(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		chain := find(t, api.middlewares, "strip-chain@file", middlewareName)
+		if want := []string{"strip", "add-prefix@file"}; chain.Type != "chain" || !slices.Equal(chain.Chain.Middlewares, want) {
+			t.Errorf("strip-chain = %+v, want type chain with members %v", chain, want)
+		}
+	}
 }

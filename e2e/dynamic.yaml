@@ -95,6 +95,10 @@ http:
     add-prefix:
       addPrefix:
         prefix: /added
+    # A chain's members run in its place; the API lists them as configured.
+    strip-chain:
+      chain:
+        middlewares: [strip, add-prefix@file]
     # Entrypoint middlewares of websecure (see compose.yaml).
     lan-allow:
       ipAllowList:

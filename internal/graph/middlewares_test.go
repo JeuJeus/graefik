@@ -28,3 +28,15 @@ func TestBuild_Middlewares_AreListedWithTypeStatusAndSourceRanges(t *testing.T) 
 func middlewaresEqual(a, b graph.Middleware) bool {
 	return a.Name == b.Name && a.Type == b.Type && a.Status == b.Status && slices.Equal(a.SourceRanges, b.SourceRanges)
 }
+
+func TestBuild_Middlewares_ListChainMembersUnaffectedByLaterInputChanges(t *testing.T) {
+	members := []string{"auth@file", "strip@file"}
+	routing := graph.Routing{Middlewares: []graph.Middleware{{Name: "secure@file", Type: "chain", Chain: members}}}
+
+	got := mustBuildRouting(t, routing)
+	members[0] = "changed@file"
+
+	if len(got.Middlewares) != 1 || !slices.Equal(got.Middlewares[0].Chain, []string{"auth@file", "strip@file"}) {
+		t.Errorf("middlewares = %+v, want the chain's members as given", got.Middlewares)
+	}
+}

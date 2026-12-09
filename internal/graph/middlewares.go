@@ -14,6 +14,7 @@ type Middleware struct {
 	Status       Status
 	SourceRanges []string    // ipallowlist only: the client ranges it lets through
 	PathRewrite  PathRewrite // path-rewriting types only
+	Chain        []string    // chain only: its members, qualified, in the order they run
 	Role         Role        // set by Build from Type
 }
 
@@ -52,6 +53,7 @@ func middlewares(routing Routing) []Middleware {
 
 func withRole(m Middleware) Middleware {
 	m.SourceRanges = slices.Clone(m.SourceRanges)
+	m.Chain = slices.Clone(m.Chain)
 	m.Role = roleOf(m.Type)
 	return m
 }

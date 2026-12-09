@@ -57,6 +57,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `replacePath.path`, `replacePathRegex.regex`/`replacement` and
   `addPrefix.prefix` (pinned in apifacts e2e). A parent's rewrites change the
   path its children are matched on.
+- A chain lists its members in `chain.middlewares` as configured (pinned in
+  apifacts e2e); Traefik qualifies unqualified ones with the chain's provider
+  when it builds the chain, and a member cycle is a build error.
 - Middleware `type` is lower-case (`ipallowlist`, `headers`, …); services list
   their routers in `usedBy` (empty when unused). A plugin middleware reports
   its lower-cased plugin key, which the user chooses in the static config
