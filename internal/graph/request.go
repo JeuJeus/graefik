@@ -31,6 +31,7 @@ func RequestOf(rawURL string, options RequestOptions) (Request, error) {
 		Host:  strings.ToLower(requestURL.Hostname()),
 		Path:  routingPath(beforeRouting(*requestURL, options)),
 		Query: query(requestURL.RawQuery, options),
+		TLS:   requestURL.Scheme == "https",
 	}, nil
 }
 

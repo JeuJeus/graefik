@@ -25,6 +25,7 @@ type Request struct {
 	Host  string              // canonical: lower-cased, without port
 	Path  string              // Traefik's routing path: non-reserved characters decoded
 	Query map[string][]string // decoded query parameters
+	TLS   bool                // the client connected with TLS; no matcher reads it, the handler choice does
 }
 
 // Evaluate decides whether expr matches req, the way Traefik v3 does. It
