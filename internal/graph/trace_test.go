@@ -480,6 +480,23 @@ func TestTraceRequest_EntryPointRedirect_IsFollowedToItsTarget(t *testing.T) {
 	})
 }
 
+// The redirect sends the client to the URL as it sent it (v3.8.1 redirect
+// rawURL: the request URI), so the target entrypoint applies its own request
+// options to it: here, encodeQuerySemicolons keeps b=2 inside a's value.
+func TestTraceRequest_EntryPointRedirect_TargetAppliesItsOwnRequestOptions(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`) && Query(`a`, `1`)", 10)
+	app.EntryPoints = []string{"websecure"}
+	app.TLS = true
+	routing := withEntryPointRedirect(tracedRouting(app), "web", "websecure", "https")
+	routing.EntryPoints[1].Request.EncodeQuerySemicolons = true
+
+	got := mustTraceHops(t, routing, "http://app.example/?a=1;b=2")
+
+	if len(got) != 2 || got[1].Outcome != graph.OutcomeNotFound {
+		t.Errorf("hops = %+v, want not found on websecure", got)
+	}
+}
+
 func TestTraceRequest_EntryPointRedirectBackToAPassedHandler_IsALoop(t *testing.T) {
 	routing := withEntryPointRedirect(
 		withEntryPointRedirect(tracedRouting(), "web", "websecure", "http"),

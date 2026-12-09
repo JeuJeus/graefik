@@ -2,6 +2,7 @@ package graph
 
 import (
 	"errors"
+	"net/url"
 	"slices"
 
 	"github.com/samber/lo"
@@ -64,24 +65,25 @@ type Trace struct {
 // given entrypoint, one Trace per entrypoint it passes. It only parses rawURL,
 // never requests it.
 func TraceRequest(routing Routing, entryPoint, rawURL string) ([]Trace, error) {
-	arrival, listed := lo.Find(routing.EntryPoints, func(ep EntryPoint) bool { return ep.Name == entryPoint })
-	if !listed {
+	if !isListed(entryPoint, routing.EntryPoints) {
 		return nil, ErrUnknownEntryPoint
 	}
-	request, err := routedRequestOf(rawURL, arrival.Request)
+	requestURL, err := parseHTTPURL(rawURL)
 	if err != nil {
 		return nil, err
 	}
-	return traceHops(routing, handlerKey{entryPoint: entryPoint, tls: request.TLS}, request), nil
+	return traceHops(routing, handlerKey{entryPoint: entryPoint, tls: isTLSScheme(requestURL.Scheme)}, *requestURL), nil
 }
 
-// traceHops is the trace of request through each entrypoint it passes, starting
-// with handler: an entrypoint redirect sends it on to its target entrypoint.
-func traceHops(routing Routing, handler handlerKey, request routedRequest) []Trace {
+// traceHops is the trace of a request for requestURL through each entrypoint
+// it passes, starting with handler: an entrypoint redirect sends the client
+// on to its target entrypoint with the URL as it sent it (v3.8.1 redirect
+// rawURL: the request URI), where that entrypoint's request options apply.
+func traceHops(routing Routing, handler handlerKey, requestURL url.URL) []Trace {
 	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
 	var hops []Trace
 	for {
-		hops = append(hops, traceOn(routing, handler, request))
+		hops = append(hops, traceOn(routing, handler, arrivedOn(handler, requestURL, entryPoints)))
 		next, redirected := entryPointRedirect(hops[len(hops)-1], entryPoints)
 		if !redirected {
 			return hops
@@ -90,8 +92,15 @@ func traceHops(routing Routing, handler handlerKey, request routedRequest) []Tra
 			hops[len(hops)-1].Outcome = OutcomeRedirectLoop
 			return hops
 		}
-		handler, request.TLS = next, next.tls
+		handler = next
 	}
+}
+
+// arrivedOn is the request for requestURL as the routers of handler see it.
+func arrivedOn(handler handlerKey, requestURL url.URL, entryPoints map[string]EntryPoint) routedRequest {
+	request := arrivedAs(requestURL, entryPoints[handler.entryPoint].Request)
+	request.TLS = handler.tls
+	return request
 }
 
 // hasPassed reports whether one of hops went through handler.
@@ -114,6 +123,11 @@ func entryPointRedirect(hop Trace, entryPoints map[string]EntryPoint) (handlerKe
 // the entrypoint's redirect.
 func redirectRouterName(entryPoint EntryPoint) string {
 	return entryPoint.Name + "-to-" + entryPoint.RedirectTo + "@internal"
+}
+
+// isListed reports whether Traefik lists an entrypoint with that name.
+func isListed(entryPoint string, listed []EntryPoint) bool {
+	return slices.ContainsFunc(listed, func(ep EntryPoint) bool { return ep.Name == entryPoint })
 }
 
 // triedRouter is a router the handler tries, with its verdict on the request.

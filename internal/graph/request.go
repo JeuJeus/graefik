@@ -39,7 +39,13 @@ func routedRequestOf(rawURL string, options RequestOptions) (routedRequest, erro
 	if err != nil {
 		return routedRequest{}, err
 	}
-	routedURL := beforeRouting(*requestURL, options)
+	return arrivedAs(*requestURL, options), nil
+}
+
+// arrivedAs is the request for requestURL as the routers of an entrypoint
+// with the given options see it.
+func arrivedAs(requestURL url.URL, options RequestOptions) routedRequest {
+	routedURL := beforeRouting(requestURL, options)
 	return routedRequest{
 		Request: Request{
 			Host:  strings.ToLower(requestURL.Hostname()),
@@ -48,7 +54,7 @@ func routedRequestOf(rawURL string, options RequestOptions) (routedRequest, erro
 			TLS:   isTLSScheme(requestURL.Scheme),
 		},
 		url: routedURL,
-	}, nil
+	}
 }
 
 // parseHTTPURL parses rawURL as an absolute http(s) URL with a host. Errors
