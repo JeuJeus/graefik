@@ -66,3 +66,24 @@ func missingMiddlewares(routers []Router, listed []Middleware) []Middleware {
 	unlisted := lo.Reject(referenced, func(name string, _ int) bool { return isListed[name] })
 	return lo.Map(unlisted, func(name string, _ int) Middleware { return Middleware{Name: name, Role: RoleMissing} })
 }
+
+// flattened is names with each chain replaced by its members, in the order
+// Traefik runs them. A member naming a chain it is already inside is dropped:
+// Traefik refuses to build such a chain.
+func flattened(names []string, listed []Middleware) []string {
+	byName := lo.KeyBy(listed, func(m Middleware) string { return m.Name })
+	return flattenedInside(names, byName, nil)
+}
+
+func flattenedInside(names []string, byName map[string]Middleware, enclosing []string) []string {
+	return lo.FlatMap(names, func(name string, _ int) []string {
+		switch {
+		case slices.Contains(enclosing, name):
+			return nil
+		case byName[name].Type != "chain":
+			return []string{name}
+		default:
+			return flattenedInside(byName[name].Chain, byName, slices.Concat(enclosing, []string{name}))
+		}
+	})
+}

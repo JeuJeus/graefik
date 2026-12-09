@@ -173,7 +173,7 @@ func throughWinner(trace Trace, request routedRequest, won contest, routing Rout
 	if escape, denied := deniedOnArrival(trace, request, routing.EntryPoints); denied {
 		return deniedBy(trace, escape), request, true
 	}
-	request, trace.RejectedBy = request.rewrittenBy(runBefore(won.winner.Middlewares, trace.RedirectedBy), routing.Middlewares)
+	request, trace.RejectedBy = request.rewrittenBy(runBefore(flattened(won.winner.Middlewares, routing.Middlewares), trace.RedirectedBy), routing.Middlewares)
 	switch {
 	case trace.RejectedBy != "":
 		return rejected(trace), request, true
@@ -294,7 +294,7 @@ func passedThrough(trace Trace, won contest, routing Routing) Trace {
 	trace.EntryPointMiddlewares = slices.Concat(trace.EntryPointMiddlewares, won.winner.Middlewares[:prepended])
 	trace.Routers = slices.Concat(trace.Routers, []RouterStep{step})
 	trace.PrecedenceOver = slices.Concat(trace.PrecedenceOver, won.precedenceOver)
-	trace.RedirectedBy, _ = firstRedirect(won.winner.Middlewares, routing.Middlewares)
+	trace.RedirectedBy, _ = firstRedirect(flattened(won.winner.Middlewares, routing.Middlewares), routing.Middlewares)
 	return trace
 }
 

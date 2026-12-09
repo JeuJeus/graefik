@@ -216,6 +216,56 @@ func TestTraceRequest_RedirectMiddlewareInTheChain_Redirects(t *testing.T) {
 	}
 }
 
+// A chain runs its members in its place, nested chains included.
+func TestTraceRequest_RedirectInsideAChain_Redirects(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`)", 10)
+	app.Middlewares = []string{"secure@file"}
+	routing := tracedRouting(app)
+	routing.Middlewares = []graph.Middleware{
+		{Name: "secure@file", Type: "chain", Chain: []string{"headers@file", "inner@file"}},
+		{Name: "inner@file", Type: "chain", Chain: []string{"to-https@file"}},
+		{Name: "headers@file", Type: "headers"},
+		{Name: "to-https@file", Type: "redirectscheme"},
+	}
+
+	got := mustTraceRequest(t, routing, "http://app.example/")
+
+	if got.Outcome != graph.OutcomeRedirected || got.RedirectedBy != "to-https@file" {
+		t.Errorf("outcome, redirected by = %q, %q, want redirected, to-https@file", got.Outcome, got.RedirectedBy)
+	}
+}
+
+// Traefik refuses a chain that contains itself; the trace still ends.
+func TestTraceRequest_ChainContainingItself_IsExpandedOnce(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`)", 10)
+	app.Middlewares = []string{"loop@file"}
+	routing := tracedRouting(app)
+	routing.Middlewares = []graph.Middleware{
+		{Name: "loop@file", Type: "chain", Chain: []string{"loop@file", "to-https@file"}},
+		{Name: "to-https@file", Type: "redirectscheme"},
+	}
+
+	got := mustTraceRequest(t, routing, "http://app.example/")
+
+	if got.RedirectedBy != "to-https@file" {
+		t.Errorf("redirected by = %q, want to-https@file", got.RedirectedBy)
+	}
+}
+
+func TestTraceRequest_ParentPathRewriteInsideAChain_ChangesThePathItsChildrenSee(t *testing.T) {
+	routing := tracedRouting(parentRouter("parent@file", "secure@file"),
+		childRouter("child@file", "Path(`/users`)", 10, "parent@file"))
+	strip := stripPrefix("/api")
+	strip.Name = "strip@file"
+	routing.Middlewares = []graph.Middleware{{Name: "secure@file", Type: "chain", Chain: []string{"strip@file"}}, strip}
+
+	got := mustTraceRequest(t, routing, "http://app.example/api/users")
+
+	if takenBy(got) != "child@file" {
+		t.Errorf("trace = %+v, want the child for path /users", got)
+	}
+}
+
 // Traefik reports a router whose service is missing with an error; the trace
 // still names the service but has no servers to show.
 func TestTraceRequest_RouterWhoseServiceIsMissing_HasNoServers(t *testing.T) {
