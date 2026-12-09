@@ -55,6 +55,7 @@ const validGraph = {
   edges: [{ from: "router:a@file", to: "service:s@file" }],
   middlewares: [{ name: "auth@file", type: "basicauth", role: "login" }],
   routerOrders: [{ entryPoint: "web", tls: true, routers: ["a@file"] }],
+  findings: [{ check: "status", level: "error", node: "router:a@file", title: "Router disabled" }],
 };
 
 test("parseGraphJSON accepts the API's graph shape", () => {
@@ -91,6 +92,8 @@ const invalidGraphs = [
     ["a rule error that is not a string", { ruleError: false }],
   ]),
   ["a middleware without a name", { nodes: [], edges: [], middlewares: [{ type: "basicauth", role: "login" }] }],
+  ["a finding without a node", { nodes: [], edges: [], findings: [{ check: "status", level: "error", title: "t" }] }],
+  ["a finding whose check is not a string", { nodes: [], edges: [], findings: [{ check: 1, level: "note", node: "x", title: "t" }] }],
   ["a router order whose routers are not strings", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [1] }] }],
 ] as const;
 

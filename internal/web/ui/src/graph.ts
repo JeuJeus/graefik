@@ -6,6 +6,16 @@ export type GraphJSON = {
   readonly edges: readonly EdgeJSON[];
   readonly middlewares?: readonly MiddlewareJSON[];
   readonly routerOrders?: readonly RouterOrderJSON[];
+  readonly findings?: readonly FindingJSON[];
+};
+
+/** Something an operator should look at, about the node it names; check tells its kind. */
+export type FindingJSON = {
+  readonly check?: string;
+  readonly level: string;
+  readonly node: string;
+  readonly title: string;
+  readonly detail?: string;
 };
 
 export type NodeJSON = {
@@ -143,10 +153,19 @@ const isMiddlewareJSON = shaped({ name: isString, type: isString, role: optional
 
 const isRouterOrderJSON = shaped({ entryPoint: isString, tls: optional(isBoolean), routers: listOf(isString) });
 
+const isFindingJSON = shaped({
+  check: optional(isString),
+  level: isString,
+  node: isString,
+  title: isString,
+  detail: optional(isString),
+});
+
 const isGraphJSON = (value: unknown): value is GraphJSON =>
   shaped({
     nodes: listOf(isNodeJSON),
     edges: listOf(isEdgeJSON),
     middlewares: optional(listOf(isMiddlewareJSON)),
     routerOrders: optional(listOf(isRouterOrderJSON)),
+    findings: optional(listOf(isFindingJSON)),
   })(value);
