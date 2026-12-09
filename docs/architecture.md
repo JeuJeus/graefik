@@ -31,7 +31,10 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   becomes a graph node, also one no router uses (an open port).
 - Entrypoint middlewares (`/api/entrypoints`, `http.middlewares`) are
   **prepended** to the router's own in `/api/http/routers`; child routers
-  (`parentRefs`) never get them.
+  (`parentRefs`) never get them. Unqualified ones are qualified with each
+  router's provider. The graph counts them per router
+  (`entryPointMiddlewares`) only when the router has a single entrypoint and
+  its chain starts with exactly that entrypoint's list.
 - A root router on several entrypoints, some of which have a model
   (middlewares, TLS, …), is split into one copy per model entrypoint named
   `<ep>-<name>`; the other entrypoints stay on the unsplit router. With a

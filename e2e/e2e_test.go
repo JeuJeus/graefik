@@ -44,14 +44,16 @@ type middlewareJSON struct {
 type nodeJSON struct {
 	ID          string   `json:"id"`
 	Middlewares []string `json:"middlewares"`
-	Status      string   `json:"status"`
-	Errors      []string `json:"errors"`
-	Rule        string   `json:"rule"`
-	Priority    int64    `json:"priority"`
-	TLS         bool     `json:"tls"`
-	Address     string   `json:"address"`
-	RedirectTo  string   `json:"redirectTo"`
-	Servers     []string `json:"servers"`
+	// EntryPointMiddlewares counts the leading Middlewares the entrypoint prepends.
+	EntryPointMiddlewares int      `json:"entryPointMiddlewares"`
+	Status                string   `json:"status"`
+	Errors                []string `json:"errors"`
+	Rule                  string   `json:"rule"`
+	Priority              int64    `json:"priority"`
+	TLS                   bool     `json:"tls"`
+	Address               string   `json:"address"`
+	RedirectTo            string   `json:"redirectTo"`
+	Servers               []string `json:"servers"`
 }
 
 type edgeJSON struct {
@@ -72,6 +74,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
+	t.Run("router counts the middlewares its entrypoint prepends", checkEntryPointMiddlewareCount(routingGraph))
 	t.Run("services carry servers, unused ones included", checkServices(routingGraph))
 	t.Run("credentials never reach the JSON", checkNoSecrets(appURL))
 	runEdgeChecks(t, routingGraph)
@@ -169,6 +172,18 @@ func checkEntryPoints(g graphJSON) func(*testing.T) {
 		websecure := node(t, g, "entrypoint:websecure")
 		if want := []string{"lan-allow@file", "secure-headers@file"}; !slices.Equal(websecure.Middlewares, want) {
 			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
+		}
+	}
+}
+
+func checkEntryPointMiddlewareCount(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		split := node(t, g, "router:websecure-shop@file")
+		if want := []string{"lan-allow@file", "secure-headers@file", "strip@file"}; !slices.Equal(split.Middlewares, want) || split.EntryPointMiddlewares != 2 {
+			t.Errorf("websecure-shop = %+v, want middlewares %v of which the first 2 from the entrypoint", split, want)
+		}
+		if unsplit := node(t, g, "router:shop@file"); unsplit.EntryPointMiddlewares != 0 {
+			t.Errorf("shop = %+v, want no entrypoint middlewares (web has none)", unsplit)
 		}
 	}
 }
