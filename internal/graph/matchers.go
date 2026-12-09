@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 )
@@ -9,6 +10,18 @@ import (
 type arity struct{ min, max int }
 
 func (a arity) allows(count int) bool { return a.min <= count && count <= a.max }
+
+// String reads "1 argument", "2 arguments" or "1 to 2 arguments".
+func (a arity) String() string {
+	switch {
+	case a.min != a.max:
+		return fmt.Sprintf("%d to %d arguments", a.min, a.max)
+	case a.min == 1:
+		return "1 argument"
+	default:
+		return fmt.Sprintf("%d arguments", a.min)
+	}
+}
 
 // matcherArities lists Traefik v3's HTTP matchers (pkg/muxer/http/matcher.go).
 func matcherArities() map[string]arity {

@@ -70,6 +70,7 @@ type Node struct {
 	Status                Status     // routers and services
 	Errors                []string   // routers only; untrusted text from Traefik
 	Rule                  string     // routers only; untrusted text from Traefik
+	RuleError             string     // routers only; why Rule cannot be parsed, empty if it can
 	Priority              int64      // routers only; the effective priority Traefik reports
 	TLS                   bool       // routers only
 }
@@ -94,7 +95,8 @@ type Router struct {
 	Status      Status
 	Errors      []string
 	Rule        string
-	Priority    int64 // effective: Traefik reports len(Rule) when none is set
+	RuleSyntax  string // "v2" or "v3"; empty means v3
+	Priority    int64  // effective: Traefik reports len(Rule) when none is set
 	TLS         bool
 }
 
@@ -222,6 +224,7 @@ func routerNode(r Router, entryPoints map[string]EntryPoint) Node {
 		Status:                r.Status,
 		Errors:                slices.Clone(r.Errors),
 		Rule:                  r.Rule,
+		RuleError:             ruleError(r),
 		Priority:              r.Priority,
 		TLS:                   r.TLS,
 	}

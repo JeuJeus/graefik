@@ -112,7 +112,7 @@ func toMatcher(call *ast.CallExpr) (Expr, error) {
 		return nil, fmt.Errorf("unknown matcher %q: %w", ident.Name, ErrInvalidRule)
 	}
 	if !arity.allows(len(call.Args)) {
-		return nil, fmt.Errorf("matcher %s takes %d to %d arguments: %w", name, arity.min, arity.max, ErrInvalidRule)
+		return nil, fmt.Errorf("matcher %s takes %s: %w", name, arity, ErrInvalidRule)
 	}
 	args, err := toStrings(call.Args)
 	if err != nil {
@@ -143,4 +143,24 @@ func toString(arg ast.Expr) (string, error) {
 		return "", ErrInvalidRule
 	}
 	return value, nil
+}
+
+// ruleError is why r's rule can't be parsed, empty if it can. A router
+// without a rule isn't flagged: Traefik reports that itself.
+func ruleError(r Router) string {
+	switch {
+	case r.Rule == "":
+		return ""
+	case r.RuleSyntax == "v2":
+		return "rule syntax v2 is not supported"
+	default:
+		return parseError(r.Rule)
+	}
+}
+
+func parseError(rule string) string {
+	if _, err := ParseRule(rule); err != nil {
+		return err.Error()
+	}
+	return ""
 }
