@@ -53,3 +53,23 @@ func nodeIDs(g graph.Graph) []string {
 	}
 	return ids
 }
+
+// Traefik generates a router for each entrypoint redirect; the UI draws the
+// redirect between the entrypoints instead of as a row of its own.
+func TestBuild_TheRouterOfAnEntryPointRedirect_IsMarked(t *testing.T) {
+	routing := graph.Routing{
+		EntryPoints: []graph.EntryPoint{{Name: "web_plain", RedirectTo: "websecure"}, {Name: "websecure"}},
+		Routers: []graph.Router{
+			{Name: "web-plain-to-websecure@internal", EntryPoints: []string{"web_plain"}, Service: "noop@internal"},
+			{Name: "app@file", EntryPoints: []string{"web_plain"}, Service: "app@file"},
+		},
+	}
+
+	got := mustBuildRouting(t, routing)
+
+	for router, want := range map[string]bool{"web-plain-to-websecure@internal": true, "app@file": false} {
+		if marked := findNode(t, got, routerNodeID(router)).EntryPointRedirect; marked != want {
+			t.Errorf("%s marked as entrypoint redirect = %v, want %v", router, marked, want)
+		}
+	}
+}

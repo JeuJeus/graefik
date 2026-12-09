@@ -150,6 +150,8 @@ type nodeResponse struct {
 	PathPatterns []string      `json:"pathPatterns,omitempty"`
 	AnyPath      bool          `json:"anyPath,omitempty"`
 	Ways         []wayResponse `json:"ways,omitempty"`
+	// EntryPointRedirect marks the router Traefik generates for an entrypoint's redirect.
+	EntryPointRedirect bool `json:"entryPointRedirect,omitempty"`
 }
 
 type wayResponse struct {
@@ -238,6 +240,7 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		PathPatterns:          n.Paths.Patterns,
 		AnyPath:               n.Paths.Any,
 		Ways:                  lo.Map(n.Ways, func(way graph.Way, _ int) wayResponse { return toWayResponse(way) }),
+		EntryPointRedirect:    n.EntryPointRedirect,
 	}
 }
 

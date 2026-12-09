@@ -46,7 +46,7 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `MaxInt64-1`. Traefik normalizes that name: each run of characters other
   than letters and digits becomes `-` (`web_plain` → `web-plain-to-…`). The
   entrypoint reports the redirect's `scheme`, `https` by default when none is
-  configured.
+  configured. The graph JSON marks that router `entryPointRedirect`.
 - `GET /api/http/middlewares` is paginated like routers and returns each
   middleware's **full config, credentials included** (basicAuth users,
   header values, forwardAuth addresses, plugin keys) — read only through a

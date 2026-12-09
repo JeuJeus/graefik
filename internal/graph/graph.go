@@ -75,6 +75,9 @@ type Node struct {
 	Paths                 Paths      // routers only; empty if the rule cannot be parsed
 	Priority              int64      // routers only; the effective priority Traefik reports
 	TLS                   bool       // routers only
+	// EntryPointRedirect marks the router Traefik generates for an
+	// entrypoint's redirect (see EntryPoint.RedirectTo).
+	EntryPointRedirect bool
 	// Ways are, for routers with a service, the entrypoints a request reaches
 	// that service through and what first stops it on each.
 	Ways []Way
@@ -249,7 +252,17 @@ func routerNode(r Router, entryPoints map[string]EntryPoint) Node {
 		Paths:                 pathsOf(r),
 		Priority:              r.Priority,
 		TLS:                   r.TLS,
+		EntryPointRedirect:    isEntryPointRedirect(r, entryPoints),
 	}
+}
+
+// isEntryPointRedirect reports whether r is the router Traefik generates for
+// one of its entrypoints' redirect.
+func isEntryPointRedirect(r Router, entryPoints map[string]EntryPoint) bool {
+	return lo.SomeBy(r.EntryPoints, func(name string) bool {
+		entryPoint, isListed := entryPoints[name]
+		return isListed && entryPoint.RedirectTo != "" && redirectRouterName(entryPoint) == r.Name
+	})
 }
 
 // routerEdges are the edges traffic takes through r: in from its entrypoints

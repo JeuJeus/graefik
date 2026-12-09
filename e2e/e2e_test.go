@@ -84,6 +84,7 @@ type nodeJSON struct {
 	Paths                 []string  `json:"paths"`
 	AnyPath               bool      `json:"anyPath"`
 	Ways                  []wayJSON `json:"ways"`
+	EntryPointRedirect    bool      `json:"entryPointRedirect"`
 	Priority              int64     `json:"priority"`
 	TLS                   bool      `json:"tls"`
 	Address               string    `json:"address"`
@@ -117,6 +118,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
 	t.Run("routers list the paths their rule matches", checkRouterPaths(routingGraph))
 	t.Run("routers list their ways in and what guards each", checkRouterWays(routingGraph))
+	t.Run("the router of an entrypoint redirect is marked", checkEntryPointRedirectMarked(routingGraph))
 	t.Run("entrypoints order routers by priority and flag ties", checkRouterOrders(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
@@ -294,6 +296,16 @@ func checkRouterHosts(g graphJSON) func(*testing.T) {
 		}
 		if redirect := node(t, g, "router:web-to-websecure@internal"); !slices.Equal(redirect.HostPatterns, []string{"^.+$"}) {
 			t.Errorf("redirect router = %+v, want host pattern ^.+$", redirect)
+		}
+	}
+}
+
+func checkEntryPointRedirectMarked(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for router, want := range map[string]bool{"router:web-to-websecure@internal": true, "router:whoami@file": false} {
+			if marked := node(t, g, router).EntryPointRedirect; marked != want {
+				t.Errorf("%s marked as entrypoint redirect = %v, want %v", router, marked, want)
+			}
 		}
 	}
 }
