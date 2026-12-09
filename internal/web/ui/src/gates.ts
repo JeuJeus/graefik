@@ -1,0 +1,72 @@
+// Pure: what guards a router row, as mock-up D shows it: the router's own
+// middlewares by role, the gap where a login is missing, and the row's risk.
+// Exposure is decided in Go (ways, findings); this only reads it.
+import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
+import type { Row } from "./rows.ts";
+
+/** A chip on a row: a middleware by role, or the gap where a login is missing. */
+export type Gate = { readonly label: string; readonly classes: readonly string[] };
+
+export type Risk = "danger" | "warn";
+
+const knownRoles: ReadonlySet<string> = new Set(["allow", "ban", "login", "redirect", "other", "missing"]);
+
+export const gates = (graph: GraphJSON, row: Row): readonly Gate[] => {
+  const router = graph.nodes.find((node) => node.id === row.router);
+  if (router === undefined) return [];
+  return [...ownGates(graph, router), ...gapGates(graph, router, row)];
+};
+
+const ownGates = (graph: GraphJSON, router: NodeJSON): readonly Gate[] => {
+  const all = router.middlewares ?? [];
+  const prepended = all.slice(0, router.entryPointMiddlewares ?? 0);
+  return all.slice(prepended.length).map((name) => ({
+    label: withoutProvider(name),
+    classes: [roleClass(graph, name), ...(prepended.includes(name) ? ["twice"] : [])],
+  }));
+};
+
+const withoutProvider = (name: string): string => {
+  const at = name.lastIndexOf("@");
+  return at <= 0 ? name : name.slice(0, at);
+};
+
+// Traefik lists missing middlewares too (role "missing"); unlisted ones are missing as well.
+const roleClass = (graph: GraphJSON, name: string): string => {
+  const role = (graph.middlewares ?? []).find((middleware) => middleware.name === name)?.role ?? "missing";
+  return `role-${knownRoles.has(role) ? role : "other"}`;
+};
+
+const gapGates = (graph: GraphJSON, router: NodeJSON, row: Row): readonly Gate[] => {
+  if (!servesOpenlyOn(router, row)) return [];
+  return [{ label: "no login", classes: ["gap", ...(zoneOf(graph, row) === "public" ? ["gap-danger"] : [])] }];
+};
+
+// Whether a request reaches the router's service on the row's entrypoint with nothing to stop it.
+const servesOpenlyOn = (router: NodeJSON, row: Row): boolean =>
+  (router.ways ?? []).some((way) => `entrypoint:${way.entryPoint}` === row.entryPoint && way.guard === "none");
+
+const zoneOf = (graph: GraphJSON, row: Row): string =>
+  graph.nodes.find((node) => node.id === row.entryPoint)?.zone ?? "unknown";
+
+const bypassChecks: ReadonlySet<string> = new Set(["login-elsewhere", "before-login"]);
+
+export const riskOf = (graph: GraphJSON, row: Row): Risk | undefined => {
+  const [openZone, findings] = [openZoneOf(graph, row), findingsOf(graph, row)];
+  if (openZone === "public" || findings.some(isBypass)) return "danger";
+  return openZone === "unknown" || findings.some(isProblem) ? "warn" : undefined;
+};
+
+// The zone of the row's entrypoint, if the row serves there without a login.
+const openZoneOf = (graph: GraphJSON, row: Row): string | undefined => {
+  const router = graph.nodes.find((node) => node.id === row.router);
+  return router !== undefined && servesOpenlyOn(router, row) ? zoneOf(graph, row) : undefined;
+};
+
+const findingsOf = (graph: GraphJSON, row: Row): readonly FindingJSON[] =>
+  (graph.findings ?? []).filter((finding) => finding.node === row.router);
+
+const isBypass = (finding: FindingJSON): boolean => bypassChecks.has(finding.check ?? "");
+
+// Notes may be meant as they are; warnings and errors need a look.
+const isProblem = (finding: FindingJSON): boolean => finding.level !== "note";

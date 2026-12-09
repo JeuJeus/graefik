@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { gates, riskOf } from "./gates.ts";
+import type { GraphJSON, NodeJSON } from "./graph.ts";
+import type { Row } from "./rows.ts";
+
+const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
+
+const app = (fields: Partial<NodeJSON>): NodeJSON => ({ id: "router:app@file", kind: "router", name: "app@file", ...fields });
+
+const graphWith = (router: NodeJSON, fields: Partial<GraphJSON> = {}): GraphJSON => ({
+  nodes: [entrypoint("web", "public"), entrypoint("lan", "lan"), entrypoint("metrics", "unknown"), router],
+  edges: [],
+  middlewares: [
+    { name: "auth@file", type: "basicauth", role: "login" },
+    { name: "lan-allow@file", type: "ipallowlist", role: "allow" },
+    { name: "headers@file", type: "headers", role: "other" },
+  ],
+  ...fields,
+});
+
+const rowOn = (entryPointName: string): Row => ({ router: "router:app@file", entryPoint: `entrypoint:${entryPointName}`, depth: 0 });
+
+const labelsAndClasses = (graph: GraphJSON, row: Row): readonly string[] =>
+  gates(graph, row).map((gate) => `${gate.label} [${gate.classes.join(" ")}]`);
+
+test("a row's gates are the router's own middlewares by role, without their provider", () => {
+  const router = app({
+    middlewares: ["lan-allow@file", "auth@file", "headers@file"],
+    entryPointMiddlewares: 1,
+    ways: [{ entryPoint: "web", guard: "login" }],
+  });
+
+  assert.deepEqual(labelsAndClasses(graphWith(router), rowOn("web")), ["auth [role-login]", "headers [role-other]"]);
+});
+
+// The entrypoint already runs it: the router's copy runs a second time.
+test("a gate the entrypoint already runs is marked as running twice", () => {
+  const router = app({
+    middlewares: ["lan-allow@file", "lan-allow@file"],
+    entryPointMiddlewares: 1,
+    ways: [{ entryPoint: "lan", guard: "none" }],
+  });
+
+  assert.deepEqual(labelsAndClasses(graphWith(router), rowOn("lan")), ["lan-allow [role-allow twice]", "no login [gap]"]);
+});
+
+test("a middleware Traefik doesn't list is a missing gate", () => {
+  const router = app({ middlewares: ["gone@file"], ways: [{ entryPoint: "lan", guard: "none" }] });
+
+  assert.deepEqual(labelsAndClasses(graphWith(router), rowOn("lan")), ["gone [role-missing]", "no login [gap]"]);
+});
+
+test("a row that serves without a login shows the gap, in danger on a public entrypoint", () => {
+  const router = app({ ways: [{ entryPoint: "web", guard: "none" }, { entryPoint: "lan", guard: "none" }] });
+
+  assert.deepEqual(
+    [labelsAndClasses(graphWith(router), rowOn("web")), labelsAndClasses(graphWith(router), rowOn("lan"))],
+    [["no login [gap gap-danger]"], ["no login [gap]"]],
+  );
+});
+
+// A redirect or login guards the way; a router without a way here serves nothing.
+test("a row guarded on its entrypoint, or without a way in there, shows no gap", () => {
+  const router = app({ ways: [{ entryPoint: "web", guard: "redirect" }] });
+
+  assert.deepEqual([gates(graphWith(router), rowOn("web")), gates(graphWith(router), rowOn("lan"))], [[], []]);
+});
+
+const finding = (check: string, level: string): NonNullable<GraphJSON["findings"]>[number] => ({
+  check,
+  level,
+  node: "router:app@file",
+  title: "t",
+});
+
+test("a row is in danger when it serves without a login on a public entrypoint", () => {
+  const router = app({ ways: [{ entryPoint: "web", guard: "none" }, { entryPoint: "lan", guard: "none" }] });
+
+  assert.deepEqual([riskOf(graphWith(router), rowOn("web")), riskOf(graphWith(router), rowOn("lan"))], ["danger", undefined]);
+});
+
+test("a row is in danger when its router's login can be bypassed", () => {
+  const router = app({ ways: [{ entryPoint: "lan", guard: "login" }] });
+
+  assert.deepEqual(
+    ["login-elsewhere", "before-login"].map((check) =>
+      riskOf(graphWith(router, { findings: [finding(check, "note")] }), rowOn("lan")),
+    ),
+    ["danger", "danger"],
+  );
+});
+
+test("a row needs a look when it serves without a login on an unknown-zone entrypoint, or has a warning", () => {
+  const router = app({ ways: [{ entryPoint: "metrics", guard: "none" }, { entryPoint: "lan", guard: "login" }] });
+
+  assert.deepEqual(
+    [
+      riskOf(graphWith(router), rowOn("metrics")),
+      riskOf(graphWith(router, { findings: [finding("runs-twice", "warning")] }), rowOn("lan")),
+      riskOf(graphWith(router, { findings: [finding("status", "error")] }), rowOn("lan")),
+      riskOf(graphWith(router, { findings: [finding("public-without-login", "note")] }), rowOn("lan")),
+    ],
+    ["warn", "warn", "warn", undefined],
+  );
+});
