@@ -23,7 +23,7 @@ services:
   graefik:
     image: ghcr.io/jeujeus/graefik:latest
     environment:
-      TRG_TRAEFIK_API_URL: http://traefik:8080
+      GRAEFIK_TRAEFIK_API_URL: http://traefik:8080
     ports:
       - "127.0.0.1:9000:9000" # reachable from this machine only
     read_only: true
@@ -41,12 +41,12 @@ for amd64 and arm64, with an SBOM and signed build provenance
 
 ## Configuration
 
-| Variable              | Default         | Meaning                                               |
-|-----------------------|-----------------|-------------------------------------------------------|
-| `TRG_TRAEFIK_API_URL` | — (required)    | Traefik API base URL, `http(s)://`, no credentials    |
-| `TRG_LISTEN_ADDR`     | `:9000` (image) | Address the tool listens on inside the container      |
-| `TRG_TRAEFIK_TIMEOUT` | `5s`            | Timeout per request to the Traefik API                |
-| `TRG_ALLOWED_HOSTS`   | loopback names¹ | Comma-separated host names the tool may be reached by |
+| Variable                  | Default         | Meaning                                               |
+|---------------------------|-----------------|-------------------------------------------------------|
+| `GRAEFIK_TRAEFIK_API_URL` | — (required)    | Traefik API base URL, `http(s)://`, no credentials    |
+| `GRAEFIK_LISTEN_ADDR`     | `:9000` (image) | Address the tool listens on inside the container      |
+| `GRAEFIK_TRAEFIK_TIMEOUT` | `5s`            | Timeout per request to the Traefik API                |
+| `GRAEFIK_ALLOWED_HOSTS`   | loopback names¹ | Comma-separated host names the tool may be reached by |
 
 ¹ `localhost`, `127.0.0.1`, `::1` (set in the image; outside it, the default when
 listening on loopback only, otherwise required). Requests for any other host get

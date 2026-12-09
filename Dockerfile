@@ -34,8 +34,8 @@ FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c86
 COPY --from=build /out/graefik /graefik
 # Reached through a published port, so not loopback-only: the allowlist names
 # the hosts a browser on the Docker host uses (DNS rebinding, threat model).
-ENV TRG_LISTEN_ADDR=:9000 \
-    TRG_ALLOWED_HOSTS=localhost,127.0.0.1,::1
+ENV GRAEFIK_LISTEN_ADDR=:9000 \
+    GRAEFIK_ALLOWED_HOSTS=localhost,127.0.0.1,::1
 EXPOSE 9000
 USER nonroot:nonroot
 ENTRYPOINT ["/graefik"]

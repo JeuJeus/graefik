@@ -18,7 +18,7 @@
 | Threat | Mitigation |
 |--------|-----------|
 | Unauthorized viewing of topology | No built-in auth (decision 5): listen on `127.0.0.1` by default; any other bind address must be set explicitly and documented as "internal network only". |
-| DNS rebinding: a web page the operator visits re-resolves its domain to 127.0.0.1 and reads the API via the browser | Host allowlist (`TRG_ALLOWED_HOSTS`, loopback names by default, required when not listening on loopback); other hosts get 421. |
+| DNS rebinding: a web page the operator visits re-resolves its domain to 127.0.0.1 and reads the API via the browser | Host allowlist (`GRAEFIK_ALLOWED_HOSTS`, loopback names by default, required when not listening on loopback); other hosts get 421. |
 | Stored XSS via router rules, names, labels | JSON API only, no server-side HTML containing data; frontend inserts data via `textContent`/library APIs, never `innerHTML`; strict CSP (`default-src 'none'`, only `script-src`/`style-src`/`img-src`/`connect-src 'self'`, no `unsafe-inline`/`unsafe-eval`). Verified in a real browser: e2e Traefik config contains HTML in router/middleware names, Playwright asserts no markup is created and no CSP violation occurs. |
 | Clickjacking / MIME sniffing / cross-origin access | `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`; `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin` (no handle on our window, no embedding of our responses from other origins); `Permissions-Policy` turns off camera, microphone, geolocation, USB, payment and screen capture. |
 | SSRF | Traefik API base URL comes only from server-side config (env), never from requests. |

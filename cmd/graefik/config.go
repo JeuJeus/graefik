@@ -18,7 +18,7 @@ const (
 	defaultTraefikTimeout = 5 * time.Second
 )
 
-// config is the application configuration, read from TRG_* environment variables.
+// config is the application configuration, read from GRAEFIK_* environment variables.
 type config struct {
 	TraefikAPIURL  string
 	ListenAddr     string
@@ -29,16 +29,16 @@ type config struct {
 // loadConfig reads the configuration through getenv (os.Getenv in production).
 // The API URL itself is validated by traefik.NewClient.
 func loadConfig(getenv func(string) string) (config, error) {
-	apiURL := getenv("TRG_TRAEFIK_API_URL")
+	apiURL := getenv("GRAEFIK_TRAEFIK_API_URL")
 	if apiURL == "" {
-		return config{}, errors.New("TRG_TRAEFIK_API_URL is required")
+		return config{}, errors.New("GRAEFIK_TRAEFIK_API_URL is required")
 	}
-	timeout, err := parseTimeout(getenv("TRG_TRAEFIK_TIMEOUT"))
+	timeout, err := parseTimeout(getenv("GRAEFIK_TRAEFIK_TIMEOUT"))
 	if err != nil {
 		return config{}, err
 	}
-	listenAddr := cmp.Or(getenv("TRG_LISTEN_ADDR"), defaultListenAddr)
-	allowedHosts, err := parseAllowedHosts(getenv("TRG_ALLOWED_HOSTS"), listenAddr)
+	listenAddr := cmp.Or(getenv("GRAEFIK_LISTEN_ADDR"), defaultListenAddr)
+	allowedHosts, err := parseAllowedHosts(getenv("GRAEFIK_ALLOWED_HOSTS"), listenAddr)
 	if err != nil {
 		return config{}, err
 	}
@@ -50,7 +50,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}, nil
 }
 
-// parseAllowedHosts reads the comma-separated TRG_ALLOWED_HOSTS. Unset, it
+// parseAllowedHosts reads the comma-separated GRAEFIK_ALLOWED_HOSTS. Unset, it
 // defaults to the loopback names when listening on loopback only; anything
 // else is an exposure decision and has to name its hosts explicitly.
 func parseAllowedHosts(raw, listenAddr string) ([]string, error) {
@@ -61,7 +61,7 @@ func parseAllowedHosts(raw, listenAddr string) ([]string, error) {
 	case isLoopback(listenAddr):
 		return []string{"localhost", "127.0.0.1", "::1"}, nil
 	default:
-		return nil, fmt.Errorf("TRG_ALLOWED_HOSTS is required when listening on %q (not loopback-only)", listenAddr)
+		return nil, fmt.Errorf("GRAEFIK_ALLOWED_HOSTS is required when listening on %q (not loopback-only)", listenAddr)
 	}
 }
 
@@ -83,7 +83,7 @@ func parseTimeout(raw string) (time.Duration, error) {
 	}
 	timeout, err := time.ParseDuration(raw)
 	if err != nil || timeout <= 0 {
-		return 0, fmt.Errorf("TRG_TRAEFIK_TIMEOUT must be a positive duration like 5s, got %q", raw)
+		return 0, fmt.Errorf("GRAEFIK_TRAEFIK_TIMEOUT must be a positive duration like 5s, got %q", raw)
 	}
 	return timeout, nil
 }

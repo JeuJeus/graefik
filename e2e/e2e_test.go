@@ -62,8 +62,8 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 // TestImage_RunsHardenedNextToTraefik runs the release image the way the README
 // recommends: read-only, without capabilities, reaching Traefik by service name.
 func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
-	if os.Getenv("TRG_E2E_IMAGE") != "1" {
-		t.Skip("set TRG_E2E_IMAGE=1 to build and test the Docker image")
+	if os.Getenv("GRAEFIK_E2E_IMAGE") != "1" {
+		t.Skip("set GRAEFIK_E2E_IMAGE=1 to build and test the Docker image")
 	}
 	compose := startCompose(t, "image")
 	waitForRouters(t, "http://"+compose("port", "traefik", "8080"))
@@ -163,12 +163,12 @@ func checkForeignHostRejected(appURL string) func(*testing.T) {
 // runBrowserTests runs the Playwright tests against appURL.
 func runBrowserTests(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		if os.Getenv("TRG_E2E_BROWSER") != "1" {
-			t.Skip("set TRG_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium`)")
+		if os.Getenv("GRAEFIK_E2E_BROWSER") != "1" {
+			t.Skip("set GRAEFIK_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium`)")
 		}
 		cmd := exec.CommandContext(t.Context(), "npx", "playwright", "test")
 		cmd.Dir = ".."
-		cmd.Env = append(os.Environ(), "TRG_E2E_APP_URL="+appURL)
+		cmd.Env = append(os.Environ(), "GRAEFIK_E2E_APP_URL="+appURL)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("playwright: %v\n%s", err, out)
 		}
@@ -239,7 +239,7 @@ func startApp(t *testing.T, traefikURL string) string {
 	var logs bytes.Buffer
 	// Not tied to t.Context(): the cleanup stops it with SIGTERM to exercise shutdown.
 	app := exec.CommandContext(context.Background(), binary)
-	app.Env = append(os.Environ(), "TRG_TRAEFIK_API_URL="+traefikURL, "TRG_LISTEN_ADDR="+addr)
+	app.Env = append(os.Environ(), "GRAEFIK_TRAEFIK_API_URL="+traefikURL, "GRAEFIK_LISTEN_ADDR="+addr)
 	app.Stdout, app.Stderr = &logs, &logs
 	if err := app.Start(); err != nil {
 		t.Fatalf("start app: %v", err)

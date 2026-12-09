@@ -59,7 +59,7 @@ jobs:
       - name: End-to-end test against a real Traefik (incl. browser)
         env:
           GOCOVERDIR: ${{ runner.temp }}/e2e-cover
-          TRG_E2E_BROWSER: "1"
+          GRAEFIK_E2E_BROWSER: "1"
         run: |
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v ./e2e/...
@@ -106,6 +106,6 @@ jobs:
           cache-to: type=gha,mode=max # all stages, so the release reuses npm ci and go build
       - name: Run the image hardened next to a real Traefik
         env:
-          TRG_E2E_IMAGE: "1"
+          GRAEFIK_E2E_IMAGE: "1"
           BUILDX_BUILDER: ${{ steps.buildx.outputs.name }} # compose builds on the same builder: cache hits
         run: go test -tags e2e -count=1 -run '^TestImage_' -v ./e2e/...
