@@ -144,9 +144,14 @@ type nodeResponse struct {
 	RuleError             string   `json:"ruleError,omitempty"`
 	Priority              int64    `json:"priority,omitempty"`
 	TLS                   bool     `json:"tls,omitempty"`
-	Hosts                 []string `json:"hosts,omitempty"`
-	HostPatterns          []string `json:"hostPatterns,omitempty"`
-	AnyHost               bool     `json:"anyHost,omitempty"`
+	hostsResponse
+}
+
+// hostsResponse are a router's hosts, inlined into the object that embeds it.
+type hostsResponse struct {
+	Hosts        []string `json:"hosts,omitempty"`
+	HostPatterns []string `json:"hostPatterns,omitempty"`
+	AnyHost      bool     `json:"anyHost,omitempty"`
 }
 
 type middlewareResponse struct {
@@ -173,14 +178,12 @@ type tieResponse struct {
 }
 
 type findingResponse struct {
-	Level        string   `json:"level"`
-	Node         string   `json:"node"`
-	Router       string   `json:"router,omitempty"`
-	Hosts        []string `json:"hosts,omitempty"`
-	HostPatterns []string `json:"hostPatterns,omitempty"`
-	AnyHost      bool     `json:"anyHost,omitempty"`
-	Title        string   `json:"title"`
-	Detail       string   `json:"detail,omitempty"`
+	Level  string `json:"level"`
+	Node   string `json:"node"`
+	Router string `json:"router,omitempty"`
+	hostsResponse
+	Title  string `json:"title"`
+	Detail string `json:"detail,omitempty"`
 }
 
 type edgeResponse struct {
@@ -220,10 +223,12 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		RuleError:             n.RuleError,
 		Priority:              n.Priority,
 		TLS:                   n.TLS,
-		Hosts:                 n.Hosts.Names,
-		HostPatterns:          n.Hosts.Patterns,
-		AnyHost:               n.Hosts.Any,
+		hostsResponse:         toHostsResponse(n.Hosts),
 	}
+}
+
+func toHostsResponse(h graph.Hosts) hostsResponse {
+	return hostsResponse{Hosts: h.Names, HostPatterns: h.Patterns, AnyHost: h.Any}
 }
 
 func toEdgeResponse(e graph.Edge) edgeResponse {
@@ -253,14 +258,12 @@ func toTieResponse(t graph.Tie, _ int) tieResponse {
 
 func toFindingResponse(f graph.Finding) findingResponse {
 	return findingResponse{
-		Level:        string(f.Level),
-		Node:         f.Node.String(),
-		Router:       f.Router,
-		Hosts:        f.Hosts.Names,
-		HostPatterns: f.Hosts.Patterns,
-		AnyHost:      f.Hosts.Any,
-		Title:        f.Title,
-		Detail:       f.Detail,
+		Level:         string(f.Level),
+		Node:          f.Node.String(),
+		Router:        f.Router,
+		hostsResponse: toHostsResponse(f.Hosts),
+		Title:         f.Title,
+		Detail:        f.Detail,
 	}
 }
 
