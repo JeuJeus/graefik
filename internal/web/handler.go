@@ -131,6 +131,7 @@ type nodeResponse struct {
 	Status                string   `json:"status,omitempty"`
 	Errors                []string `json:"errors,omitempty"`
 	Rule                  string   `json:"rule,omitempty"`
+	RuleError             string   `json:"ruleError,omitempty"`
 	Priority              int64    `json:"priority,omitempty"`
 	TLS                   bool     `json:"tls,omitempty"`
 }
@@ -173,6 +174,7 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Status:                string(n.Status),
 		Errors:                n.Errors,
 		Rule:                  n.Rule,
+		RuleError:             n.RuleError,
 		Priority:              n.Priority,
 		TLS:                   n.TLS,
 	}
