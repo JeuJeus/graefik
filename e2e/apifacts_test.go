@@ -3,6 +3,7 @@
 package e2e_test
 
 import (
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -31,6 +32,9 @@ type rawEntryPoint struct {
 				Scheme string `json:"scheme"`
 			} `json:"entryPoint"`
 		} `json:"redirections"`
+		SanitizePath          *bool           `json:"sanitizePath"`
+		EncodeQuerySemicolons *bool           `json:"encodeQuerySemicolons"`
+		EncodedCharacters     map[string]bool `json:"encodedCharacters"`
 	} `json:"http"`
 }
 
@@ -77,6 +81,8 @@ func runAPIFactChecks(traefikURL string) func(*testing.T) {
 
 		t.Run("entrypoint lists its middlewares", checkEntryPointMiddlewares(api))
 		t.Run("entrypoint lists its redirect target", checkEntryPointRedirect(api))
+		t.Run("entrypoint request options are reported", checkEntryPointRequestOptions(api))
+		t.Run("entrypoint encodedCharacters lists only the allowed ones", checkEntryPointEncodedCharacters(api))
 		t.Run("router on a model entrypoint is split and named <ep>-<name>", checkSplitRouters(api))
 		t.Run("entrypoint middlewares are prepended to the router's own", checkPrependedMiddlewares(api))
 		t.Run("child router gets no entrypoint middlewares", checkChildRouterMiddlewares(api))
@@ -107,6 +113,36 @@ func checkEntryPointRedirect(api rawAPI) func(*testing.T) {
 			if redirections == nil || redirections.EntryPoint.To != "websecure" || redirections.EntryPoint.Scheme != "https" {
 				t.Errorf("%s redirections = %+v, want to websecure, scheme https", name, redirections)
 			}
+		}
+	}
+}
+
+// sanitizePath is always reported, encodeQuerySemicolons only when true.
+func checkEntryPointRequestOptions(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		web, spare := find(t, api.entryPoints, "web", entryPointName).HTTP, find(t, api.entryPoints, "spare", entryPointName).HTTP
+		if web.SanitizePath == nil || !*web.SanitizePath || web.EncodeQuerySemicolons != nil {
+			t.Errorf("web sanitizePath, encodeQuerySemicolons = %v, %v, want true and missing", web.SanitizePath, web.EncodeQuerySemicolons)
+		}
+		if spare.SanitizePath == nil || *spare.SanitizePath || spare.EncodeQuerySemicolons == nil || !*spare.EncodeQuerySemicolons {
+			t.Errorf("spare sanitizePath, encodeQuerySemicolons = %v, %v, want false and true", spare.SanitizePath, spare.EncodeQuerySemicolons)
+		}
+	}
+}
+
+// encodedCharacters is missing unless set; once set, its allow fields
+// default to true and the false ones are left out.
+func checkEntryPointEncodedCharacters(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		if got := find(t, api.entryPoints, "web", entryPointName).HTTP.EncodedCharacters; got != nil {
+			t.Errorf("web encodedCharacters = %v, want missing", got)
+		}
+		want := map[string]bool{
+			"allowEncodedBackSlash": true, "allowEncodedNullCharacter": true, "allowEncodedSemicolon": true,
+			"allowEncodedPercent": true, "allowEncodedQuestionMark": true, "allowEncodedHash": true,
+		}
+		if got := find(t, api.entryPoints, "spare", entryPointName).HTTP.EncodedCharacters; !maps.Equal(got, want) {
+			t.Errorf("spare encodedCharacters = %v, want %v", got, want)
 		}
 	}
 }

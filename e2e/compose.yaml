@@ -11,6 +11,9 @@ services:
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.middlewares=lan-allow@file,secure-headers # unqualified: Traefik qualifies it with each router's provider
       - --entrypoints.spare.address=:8000 # no routers: an open port without routes
+      - --entrypoints.spare.http.sanitizePath=false # request options off their defaults, for apifacts
+      - --entrypoints.spare.http.encodeQuerySemicolons=true
+      - --entrypoints.spare.http.encodedCharacters.allowEncodedSlash=false
       - --entrypoints.bounce.address=:8001 # redirect with a user-set priority
       - --entrypoints.bounce.http.redirections.entrypoint.to=websecure
       - --entrypoints.bounce.http.redirections.entrypoint.priority=50

@@ -122,9 +122,20 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   with every escape decoded except reserved characters (`%2F` stays). The
   host is lower-cased and loses its port. `graph.RequestOf`
   (`internal/graph/request.go`) does these steps on a traced URL with the
-  same stdlib calls and never requests the URL. The entrypoint's
-  `http.encodedCharacters` check doesn't change routing: Traefik applies it
-  in the matched router's middleware chain.
+  same stdlib calls and never requests the URL. The trace applies the
+  options of each entrypoint the request reaches: an entrypoint redirect
+  sends the client the URL as it sent it, and the target applies its own.
+- `/api/entrypoints` always reports `http.sanitizePath`, and reports
+  `http.encodeQuerySemicolons` only when it is true. A missing `sanitizePath`
+  counts as off, as Traefik reads it.
+- `http.encodedCharacters` is missing unless configured. Once it is set, its
+  `allow*` fields default to true, and the API leaves out the false ones.
+  Each false field denies its character percent-encoded in the path (`/`,
+  `\`, NUL, `;`, `%`, `?`, `#`). This doesn't change routing. The root router
+  that matches answers 400 before its chain runs (entrypoint middlewares and
+  redirects included), so before any path rewrite. Children are never
+  checked (v3.8.1 `pkg/server/router` `denyEncodedPathCharacters`). A trace
+  reports this as `rejected` with the escape in `DeniedEncodedCharacter`.
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.
