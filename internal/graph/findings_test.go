@@ -1,9 +1,11 @@
 package graph_test
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/samber/lo"
 
@@ -210,6 +212,43 @@ func TestBuild_RouterInACycleOfParents_IsJudged(t *testing.T) {
 	want := []graph.Finding{publicWithoutLogin("second@file", graph.Hosts{Any: true})}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
 		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+	}
+}
+
+// Each diamond of parents doubles the paths to the routers below it, so
+// judging a deep stack path by path never ends; labels can build one.
+func TestBuild_StackOfParentDiamonds_IsJudgedInTime(t *testing.T) {
+	const depth = 20
+	routers := []graph.Router{{Name: "r0@file", EntryPoints: []string{"web"}, Status: graph.StatusEnabled, Rule: "Host(`a.example`)"}}
+	for level := range depth {
+		top := fmt.Sprintf("r%d@file", level)
+		left, right := fmt.Sprintf("a%d@file", level), fmt.Sprintf("b%d@file", level)
+		routers = append(routers,
+			graph.Router{Name: left, Parents: []string{top}, Status: graph.StatusEnabled, Rule: "PathPrefix(`/`)"},
+			graph.Router{Name: right, Parents: []string{top}, Status: graph.StatusEnabled, Rule: "PathPrefix(`/`)"},
+			graph.Router{Name: fmt.Sprintf("r%d@file", level+1), Parents: []string{left, right}, Status: graph.StatusEnabled, Rule: "PathPrefix(`/`)"})
+	}
+	bottom := fmt.Sprintf("r%d@file", depth)
+	routers[len(routers)-1].Service = "app@file"
+
+	got := buildWithin(t, 10*time.Second, publicRouting(routers...))
+
+	want := []graph.Finding{publicWithoutLogin(bottom, graph.Hosts{Any: true})}
+	if !slices.EqualFunc(got.Findings, want, equalFinding) {
+		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+	}
+}
+
+func buildWithin(t *testing.T, limit time.Duration, routing graph.Routing) graph.Graph {
+	t.Helper()
+	built := make(chan graph.Graph, 1)
+	go func() { built <- mustBuildRouting(t, routing) }()
+	select {
+	case g := <-built:
+		return g
+	case <-time.After(limit):
+		t.Fatalf("Build took longer than %v", limit)
+		return graph.Graph{}
 	}
 }
 

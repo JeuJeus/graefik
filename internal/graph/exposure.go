@@ -81,9 +81,9 @@ func waysInto(n Node, view exposureView) []wayIn {
 	if n.ID.Kind != KindRouter || !hasService(n.ID, view.edges) {
 		return nil
 	}
-	serving := lo.Filter(waysIn(n.ID, parentsOf(view.edges), nil), func(way []NodeID, _ int) bool { return isServing(way, view) })
-	return lo.Map(serving, func(way []NodeID, _ int) wayIn {
-		return wayIn{entryPoints: entryPointsOf(way[0], view.edges), guard: guardOf(chainOf(way, view), view.listed)}
+	starts := wayStarts{view: view, parents: parentsOf(view.edges), known: map[NodeID][]wayStart{}}.into(n.ID, nil)
+	return lo.Map(starts, func(start wayStart, _ int) wayIn {
+		return wayIn{entryPoints: entryPointsOf(start.root, view.edges), guard: start.guard}
 	})
 }
 
@@ -92,30 +92,58 @@ func entryPointsGuardedBy(ways []wayIn, g guard) []string {
 	return lo.Uniq(lo.FlatMap(guarded, func(way wayIn, _ int) []string { return way.entryPoints }))
 }
 
-// waysIn are the router paths a request takes to id, each from a root router
-// down to id. Traefik breaks cycles of parents, so a path never repeats one.
-func waysIn(id NodeID, parents map[NodeID][]NodeID, below []NodeID) [][]NodeID {
-	way := slices.Concat([]NodeID{id}, below)
-	if len(parents[id]) == 0 {
-		return [][]NodeID{way}
+// wayStart is the root router a way in starts at and what guards it down to
+// a router: two ways alike in both judge alike, so ways are kept only by
+// these and never as paths, whose number doubles with each diamond of parents.
+type wayStart struct {
+	root  NodeID
+	guard guard
+}
+
+// then is the way going on through a router whose own guard is g: what
+// already guards the way stops the request first.
+func (start wayStart) then(g guard) wayStart {
+	return wayStart{root: start.root, guard: lo.Ternary(start.guard == guardNone, g, start.guard)}
+}
+
+// wayStarts finds the ways into routers through serving routers, each
+// router's ways found once.
+type wayStarts struct {
+	view    exposureView
+	parents map[NodeID][]NodeID
+	known   map[NodeID][]wayStart
+}
+
+func (w wayStarts) into(id NodeID, onPath []NodeID) []wayStart {
+	if starts, isKnown := w.known[id]; isKnown {
+		return starts
 	}
-	return lo.FlatMap(parents[id], func(parent NodeID, _ int) [][]NodeID {
+	starts := w.find(id, onPath)
+	w.known[id] = starts
+	return starts
+}
+
+// find are the ways into id that don't pass a router of onPath again.
+// Traefik breaks a cycle of parents by leaving out the router closing it
+// (v3.8.1 pkg/server/router/router.go handleCycle), so outside of made-up
+// graphs a cycle never serves and the ways known first hold for every path.
+func (w wayStarts) find(id NodeID, onPath []NodeID) []wayStart {
+	router := w.view.byID[id]
+	if isLeftOut(router.Status, w.view.children[id]) {
+		return nil
+	}
+	own := guardOf(router.Middlewares, w.view.listed)
+	if len(w.parents[id]) == 0 {
+		return []wayStart{{root: id, guard: own}}
+	}
+	path := slices.Concat(onPath, []NodeID{id})
+	return lo.Uniq(lo.FlatMap(w.parents[id], func(parent NodeID, _ int) []wayStart {
 		// A plain if: lo.Ternary would evaluate the recursion even on a cycle.
-		if slices.Contains(way, parent) {
+		if slices.Contains(path, parent) {
 			return nil
 		}
-		return waysIn(parent, parents, way)
-	})
-}
-
-// isServing reports whether Traefik serves through every router of way.
-func isServing(way []NodeID, view exposureView) bool {
-	return !lo.SomeBy(way, func(id NodeID) bool { return isLeftOut(view.byID[id].Status, view.children[id]) })
-}
-
-// chainOf are the middlewares of way's routers in the order they run.
-func chainOf(way []NodeID, view exposureView) []string {
-	return lo.FlatMap(way, func(id NodeID, _ int) []string { return view.byID[id].Middlewares })
+		return lo.Map(w.into(parent, path), func(start wayStart, _ int) wayStart { return start.then(own) })
+	}))
 }
 
 // guardOf is the first middleware of chain, chains expanded, that logs in or
