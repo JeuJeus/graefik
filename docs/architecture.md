@@ -167,6 +167,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   A serving root router without a login that an entrypoint tries before a
   router with a login for a host name they share is a note as well: the first
   match wins, so its requests skip that login (`internal/graph/priority.go`).
+  A middleware that both the entrypoint prepends and the router's own part
+  runs (chains expanded) is a warning: it runs twice, and a rewrite run twice
+  changes the request (`internal/graph/duplicates.go`).
 
 ## Structure (ports & adapters)
 

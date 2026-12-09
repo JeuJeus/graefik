@@ -104,7 +104,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("disabled router is an error finding, enabled one no status finding", checkStatusFindings(routingGraph))
-	t.Run("exposure notes: public without login, login on other entrypoints only", checkExposureFindings(routingGraph))
+	t.Run("protection findings: exposure, bypasses, duplicates", checkExposureFindings(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
@@ -209,13 +209,15 @@ func checkStatusFindings(g graphJSON) func(*testing.T) {
 
 // web is public (GRAEFIK_PUBLIC_ENTRYPOINTS): whoami serves on it without a
 // login, admin only behind one inside a chain. admin-spare has admin's rule
-// on spare without that login; admin-health is tried before admin.
+// on spare without that login; admin-health is tried before admin. twice
+// repeats a middleware websecure prepends.
 func checkExposureFindings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
 		for router, want := range map[string][]string{
 			"whoami@file":      {"Public router without login: public entrypoints: web"},
 			"admin@file":       nil,
+			"twice@file":       {"warning Middleware runs twice: on the entrypoint and the router: lan-allow@file"},
 			"admin-spare@file": {"Login on other entrypoints only: login on: web; none on: spare"},
 			"admin-health@file": {
 				"Public router without login: public entrypoints: web",
@@ -229,7 +231,7 @@ func checkExposureFindings(g graphJSON) func(*testing.T) {
 	}
 }
 
-// noteText is f as "title: detail", or marked when it isn't a note.
+// noteText is f as "title: detail", prefixed with its level unless a note.
 func noteText(f findingJSON, _ int) string {
 	return lo.Ternary(f.Level == "note", "", f.Level+" ") + f.Title + ": " + f.Detail
 }
