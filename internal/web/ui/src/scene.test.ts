@@ -69,7 +69,7 @@ test("a node is classed by kind, a router by a status other than enabled, an ent
     ["router", "warning"],
     ["router"],
     ["router"],
-    ["service"],
+    ["service", "unused"],
   ]);
 });
 
@@ -210,4 +210,36 @@ test("the bounds enclose every box", () => {
 
 test("an empty graph has empty bounds", () => {
   assert.deepEqual(scene({ nodes: [], edges: [] }).bounds, { x: 0, y: 0, width: 0, height: 0 });
+});
+
+const guarded: GraphJSON = {
+  ...chain,
+  nodes: [web, { ...app, middlewares: ["auth@file"], ways: [{ entryPoint: "web", guard: "none" }] }, appService],
+  middlewares: [{ name: "auth@file", type: "forwardauth", role: "other" }],
+};
+
+const pillsOf = (node: SceneNode): readonly string[] =>
+  node.parts.filter((part) => (part.attributes.class ?? "").startsWith("pill ")).map((part) => part.attributes.class ?? "");
+
+test("a row draws its gates as pills at its right end, each with its text", () => {
+  const row = nodeOf(guarded, app.id);
+
+  assert.deepEqual(pillsOf(row), ["pill role-other", "pill gap gap-danger"]);
+  assert.deepEqual(texts(row).slice(1), ["auth", "no login"]);
+  const lastPill = row.parts.filter((part) => part.tag === "rect").at(-1)?.attributes ?? {};
+  assert.ok(Number(lastPill.x) + Number(lastPill.width) <= Number(row.parts[0]?.attributes.width), "inside the row");
+});
+
+test("a row is classed by its risk", () => {
+  assert.ok(nodeOf(guarded, app.id).classes.includes("risk-danger"));
+  assert.ok(!nodeOf(chain, app.id).classes.some((name) => name.startsWith("risk-")));
+});
+
+test("a service no router uses is classed unused and says so", () => {
+  const graph: GraphJSON = { ...chain, nodes: [...chain.nodes, { id: "service:old@file", kind: "service", name: "old@file" }] };
+
+  const [used, unused] = [nodeOf(graph, appService.id), nodeOf(graph, "service:old@file")];
+
+  assert.deepEqual([used.classes, unused.classes], [["service"], ["service", "unused"]]);
+  assert.deepEqual(texts(unused), ["old@file", "unused"]);
 });

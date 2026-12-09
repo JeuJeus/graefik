@@ -73,8 +73,13 @@ h2 {
   --muted: #5a6774;
   --line: #c8d0d7;
   --danger: #b42318;
+  --danger-soft: #fbe9e7;
   --warn: #8a5a00;
+  --warn-soft: #fbf1dc;
+  --ok: #2d6a4f;
+  --ok-soft: #e3f1ea;
   --note: #3a57a0;
+  --note-soft: #e6ebf7;
   --focus: #1f5fd1;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
 }
@@ -87,8 +92,13 @@ h2 {
     --muted: #9aa7b3;
     --line: #33404c;
     --danger: #ff8a7a;
+    --danger-soft: #3a1d1a;
     --warn: #e5b45a;
+    --warn-soft: #33290f;
+    --ok: #7fd0a8;
+    --ok-soft: #15302a;
     --note: #9db3ff;
+    --note-soft: #1d2740;
     --focus: #8ab4ff;
   }
 }
@@ -122,7 +132,7 @@ h2 {
   cursor: pointer;
 }
 
-.node > rect {
+.node > rect:first-child {
   fill: var(--paper);
   stroke: var(--line);
   stroke-width: 1.5;
@@ -142,21 +152,41 @@ h2 {
   outline: none;
 }
 
-.node:focus-visible > rect {
+.node:focus-visible > rect:first-child {
   stroke: var(--focus);
   stroke-width: 3;
 }
 
-.node.entrypoint > rect { fill: var(--ink); stroke: var(--ink); }
+.node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
 .node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
-.node.zone-public > rect { stroke: var(--ink); }
-.node.zone-lan > rect { stroke: var(--ink); }
-.node.zone-unknown > rect { fill: var(--paper); stroke-dasharray: 5 3; }
+.node.zone-public > rect:first-child { stroke: var(--ink); }
+.node.zone-lan > rect:first-child { stroke: var(--ink); }
+.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: 5 3; }
 .node.zone-unknown text { fill: var(--ink); }
-.node.router > rect { fill: var(--paper); }
-.node.service > rect { fill: var(--paper); }
-.node.warning > rect { stroke: var(--warn); stroke-width: 2; }
-.node.disabled > rect { fill: var(--ground); stroke-dasharray: 4 3; }
+.node.router > rect:first-child { fill: var(--paper); }
+.node.service > rect:first-child { fill: var(--paper); }
+.node.warning > rect:first-child { stroke: var(--warn); stroke-width: 2; }
+.node.disabled > rect:first-child { fill: var(--ground); stroke-dasharray: 4 3; }
 .node.disabled text { fill: var(--muted); }
-.node.unknown > rect { stroke: var(--muted); stroke-dasharray: 2 2; }
+.node.unknown > rect:first-child { stroke: var(--muted); stroke-dasharray: 2 2; }
+
+/* A row's border is its risk; the service no router uses is dashed. */
+.node.risk-danger > rect:first-child { stroke: var(--danger); stroke-width: 2.5; }
+.node.risk-warn > rect:first-child { stroke: var(--warn); stroke-width: 2; }
+.node.unused > rect:first-child { stroke-dasharray: 4 3; }
+
+/* Gates: a middleware by role, or the gap where a login is missing. */
+.node .pill { stroke-width: 1.2; fill: var(--paper); stroke: var(--muted); }
+.node .pill.role-allow { stroke: var(--ok); }
+.node .pill.role-ban { fill: var(--ok-soft); stroke: var(--ok); }
+.node .pill.role-login { fill: var(--ok); stroke: var(--ok); }
+.node .pill.role-redirect { fill: var(--note-soft); stroke: var(--note); }
+.node .pill.role-other { stroke-dasharray: 2 2; }
+.node .pill.role-missing { fill: var(--warn-soft); stroke: var(--warn); }
+.node .pill.twice { stroke: var(--warn); stroke-width: 2.5; }
+.node .pill.gap { fill: transparent; stroke-dasharray: 3 2; }
+.node .pill.gap-danger { fill: var(--danger-soft); stroke: var(--danger); }
+.node text.pill-text { font: 10px system-ui, sans-serif; fill: var(--muted); }
+.node .pill.role-login + text.pill-text { fill: var(--paper); font-weight: 650; }
+.node .pill.gap-danger + text.pill-text { fill: var(--danger); font-weight: 650; }

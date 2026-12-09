@@ -2,6 +2,7 @@
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Columns, columns, type PlacedRow } from "./columns.ts";
+import { type Gate, gates, riskOf } from "./gates.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
 import type { Box, Point } from "./viewport.ts";
 
@@ -34,32 +35,35 @@ export type Part = {
   readonly text?: string;
 };
 
-type Parts = (node: NodeJSON, box: Box) => readonly Part[];
+// What a box shows beyond its node's own classes: its parts and extra classes.
+type Look = { readonly parts: readonly Part[]; readonly classes: readonly string[] };
+type Looks = (node: NodeJSON, box: Box) => Look;
 
 export const scene = (graph: GraphJSON): Scene => {
   const placed = columns(graph);
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  const draw = (id: string, box: Box, parts: Parts): readonly SceneNode[] => {
+  const draw = (id: string, box: Box, looks: Looks): readonly SceneNode[] => {
     const node = byId.get(id);
-    return node === undefined ? [] : [toSceneNode(node, box, parts(node, box))];
+    return node === undefined ? [] : [toSceneNode(node, box, looks(node, box))];
   };
+  const used = new Set(graph.edges.map((edge) => edge.to));
   return {
     nodes: [
-      ...placed.entryPoints.flatMap((item) => draw(item.id, item.box, entryPointParts)),
-      ...placed.rows.flatMap((item) => draw(item.row.router, item.box, rowParts)),
-      ...placed.services.flatMap((item) => draw(item.id, item.box, serviceParts)),
+      ...placed.entryPoints.flatMap((item) => draw(item.id, item.box, entryPointLook)),
+      ...placed.rows.flatMap((item) => draw(item.row.router, item.box, rowLook(graph, item))),
+      ...placed.services.flatMap((item) => draw(item.id, item.box, serviceLook(used.has(item.id)))),
     ],
     edges: edgesOf(graph, placed),
     bounds: boundsOf([...placed.entryPoints, ...placed.rows, ...placed.services].map((item) => item.box)),
   };
 };
 
-const toSceneNode = (node: NodeJSON, box: Box, parts: readonly Part[]): SceneNode => ({
+const toSceneNode = (node: NodeJSON, box: Box, look: Look): SceneNode => ({
   id: node.id,
   name: node.name,
   position: { x: box.x, y: box.y },
-  classes: nodeClasses(node),
-  parts,
+  classes: [...nodeClasses(node), ...look.classes],
+  parts: look.parts,
 });
 
 const frame = (box: Box, cornerRadius: number): Part => ({
@@ -93,13 +97,16 @@ const entryPointLines: readonly Line[] = [
   { x: 8, baseline: 40, font: "sub" },
 ];
 
-const entryPointParts: Parts = (node, box) => [
-  frame(box, boxCornerRadius),
-  ...[titleOf(node), zoneOf(node), middlewaresOf(node)].flatMap((content, i) => {
-    const line = entryPointLines[i];
-    return line === undefined ? [] : [text(line, content, box)];
-  }),
-];
+const entryPointLook: Looks = (node, box) => ({
+  parts: [
+    frame(box, boxCornerRadius),
+    ...[titleOf(node), zoneOf(node), middlewaresOf(node)].flatMap((content, i) => {
+      const line = entryPointLines[i];
+      return line === undefined ? [] : [text(line, content, box)];
+    }),
+  ],
+  classes: [],
+});
 
 const titleOf = (node: NodeJSON): string => `${node.name} ${portOf(node.address ?? "")}`.trim();
 
@@ -123,7 +130,60 @@ const middlewaresOf = (node: NodeJSON): string => {
 
 const rowLine: Line = { x: 8, baseline: 17, font: "name" };
 
-const rowParts: Parts = (node, box) => [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), box)];
+const rowLook =
+  (graph: GraphJSON, item: PlacedRow): Looks =>
+  (node, box) => {
+    const pills = pillParts(gates(graph, item.row), box);
+    const risk = riskOf(graph, item.row);
+    const labelRoom: Box = { ...box, width: box.width - pills.width };
+    return {
+      parts: [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), labelRoom), ...pills.parts],
+      classes: risk === undefined ? [] : [`risk-${risk}`],
+    };
+  };
+
+// Pills line up right to left from the row's right end.
+const pill = { height: 14, gap: 4, margin: 4, padding: 5, characterWidth: 5.4, baseline: 10.5, maxCharacters: 18 } as const;
+
+type SizedPill = { readonly gate: Gate; readonly label: string; readonly width: number };
+
+const pillParts = (rowGates: readonly Gate[], box: Box): { readonly parts: readonly Part[]; readonly width: number } => {
+  const sized = rowGates.map(sizedPill);
+  const total = sized.reduce((sum, sizedOne) => sum + sizedOne.width + pill.gap, 0);
+  const y = (box.height - pill.height) / 2;
+  const laidOut = sized.reduce<{ readonly left: number; readonly parts: readonly Part[] }>(
+    (soFar, { gate, label, width }) => ({
+      left: soFar.left + width + pill.gap,
+      parts: [...soFar.parts, ...pillOf(gate, label, { x: soFar.left, y, width, height: pill.height })],
+    }),
+    { left: box.width - pill.margin - total + pill.gap, parts: [] },
+  );
+  return { parts: laidOut.parts, width: total + pill.margin };
+};
+
+const sizedPill = (gate: Gate): SizedPill => {
+  const label = fitted(gate.label, pill.maxCharacters * pill.characterWidth, pill.characterWidth);
+  return { gate, label, width: label.length * pill.characterWidth + 2 * pill.padding };
+};
+
+const pillOf = (gate: Gate, label: string, at: Box): readonly Part[] => [
+  {
+    tag: "rect",
+    attributes: { ...boxAttributes(at), rx: "2", class: ["pill", ...gate.classes].join(" ") },
+  },
+  {
+    tag: "text",
+    attributes: { x: String(at.x + pill.padding), y: String(at.y + pill.baseline), class: "pill-text" },
+    text: label,
+  },
+];
+
+const boxAttributes = (box: Box): Readonly<Record<string, string>> => ({
+  x: String(box.x),
+  y: String(box.y),
+  width: String(box.width),
+  height: String(box.height),
+});
 
 // The first host and path the rule matches, and how many more it does.
 const rowLabel = (node: NodeJSON): string => {
@@ -148,7 +208,25 @@ const choices = (named: readonly string[], matchesAny: boolean, anything: string
 
 const serviceLine: Line = { x: 10, baseline: 16, font: "name" };
 
-const serviceParts: Parts = (node, box) => [frame(box, serviceCornerRadius), text(serviceLine, node.name, box)];
+// Beside the box, outside it: nothing in it is cut short for the note.
+const unusedNoteGap = 8;
+
+const serviceLook =
+  (isUsed: boolean): Looks =>
+  (node, box) => ({
+    parts: [
+      frame(box, serviceCornerRadius),
+      text(serviceLine, node.name, box),
+      ...(isUsed ? [] : [unusedNote(box)]),
+    ],
+    classes: isUsed ? [] : ["unused"],
+  });
+
+const unusedNote = (box: Box): Part => ({
+  tag: "text",
+  attributes: { x: String(box.width + unusedNoteGap), y: String(serviceLine.baseline), class: "sub" },
+  text: "unused",
+});
 
 const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
   const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, item.box]));
