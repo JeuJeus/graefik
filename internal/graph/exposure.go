@@ -14,6 +14,7 @@ type exposureView struct {
 	parents map[NodeID][]NodeID // per router, the routers that hand requests to it
 	listed  []Middleware
 	orders  []RouterOrder
+	guards  map[NodeID]guard   // what first stops a request in each router's own chain
 	ways    map[NodeID][]wayIn // into each router's service
 	byRule  map[string][]Node  // routers by rule
 	openOn  map[string][]Node  // per entrypoint, the routers serving through it without a login
@@ -142,7 +143,7 @@ func (w wayStarts) find(id NodeID, onPath []NodeID) []wayStart {
 	if isLeftOut(router, w.view.parents) {
 		return nil
 	}
-	own := guardOf(router.Middlewares, w.view.listed)
+	own := w.view.guards[id]
 	if len(w.view.parents[id]) == 0 {
 		return []wayStart{{root: id, guard: own}}
 	}

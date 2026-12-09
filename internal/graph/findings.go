@@ -35,6 +35,7 @@ func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOr
 		parents: parentsOf(edges), listed: listed, orders: orders,
 	}
 	routers := lo.Filter(nodes, func(n Node, _ int) bool { return n.ID.Kind == KindRouter })
+	view.guards = lo.SliceToMap(routers, func(n Node) (NodeID, guard) { return n.ID, guardOf(n.Middlewares, listed) })
 	view.ways = lo.SliceToMap(routers, func(n Node) (NodeID, []wayIn) { return n.ID, waysInto(n, view) })
 	view.byRule = lo.GroupBy(routers, func(n Node) string { return n.Rule })
 	view.openOn = routersOpenOn(routers, view.ways)
