@@ -13,11 +13,40 @@ type Middleware struct {
 	Type         string // Traefik's lower-case type, e.g. "ipallowlist"; plugins report their plugin name
 	Status       Status
 	SourceRanges []string // ipallowlist only: the client ranges it lets through
+	Role         Role     // set by Build from Type
 }
 
-func cloneMiddlewares(middlewares []Middleware) []Middleware {
-	return lo.Map(middlewares, func(m Middleware, _ int) Middleware {
-		m.SourceRanges = slices.Clone(m.SourceRanges)
-		return m
-	})
+// Role is what a middleware does for protection, derived from its type.
+type Role string
+
+// Middleware roles.
+const (
+	RoleAllow    Role = "allow"    // lets only some client addresses through
+	RoleBan      Role = "ban"      // blocks clients known to be malicious
+	RoleLogin    Role = "login"    // authenticates the user
+	RoleRedirect Role = "redirect" // sends the client elsewhere
+	RoleOther    Role = "other"    // no protection role we know of
+	RoleMissing  Role = "missing"  // referenced by a router, but Traefik doesn't list it
+)
+
+// middlewares are the middlewares Traefik lists, each with its role,
+// followed by those routers reference but Traefik doesn't list.
+func middlewares(routing Routing) []Middleware {
+	listed := lo.Map(routing.Middlewares, func(m Middleware, _ int) Middleware { return withRole(m) })
+	return slices.Concat(listed, missingMiddlewares(routing.Routers, listed))
+}
+
+func withRole(m Middleware) Middleware {
+	m.SourceRanges = slices.Clone(m.SourceRanges)
+	m.Role = roleOf(m.Type)
+	return m
+}
+
+// missingMiddlewares are the middlewares routers reference that are not
+// listed, each once, in first-seen order.
+func missingMiddlewares(routers []Router, listed []Middleware) []Middleware {
+	isListed := lo.SliceToMap(listed, func(m Middleware) (string, bool) { return m.Name, true })
+	referenced := lo.Uniq(lo.FlatMap(routers, func(r Router, _ int) []string { return r.Middlewares }))
+	unlisted := lo.Reject(referenced, func(name string, _ int) bool { return isListed[name] })
+	return lo.Map(unlisted, func(name string, _ int) Middleware { return Middleware{Name: name, Role: RoleMissing} })
 }

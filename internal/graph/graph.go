@@ -74,6 +74,7 @@ type Node struct {
 
 // Graph is the routing graph. Middlewares are listed beside it, not as nodes
 // (see the package comment); routers and entrypoints refer to them by name.
+// Middlewares a router refers to but Traefik doesn't list have RoleMissing.
 type Graph struct {
 	Nodes       []Node
 	Edges       []Edge
@@ -134,7 +135,7 @@ func Build(routing Routing) (Graph, error) {
 	return Graph{
 		Nodes:       nodes(routers, edges, routing),
 		Edges:       edges,
-		Middlewares: cloneMiddlewares(routing.Middlewares),
+		Middlewares: middlewares(routing),
 	}, nil
 }
 
