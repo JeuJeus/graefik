@@ -350,16 +350,28 @@ func routerListsEqual(a, b graph.Router) bool {
 // fakeTraefik serves body as the only page of GET /api/http/routers.
 func fakeTraefik(t *testing.T, body string) *httptest.Server {
 	t.Helper()
-	return pagedTraefik(t, map[string]page{"1": {body: body, next: "1"}})
+	return fakeList(t, "/api/http/routers", body)
+}
+
+// fakeList serves body as the only page of the Traefik list at path.
+func fakeList(t *testing.T, path, body string) *httptest.Server {
+	t.Helper()
+	return apiServer(t, path, pagesHandler(t, map[string]page{"1": {body: body, next: "1"}}))
 }
 
 // page is one response page: its JSON body and the X-Next-Page header value.
 type page struct{ body, next string }
 
-// pagedTraefik serves pages by their ?page= number; any other page fails the test.
+// pagedTraefik serves router pages by their ?page= number.
 func pagedTraefik(t *testing.T, pages map[string]page) *httptest.Server {
 	t.Helper()
-	return routersServer(t, func(w http.ResponseWriter, r *http.Request) {
+	return routersServer(t, pagesHandler(t, pages))
+}
+
+// pagesHandler serves pages by their ?page= number; any other page fails the test.
+func pagesHandler(t *testing.T, pages map[string]page) http.HandlerFunc {
+	t.Helper()
+	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := pages[r.URL.Query().Get("page")]
 		if !ok {
 			t.Errorf("unexpected page %q", r.URL.Query().Get("page"))
@@ -368,7 +380,7 @@ func pagedTraefik(t *testing.T, pages map[string]page) *httptest.Server {
 		}
 		w.Header().Set("X-Next-Page", p.next)
 		_, _ = w.Write([]byte(p.body))
-	})
+	}
 }
 
 func mustRouters(t *testing.T, server *httptest.Server) []graph.Router {
@@ -384,8 +396,14 @@ func mustRouters(t *testing.T, server *httptest.Server) []graph.Router {
 // can adjust the server (e.g. hook connection states) before it starts.
 func routersServer(t *testing.T, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
 	t.Helper()
+	return apiServer(t, "/api/http/routers", handle, configure...)
+}
+
+// apiServer fakes Traefik's GET path with handle; any other request fails the test.
+func apiServer(t *testing.T, path string, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
+	t.Helper()
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.URL.Path != "/api/http/routers" {
+		if r.Method != http.MethodGet || r.URL.Path != path {
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			http.NotFound(w, r)
 			return
