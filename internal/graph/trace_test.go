@@ -429,6 +429,43 @@ func TestTraceRequest_EscapeTheEntryPointDenies_IsRejected(t *testing.T) {
 	})
 }
 
+// The entrypoint upper-cases escapes before the check, and only denied
+// characters are rejected.
+func TestTraceRequest_DeniedEscapes_AreCheckedAfterNormalization(t *testing.T) {
+	routing := tracedRouting(orderedRouter("app@file", "Host(`app.example`)", 10))
+	routing.EntryPoints[0].DeniedEncodedCharacters = []byte{'/', '%'}
+	for _, test := range []struct{ path, wantDenied string }{
+		{"/a%2fb", "%2F"},
+		{"/a%3Bb", ""},
+		{"/a%252Fb", "%25"},
+	} {
+		t.Run(test.path, func(t *testing.T) {
+			got := mustTraceRequest(t, routing, "http://app.example"+test.path)
+
+			if got.DeniedEncodedCharacter != test.wantDenied {
+				t.Errorf("denied = %q, want %q", got.DeniedEncodedCharacter, test.wantDenied)
+			}
+		})
+	}
+}
+
+// Children aren't checked: an escape a parent's rewrite adds isn't denied.
+func TestTraceRequest_EscapeAParentRewriteAdds_IsNotDenied(t *testing.T) {
+	addPrefix := graph.Middleware{Name: "rewrite@file", Type: "addprefix", PathRewrite: graph.PathRewrite{Prefix: "/a%2Fb"}}
+	routing := tracedRouting(parentRouter("parent@file", addPrefix.Name),
+		childRouter("child@file", "PathPrefix(`/a`)", 10, "parent@file"))
+	routing.Middlewares = []graph.Middleware{addPrefix}
+	// addPrefix puts the prefix into the decoded path: the child's path
+	// escapes as /a%252Fb/x.
+	routing.EntryPoints[0].DeniedEncodedCharacters = []byte{'%'}
+
+	got := mustTraceRequest(t, routing, "http://app.example/x")
+
+	if takenBy(got) != "child@file" || got.DeniedEncodedCharacter != "" {
+		t.Errorf("trace = %+v, want child@file without a denial", got)
+	}
+}
+
 // Traefik denies before the redirect router's chain, so the entrypoint
 // redirect isn't followed either.
 func TestTraceRequest_EscapeDeniedOnAnEntryPointRedirect_IsRejectedThere(t *testing.T) {
