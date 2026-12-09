@@ -11,7 +11,7 @@ import (
 // next to them can never end up in the binary. ui/dist holds only what
 // tsconfig.build.json compiles (no tests).
 //
-//go:embed ui/index.html ui/favicon.svg ui/dist/*.js ui/style.css ui/vendor/cytoscape.esm.min.mjs
+//go:embed ui/index.html ui/favicon.svg ui/dist/*.js ui/style.css
 var uiFiles embed.FS
 
 // registerUI serves the page at / and its files at /ui/... — files only, no

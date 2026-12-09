@@ -3,17 +3,13 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
-  "description": "Browser dependencies and UI tests; Go embeds the vendored copies.",
+  "description": "UI build, lint and tests; Go embeds the compiled UI.",
   "scripts": {
     "lint": "eslint",
     "test": "tsc -p tsconfig.json && node --test 'internal/web/ui/src/*.test.ts'",
     "build": "tsc -p tsconfig.build.json",
-    "ui": "npm run vendor && npm run build",
-    "vendor": "cp node_modules/cytoscape/dist/cytoscape.esm.min.mjs internal/web/ui/vendor/cytoscape.esm.min.mjs && cp node_modules/cytoscape/LICENSE internal/web/ui/vendor/cytoscape.LICENSE",
+    "ui": "npm run build",
     "test:browser": "playwright test"
-  },
-  "dependencies": {
-    "cytoscape": "3.35.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

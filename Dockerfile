@@ -3,7 +3,7 @@
 # Base images are pinned by digest; Dependabot keeps them current.
 
 # UI: hardened npm (.npmrc disables install scripts, so it comes first), then
-# vendor + TypeScript. The output is platform-independent: built natively.
+# TypeScript. The output is platform-independent: built natively.
 FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS ui
 WORKDIR /src
 COPY .npmrc package.json package-lock.json ./
@@ -24,7 +24,6 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
-COPY --from=ui /src/internal/web/ui/vendor/ internal/web/ui/vendor/
 COPY --from=ui /src/internal/web/ui/dist/ internal/web/ui/dist/
 RUN --mount=type=cache,target=/root/.cache/go-build \
     GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" \

@@ -13,7 +13,7 @@ const browserTests = "e2e/browser/**/*.ts";
 const playwrightConfig = "playwright.config.ts";
 
 export default defineConfig(
-  { ignores: ["internal/web/ui/dist/**", "internal/web/ui/vendor/**", "node_modules/**"] },
+  { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
   {
     files: [uiSources, browserTests, playwrightConfig],
     extends: [

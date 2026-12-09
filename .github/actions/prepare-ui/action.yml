@@ -1,5 +1,5 @@
 name: Prepare UI
-description: Install browser dependencies (hardened npm), vendor them and compile the TypeScript UI - the files Go embeds.
+description: Install the npm tooling (hardened npm) and compile the TypeScript UI - the files Go embeds.
 runs:
   using: composite
   steps:
@@ -9,5 +9,5 @@ runs:
         cache: npm # ~/.npm only; npm ci still checks every package against the lockfile hashes
     - run: npm ci # install scripts disabled via .npmrc
       shell: bash
-    - run: npm run ui # vendor + TypeScript -> internal/web/ui/vendor, dist
+    - run: npm run ui # TypeScript -> internal/web/ui/dist
       shell: bash
