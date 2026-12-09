@@ -80,9 +80,10 @@ type Node struct {
 // (see the package comment); routers and entrypoints refer to them by name.
 // Middlewares a router refers to but Traefik doesn't list have RoleMissing.
 type Graph struct {
-	Nodes       []Node
-	Edges       []Edge
-	Middlewares []Middleware
+	Nodes        []Node
+	Edges        []Edge
+	Middlewares  []Middleware
+	RouterOrders []RouterOrder // per entrypoint and TLS, ordered by entrypoint then non-TLS first
 }
 
 // Router is the routing information the graph needs about a Traefik router.
@@ -141,9 +142,10 @@ func Build(routing Routing) (Graph, error) {
 	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
 	return Graph{
-		Nodes:       nodes(routers, edges, routing),
-		Edges:       edges,
-		Middlewares: middlewares(routing),
+		Nodes:        nodes(routers, edges, routing),
+		Edges:        edges,
+		Middlewares:  middlewares(routing),
+		RouterOrders: routerOrders(routers),
 	}, nil
 }
 
