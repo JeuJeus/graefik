@@ -98,7 +98,7 @@ func TestEntryPoints_ReturnsAddressRawMiddlewaresAndRedirectTarget(t *testing.T)
 	}
 
 	want := []graph.EntryPoint{
-		{Name: "web", Address: ":80", RedirectTo: "websecure"},
+		{Name: "web", Address: ":80", RedirectTo: "websecure", RedirectScheme: "https"},
 		{Name: "websecure", Address: ":443", Middlewares: []string{"lan-allow", "headers@file"}},
 		{Name: "metrics", Address: ":8082"},
 	}
@@ -467,7 +467,7 @@ func routerListsEqual(a, b graph.Router) bool {
 
 func entryPointsEqual(a, b graph.EntryPoint) bool {
 	return a.Name == b.Name && a.Address == b.Address && a.RedirectTo == b.RedirectTo &&
-		slices.Equal(a.Middlewares, b.Middlewares)
+		a.RedirectScheme == b.RedirectScheme && slices.Equal(a.Middlewares, b.Middlewares)
 }
 
 func middlewaresEqual(a, b graph.Middleware) bool {
