@@ -26,8 +26,8 @@ func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
 			want: []graph.Finding{{
 				Level:  graph.LevelError,
 				Router: "app@file", Node: routerNode("app@file"),
-				Hosts:  graph.Hosts{Names: []string{"a.example"}},
-				Title:  "Router disabled",
+				Hosts: graph.Hosts{Names: []string{"a.example"}},
+				Check: graph.CheckStatus, Title: "Router disabled",
 				Detail: `the service "missing@file" does not exist; second`,
 			}},
 		},
@@ -38,8 +38,8 @@ func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
 			want: []graph.Finding{{
 				Level:  graph.LevelWarning,
 				Router: "app@file", Node: routerNode("app@file"),
-				Hosts:  graph.Hosts{Names: []string{"a.example"}},
-				Title:  "Router has warnings",
+				Hosts: graph.Hosts{Names: []string{"a.example"}},
+				Check: graph.CheckStatus, Title: "Router has warnings",
 				Detail: "some warning",
 			}},
 		},
@@ -50,7 +50,7 @@ func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
 				Level:  graph.LevelWarning,
 				Router: "app@file", Node: routerNode("app@file"),
 				Hosts: graph.Hosts{Names: []string{"a.example"}},
-				Title: "Router status unknown",
+				Check: graph.CheckStatus, Title: "Router status unknown",
 			}},
 		},
 		{
@@ -85,7 +85,7 @@ func TestBuild_ChildRouterWithWarnings_IsAnError(t *testing.T) {
 
 	want := []graph.Finding{{
 		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Any: true},
-		Title: "Child router left out by its parent", Detail: "some warning",
+		Check: graph.CheckStatus, Title: "Child router left out by its parent", Detail: "some warning",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
 		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
@@ -102,7 +102,7 @@ func TestBuild_PublicChildRouterOfUnknownStatus_IsLeftOut(t *testing.T) {
 
 	want := []graph.Finding{{
 		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Any: true},
-		Title: "Child router left out by its parent",
+		Check: graph.CheckStatus, Title: "Child router left out by its parent",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
 		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
@@ -302,7 +302,7 @@ func TestBuild_SameRuleWithLoginOnAnotherEntryPointOnly_IsANote(t *testing.T) {
 
 			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
 				Level: graph.LevelNote, Router: "shop@file", Node: routerNode("shop@file"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
-				Title: "Login on other entrypoints only", Detail: "login on: websecure; none on: web",
+				Check: graph.CheckLoginElsewhere, Title: "Login on other entrypoints only", Detail: "login on: websecure; none on: web",
 			}}, nil)
 			if !slices.EqualFunc(got.Findings, want, equalFinding) {
 				t.Errorf("Findings = %+v, want %+v", got.Findings, want)
@@ -342,7 +342,7 @@ func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
 
 			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
 				Level: graph.LevelNote, Router: "api@file", Node: routerNode("api@file"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
-				Title: "Tried before a router with login", Detail: "skips the login of: shop@file on web",
+				Check: graph.CheckBeforeLogin, Title: "Tried before a router with login", Detail: "skips the login of: shop@file on web",
 			}}, nil)
 			if !slices.EqualFunc(got.Findings, want, equalFinding) {
 				t.Errorf("Findings = %+v, want %+v", got.Findings, want)
@@ -364,7 +364,7 @@ func TestBuild_RouterBeforeALoginByProviderPrecedence_SaysItIsAssumed(t *testing
 
 	want := []graph.Finding{{
 		Level: graph.LevelNote, Router: "api@docker", Node: routerNode("api@docker"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
-		Title:  "Tried before a router with login",
+		Check: graph.CheckBeforeLogin, Title: "Tried before a router with login",
 		Detail: "skips the login of: shop@file on web (by the assumed default providers.precedence)",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -384,7 +384,7 @@ func TestBuild_RouterBeforeALoginByTieBreak_SaysTheOrderIsUndefined(t *testing.T
 
 	want := []graph.Finding{{
 		Level: graph.LevelNote, Router: "api@file", Node: routerNode("api@file"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
-		Title:  "Tried before a router with login",
+		Check: graph.CheckBeforeLogin, Title: "Tried before a router with login",
 		Detail: "skips the login of: shop@file on web (order undefined: equal priority)",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -421,7 +421,7 @@ func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testin
 
 			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
 				Level: graph.LevelWarning, Router: "app@file", Node: routerNode("app@file"), Hosts: graph.Hosts{Names: []string{"a.example"}},
-				Title: "Middleware runs twice", Detail: "on the entrypoint and the router: strip@file",
+				Check: graph.CheckRunsTwice, Title: "Middleware runs twice", Detail: "on the entrypoint and the router: strip@file",
 			}}, nil)
 			routerFindings := lo.Filter(got.Findings, func(f graph.Finding, _ int) bool { return f.Node == routerNode("app@file") })
 			if !slices.EqualFunc(routerFindings, want, equalFinding) {
@@ -443,7 +443,7 @@ func TestBuild_ServiceNoRouterUses_IsANote(t *testing.T) {
 
 	want := []graph.Finding{{
 		Level: graph.LevelNote, Node: graph.NodeID{Kind: graph.KindService, Name: "unused@file"},
-		Title: "Service used by no router",
+		Check: graph.CheckUnusedService, Title: "Service used by no router",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
 		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
@@ -479,7 +479,7 @@ func TestBuild_UnknownZoneEntryPointServingWithoutLogin_IsANote(t *testing.T) {
 			entryPointFindings := lo.Filter(got.Findings, func(f graph.Finding, _ int) bool { return f.Node.Kind == graph.KindEntryPoint })
 			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
 				Level: graph.LevelNote, Node: graph.NodeID{Kind: graph.KindEntryPoint, Name: "web"},
-				Title: "Unknown zone, serves without login", Detail: "routers without login: app@file",
+				Check: graph.CheckUnknownZone, Title: "Unknown zone, serves without login", Detail: "routers without login: app@file",
 			}}, nil)
 			if !slices.EqualFunc(entryPointFindings, want, equalFinding) {
 				t.Errorf("entrypoint findings = %+v, want %+v", entryPointFindings, want)
@@ -520,7 +520,7 @@ func basicAuth() graph.Middleware {
 func publicWithoutLogin(router string, hosts graph.Hosts) graph.Finding {
 	return graph.Finding{
 		Level: graph.LevelNote, Router: router, Node: routerNode(router), Hosts: hosts,
-		Title: "Public router without login", Detail: "public entrypoints: web",
+		Check: graph.CheckPublicWithoutLogin, Title: "Public router without login", Detail: "public entrypoints: web",
 	}
 }
 

@@ -20,5 +20,5 @@ func duplicateFinding(n Node, listed []Middleware) (Finding, bool) {
 	if len(twice) == 0 {
 		return Finding{}, false
 	}
-	return routerFinding(n, LevelWarning, "Middleware runs twice", "on the entrypoint and the router: "+strings.Join(twice, ", ")), true
+	return routerFinding(n, CheckRunsTwice, LevelWarning, "Middleware runs twice", "on the entrypoint and the router: "+strings.Join(twice, ", ")), true
 }

@@ -190,6 +190,7 @@ type tieResponse struct {
 }
 
 type findingResponse struct {
+	Check  string `json:"check,omitempty"`
 	Level  string `json:"level"`
 	Node   string `json:"node"`
 	Router string `json:"router,omitempty"`
@@ -279,6 +280,7 @@ func toTieResponse(t graph.Tie, _ int) tieResponse {
 
 func toFindingResponse(f graph.Finding) findingResponse {
 	return findingResponse{
+		Check:         string(f.Check),
 		Level:         string(f.Level),
 		Node:          f.Node.String(),
 		Router:        f.Router,

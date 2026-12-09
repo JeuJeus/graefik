@@ -15,5 +15,5 @@ func unusedServiceFinding(n Node, edges []Edge) (Finding, bool) {
 	if lo.SomeBy(edges, func(e Edge) bool { return e.To == n.ID && e.From.Kind == KindRouter }) {
 		return Finding{}, false
 	}
-	return Finding{Level: LevelNote, Node: n.ID, Title: "Service used by no router"}, true
+	return Finding{Check: CheckUnusedService, Level: LevelNote, Node: n.ID, Title: "Service used by no router"}, true
 }

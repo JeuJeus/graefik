@@ -16,8 +16,24 @@ const (
 	LevelNote    Level = "note"
 )
 
+// Check names what found a finding: one per kind of finding, so a reader
+// can tell them apart without reading their titles.
+type Check string
+
+// Checks, one per kind of finding.
+const (
+	CheckStatus             Check = "status"               // Traefik didn't fully enable a router
+	CheckPublicWithoutLogin Check = "public-without-login" // a public router serves without a login
+	CheckLoginElsewhere     Check = "login-elsewhere"      // the login is on other entrypoints only: bypassable
+	CheckBeforeLogin        Check = "before-login"         // tried before a router with login: bypassable
+	CheckRunsTwice          Check = "runs-twice"           // a middleware on both entrypoint and router
+	CheckUnusedService      Check = "unused-service"       // a service no router uses
+	CheckUnknownZone        Check = "unknown-zone"         // an unknown-zone entrypoint serves without login
+)
+
 // Finding is something about the routing an operator should look at.
 type Finding struct {
+	Check  Check
 	Level  Level
 	Node   NodeID // the node it concerns
 	Router string // the router it concerns; empty for other nodes
@@ -65,8 +81,8 @@ func present(candidates ...lo.Tuple2[Finding, bool]) []Finding {
 }
 
 // routerFinding is a finding about the router n.
-func routerFinding(n Node, level Level, title, detail string) Finding {
-	return Finding{Level: level, Node: n.ID, Router: n.ID.Name, Hosts: n.Hosts.clone(), Title: title, Detail: detail}
+func routerFinding(n Node, check Check, level Level, title, detail string) Finding {
+	return Finding{Check: check, Level: level, Node: n.ID, Router: n.ID.Name, Hosts: n.Hosts.clone(), Title: title, Detail: detail}
 }
 
 // statusFinding reports a router Traefik didn't fully enable, with its reasons.
@@ -75,7 +91,7 @@ func statusFinding(n Node, parents map[NodeID][]NodeID) (Finding, bool) {
 	if n.ID.Kind != KindRouter || title == "" {
 		return Finding{}, false
 	}
-	return routerFinding(n, level, title, strings.Join(n.Errors, "; ")), true
+	return routerFinding(n, CheckStatus, level, title, strings.Join(n.Errors, "; ")), true
 }
 
 // isLeftOut reports whether Traefik serves nothing through router n.

@@ -12,7 +12,7 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 | 1 | **Go** (minimum and exact toolchain pinned in `go.mod`) | Traefik's own language, single static binary, strong stdlib (`net/http`, `html/template`, `httptest`), `govulncheck`. |
 | 2 | **Web UI** | Interactive exploration of the routing graph. |
 | 3 | **Data from the Traefik API (live, read-only)** | Covers every provider (Docker, file, Kubernetes) uniformly. |
-| 4 | **Rendering: own SVG, no UI library** | Go serves JSON; the UI lays out and draws the graph itself as SVG (pure layout, scene and viewport modules; the shell only creates elements and sets attributes and text). The compiled UI is embedded in the binary via `embed.FS`. No CDN, no runtime npm dependencies; strict CSP. |
+| 4 | **Rendering: own SVG, no UI library** | Go serves JSON; the UI lays out and draws the graph itself as SVG (pure rows, columns, scene and viewport modules; the shell only creates elements and sets attributes and text). The compiled UI is embedded in the binary via `embed.FS`. No CDN, no runtime npm dependencies; strict CSP. |
 | 5 | **Access: local/internal only, no built-in auth** | Binds to `127.0.0.1` by default; exposing it is an explicit deployment choice (see threat model). |
 | 6 | **Middlewares are router attributes, not graph nodes** | Traefik shares middlewares between routers; shared middleware nodes would show paths that don't exist (r1 → auth → svcB). Edges are only entrypoint → router → service. |
 | 7 | **Functional core, imperative shell** | Domain code is pure functions over immutable values (no I/O, no input mutation), composed from small named functions; I/O stays in adapters and `main`. Matches the ports-and-adapters layout and makes the core trivially testable. Idiomatic Go wins: stdlib `slices`/`maps`/`iter` plus [`samber/lo`](https://github.com/samber/lo) for collection helpers (`Map`, `Filter`, `FlatMap`, `Uniq`, …) — the de facto standard, so no home-grown helpers. No monad/Option libraries (e.g. `samber/mo`) and no recursion in place of loops. |
@@ -158,7 +158,8 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   (`internal/graph/trace.go`) follows this.
 - Router status and errors are kept in the graph (decision: show broken routes).
   `findings` in the JSON lists what an operator should look at, each naming
-  its `node` (and `router` for router findings), with a level
+  its `node` (and `router` for router findings) and the `check` that found
+  it (one stable name per kind of finding), with a level
   `error`/`warning`/`note`, a router's hosts, a fixed title and
   a detail that may hold Traefik's untrusted error texts
   (`internal/graph/findings.go`). A disabled router is an error, and so is a

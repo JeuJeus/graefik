@@ -53,7 +53,7 @@ func exposureFinding(n Node, view exposureView) (Finding, bool) {
 	if len(public) == 0 {
 		return Finding{}, false
 	}
-	return routerFinding(n, LevelNote, "Public router without login", "public entrypoints: "+strings.Join(public, ", ")), true
+	return routerFinding(n, CheckPublicWithoutLogin, LevelNote, "Public router without login", "public entrypoints: "+strings.Join(public, ", ")), true
 }
 
 // bypassFinding notes a router that serves without a login on entrypoints
@@ -68,7 +68,7 @@ func bypassFinding(n Node, view exposureView) (Finding, bool) {
 	if len(login) == 0 || len(open) == 0 {
 		return Finding{}, false
 	}
-	return routerFinding(n, LevelNote, "Login on other entrypoints only", "login on: "+strings.Join(login, ", ")+"; none on: "+strings.Join(open, ", ")), true
+	return routerFinding(n, CheckLoginElsewhere, LevelNote, "Login on other entrypoints only", "login on: "+strings.Join(login, ", ")+"; none on: "+strings.Join(open, ", ")), true
 }
 
 // unknownZoneFinding notes an entrypoint of unknown zone through which some
@@ -81,7 +81,7 @@ func unknownZoneFinding(n Node, view exposureView) (Finding, bool) {
 	}
 	names := lo.Map(open, func(r Node, _ int) string { return r.ID.Name })
 	return Finding{
-		Level: LevelNote, Node: n.ID,
+		Check: CheckUnknownZone, Level: LevelNote, Node: n.ID,
 		Title: "Unknown zone, serves without login", Detail: "routers without login: " + strings.Join(names, ", "),
 	}, true
 }

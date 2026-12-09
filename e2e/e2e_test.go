@@ -38,6 +38,7 @@ type graphJSON struct {
 }
 
 type findingJSON struct {
+	Check  string   `json:"check"`
 	Level  string   `json:"level"`
 	Node   string   `json:"node"`
 	Router string   `json:"router"`
@@ -113,6 +114,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("disabled router is an error finding, enabled one no status finding", checkStatusFindings(routingGraph))
 	t.Run("protection findings: exposure, bypasses, duplicates", checkExposureFindings(routingGraph))
 	t.Run("entrypoint and service findings name their node", checkNodeFindings(routingGraph))
+	t.Run("every finding names the check that found it", checkFindingChecks(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
@@ -337,6 +339,20 @@ func checkRouterWays(g graphJSON) func(*testing.T) {
 			if ways := node(t, g, router).Ways; !slices.Equal(ways, want) {
 				t.Errorf("ways of %s = %+v, want %+v", router, ways, want)
 			}
+		}
+	}
+}
+
+func checkFindingChecks(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		known := []string{"status", "public-without-login", "login-elsewhere", "before-login", "runs-twice", "unused-service", "unknown-zone"}
+		for _, finding := range g.Findings {
+			if !slices.Contains(known, finding.Check) {
+				t.Errorf("finding %q has check %q, want one of %v", finding.Title, finding.Check, known)
+			}
+		}
+		if len(g.Findings) == 0 {
+			t.Error("no findings")
 		}
 	}
 }
