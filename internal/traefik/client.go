@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/samber/lo"
 
@@ -221,8 +220,8 @@ func toRouter(r apiRouter) graph.Router {
 	return graph.Router{
 		Name:        r.Name,
 		EntryPoints: r.Using,
-		Middlewares: qualifiedNames(r.Middlewares, r.Provider),
-		Service:     qualifiedName(r.Service, r.Provider),
+		Middlewares: graph.QualifiedNames(r.Middlewares, r.Provider),
+		Service:     graph.QualifiedName(r.Service, r.Provider),
 		Parents:     r.ParentRefs,
 		Status:      toStatus(r.Status),
 		Errors:      r.Errors,
@@ -240,18 +239,4 @@ func toStatus(status string) graph.Status {
 	default:
 		return graph.StatusUnknown
 	}
-}
-
-func qualifiedNames(names []string, provider string) []string {
-	return lo.Map(names, func(name string, _ int) string { return qualifiedName(name, provider) })
-}
-
-// qualifiedName mirrors Traefik's GetQualifiedName: names without "@provider"
-// belong to the referencing router's provider. An empty name (a router without
-// service) stays empty.
-func qualifiedName(name, provider string) string {
-	if name == "" || strings.Contains(name, "@") {
-		return name
-	}
-	return name + "@" + provider
 }
