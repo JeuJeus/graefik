@@ -136,6 +136,58 @@ test("requests flow left to right: entrypoint, then router, then service", async
   expect(service - router, "service right of the router").toBeGreaterThan(50);
 });
 
+// The router's middleware "<b>bold</b>" must arrive as literal text.
+const chainWithMiddlewares = {
+  ...chain,
+  nodes: chain.nodes.map((node) =>
+    node.kind === "router" ? { ...node, middlewares: ["strip@file", "<b>bold</b>@file"] } : node,
+  ),
+};
+
+const clickRouter = async (page: Page): Promise<void> => {
+  const graph = page.locator("#graph");
+  await graph.click({ position: await centreOf(page, await settledScreenshot(graph), routerGreen) });
+};
+
+test("clicking a router shows its details, Traefik's names as text", async ({ page }) => {
+  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
+  await openLoaded(page);
+
+  await clickRouter(page);
+
+  const details = page.locator("#details");
+  await expect(details).toBeVisible();
+  await expect(details).toContainText("app");
+  await expect(details).toContainText("enabled");
+  await expect(details).toContainText("strip@file");
+  await expect(details).toContainText("<b>bold</b>@file");
+  await expect(details.locator("b")).toHaveCount(0);
+});
+
+// Status is shown by colour: selecting a router must not repaint it.
+test("a clicked router keeps its status colour", async ({ page }) => {
+  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
+  await openLoaded(page);
+  const graph = page.locator("#graph");
+  const before = await centreOf(page, await settledScreenshot(graph), routerGreen);
+
+  await clickRouter(page);
+
+  const after = await centreOf(page, await settledScreenshot(graph), routerGreen);
+  expect(after.x, "router no longer green").toBeCloseTo(before.x, 0);
+});
+
+test("clicking the background hides the details", async ({ page }) => {
+  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
+  await openLoaded(page);
+  await clickRouter(page);
+  await expect(page.locator("#details")).toBeVisible();
+
+  await page.locator("#graph").click({ position: { x: 5, y: 5 } });
+
+  await expect(page.locator("#details")).toBeHidden();
+});
+
 // Centre of the pixels in exactly this colour (a node's fill), decoded in the browser.
 // Screenshot pixels are CSS pixels at Desktop Chrome's device scale factor of 1.
 const centreOf = (
@@ -237,4 +289,18 @@ test("a failed refresh clears the graph and the problem list", async ({ page }) 
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
   await expect(page.locator("#problems li")).toHaveCount(0);
   expect(await nodePixelCount(page, await settledScreenshot(page.locator("#graph"))), "graph still drawn").toBe(0);
+});
+
+// The selected node may be gone after a reload: its details must not stay.
+test("a refresh hides the details", async ({ page }) => {
+  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
+  await openLoaded(page);
+  await clickRouter(page);
+  await expect(page.locator("#details")).toBeVisible();
+
+  await page.route("**/api/graph", answer502);
+  await page.locator("#refresh").click();
+
+  await expect(page.locator("#status")).toHaveText("Routing data unavailable");
+  await expect(page.locator("#details")).toBeHidden();
 });

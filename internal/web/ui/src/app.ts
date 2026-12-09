@@ -1,8 +1,16 @@
 // The imperative shell of the UI: DOM and network access live only here.
-import type { Core as GraphView, ElementDefinition, LayoutOptions } from "cytoscape";
+import type {
+  Core as GraphView,
+  ElementDefinition,
+  EventObject,
+  EventObjectEdge,
+  EventObjectNode,
+  LayoutOptions,
+} from "cytoscape";
 
 import cytoscape from "../vendor/cytoscape.esm.min.mjs";
 
+import { type DetailRow, type NodeDetails, nodeDetails } from "./details.ts";
 import { type Element, type GraphJSON, parseGraphJSON, type Problem, problems, toElements } from "./graph.ts";
 import { layout } from "./layout.ts";
 import { graphStyle } from "./style.ts";
@@ -13,6 +21,9 @@ type Page = {
   readonly graph: HTMLElement;
   readonly refresh: HTMLButtonElement;
   readonly problems: HTMLElement;
+  readonly details: HTMLElement;
+  readonly detailsTitle: HTMLElement;
+  readonly detailsRows: HTMLElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
@@ -21,6 +32,9 @@ const findPage = (document: Document): Page | undefined => {
     graph: document.querySelector<HTMLElement>("#graph"),
     refresh: document.querySelector<HTMLButtonElement>("#refresh"),
     problems: document.querySelector<HTMLElement>("#problems"),
+    details: document.querySelector<HTMLElement>("#details"),
+    detailsTitle: document.querySelector<HTMLElement>("#details-title"),
+    detailsRows: document.querySelector<HTMLElement>("#details-rows"),
   };
   return isComplete(candidates) ? candidates : undefined;
 };
@@ -53,7 +67,37 @@ const noGraph: GraphJSON = { nodes: [], edges: [] };
 const show = (page: Page, view: GraphView, graph: GraphJSON): void => {
   render(view, graph);
   renderProblems(page.problems, problems(graph));
+  renderDetails(page, undefined); // the selected node may be gone
+  showDetailsOnTap(page, view, graph);
 };
+
+// Rebound on every load: the handler looks nodes up in the graph it was bound with.
+const showDetailsOnTap = (page: Page, view: GraphView, graph: GraphJSON): void => {
+  view.removeListener("tap");
+  view.on("tap", (event: EventObject) => {
+    renderDetails(page, tappedDetails(view, graph, event));
+  });
+};
+
+// A tap on the background hides the details; edges have none either.
+const tappedDetails = (view: GraphView, graph: GraphJSON, event: EventObject): NodeDetails | undefined =>
+  isElementTap(view, event) ? nodeDetails(graph, event.target.id()) : undefined;
+
+const isElementTap = (view: GraphView, event: EventObject): event is EventObjectNode | EventObjectEdge =>
+  event.target !== view;
+
+// Text only, like the problems: the details are Traefik's names and messages.
+const renderDetails = (page: Page, details: NodeDetails | undefined): void => {
+  page.details.toggleAttribute("hidden", details === undefined);
+  page.detailsTitle.textContent = details?.title ?? "";
+  const document = page.detailsRows.ownerDocument;
+  page.detailsRows.replaceChildren(...(details?.rows ?? []).flatMap((row) => detailRow(document, row)));
+};
+
+const detailRow = (document: Document, row: DetailRow): readonly HTMLElement[] => [
+  textElement(document, "dt", row.term),
+  ...row.values.map((value) => textElement(document, "dd", value)),
+];
 
 // Traefik's names and messages are attacker-controllable: text only, never HTML.
 const renderProblems = (list: HTMLElement, items: readonly Problem[]): void => {

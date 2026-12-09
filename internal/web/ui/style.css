@@ -36,10 +36,19 @@ h2 {
   font-size: 1rem;
 }
 
-#problems {
+#problems,
+#details-rows {
   padding-left: 1rem;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
+}
+
+#details-rows dt {
+  font-weight: 600;
+}
+
+#details-rows dd {
+  margin-left: 1rem;
 }
 
 /* Cytoscape would inject this as an inline <style>, which the CSP blocks. */
