@@ -161,6 +161,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `internal/graph/exposure.go`). A child is judged through its parents: their
   entrypoints and middlewares, chains expanded, count with its own. Only
   `login` counts as protection so far, not allow-lists.
+  A router serving without a login on entrypoints where a router with the
+  identical rule asks for one elsewhere is a note too: the login can be
+  bypassed. A way in that redirects first serves nothing and isn't compared.
 
 ## Structure (ports & adapters)
 

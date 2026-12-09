@@ -76,6 +76,11 @@ http:
       entryPoints: [web]
       middlewares: [admin-chain]
       service: whoami
+    # admin's rule on another entrypoint without its login: a bypass note.
+    admin-spare:
+      rule: Host(`admin.localhost`)
+      entryPoints: [spare]
+      service: whoami
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
     "<img src=x onerror=alert(1)>":
       rule: Host(`xss.localhost`)

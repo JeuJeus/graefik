@@ -104,7 +104,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("disabled router is an error finding, enabled one no status finding", checkStatusFindings(routingGraph))
-	t.Run("public router without login is a note, one behind a chained login none", checkExposureFindings(routingGraph))
+	t.Run("exposure notes: public without login, login on other entrypoints only", checkExposureFindings(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
@@ -208,7 +208,8 @@ func checkStatusFindings(g graphJSON) func(*testing.T) {
 }
 
 // web is public (GRAEFIK_PUBLIC_ENTRYPOINTS): whoami serves on it without a
-// login, admin only behind one inside a chain.
+// login, admin only behind one inside a chain. admin-spare has admin's rule
+// on spare without that login.
 func checkExposureFindings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
@@ -218,6 +219,10 @@ func checkExposureFindings(g graphJSON) func(*testing.T) {
 		}
 		if admin := byRouter["admin@file"]; len(admin) != 0 {
 			t.Errorf("findings of admin@file = %+v, want none", admin)
+		}
+		if spare := byRouter["admin-spare@file"]; len(spare) != 1 || spare[0].Title != "Login on other entrypoints only" ||
+			spare[0].Detail != "login on: web; none on: spare" {
+			t.Errorf("findings of admin-spare@file = %+v, want one note: login on web, none on spare", spare)
 		}
 	}
 }
