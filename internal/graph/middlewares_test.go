@@ -1,6 +1,7 @@
 package graph_test
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -38,5 +39,20 @@ func TestBuild_Middlewares_ListChainMembersUnaffectedByLaterInputChanges(t *test
 
 	if len(got.Middlewares) != 1 || !slices.Equal(got.Middlewares[0].Chain, []string{"auth@file", "strip@file"}) {
 		t.Errorf("middlewares = %+v, want the chain's members as given", got.Middlewares)
+	}
+}
+
+func TestBuild_Middlewares_ListPathRewritesUnaffectedByLaterInputChanges(t *testing.T) {
+	prefixes, regexes := []string{"/api"}, []string{"^/v[0-9]"}
+	routing := graph.Routing{Middlewares: []graph.Middleware{
+		{Name: "strip@file", Type: "stripprefix", PathRewrite: graph.PathRewrite{Prefixes: prefixes, Regexes: regexes}},
+	}}
+
+	got := mustBuildRouting(t, routing)
+	prefixes[0], regexes[0] = "/changed", "changed"
+
+	want := graph.PathRewrite{Prefixes: []string{"/api"}, Regexes: []string{"^/v[0-9]"}}
+	if len(got.Middlewares) != 1 || !reflect.DeepEqual(got.Middlewares[0].PathRewrite, want) {
+		t.Errorf("middlewares = %+v, want the path rewrite as given", got.Middlewares)
 	}
 }

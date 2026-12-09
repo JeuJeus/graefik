@@ -54,6 +54,8 @@ func middlewares(routing Routing) []Middleware {
 func withRole(m Middleware) Middleware {
 	m.SourceRanges = slices.Clone(m.SourceRanges)
 	m.Chain = slices.Clone(m.Chain)
+	m.PathRewrite.Prefixes = slices.Clone(m.PathRewrite.Prefixes)
+	m.PathRewrite.Regexes = slices.Clone(m.PathRewrite.Regexes)
 	m.Role = roleOf(m.Type)
 	return m
 }
