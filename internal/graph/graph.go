@@ -84,6 +84,7 @@ type Graph struct {
 	Edges        []Edge
 	Middlewares  []Middleware
 	RouterOrders []RouterOrder // per entrypoint and TLS, ordered by entrypoint then non-TLS first
+	Findings     []Finding     // in the order of the nodes they concern
 }
 
 // Router is the routing information the graph needs about a Traefik router.
@@ -148,11 +149,13 @@ func Build(routing Routing) (Graph, error) {
 	routers := routing.Routers
 	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
+	routingNodes := nodes(routers, edges, routing)
 	return Graph{
-		Nodes:        nodes(routers, edges, routing),
+		Nodes:        routingNodes,
 		Edges:        edges,
 		Middlewares:  middlewares(routing),
 		RouterOrders: routerOrders(routers),
+		Findings:     findings(routingNodes),
 	}, nil
 }
 
