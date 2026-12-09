@@ -210,6 +210,44 @@ func TestBuild_RouterInACycleOfParents_IsJudged(t *testing.T) {
 	}
 }
 
+// Routers with the same rule serve the same requests; a login on one
+// entrypoint is bypassed through another without it.
+func TestBuild_SameRuleWithLoginOnAnotherEntryPointOnly_IsANote(t *testing.T) {
+	tests := []struct {
+		name        string
+		secureAuth  []string
+		plainAuth   []string
+		wantFinding bool
+	}{
+		{name: "login on websecure only", secureAuth: []string{"auth@file"}, wantFinding: true},
+		{name: "login on both", secureAuth: []string{"auth@file"}, plainAuth: []string{"auth@file"}},
+		{name: "login on neither"},
+		{name: "plain one redirects", secureAuth: []string{"auth@file"}, plainAuth: []string{"to-https@file"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plain := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+			plain.Middlewares = tt.plainAuth
+			secure := orderedRouter("websecure-shop@file", "Host(`shop.example`)", 10)
+			secure.EntryPoints, secure.Middlewares = []string{"websecure"}, tt.secureAuth
+			routing := graph.Routing{
+				Routers:     []graph.Router{plain, secure},
+				Middlewares: []graph.Middleware{basicAuth(), {Name: "to-https@file", Type: "redirectscheme"}},
+			}
+
+			got := mustBuildRouting(t, routing)
+
+			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
+				Level: graph.LevelNote, Router: "shop@file", Hosts: graph.Hosts{Names: []string{"shop.example"}},
+				Title: "Login on other entrypoints only", Detail: "login on: websecure; none on: web",
+			}}, nil)
+			if !slices.EqualFunc(got.Findings, want, equalFinding) {
+				t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+			}
+		})
+	}
+}
+
 // publicRouting is routers on the entrypoint web, which the operator declared public.
 func publicRouting(routers ...graph.Router) graph.Routing {
 	return graph.Routing{

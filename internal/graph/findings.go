@@ -29,13 +29,14 @@ type Finding struct {
 // tell which routers are children, the middlewares what protects them.
 func findings(nodes []Node, edges []Edge, listed []Middleware) []Finding {
 	view := exposureView{
-		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), edges: edges,
+		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), nodes: nodes, edges: edges,
 		children: childRouters(edges), listed: listed,
 	}
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
 			lo.T2(statusFinding(n, view.children[n.ID])),
 			lo.T2(exposureFinding(n, view)),
+			lo.T2(bypassFinding(n, view)),
 		)
 	})
 }
