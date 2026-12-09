@@ -25,14 +25,22 @@ type Finding struct {
 	Detail string // may contain untrusted text from Traefik
 }
 
-// findings are what the nodes show an operator should look at.
-func findings(nodes []Node) []Finding {
-	return lo.FilterMap(nodes, func(n Node, _ int) (Finding, bool) { return statusFinding(n) })
+// findings are what the nodes show an operator should look at; the edges
+// tell which routers are children.
+func findings(nodes []Node, edges []Edge) []Finding {
+	children := childRouters(edges)
+	return lo.FilterMap(nodes, func(n Node, _ int) (Finding, bool) { return statusFinding(n, children[n.ID]) })
+}
+
+// childRouters are the routers a parent router hands requests to.
+func childRouters(edges []Edge) map[NodeID]bool {
+	fromRouter := lo.Filter(edges, func(e Edge, _ int) bool { return e.From.Kind == KindRouter && e.To.Kind == KindRouter })
+	return lo.SliceToMap(fromRouter, func(e Edge) (NodeID, bool) { return e.To, true })
 }
 
 // statusFinding reports a router Traefik didn't fully enable, with its reasons.
-func statusFinding(n Node) (Finding, bool) {
-	level, title := statusProblem(n.Status)
+func statusFinding(n Node, isChild bool) (Finding, bool) {
+	level, title := routerProblem(n.Status, isChild)
 	if n.ID.Kind != KindRouter || title == "" {
 		return Finding{}, false
 	}
@@ -45,8 +53,17 @@ func statusFinding(n Node) (Finding, bool) {
 	}, true
 }
 
-// statusProblem rates a router status; no title means no problem. A disabled
-// router serves nothing, one with warnings may serve less than configured.
+// routerProblem rates a router's status; no title means no problem. Traefik
+// leaves a child with warnings out of its parent's muxer, so it serves nothing.
+func routerProblem(status Status, isChild bool) (Level, string) {
+	if isChild && status == StatusWarning {
+		return LevelError, "Child router left out by its parent"
+	}
+	return statusProblem(status)
+}
+
+// statusProblem rates a status alone. A disabled router serves nothing, one
+// with warnings may serve less than configured.
 func statusProblem(status Status) (Level, string) {
 	switch status {
 	case StatusDisabled:

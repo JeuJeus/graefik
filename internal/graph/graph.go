@@ -155,7 +155,7 @@ func Build(routing Routing) (Graph, error) {
 		Edges:        edges,
 		Middlewares:  middlewares(routing),
 		RouterOrders: routerOrders(routers),
-		Findings:     findings(routingNodes),
+		Findings:     findings(routingNodes, edges),
 	}, nil
 }
 

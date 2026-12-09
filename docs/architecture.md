@@ -150,8 +150,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   `findings` in the JSON lists, per router, what an operator should look at,
   with a level `error`/`warning`/`note`, the router's hosts, a fixed title and
   a detail that may hold Traefik's untrusted error texts
-  (`internal/graph/findings.go`). A disabled router is an error; one with
-  warnings or an unknown status is a warning.
+  (`internal/graph/findings.go`). A disabled router is an error, and so is a
+  child router with warnings (its parent leaves it out); a root router with
+  warnings or any router with an unknown status is a warning.
 
 ## Structure (ports & adapters)
 
