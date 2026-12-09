@@ -61,7 +61,7 @@ func newGraphSource(client *traefik.Client) web.GraphSource {
 		if err != nil {
 			return graph.Graph{}, err
 		}
-		return graph.Build(routers)
+		return graph.Build(graph.Routing{Routers: routers})
 	}
 }
 

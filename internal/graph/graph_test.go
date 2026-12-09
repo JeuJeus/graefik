@@ -224,7 +224,7 @@ func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
 	}
 	for name, routers := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := graph.Build(routers)
+			_, err := graph.Build(graph.Routing{Routers: routers})
 
 			if !errors.Is(err, graph.ErrInvalidRouter) {
 				t.Errorf("err = %v, want %v", err, graph.ErrInvalidRouter)
@@ -242,7 +242,7 @@ func assertMiddlewares(t *testing.T, g graph.Graph, router graph.NodeID, want []
 
 func mustBuild(t *testing.T, routers []graph.Router) graph.Graph {
 	t.Helper()
-	g, err := graph.Build(routers)
+	g, err := graph.Build(graph.Routing{Routers: routers})
 	if err != nil {
 		t.Fatalf("Build: unexpected error: %v", err)
 	}

@@ -87,8 +87,14 @@ type Router struct {
 // ErrInvalidRouter reports router data that cannot be placed in the graph.
 var ErrInvalidRouter = errors.New("invalid router")
 
-// Build constructs the routing graph from the given routers.
-func Build(routers []Router) (Graph, error) {
+// Routing is everything Traefik reports that the graph is built from.
+type Routing struct {
+	Routers []Router
+}
+
+// Build constructs the routing graph from the given routing data.
+func Build(routing Routing) (Graph, error) {
+	routers := routing.Routers
 	if err := validateRouters(routers); err != nil {
 		return Graph{}, err
 	}
