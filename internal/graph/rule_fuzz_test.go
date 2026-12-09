@@ -2,6 +2,7 @@ package graph_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,6 +30,30 @@ func FuzzParseRule(f *testing.F) {
 		}
 		if err == nil && expr == nil {
 			t.Errorf("ParseRule(%q) = nil without error", rule)
+		}
+	})
+}
+
+// Rules, their regexes and traced URLs are all untrusted: evaluating any
+// parsed rule on any request must never panic and always give a verdict.
+func FuzzEvaluate(f *testing.F) {
+	for _, seed := range []struct{ rule, host, path string }{
+		{"Host(`*.a.example`) && PathPrefix(`/api`)", "x.a.example", "/api/v1"},
+		{"HostRegexp(`^(a|b)+$`) || PathRegexp(`(`)", "", ""},
+		{"!Query(`k`) && QueryRegexp(`k`, `v+`) && Method(`GET`)", "a.", "/?k=v"},
+		{"Host(`**.example`)", ".example", "/"},
+	} {
+		f.Add(seed.rule, seed.host, seed.path)
+	}
+	verdicts := []graph.Verdict{graph.VerdictMatch, graph.VerdictNoMatch, graph.VerdictUndecidable}
+	f.Fuzz(func(t *testing.T, rule, host, path string) {
+		expr, err := graph.ParseRule(rule)
+		if err != nil {
+			return
+		}
+		req := graph.Request{Host: host, Path: path, Query: map[string][]string{"k": {path}}}
+		if got := graph.Evaluate(expr, req); !slices.Contains(verdicts, got) {
+			t.Errorf("Evaluate(%q, %+v) = %q, want one of %v", rule, req, got, verdicts)
 		}
 	})
 }

@@ -25,24 +25,29 @@ func (a arity) String() string {
 
 // Matcher names the graph looks at beyond parsing.
 const (
-	matcherHost       = "Host"
-	matcherHostRegexp = "HostRegexp"
+	matcherHost        = "Host"
+	matcherHostRegexp  = "HostRegexp"
+	matcherPath        = "Path"
+	matcherPathPrefix  = "PathPrefix"
+	matcherPathRegexp  = "PathRegexp"
+	matcherQuery       = "Query"
+	matcherQueryRegexp = "QueryRegexp"
 )
 
 // matcherArities lists Traefik v3's HTTP matchers (pkg/muxer/http/matcher.go).
 func matcherArities() map[string]arity {
 	return map[string]arity{
-		"ClientIP":        {1, 1},
-		"Method":          {1, 1},
-		matcherHost:       {1, 1},
-		matcherHostRegexp: {1, 1},
-		"Path":            {1, 1},
-		"PathRegexp":      {1, 1},
-		"PathPrefix":      {1, 1},
-		"Header":          {2, 2},
-		"HeaderRegexp":    {2, 2},
-		"Query":           {1, 2},
-		"QueryRegexp":     {1, 2},
+		"ClientIP":         {1, 1},
+		"Method":           {1, 1},
+		matcherHost:        {1, 1},
+		matcherHostRegexp:  {1, 1},
+		matcherPath:        {1, 1},
+		matcherPathRegexp:  {1, 1},
+		matcherPathPrefix:  {1, 1},
+		"Header":           {2, 2},
+		"HeaderRegexp":     {2, 2},
+		matcherQuery:       {1, 2},
+		matcherQueryRegexp: {1, 2},
 	}
 }
 
