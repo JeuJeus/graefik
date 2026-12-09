@@ -246,14 +246,25 @@ func tracedRouting(routers ...graph.Router) graph.Routing {
 	return graph.Routing{EntryPoints: []graph.EntryPoint{{Name: "web"}, {Name: "websecure"}}, Routers: routers}
 }
 
-// mustTraceRequest traces rawURL arriving on the entrypoint web.
+// mustTraceRequest is the trace of rawURL arriving on the entrypoint web,
+// which it passes without being redirected to another entrypoint.
 func mustTraceRequest(t *testing.T, routing graph.Routing, rawURL string) graph.Trace {
 	t.Helper()
-	trace, err := graph.TraceRequest(routing, "web", rawURL)
+	hops := mustTraceHops(t, routing, rawURL)
+	if len(hops) != 1 {
+		t.Fatalf("TraceRequest(web, %q) = %+v, want a single entrypoint", rawURL, hops)
+	}
+	return hops[0]
+}
+
+// mustTraceHops traces rawURL arriving on the entrypoint web.
+func mustTraceHops(t *testing.T, routing graph.Routing, rawURL string) []graph.Trace {
+	t.Helper()
+	hops, err := graph.TraceRequest(routing, "web", rawURL)
 	if err != nil {
 		t.Fatalf("TraceRequest(web, %q): %v", rawURL, err)
 	}
-	return trace
+	return hops
 }
 
 func assertTrace(t *testing.T, got, want graph.Trace) {

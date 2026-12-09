@@ -49,16 +49,17 @@ type Trace struct {
 }
 
 // TraceRequest is the path a request for rawURL takes when it arrives on the
-// given entrypoint. It only parses rawURL, never requests it.
-func TraceRequest(routing Routing, entryPoint, rawURL string) (Trace, error) {
+// given entrypoint, one Trace per entrypoint it passes. It only parses rawURL,
+// never requests it.
+func TraceRequest(routing Routing, entryPoint, rawURL string) ([]Trace, error) {
 	if !isListed(entryPoint, routing.EntryPoints) {
-		return Trace{}, ErrUnknownEntryPoint
+		return nil, ErrUnknownEntryPoint
 	}
 	req, err := RequestOf(rawURL, RequestOptions{SanitizePath: true})
 	if err != nil {
-		return Trace{}, err
+		return nil, err
 	}
-	return traceOn(routing, handlerKey{entryPoint: entryPoint, tls: req.TLS}, req), nil
+	return []Trace{traceOn(routing, handlerKey{entryPoint: entryPoint, tls: req.TLS}, req)}, nil
 }
 
 // isListed reports whether Traefik lists an entrypoint with that name.
