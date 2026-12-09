@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
+import type { GraphJSON } from "../../internal/web/ui/src/graph.ts";
 import { nodeColours } from "../../internal/web/ui/src/style.ts";
 
 const openLoaded = async (page: Page): Promise<void> => {
@@ -120,6 +121,11 @@ const chain = {
   ],
 };
 
+const openWith = async (page: Page, graph: GraphJSON): Promise<void> => {
+  await page.route("**/api/graph", (route) => route.fulfill({ json: graph }));
+  await openLoaded(page);
+};
+
 type Rgb = readonly [number, number, number];
 
 const rgbOf = (hex: string): Rgb => [channel(hex, 1), channel(hex, 3), channel(hex, 5)];
@@ -131,8 +137,7 @@ const routerGreen = rgbOf(nodeColours.enabled);
 const servicePurple = rgbOf(nodeColours.service);
 
 test("requests flow left to right: entrypoint, then router, then service", async ({ page }) => {
-  await page.route("**/api/graph", (route) => route.fulfill({ json: chain }));
-  await openLoaded(page);
+  await openWith(page, chain);
 
   const screenshot = await settledScreenshot(page.locator("#graph"));
   const [entrypoint = 0, router = 0, service = 0] = await Promise.all(
@@ -156,9 +161,15 @@ const clickRouter = async (page: Page): Promise<void> => {
   await graph.click({ position: await centreOf(page, await settledScreenshot(graph), routerGreen) });
 };
 
+// Details visible, ready for a test of what hides them.
+const openWithRouterSelected = async (page: Page): Promise<void> => {
+  await openWith(page, chain);
+  await clickRouter(page);
+  await expect(page.locator("#details")).toBeVisible();
+};
+
 test("clicking a router shows its details, Traefik's names as text", async ({ page }) => {
-  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
-  await openLoaded(page);
+  await openWith(page, chainWithMiddlewares);
 
   await clickRouter(page);
 
@@ -173,8 +184,7 @@ test("clicking a router shows its details, Traefik's names as text", async ({ pa
 
 // Status is shown by colour: selecting a router must not repaint it.
 test("a clicked router keeps its status colour", async ({ page }) => {
-  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
-  await openLoaded(page);
+  await openWith(page, chain);
   const graph = page.locator("#graph");
   const before = await centreOf(page, await settledScreenshot(graph), routerGreen);
 
@@ -185,10 +195,7 @@ test("a clicked router keeps its status colour", async ({ page }) => {
 });
 
 test("clicking the background hides the details", async ({ page }) => {
-  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
-  await openLoaded(page);
-  await clickRouter(page);
-  await expect(page.locator("#details")).toBeVisible();
+  await openWithRouterSelected(page);
 
   await page.locator("#graph").click({ position: { x: 5, y: 5 } });
 
@@ -299,10 +306,7 @@ test("a failed refresh clears the graph and the problem list", async ({ page }) 
 
 // The selected node may be gone after a reload: its details must not stay.
 test("a refresh hides the details", async ({ page }) => {
-  await page.route("**/api/graph", (route) => route.fulfill({ json: chainWithMiddlewares }));
-  await openLoaded(page);
-  await clickRouter(page);
-  await expect(page.locator("#details")).toBeVisible();
+  await openWithRouterSelected(page);
 
   await page.route("**/api/graph", answer502);
   await page.locator("#refresh").click();
