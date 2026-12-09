@@ -258,8 +258,8 @@ func TestGetGraph_ServiceServersAndStatus_AreInJSON(t *testing.T) {
 func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	failing := func(context.Context) (graph.Graph, error) {
-		return graph.Graph{}, errors.New("dial tcp traefik.internal:8080: connection refused")
+	failing := func(context.Context) (web.Snapshot, error) {
+		return web.Snapshot{}, errors.New("dial tcp traefik.internal:8080: connection refused")
 	}
 
 	rec := get(t, web.NewHandler(failing, logger, options()), "/api/graph")
@@ -304,9 +304,9 @@ func TestAllResponses_CarrySecurityHeaders(t *testing.T) {
 // A slow Traefik must end in the designed 502, not in a request that runs
 // until the server's write deadline drops the connection.
 func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
-	hanging := func(ctx context.Context) (graph.Graph, error) {
+	hanging := func(ctx context.Context) (web.Snapshot, error) {
 		<-ctx.Done()
-		return graph.Graph{}, ctx.Err()
+		return web.Snapshot{}, ctx.Err()
 	}
 	handler := web.NewHandler(hanging, discardLogger(), web.Options{FetchTimeout: 50 * time.Millisecond, AllowedHosts: []string{"example.com"}})
 
@@ -378,10 +378,10 @@ func TestGetGraph_ConcurrentRequests_ShareOneFetch(t *testing.T) {
 	const requests = 5
 	var calls atomic.Int32
 	release := make(chan struct{})
-	blocking := func(context.Context) (graph.Graph, error) {
+	blocking := func(context.Context) (web.Snapshot, error) {
 		calls.Add(1)
 		<-release
-		return graph.Graph{}, nil
+		return web.Snapshot{}, nil
 	}
 	var arrived atomic.Int32
 	handler := web.NewHandler(blocking, discardLogger(), options())
@@ -414,13 +414,13 @@ func TestGetGraph_ConcurrentRequests_ShareOneFetch(t *testing.T) {
 // started it went away.
 func TestGetGraph_FirstClientLeaves_OthersStillGetGraph(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
-	blocking := func(ctx context.Context) (graph.Graph, error) {
+	blocking := func(ctx context.Context) (web.Snapshot, error) {
 		close(started)
 		select {
 		case <-release:
-			return graph.Graph{}, nil
+			return web.Snapshot{}, nil
 		case <-ctx.Done():
-			return graph.Graph{}, ctx.Err()
+			return web.Snapshot{}, ctx.Err()
 		}
 	}
 	handler := web.NewHandler(blocking, discardLogger(), options())
@@ -462,8 +462,9 @@ func request(t *testing.T, path string) *http.Request {
 	return httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
 }
 
-func staticSource(g graph.Graph) web.GraphSource {
-	return func(context.Context) (graph.Graph, error) { return g, nil }
+// staticSource serves a snapshot holding just g.
+func staticSource(g graph.Graph) web.Source {
+	return func(context.Context) (web.Snapshot, error) { return web.Snapshot{Graph: g}, nil }
 }
 
 func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }

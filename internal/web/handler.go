@@ -15,8 +15,14 @@ import (
 	"github.com/JeuJeus/graefik/internal/graph"
 )
 
-// GraphSource supplies the current routing graph.
-type GraphSource func(context.Context) (graph.Graph, error)
+// Snapshot is Traefik's routing at one moment and the graph built from it.
+type Snapshot struct {
+	Routing graph.Routing
+	Graph   graph.Graph
+}
+
+// Source supplies the current snapshot.
+type Source func(context.Context) (Snapshot, error)
 
 // Options configure the handler.
 type Options struct {
@@ -27,7 +33,7 @@ type Options struct {
 }
 
 // NewHandler returns the HTTP handler of the application.
-func NewHandler(source GraphSource, logger *slog.Logger, opts Options) http.Handler {
+func NewHandler(source Source, logger *slog.Logger, opts Options) http.Handler {
 	shared := &sharedSource{source: source, timeout: opts.FetchTimeout}
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/graph", graphHandler(shared, logger, opts.FetchTimeout))
@@ -42,14 +48,14 @@ func graphHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.D
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), fetchTimeout)
 		defer cancel()
-		routingGraph, err := shared.get(ctx)
+		snapshot, err := shared.get(ctx)
 		if err != nil {
 			// Details (hostnames, ports) stay in the server log.
 			logger.ErrorContext(r.Context(), "fetch routing graph", "error", err)
 			http.Error(w, "routing data unavailable", http.StatusBadGateway)
 			return
 		}
-		writeGraph(w, r, logger, toResponse(routingGraph))
+		writeGraph(w, r, logger, toResponse(snapshot.Graph))
 	}
 }
 
