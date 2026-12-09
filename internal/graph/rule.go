@@ -145,21 +145,25 @@ func toString(arg ast.Expr) (string, error) {
 	return value, nil
 }
 
-// ruleError is why r's rule can't be parsed, empty if it can. A router
-// without a rule isn't flagged: Traefik reports that itself.
-func ruleError(r Router) string {
-	switch {
-	case r.Rule == "":
-		return ""
-	case r.RuleSyntax == "v2":
-		return "rule syntax v2 is not supported"
-	default:
-		return parseError(r.Rule)
+// errRuleSyntaxV2 is why a rule in Traefik's v2 syntax isn't read.
+var errRuleSyntaxV2 = errors.New("rule syntax v2 is not supported")
+
+// readRule is r's rule, parsed, or why it isn't read: v2 syntax or
+// unparseable.
+func readRule(r Router) (Expr, error) {
+	if r.RuleSyntax == "v2" {
+		return nil, errRuleSyntaxV2
 	}
+	return ParseRule(r.Rule)
 }
 
-func parseError(rule string) string {
-	if _, err := ParseRule(rule); err != nil {
+// ruleError is why r's rule can't be read, empty if it can. A router
+// without a rule isn't flagged: Traefik reports that itself.
+func ruleError(r Router) string {
+	if r.Rule == "" {
+		return ""
+	}
+	if _, err := readRule(r); err != nil {
 		return err.Error()
 	}
 	return ""

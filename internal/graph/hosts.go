@@ -25,12 +25,9 @@ func (h Hosts) clone() Hosts {
 }
 
 // hostsOf are the hosts r's rule can match; none if the rule isn't read
-// (v2 syntax or unparseable, see ruleError).
+// (see readRule).
 func hostsOf(r Router) Hosts {
-	if r.RuleSyntax == "v2" {
-		return Hosts{}
-	}
-	expr, err := ParseRule(r.Rule)
+	expr, err := readRule(r)
 	if err != nil {
 		return Hosts{}
 	}

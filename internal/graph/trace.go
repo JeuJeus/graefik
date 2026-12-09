@@ -249,10 +249,7 @@ func triedRouters(routers []Router, order RouterOrder, req Request) []triedRoute
 
 // routerVerdict is whether r's rule matches req; rules we can't read are undecidable.
 func routerVerdict(r Router, req Request) Verdict {
-	if r.RuleSyntax == "v2" {
-		return VerdictUndecidable
-	}
-	expr, err := ParseRule(r.Rule)
+	expr, err := readRule(r)
 	if err != nil {
 		return VerdictUndecidable
 	}
