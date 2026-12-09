@@ -291,6 +291,27 @@ func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
 	}
 }
 
+// Only the assumed default providers.precedence puts a router of another
+// provider and equal priority first; the operator may have changed it.
+func TestBuild_RouterBeforeALoginByProviderPrecedence_SaysItIsAssumed(t *testing.T) {
+	protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+	protected.Middlewares = []string{"auth@file"}
+	before := orderedRouter("api@docker", "Host(`shop.example`) && PathPrefix(`/api`)", 10)
+	before.Provider = "docker"
+	routing := graph.Routing{Routers: []graph.Router{protected, before}, Middlewares: []graph.Middleware{basicAuth()}}
+
+	got := mustBuildRouting(t, routing)
+
+	want := []graph.Finding{{
+		Level: graph.LevelNote, Router: "api@docker", Node: routerNode("api@docker"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
+		Title:  "Tried before a router with login",
+		Detail: "skips the login of: shop@file on web (by the assumed default providers.precedence)",
+	}}
+	if !slices.EqualFunc(got.Findings, want, equalFinding) {
+		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+	}
+}
+
 // Traefik prepends an entrypoint's middlewares to the router's own, so one
 // that both list runs twice; a path rewrite run twice changes the request.
 func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testing.T) {

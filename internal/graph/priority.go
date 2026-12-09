@@ -32,7 +32,17 @@ func skippedLogins(n Node, order RouterOrder, view exposureView) []string {
 	protected := lo.Filter(later, func(other Node, _ int) bool {
 		return sharesHostName(n, other) && guardOf(other.Middlewares, view.listed) == guardLogin
 	})
-	return lo.Map(protected, func(other Node, _ int) string { return other.ID.Name + " on " + order.EntryPoint })
+	return lo.Map(protected, func(other Node, _ int) string { return skippedLogin(n, other, order) })
+}
+
+// skippedLogin names other as "router on entrypoint", saying when only the
+// assumed providers.precedence puts n before it.
+func skippedLogin(n, other Node, order RouterOrder) string {
+	name := other.ID.Name + " on " + order.EntryPoint
+	if slices.Contains(order.PrecedenceTies, Tie{First: n.ID.Name, Second: other.ID.Name}) {
+		return name + " (by the assumed default providers.precedence)"
+	}
+	return name
 }
 
 func sharesHostName(a, b Node) bool {
