@@ -89,6 +89,19 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   any host, a `HostRegexp`, a wildcard or an unread rule
   (`internal/graph/order.go`). Equal priority alone is common, because the
   default priority is the rule length.
+- A rule is evaluated against a request host, routing path and query, the
+  way v3.8.1 matches them (`pkg/muxer/http/matcher.go`,
+  `internal/graph/evaluate.go`). `Host` ignores case. `*.x` stands for
+  exactly one label and `**.x` for one or more. Trailing dots are ignored.
+  `PathRegexp`, `HostRegexp` and `QueryRegexp` are unanchored Go (RE2)
+  regexes, linear-time on untrusted input. `Query` with one argument means
+  the key with an empty value. `Method`, `Header*` and `ClientIP` need more
+  than a URL, so they are undecidable, and `&&`, `||` and `!` follow
+  three-valued (Kleene) logic. Traefik can also match against a
+  CNAME-flattened host, a feature that is off unless configured, and the API
+  doesn't report it. The graph assumes it is off. With it off, Traefik
+  matches `HostRegexp` against an empty string as well, so a pattern that
+  matches `""` matches every host.
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.
