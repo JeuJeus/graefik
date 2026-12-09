@@ -59,6 +59,9 @@ type Node struct {
 	Middlewares []string // routers only, in the order they are applied
 	Status      Status   // routers only
 	Errors      []string // routers only; untrusted text from Traefik
+	Rule        string   // routers only; untrusted text from Traefik
+	Priority    int64    // routers only; the effective priority Traefik reports
+	TLS         bool     // routers only
 }
 
 // Graph is the routing graph.
@@ -76,6 +79,9 @@ type Router struct {
 	Parents     []string // names of parent routers (Traefik parentRefs)
 	Status      Status
 	Errors      []string
+	Rule        string
+	Priority    int64 // effective: Traefik reports len(Rule) when none is set
+	TLS         bool
 }
 
 // ErrInvalidRouter reports router data that cannot be placed in the graph.
@@ -123,6 +129,9 @@ func routerNode(r Router) Node {
 		Middlewares: slices.Clone(r.Middlewares),
 		Status:      r.Status,
 		Errors:      slices.Clone(r.Errors),
+		Rule:        r.Rule,
+		Priority:    r.Priority,
+		TLS:         r.TLS,
 	}
 }
 

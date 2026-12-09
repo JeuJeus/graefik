@@ -36,6 +36,9 @@ type nodeJSON struct {
 	Middlewares []string `json:"middlewares"`
 	Status      string   `json:"status"`
 	Errors      []string `json:"errors"`
+	Rule        string   `json:"rule"`
+	Priority    int64    `json:"priority"`
+	TLS         bool     `json:"tls"`
 }
 
 type edgeJSON struct {
@@ -53,6 +56,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("unqualified middleware gets the router's provider", checkMiddlewaresQualified(routingGraph))
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
+	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
@@ -124,6 +128,15 @@ func checkDisabledRouter(g graphJSON) func(*testing.T) {
 		n := node(t, g, "router:broken@file")
 		if n.Status != "disabled" || len(n.Errors) == 0 {
 			t.Errorf("status = %q, errors = %v; want disabled with errors", n.Status, n.Errors)
+		}
+	}
+}
+
+func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		n := node(t, g, "router:shop-admin@file")
+		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != 1000 || !n.TLS {
+			t.Errorf("router = %+v, want its rule, priority 1000 and TLS", n)
 		}
 	}
 }

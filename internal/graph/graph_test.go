@@ -159,6 +159,26 @@ func TestBuild_RouterWithStatus_KeepsStatusAndErrorsOnRouterNode(t *testing.T) {
 	}
 }
 
+func TestBuild_RouterWithRuleAndPriority_KeepsMatchSettingsOnRouterNode(t *testing.T) {
+	routers := []graph.Router{
+		{
+			Name:        "a@docker",
+			EntryPoints: []string{"websecure"},
+			Service:     "svc@docker",
+			Rule:        "Host(`a.example`)",
+			Priority:    1000,
+			TLS:         true,
+		},
+	}
+
+	got := mustBuild(t, routers)
+
+	n := findNode(t, got, graph.NodeID{Kind: graph.KindRouter, Name: "a@docker"})
+	if n.Rule != "Host(`a.example`)" || n.Priority != 1000 || !n.TLS {
+		t.Errorf("router node = %+v, want rule Host(`a.example`), priority 1000, TLS", n)
+	}
+}
+
 func TestBuild_ErrorsChangedAfterwards_GraphIsUnaffected(t *testing.T) {
 	errs := []string{"some warning"}
 	routers := []graph.Router{

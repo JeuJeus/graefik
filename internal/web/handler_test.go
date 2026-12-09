@@ -43,6 +43,20 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_RouterMatchSettings_AreInJSON(t *testing.T) {
+	router := graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}
+	g := graph.Graph{Nodes: []graph.Node{{ID: router, Rule: "Host(`a.example`)", Priority: 1000, TLS: true}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"router:a@file","kind":"router","name":"a@file","rule":"Host(` + "`a.example`" + `)","priority":1000,"tls":true}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // Error details (e.g. internal hostnames) go to the server log, never to the client.
 func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	var logs bytes.Buffer

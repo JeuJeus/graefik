@@ -62,6 +62,21 @@ func TestRouters_UnqualifiedNames_AreQualifiedWithRouterProvider(t *testing.T) {
 	assertRouters(t, got, want)
 }
 
+func TestRouters_MatchSettings_AreReturnedWithTLSAsFlag(t *testing.T) {
+	server := fakeTraefik(t, `[
+		{"name": "secure@file", "provider": "file", "rule": "Host(\u0060a.example\u0060)", "priority": 1000, "tls": {"certResolver": "le"}},
+		{"name": "plain@file", "provider": "file", "rule": "PathPrefix(\u0060/\u0060)", "priority": 15}
+	]`)
+
+	got := mustRouters(t, server)
+
+	want := []graph.Router{
+		{Name: "secure@file", Rule: "Host(`a.example`)", Priority: 1000, TLS: true, Status: graph.StatusUnknown},
+		{Name: "plain@file", Rule: "PathPrefix(`/`)", Priority: 15, Status: graph.StatusUnknown},
+	}
+	assertRouters(t, got, want)
+}
+
 func TestRouters_ParentRouterWithoutService_KeepsServiceEmpty(t *testing.T) {
 	server := fakeTraefik(t, `[{"name": "api@myprovider", "provider": "myprovider", "using": ["websecure"], "status": "enabled"}]`)
 
@@ -317,14 +332,19 @@ func TestNewClient_HTTPClientWithoutTimeout_ReturnsMissingTimeoutError(t *testin
 // assertRouters compares field by field; nil and empty slices are equal.
 func assertRouters(t *testing.T, got, want []graph.Router) {
 	t.Helper()
-	equal := func(a, b graph.Router) bool {
-		return a.Name == b.Name && a.Service == b.Service && a.Status == b.Status &&
-			slices.Equal(a.EntryPoints, b.EntryPoints) && slices.Equal(a.Middlewares, b.Middlewares) &&
-			slices.Equal(a.Parents, b.Parents) && slices.Equal(a.Errors, b.Errors)
-	}
-	if !slices.EqualFunc(got, want, equal) {
+	if !slices.EqualFunc(got, want, routersEqual) {
 		t.Errorf("routers = %+v, want %+v", got, want)
 	}
+}
+
+func routersEqual(a, b graph.Router) bool {
+	return a.Name == b.Name && a.Service == b.Service && a.Status == b.Status &&
+		a.Rule == b.Rule && a.Priority == b.Priority && a.TLS == b.TLS && routerListsEqual(a, b)
+}
+
+func routerListsEqual(a, b graph.Router) bool {
+	return slices.Equal(a.EntryPoints, b.EntryPoints) && slices.Equal(a.Middlewares, b.Middlewares) &&
+		slices.Equal(a.Parents, b.Parents) && slices.Equal(a.Errors, b.Errors)
 }
 
 // fakeTraefik serves body as the only page of GET /api/http/routers.

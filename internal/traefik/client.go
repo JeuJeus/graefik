@@ -186,14 +186,17 @@ func decodeError(err error) error {
 
 // apiRouter is the subset of Traefik's router representation we use.
 type apiRouter struct {
-	Name        string   `json:"name"`
-	Provider    string   `json:"provider"`
-	Using       []string `json:"using"` // effective entrypoints, defaults applied
-	Middlewares []string `json:"middlewares"`
-	Service     string   `json:"service"`
-	ParentRefs  []string `json:"parentRefs"` // already qualified by Traefik
-	Status      string   `json:"status"`
-	Errors      []string `json:"error"`
+	Name        string    `json:"name"`
+	Provider    string    `json:"provider"`
+	Using       []string  `json:"using"` // effective entrypoints, defaults applied
+	Middlewares []string  `json:"middlewares"`
+	Service     string    `json:"service"`
+	ParentRefs  []string  `json:"parentRefs"` // already qualified by Traefik
+	Status      string    `json:"status"`
+	Errors      []string  `json:"error"`
+	Rule        string    `json:"rule"`
+	Priority    int64     `json:"priority"`
+	TLS         *struct{} `json:"tls"` // only whether it is set; its options aren't needed
 }
 
 func toRouters(routers []apiRouter) []graph.Router {
@@ -209,6 +212,9 @@ func toRouter(r apiRouter) graph.Router {
 		Parents:     r.ParentRefs,
 		Status:      toStatus(r.Status),
 		Errors:      r.Errors,
+		Rule:        r.Rule,
+		Priority:    r.Priority,
+		TLS:         r.TLS != nil,
 	}
 }
 

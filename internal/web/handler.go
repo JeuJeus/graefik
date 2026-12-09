@@ -122,6 +122,9 @@ type nodeResponse struct {
 	Middlewares []string `json:"middlewares,omitempty"`
 	Status      string   `json:"status,omitempty"`
 	Errors      []string `json:"errors,omitempty"`
+	Rule        string   `json:"rule,omitempty"`
+	Priority    int64    `json:"priority,omitempty"`
+	TLS         bool     `json:"tls,omitempty"`
 }
 
 type edgeResponse struct {
@@ -144,6 +147,9 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Middlewares: n.Middlewares,
 		Status:      string(n.Status),
 		Errors:      n.Errors,
+		Rule:        n.Rule,
+		Priority:    n.Priority,
+		TLS:         n.TLS,
 	}
 }
 

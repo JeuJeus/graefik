@@ -29,11 +29,12 @@ http:
       entryPoints: [web, websecure]
       middlewares: [strip]
       service: whoami
-    # Explicit priority, reported as given. One entrypoint: not renamed.
+    # Explicit priority, reported as given; TLS. One entrypoint: not renamed.
     shop-admin:
       rule: Host(`shop.localhost`) && PathPrefix(`/admin`)
       entryPoints: [websecure]
       priority: 1000
+      tls: {}
       service: whoami
 
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
