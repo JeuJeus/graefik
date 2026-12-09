@@ -88,7 +88,52 @@ func TestBuild_EqualPriorityFromDifferentProviders_IsOrderedByProviderPrecedence
 
 	got := mustBuildRouting(t, routing)
 
-	assertRouterOrders(t, got, []graph.RouterOrder{{EntryPoint: "web", Routers: []string{"z@docker", "m@file", "a@internal"}}})
+	assertRouterOrders(t, got, []graph.RouterOrder{{
+		EntryPoint: "web",
+		Routers:    []string{"z@docker", "m@file", "a@internal"},
+		PrecedenceTies: []graph.Tie{
+			{First: "z@docker", Second: "m@file"},
+			{First: "z@docker", Second: "a@internal"},
+			{First: "m@file", Second: "a@internal"},
+		},
+	}})
+}
+
+// Provider precedence decides these, but only by the assumed default, so the
+// pairs are listed apart from the undefined ones.
+func TestBuild_EqualPriorityFromDifferentProvidersOnTheSameHost_IsDecidedByPrecedence(t *testing.T) {
+	fromDocker := orderedRouter("app@docker", "Host(`a.example`) && Path(`/x`)", 30)
+	fromDocker.Provider = "docker"
+	routing := graph.Routing{Routers: []graph.Router{
+		fromDocker,
+		orderedRouter("app@file", "Host(`a.example`) && Path(`/y`)", 30),
+		orderedRouter("other@file", "Host(`b.example`) && Path(`/y`)", 30),
+	}}
+
+	got := mustBuildRouting(t, routing)
+
+	assertRouterOrders(t, got, []graph.RouterOrder{{
+		EntryPoint:     "web",
+		Routers:        []string{"app@docker", "app@file", "other@file"},
+		PrecedenceTies: []graph.Tie{{First: "app@docker", Second: "app@file"}},
+	}})
+}
+
+// Providers the precedence doesn't list share the last place: their order is
+// as undefined as within one provider.
+func TestBuild_EqualPriorityFromTwoUnlistedProviders_IsATie(t *testing.T) {
+	fromInternal := orderedRouter("a@internal", "Host(`a.example`)", 30)
+	fromInternal.Provider = "internal"
+	fromPlugin := orderedRouter("b@myplugin", "Host(`a.example`)", 30)
+	fromPlugin.Provider = "myplugin"
+
+	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{fromPlugin, fromInternal}})
+
+	assertRouterOrders(t, got, []graph.RouterOrder{{
+		EntryPoint: "web",
+		Routers:    []string{"a@internal", "b@myplugin"},
+		Ties:       []graph.Tie{{First: "a@internal", Second: "b@myplugin"}},
+	}})
 }
 
 // Traefik's own order is undefined here; by name keeps the graph stable.
@@ -163,5 +208,6 @@ func assertRouterOrders(t *testing.T, g graph.Graph, want []graph.RouterOrder) {
 
 func equalRouterOrder(a, b graph.RouterOrder) bool {
 	return a.EntryPoint == b.EntryPoint && a.TLS == b.TLS &&
-		slices.Equal(a.Routers, b.Routers) && slices.Equal(a.Ties, b.Ties)
+		slices.Equal(a.Routers, b.Routers) && slices.Equal(a.Ties, b.Ties) &&
+		slices.Equal(a.PrecedenceTies, b.PrecedenceTies)
 }

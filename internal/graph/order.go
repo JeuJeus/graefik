@@ -17,10 +17,12 @@ type RouterOrder struct {
 	TLS        bool
 	Routers    []string // highest effective priority first
 	Ties       []Tie    // pairs whose relative order Traefik leaves undefined
+	// PrecedenceTies are pairs of equal priority from different providers,
+	// ordered by the assumed default providers.precedence.
+	PrecedenceTies []Tie
 }
 
-// Tie is two routers that may match the same request but have no defined
-// order between them.
+// Tie is two routers of equal priority that may match the same request.
 type Tie struct {
 	First, Second string
 }
@@ -71,11 +73,15 @@ func compareBool(a, b bool) int {
 
 func routerOrder(handler handlerKey, routers []Router) RouterOrder {
 	sorted := slices.SortedFunc(slices.Values(routers), byPriorityThenName)
+	undefined, byPrecedence := lo.FilterReject(competingPairs(sorted), func(p routerPair, _ int) bool {
+		return providerRank(p.first.Provider) == providerRank(p.second.Provider)
+	})
 	return RouterOrder{
-		EntryPoint: handler.entryPoint,
-		TLS:        handler.tls,
-		Routers:    lo.Map(sorted, func(r Router, _ int) string { return r.Name }),
-		Ties:       ties(sorted),
+		EntryPoint:     handler.entryPoint,
+		TLS:            handler.tls,
+		Routers:        lo.Map(sorted, func(r Router, _ int) string { return r.Name }),
+		Ties:           lo.Map(undefined, toTie),
+		PrecedenceTies: lo.Map(byPrecedence, toTie),
 	}
 }
 
@@ -91,19 +97,28 @@ func byPriority(a, b Router) int {
 	return cmp.Or(cmp.Compare(b.Priority, a.Priority), cmp.Compare(providerRank(b.Provider), providerRank(a.Provider)))
 }
 
-// ties are the pairs among routers, sorted byPriority, that Traefik orders
-// arbitrarily and whose rules may match the same host.
-func ties(sorted []Router) []Tie {
+type routerPair struct {
+	first, second Router
+}
+
+// competingPairs are the pairs among routers, sorted byPriority, that have
+// equal priority and whose rules may match the same host: only the provider
+// precedence, if anything, decides which one Traefik tries first.
+func competingPairs(sorted []Router) []routerPair {
 	hosts := lo.Map(sorted, func(r Router, _ int) Hosts { return hostsOf(r) })
-	var found []Tie
+	var found []routerPair
 	for i, first := range sorted {
-		for j := i + 1; j < len(sorted) && byPriority(first, sorted[j]) == 0; j++ {
+		for j := i + 1; j < len(sorted) && first.Priority == sorted[j].Priority; j++ {
 			if canOverlap(hosts[i], hosts[j]) {
-				found = append(found, Tie{First: first.Name, Second: sorted[j].Name})
+				found = append(found, routerPair{first: first, second: sorted[j]})
 			}
 		}
 	}
 	return found
+}
+
+func toTie(p routerPair, _ int) Tie {
+	return Tie{First: p.first.Name, Second: p.second.Name}
 }
 
 // canOverlap reports whether some request host may match both a and b.
