@@ -13,16 +13,13 @@ type Outcome string
 // Outcomes of TraceRequest.
 const (
 	OutcomeRouted   Outcome = "routed"    // a router hands the request to its service
-	OutcomeNotFound Outcome = "not found" // no router matches: Traefik answers 404
+	OutcomeNotFound Outcome = "not found" // no router, or no child of the parent passed last, matches: 404
 	// OutcomeRedirected: a redirect middleware in the router's chain answers,
 	// unless its condition (not read) lets the request pass. The next hop
 	// follows an entrypoint redirect; other redirects aren't followed.
 	OutcomeRedirected Outcome = "redirected"
 	// OutcomeAmbiguous: routers whose order Traefik leaves undefined both match.
 	OutcomeAmbiguous Outcome = "ambiguous"
-	// OutcomeChildrenNotTraced: a parent router takes the request and hands
-	// it to its child routers, which the trace doesn't follow yet.
-	OutcomeChildrenNotTraced Outcome = "children not traced"
 	// OutcomeRedirectLoop: an entrypoint redirect sends the request back to a
 	// handler it already passed.
 	OutcomeRedirectLoop Outcome = "redirect loop"
@@ -42,18 +39,19 @@ type Trace struct {
 	EntryPoint string
 	TLS        bool // the client connected with TLS (https), so only TLS routers are tried
 	Outcome    Outcome
-	// Candidates are routers tried before Router whose rules a URL can't
-	// decide (headers, method, client address): any may take the request instead.
+	// Candidates are routers tried before one of Routers whose rules a URL
+	// can't decide (headers, method, client address): any may take the
+	// request instead.
 	Candidates []string
 	Tied       []string // OutcomeAmbiguous: the matching routers Traefik tries in undefined order
 	// PrecedenceOver are routers of equal priority that may match too, but
-	// Router comes first only by the assumed default providers.precedence.
+	// one of Routers comes first only by the assumed default providers.precedence.
 	PrecedenceOver []string
 	// EntryPointMiddlewares run first: the entrypoint prepends them to the
 	// chain of the router it hands the request to.
 	EntryPointMiddlewares []string
-	Routers               []RouterStep // the routers the request passes, the one that takes it last
-	RedirectedBy          string       // OutcomeRedirected: the first redirect middleware of the chain
+	Routers               []RouterStep // the routers the request passes, outermost parent first
+	RedirectedBy          string       // OutcomeRedirected: the first redirect middleware of the last router's chain
 	Service               string
 	Servers               []string
 }
@@ -124,25 +122,39 @@ type triedRouter struct {
 	verdict Verdict
 }
 
-// traceOn is the path req takes through the handler: the first router that
-// matches takes it, unless its order with another matching one is undefined.
+// traceOn is the path req takes through the handler. In each router order,
+// starting with the handler's, the first router that matches takes it, unless
+// its order with another matching one is undefined; a parent router hands it
+// on to the order of its children.
 func traceOn(routing Routing, handler handlerKey, req Request) Trace {
+	trace := Trace{EntryPoint: handler.entryPoint, TLS: handler.tls, Outcome: OutcomeNotFound}
 	order := handlerOrder(routing.Routers, handler)
-	tried := triedRouters(routing.Routers, order, req)
-	notFound := Trace{EntryPoint: handler.entryPoint, TLS: handler.tls, Outcome: OutcomeNotFound}
+	for {
+		won, found := contestIn(order, routing.Routers, req)
+		trace.Candidates = lo.Uniq(slices.Concat(trace.Candidates, won.candidates))
+		if !found {
+			return trace
+		}
+		if len(won.tied) > 0 {
+			return ambiguous(trace, won)
+		}
+		trace = passedThrough(trace, won, routing)
+		if trace.RedirectedBy != "" || !isParent(won.winner, routing.Routers) {
+			return endingAt(trace, won.winner, routing.Services)
+		}
+		order = routerOrder(handler, childrenOf(won.winner, routing.Routers, trace.Routers))
+	}
+}
+
+// contestIn is the contest the first router of order that matches req wins;
+// without one, only its candidates.
+func contestIn(order RouterOrder, routers []Router, req Request) (contest, bool) {
+	tried := triedRouters(routers, order, req)
 	winner := slices.IndexFunc(tried, func(r triedRouter) bool { return r.verdict == VerdictMatch })
 	if winner < 0 {
-		notFound.Candidates = undecided(tried)
-		return notFound
+		return contest{candidates: undecided(tried)}, false
 	}
-	won := contestOf(order, tried, winner)
-	decided := notFound
-	decided.Candidates = won.candidates
-	if len(won.tied) > 0 {
-		return ambiguous(decided, won)
-	}
-	decided.PrecedenceOver = won.precedenceOver
-	return routedTo(decided, won.winner, routing)
+	return contestOf(order, tried, winner), true
 }
 
 // contest is how the first matching router won against the others.
@@ -220,31 +232,37 @@ func ambiguous(trace Trace, won contest) Trace {
 	return trace
 }
 
-// routedTo is trace continued through the router that takes the request.
-func routedTo(trace Trace, winner Router, routing Routing) Trace {
-	service, _ := lo.Find(routing.Services, func(s Service) bool { return s.Name == winner.Service })
+// passedThrough is trace continued through the router that won: its chain,
+// as far as its entrypoint prepends it, runs before the router's own.
+func passedThrough(trace Trace, won contest, routing Routing) Trace {
 	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
-	prepended := entryPointMiddlewareCount(winner, entryPoints)
-	trace.EntryPointMiddlewares = slices.Clone(winner.Middlewares[:prepended])
-	trace.Routers = []RouterStep{{Name: winner.Name, Middlewares: slices.Clone(winner.Middlewares[prepended:])}}
-	trace.Service = winner.Service
-	trace.Servers = slices.Clone(service.Servers)
-	trace.RedirectedBy, _ = firstRedirect(winner.Middlewares, routing.Middlewares)
-	trace.Outcome = routedOutcome(winner, trace.RedirectedBy, routing.Routers)
+	prepended := entryPointMiddlewareCount(won.winner, entryPoints)
+	step := RouterStep{Name: won.winner.Name, Middlewares: slices.Clone(won.winner.Middlewares[prepended:])}
+	trace.EntryPointMiddlewares = slices.Concat(trace.EntryPointMiddlewares, won.winner.Middlewares[:prepended])
+	trace.Routers = slices.Concat(trace.Routers, []RouterStep{step})
+	trace.PrecedenceOver = slices.Concat(trace.PrecedenceOver, won.precedenceOver)
+	trace.RedirectedBy, _ = firstRedirect(won.winner.Middlewares, routing.Middlewares)
 	return trace
 }
 
-// routedOutcome is what happens to a request winner takes: a redirect in its
-// chain answers before the request reaches a service or child router.
-func routedOutcome(winner Router, redirectedBy string, routers []Router) Outcome {
-	switch {
-	case redirectedBy != "":
-		return OutcomeRedirected
-	case isParent(winner, routers):
-		return OutcomeChildrenNotTraced
-	default:
-		return OutcomeRouted
-	}
+// endingAt is trace ending in the router that answers: a redirect in its
+// chain, or else its service.
+func endingAt(trace Trace, last Router, services []Service) Trace {
+	service, _ := lo.Find(services, func(s Service) bool { return s.Name == last.Service })
+	trace.Outcome = lo.Ternary(trace.RedirectedBy != "", OutcomeRedirected, OutcomeRouted)
+	trace.Service = last.Service
+	trace.Servers = slices.Clone(service.Servers)
+	return trace
+}
+
+// childrenOf are the routers in parent's muxer that the request hasn't passed
+// yet: Traefik leaves out children with errors, even warnings
+// (buildChildRoutersMuxer), and breaks cycles of parentRefs.
+func childrenOf(parent Router, routers []Router, passed []RouterStep) []Router {
+	return lo.Filter(routers, func(r Router, _ int) bool {
+		return r.Status == StatusEnabled && slices.Contains(r.Parents, parent.Name) &&
+			!slices.Contains(routerNames(passed), r.Name)
+	})
 }
 
 // isParent reports whether a router among routers names r as its parent.

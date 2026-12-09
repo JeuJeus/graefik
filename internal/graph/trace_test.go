@@ -226,21 +226,111 @@ func TestTraceRequest_NoMatchButUndecidableRouters_IsNotFoundWithCandidates(t *t
 	assertTrace(t, got, graph.Trace{EntryPoint: "web", Outcome: graph.OutcomeNotFound, Candidates: []string{"by-header@file"}})
 }
 
-// A parent router hands the request to its child routers, which D8c traces;
-// until then the trace stops at the parent and says so.
-func TestTraceRequest_MatchingParentRouter_LeavesItsChildrenUntraced(t *testing.T) {
-	parent := orderedRouter("parent@file", "Host(`app.example`)", 10)
-	parent.Service = ""
-	parent.Middlewares = []string{"auth@file"}
-	child := orderedRouter("child@file", "PathPrefix(`/api`)", 10)
-	child.EntryPoints = nil
-	child.Parents = []string{"parent@file"}
+// A parent router hands the request to a muxer of its child routers, ordered
+// like the entrypoint's routers; its middlewares run before the children's
+// (v3.8.1 pkg/server/router/router.go buildChildRoutersMuxer).
+func TestTraceRequest_MatchingParentRouter_HandsTheRequestToItsFirstMatchingChild(t *testing.T) {
+	routing := tracedRouting(parentRouter("parent@file", "auth@file"),
+		childRouter("api@file", "PathPrefix(`/api`)", 10, "parent@file"),
+		childRouter("api-v1@file", "PathPrefix(`/api/v1`)", 20, "parent@file"),
+	)
+	routing.Services = []graph.Service{{Name: "api-v1@file", Servers: []string{"http://10.0.0.7"}}}
 
-	got := mustTraceRequest(t, tracedRouting(parent, child), "http://app.example/api")
+	got := mustTraceRequest(t, routing, "http://app.example/api/v1/users")
 
 	assertTrace(t, got, graph.Trace{
-		EntryPoint: "web", Outcome: graph.OutcomeChildrenNotTraced, Routers: []graph.RouterStep{{Name: "parent@file", Middlewares: []string{"auth@file"}}},
+		EntryPoint: "web", Outcome: graph.OutcomeRouted,
+		Routers: []graph.RouterStep{{Name: "parent@file", Middlewares: []string{"auth@file"}}, {Name: "api-v1@file"}},
+		Service: "api-v1@file", Servers: []string{"http://10.0.0.7"},
 	})
+}
+
+// The parent's muxer answers 404 when no child matches, after the parent's
+// middlewares ran.
+func TestTraceRequest_MatchingParentWithoutMatchingChild_IsNotFound(t *testing.T) {
+	routing := tracedRouting(parentRouter("parent@file"),
+		childRouter("api@file", "PathPrefix(`/api`)", 10, "parent@file"),
+		childRouter("admin@file", "PathPrefix(`/admin`) && Header(`X-Admin`, `1`)", 20, "parent@file"),
+	)
+
+	got := mustTraceRequest(t, routing, "http://app.example/admin")
+
+	assertTrace(t, got, graph.Trace{
+		EntryPoint: "web", Outcome: graph.OutcomeNotFound, Candidates: []string{"admin@file"},
+		Routers: []graph.RouterStep{{Name: "parent@file"}},
+	})
+}
+
+func TestTraceRequest_ChildThatIsAParentToo_HandsTheRequestOn(t *testing.T) {
+	routing := tracedRouting(parentRouter("root@file"),
+		parentRouterOf("api@file", "PathPrefix(`/api`)", "root@file"),
+		childRouter("api-v1@file", "PathPrefix(`/api/v1`)", 10, "api@file"),
+	)
+
+	got := mustTraceRequest(t, routing, "http://app.example/api/v1")
+
+	if want := []string{"root@file", "api@file", "api-v1@file"}; !slices.Equal(routerNamesOf(got), want) {
+		t.Errorf("routers = %v, want %v", routerNamesOf(got), want)
+	}
+}
+
+// Traefik leaves a child router with errors, even a warning, out of its
+// parent's muxer (buildChildRoutersMuxer: len(childRouter.Err) > 0).
+func TestTraceRequest_ChildWithErrors_IsSkipped(t *testing.T) {
+	warned := childRouter("warned@file", "PathPrefix(`/`)", 20, "parent@file")
+	warned.Status = graph.StatusWarning
+	routing := tracedRouting(parentRouter("parent@file"), warned,
+		childRouter("fallback@file", "PathPrefix(`/`)", 10, "parent@file"))
+
+	got := mustTraceRequest(t, routing, "http://app.example/")
+
+	if takenBy(got) != "fallback@file" {
+		t.Errorf("router = %q, want fallback@file", takenBy(got))
+	}
+}
+
+// Traefik breaks a cycle of parentRefs and reports it on the routers; the
+// trace must end even if the routers it gets still form one.
+func TestTraceRequest_CycleOfParentRefs_Ends(t *testing.T) {
+	routing := tracedRouting(parentRouter("root@file"),
+		parentRouterOf("a@file", "PathPrefix(`/`)", "root@file", "b@file"),
+		parentRouterOf("b@file", "PathPrefix(`/`)", "a@file"),
+	)
+
+	got := mustTraceRequest(t, routing, "http://app.example/")
+
+	if want := []string{"root@file", "a@file", "b@file"}; got.Outcome != graph.OutcomeNotFound || !slices.Equal(routerNamesOf(got), want) {
+		t.Errorf("outcome, routers = %q, %v, want not found, %v", got.Outcome, routerNamesOf(got), want)
+	}
+}
+
+// parentRouter is a root router for app.example on web without a service,
+// with middlewares.
+func parentRouter(name string, middlewares ...string) graph.Router {
+	parent := orderedRouter(name, "Host(`app.example`)", 10)
+	parent.Service = ""
+	parent.Middlewares = middlewares
+	return parent
+}
+
+// childRouter is a router under parents, with a service of its own name.
+func childRouter(name, rule string, priority int64, parents ...string) graph.Router {
+	child := orderedRouter(name, rule, priority)
+	child.EntryPoints = nil
+	child.Parents = parents
+	child.Service = name
+	return child
+}
+
+// parentRouterOf is a router under parents that is a parent itself.
+func parentRouterOf(name, rule string, parents ...string) graph.Router {
+	router := childRouter(name, rule, 10, parents...)
+	router.Service = ""
+	return router
+}
+
+func routerNamesOf(trace graph.Trace) []string {
+	return lo.Map(trace.Routers, func(step graph.RouterStep, _ int) string { return step.Name })
 }
 
 // An entrypoint redirect is Traefik's internal router; the redirected request

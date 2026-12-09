@@ -125,6 +125,11 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   page number, `1` when there is none.
 - Multi-layer routing: child routers reference parents via `parentRefs` and have
   no entrypoints; parent routers have no service. A router needs a service or children.
+  A parent hands a request to a muxer of its children, ordered like an
+  entrypoint's routers. The parent's middlewares run first, and no matching child
+  ⇒ 404. Children with errors, even warnings, are left out (v3.8.1
+  `pkg/server/router/router.go` `buildChildRoutersMuxer`). The trace
+  (`internal/graph/trace.go`) follows this.
 - Router status and errors are kept in the graph (decision: show broken routes).
 
 ## Structure (ports & adapters)
