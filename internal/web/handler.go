@@ -125,6 +125,8 @@ type nodeResponse struct {
 	EntryPointMiddlewares int      `json:"entryPointMiddlewares,omitempty"`
 	Address               string   `json:"address,omitempty"`
 	RedirectTo            string   `json:"redirectTo,omitempty"`
+	Zone                  string   `json:"zone,omitempty"`
+	ZoneSource            string   `json:"zoneSource,omitempty"`
 	Servers               []string `json:"servers,omitempty"`
 	Status                string   `json:"status,omitempty"`
 	Errors                []string `json:"errors,omitempty"`
@@ -165,6 +167,8 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		EntryPointMiddlewares: n.EntryPointMiddlewares,
 		Address:               n.Address,
 		RedirectTo:            n.RedirectTo,
+		Zone:                  string(n.Zone),
+		ZoneSource:            string(n.ZoneSource),
 		Servers:               n.Servers,
 		Status:                string(n.Status),
 		Errors:                n.Errors,

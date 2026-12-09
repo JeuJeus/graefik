@@ -72,6 +72,23 @@ func TestGetGraph_EntryPointMiddlewareCount_IsInJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_EntryPointZones_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "public"}, Zone: graph.ZonePublic, ZoneSource: graph.ZoneSourceConfigured},
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "web"}, Zone: graph.ZoneUnknown},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"entrypoint:public","kind":"entrypoint","name":"public","zone":"public","zoneSource":"configured"},` +
+		`{"id":"entrypoint:web","kind":"entrypoint","name":"web","zone":"unknown"}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_EntryPointSettings_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{
 		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "web"}, Address: ":80", RedirectTo: "websecure"},
