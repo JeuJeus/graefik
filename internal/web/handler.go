@@ -56,15 +56,7 @@ func graphHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.D
 			http.Error(w, "routing data unavailable", http.StatusBadGateway)
 			return
 		}
-		writeGraph(w, r, logger, toResponse(snapshot.Graph))
-	}
-}
-
-func writeGraph(w http.ResponseWriter, r *http.Request, logger *slog.Logger, response graphResponse) {
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		// Headers are sent already; all we can do is record it.
-		logger.WarnContext(r.Context(), "write routing graph", "error", err)
+		writeJSON(w, r, logger, toResponse(snapshot.Graph))
 	}
 }
 
@@ -261,5 +253,13 @@ func toFindingResponse(f graph.Finding) findingResponse {
 		AnyHost:      f.Hosts.Any,
 		Title:        f.Title,
 		Detail:       f.Detail,
+	}
+}
+
+func writeJSON(w http.ResponseWriter, r *http.Request, logger *slog.Logger, response any) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		// Headers are sent already; all we can do is record it.
+		logger.WarnContext(r.Context(), "write response", "error", err)
 	}
 }

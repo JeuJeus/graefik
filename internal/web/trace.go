@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -90,13 +89,5 @@ func toHopResponse(h graph.Trace) hopResponse {
 		}),
 		RedirectedBy: h.RedirectedBy, RejectedBy: h.RejectedBy, DeniedEncodedCharacter: h.DeniedEncodedCharacter,
 		Service: h.Service, Servers: h.Servers,
-	}
-}
-
-func writeJSON(w http.ResponseWriter, r *http.Request, logger *slog.Logger, response any) {
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		// Headers are sent already; all we can do is record it.
-		logger.WarnContext(r.Context(), "write response", "error", err)
 	}
 }
