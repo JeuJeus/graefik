@@ -151,12 +151,13 @@ func Build(routing Routing) (Graph, error) {
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
 	routingNodes := nodes(routers, edges, routing)
 	listed := middlewares(routing)
+	orders := routerOrders(routers)
 	return Graph{
 		Nodes:        routingNodes,
 		Edges:        edges,
 		Middlewares:  listed,
-		RouterOrders: routerOrders(routers),
-		Findings:     findings(routingNodes, edges, listed),
+		RouterOrders: orders,
+		Findings:     findings(routingNodes, edges, listed, orders),
 	}, nil
 }
 

@@ -26,17 +26,19 @@ type Finding struct {
 }
 
 // findings are what the routing shows an operator should look at: the edges
-// tell which routers are children, the middlewares what protects them.
-func findings(nodes []Node, edges []Edge, listed []Middleware) []Finding {
+// tell which routers are children, the middlewares what protects them, the
+// orders which router an entrypoint tries first.
+func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOrder) []Finding {
 	view := exposureView{
 		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), nodes: nodes, edges: edges,
-		children: childRouters(edges), listed: listed,
+		children: childRouters(edges), listed: listed, orders: orders,
 	}
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
 			lo.T2(statusFinding(n, view.children[n.ID])),
 			lo.T2(exposureFinding(n, view)),
 			lo.T2(bypassFinding(n, view)),
+			lo.T2(priorityBypassFinding(n, view)),
 		)
 	})
 }

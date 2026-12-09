@@ -14,6 +14,7 @@ type exposureView struct {
 	edges    []Edge
 	children map[NodeID]bool
 	listed   []Middleware
+	orders   []RouterOrder
 }
 
 // guard is what first stops a request on its way to a router's service.

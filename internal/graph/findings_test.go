@@ -248,6 +248,46 @@ func TestBuild_SameRuleWithLoginOnAnotherEntryPointOnly_IsANote(t *testing.T) {
 	}
 }
 
+// The first matching router wins, so a router tried before a login-protected
+// one for the same host serves its requests without that login.
+func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
+	tests := []struct {
+		name        string
+		rule        string
+		priority    int64
+		middlewares []string
+		wantFinding bool
+	}{
+		{name: "open and tried first", rule: "Host(`shop.example`) && PathPrefix(`/api`)", priority: 20, wantFinding: true},
+		{name: "with its own login", rule: "Host(`shop.example`) && PathPrefix(`/api`)", priority: 20, middlewares: []string{"auth@file"}},
+		{name: "redirecting", rule: "Host(`shop.example`) && PathPrefix(`/api`)", priority: 20, middlewares: []string{"to-https@file"}},
+		{name: "tried after it", rule: "Host(`shop.example`) && PathPrefix(`/api`)", priority: 5},
+		{name: "other host", rule: "Host(`other.example`)", priority: 20},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+			protected.Middlewares = []string{"auth@file"}
+			before := orderedRouter("api@file", tt.rule, tt.priority)
+			before.Middlewares = tt.middlewares
+			routing := graph.Routing{
+				Routers:     []graph.Router{protected, before},
+				Middlewares: []graph.Middleware{basicAuth(), {Name: "to-https@file", Type: "redirectscheme"}},
+			}
+
+			got := mustBuildRouting(t, routing)
+
+			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
+				Level: graph.LevelNote, Router: "api@file", Hosts: graph.Hosts{Names: []string{"shop.example"}},
+				Title: "Tried before a router with login", Detail: "skips the login of: shop@file on web",
+			}}, nil)
+			if !slices.EqualFunc(got.Findings, want, equalFinding) {
+				t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+			}
+		})
+	}
+}
+
 // publicRouting is routers on the entrypoint web, which the operator declared public.
 func publicRouting(routers ...graph.Router) graph.Routing {
 	return graph.Routing{
