@@ -31,7 +31,7 @@ func RequestOf(rawURL string, options RequestOptions) (Request, error) {
 		Host:  strings.ToLower(requestURL.Hostname()),
 		Path:  routingPath(beforeRouting(*requestURL, options)),
 		Query: query(requestURL.RawQuery, options),
-		TLS:   requestURL.Scheme == "https",
+		TLS:   isTLSScheme(requestURL.Scheme),
 	}, nil
 }
 
@@ -42,7 +42,7 @@ func parseHTTPURL(rawURL string) (*url.URL, error) {
 	switch {
 	case err != nil:
 		return nil, fmt.Errorf("malformed: %w", ErrInvalidURL)
-	case requestURL.Scheme != "http" && requestURL.Scheme != "https":
+	case requestURL.Scheme != "http" && !isTLSScheme(requestURL.Scheme):
 		return nil, fmt.Errorf("scheme is not http or https: %w", ErrInvalidURL)
 	case requestURL.Hostname() == "":
 		return nil, fmt.Errorf("no host: %w", ErrInvalidURL)
@@ -151,4 +151,9 @@ func isUnreserved(c byte) bool {
 // isReserved: RFC 3986 section 2.2, plus '%' (decoding it changes the meaning).
 func isReserved(c byte) bool {
 	return strings.IndexByte(":/?#[]@!$&'()*+,;=%", c) >= 0
+}
+
+// isTLSScheme reports whether a client uses TLS for a URL with that scheme.
+func isTLSScheme(scheme string) bool {
+	return scheme == "https"
 }

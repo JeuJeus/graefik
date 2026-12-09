@@ -15,13 +15,17 @@ const (
 	OutcomeRouted   Outcome = "routed"    // a router hands the request to its service
 	OutcomeNotFound Outcome = "not found" // no router matches: Traefik answers 404
 	// OutcomeRedirected: a redirect middleware in the router's chain answers,
-	// unless its condition (not read) lets the request pass.
+	// unless its condition (not read) lets the request pass. The next hop
+	// follows an entrypoint redirect; other redirects aren't followed.
 	OutcomeRedirected Outcome = "redirected"
 	// OutcomeAmbiguous: routers whose order Traefik leaves undefined both match.
 	OutcomeAmbiguous Outcome = "ambiguous"
 	// OutcomeChildrenNotTraced: a parent router takes the request and hands
 	// it to its child routers, which the trace doesn't follow yet.
 	OutcomeChildrenNotTraced Outcome = "children not traced"
+	// OutcomeRedirectLoop: an entrypoint redirect sends the request back to a
+	// handler it already passed.
+	OutcomeRedirectLoop Outcome = "redirect loop"
 )
 
 // ErrUnknownEntryPoint reports a traced entrypoint Traefik doesn't list.
@@ -59,7 +63,48 @@ func TraceRequest(routing Routing, entryPoint, rawURL string) ([]Trace, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Trace{traceOn(routing, handlerKey{entryPoint: entryPoint, tls: req.TLS}, req)}, nil
+	return traceHops(routing, handlerKey{entryPoint: entryPoint, tls: req.TLS}, req), nil
+}
+
+// traceHops is the trace of req through each entrypoint it passes, starting
+// with handler: an entrypoint redirect sends it on to its target entrypoint.
+func traceHops(routing Routing, handler handlerKey, req Request) []Trace {
+	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
+	var hops []Trace
+	for {
+		hops = append(hops, traceOn(routing, handler, req))
+		next, redirected := entryPointRedirect(hops[len(hops)-1], entryPoints)
+		if !redirected {
+			return hops
+		}
+		if hasPassed(hops, next) {
+			hops[len(hops)-1].Outcome = OutcomeRedirectLoop
+			return hops
+		}
+		handler, req.TLS = next, next.tls
+	}
+}
+
+// hasPassed reports whether one of hops went through handler.
+func hasPassed(hops []Trace, handler handlerKey) bool {
+	return slices.ContainsFunc(hops, func(hop Trace) bool {
+		return hop.EntryPoint == handler.entryPoint && hop.TLS == handler.tls
+	})
+}
+
+// entryPointRedirect is the handler hop sends the request on to, if the
+// router that took it is its entrypoint's redirect to a listed entrypoint.
+func entryPointRedirect(hop Trace, entryPoints map[string]EntryPoint) (handlerKey, bool) {
+	from := entryPoints[hop.EntryPoint]
+	_, isTargetListed := entryPoints[from.RedirectTo]
+	isRedirect := isTargetListed && hop.Router == redirectRouterName(from)
+	return handlerKey{entryPoint: from.RedirectTo, tls: isTLSScheme(from.RedirectScheme)}, isRedirect
+}
+
+// redirectRouterName is the name of the internal router Traefik creates for
+// the entrypoint's redirect.
+func redirectRouterName(entryPoint EntryPoint) string {
+	return entryPoint.Name + "-to-" + entryPoint.RedirectTo + "@internal"
 }
 
 // isListed reports whether Traefik lists an entrypoint with that name.

@@ -3,8 +3,11 @@ package graph_test
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"testing"
+
+	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 )
@@ -239,6 +242,107 @@ func TestTraceRequest_MatchingParentRouter_LeavesItsChildrenUntraced(t *testing.
 		EntryPoint: "web", Outcome: graph.OutcomeChildrenNotTraced, Router: "parent@file",
 		RouterMiddlewares: []string{"auth@file"},
 	})
+}
+
+// An entrypoint redirect is Traefik's internal router; the redirected request
+// arrives on the target entrypoint with the redirect's scheme.
+func TestTraceRequest_EntryPointRedirect_IsFollowedToItsTarget(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`)", 10)
+	app.EntryPoints = []string{"websecure"}
+	app.TLS = true
+	routing := withEntryPointRedirect(tracedRouting(app), "web", "websecure", "https")
+
+	got := mustTraceHops(t, routing, "http://app.example/")
+
+	if len(got) != 2 {
+		t.Fatalf("hops = %+v, want web and websecure", got)
+	}
+	assertTrace(t, got[0], graph.Trace{
+		EntryPoint: "web", Outcome: graph.OutcomeRedirected, Router: "web-to-websecure@internal",
+		RouterMiddlewares: []string{"redirect-web-to-websecure@internal"},
+		RedirectedBy:      "redirect-web-to-websecure@internal", Service: "noop@internal",
+	})
+	assertTrace(t, got[1], graph.Trace{
+		EntryPoint: "websecure", TLS: true, Outcome: graph.OutcomeRouted, Router: "app@file", Service: "app@file",
+	})
+}
+
+func TestTraceRequest_EntryPointRedirectBackToAPassedHandler_IsALoop(t *testing.T) {
+	routing := withEntryPointRedirect(
+		withEntryPointRedirect(tracedRouting(), "web", "websecure", "http"),
+		"websecure", "web", "http")
+
+	got := mustTraceHops(t, routing, "http://app.example/")
+
+	outcomes := lo.Map(got, func(hop graph.Trace, _ int) graph.Outcome { return hop.Outcome })
+	if want := []graph.Outcome{graph.OutcomeRedirected, graph.OutcomeRedirectLoop}; !slices.Equal(outcomes, want) {
+		t.Errorf("outcomes = %v, want %v", outcomes, want)
+	}
+}
+
+// Like the e2e entrypoint bounce: a redirect with a configured priority ties
+// with a file router, which Traefik tries first by the default precedence.
+func TestTraceRequest_RouterBeatingTheEntryPointRedirect_IsNotRedirected(t *testing.T) {
+	bounceApp := orderedRouter("bounce-app@file", "Host(`bounce.example`)", 50)
+	routing := withRedirectPriority(withEntryPointRedirect(tracedRouting(bounceApp), "web", "websecure", "https"), 50)
+
+	t.Run("its host", func(t *testing.T) {
+		got := mustTraceRequest(t, routing, "http://bounce.example/")
+
+		if got.Router != "bounce-app@file" || !slices.Equal(got.PrecedenceOver, []string{"web-to-websecure@internal"}) {
+			t.Errorf("router, precedence over = %q, %v, want bounce-app@file, [web-to-websecure@internal]",
+				got.Router, got.PrecedenceOver)
+		}
+	})
+	t.Run("another host", func(t *testing.T) {
+		if got := mustTraceHops(t, routing, "http://other.example/"); len(got) != 2 {
+			t.Errorf("hops = %+v, want web, then websecure", got)
+		}
+	})
+}
+
+// The trace only follows a redirect to an entrypoint Traefik lists.
+func TestTraceRequest_EntryPointRedirectToAnUnlistedEntryPoint_IsNotFollowed(t *testing.T) {
+	routing := withEntryPointRedirect(tracedRouting(), "web", "ghost", "https")
+
+	got := mustTraceRequest(t, routing, "http://app.example/")
+
+	if got.Outcome != graph.OutcomeRedirected || got.Router != "web-to-ghost@internal" {
+		t.Errorf("outcome, router = %q, %q, want redirected, web-to-ghost@internal", got.Outcome, got.Router)
+	}
+}
+
+// withRedirectPriority is routing with its internal redirect routers at a
+// configured priority instead of Traefik's default MaxInt64-1.
+func withRedirectPriority(routing graph.Routing, priority int64) graph.Routing {
+	routing.Routers = lo.Map(routing.Routers, func(r graph.Router, _ int) graph.Router {
+		if r.Provider == "internal" {
+			r.Priority = priority
+		}
+		return r
+	})
+	return routing
+}
+
+// withEntryPointRedirect is routing with Traefik's redirect from one entrypoint
+// to another: the internal router and middleware it creates for it.
+func withEntryPointRedirect(routing graph.Routing, from, to, scheme string) graph.Routing {
+	name := from + "-to-" + to
+	redirect := graph.Router{
+		Name: name + "@internal", Provider: "internal", EntryPoints: []string{from},
+		Middlewares: []string{"redirect-" + name + "@internal"}, Service: "noop@internal",
+		Status: graph.StatusEnabled, Rule: "HostRegexp(`^.+$`)", Priority: math.MaxInt64 - 1,
+	}
+	routing.Routers = append(slices.Clone(routing.Routers), redirect)
+	routing.Middlewares = append(slices.Clone(routing.Middlewares),
+		graph.Middleware{Name: "redirect-" + name + "@internal", Type: "redirectscheme"})
+	routing.EntryPoints = lo.Map(routing.EntryPoints, func(ep graph.EntryPoint, _ int) graph.EntryPoint {
+		if ep.Name == from {
+			ep.RedirectTo, ep.RedirectScheme = to, scheme
+		}
+		return ep
+	})
+	return routing
 }
 
 // tracedRouting is routers behind the entrypoints web and websecure.
