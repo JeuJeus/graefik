@@ -24,6 +24,19 @@ func TestTraceRequest_MatchingRouter_RoutesToItsServiceAndServers(t *testing.T) 
 	})
 }
 
+// The entrypoint's own request options shape what its routers see: with
+// sanitizePath off, /x/../admin isn't routed as /admin.
+func TestTraceRequest_EntryPointRequestOptions_ShapeTheRoutedRequest(t *testing.T) {
+	routing := tracedRouting(orderedRouter("admin@file", "Path(`/admin`)", 10))
+	routing.EntryPoints[0].Request = graph.RequestOptions{SanitizePath: false}
+
+	got := mustTraceRequest(t, routing, "http://app.example/x/../admin")
+
+	if got.Outcome != graph.OutcomeNotFound {
+		t.Errorf("trace = %+v, want not found for the unsanitized path", got)
+	}
+}
+
 // Traefik tries the entrypoint's routers highest priority first; routers on
 // other entrypoints never see the request.
 func TestTraceRequest_FirstMatchInPriorityOrderOnTheEntryPoint_Wins(t *testing.T) {
@@ -545,9 +558,13 @@ func withEntryPointRedirect(routing graph.Routing, from, to, scheme string) grap
 	return routing
 }
 
-// tracedRouting is routers behind the entrypoints web and websecure.
+// tracedRouting is routers behind the entrypoints web and websecure, both
+// with Traefik's default request options.
 func tracedRouting(routers ...graph.Router) graph.Routing {
-	return graph.Routing{EntryPoints: []graph.EntryPoint{{Name: "web"}, {Name: "websecure"}}, Routers: routers}
+	return graph.Routing{
+		EntryPoints: []graph.EntryPoint{{Name: "web", Request: defaultOptions()}, {Name: "websecure", Request: defaultOptions()}},
+		Routers:     routers,
+	}
 }
 
 // mustTraceRequest is the trace of rawURL arriving on the entrypoint web,

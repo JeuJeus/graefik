@@ -64,10 +64,11 @@ type Trace struct {
 // given entrypoint, one Trace per entrypoint it passes. It only parses rawURL,
 // never requests it.
 func TraceRequest(routing Routing, entryPoint, rawURL string) ([]Trace, error) {
-	if !isListed(entryPoint, routing.EntryPoints) {
+	arrival, listed := lo.Find(routing.EntryPoints, func(ep EntryPoint) bool { return ep.Name == entryPoint })
+	if !listed {
 		return nil, ErrUnknownEntryPoint
 	}
-	request, err := routedRequestOf(rawURL, RequestOptions{SanitizePath: true})
+	request, err := routedRequestOf(rawURL, arrival.Request)
 	if err != nil {
 		return nil, err
 	}
@@ -113,11 +114,6 @@ func entryPointRedirect(hop Trace, entryPoints map[string]EntryPoint) (handlerKe
 // the entrypoint's redirect.
 func redirectRouterName(entryPoint EntryPoint) string {
 	return entryPoint.Name + "-to-" + entryPoint.RedirectTo + "@internal"
-}
-
-// isListed reports whether Traefik lists an entrypoint with that name.
-func isListed(entryPoint string, listed []EntryPoint) bool {
-	return slices.ContainsFunc(listed, func(ep EntryPoint) bool { return ep.Name == entryPoint })
 }
 
 // triedRouter is a router the handler tries, with its verdict on the request.

@@ -134,6 +134,7 @@ type EntryPoint struct {
 	// RedirectScheme is the scheme of that redirect, as Traefik reports it
 	// (its default is https).
 	RedirectScheme string
+	Request        RequestOptions // how the entrypoint changes a request before routing it
 }
 
 // Build constructs the routing graph from the given routing data.
