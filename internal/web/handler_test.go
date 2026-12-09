@@ -90,6 +90,21 @@ func TestGetGraph_Middlewares_AreListedBesideTheGraph(t *testing.T) {
 	}
 }
 
+func TestGetGraph_ServiceServersAndStatus_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindService, Name: "app@file"}, Servers: []string{"http://10.0.0.5:8080"}, Status: graph.StatusEnabled},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"service:app@file","kind":"service","name":"app@file","servers":["http://10.0.0.5:8080"],"status":"enabled"}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // Error details (e.g. internal hostnames) go to the server log, never to the client.
 func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	var logs bytes.Buffer

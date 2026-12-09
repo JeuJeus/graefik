@@ -246,6 +246,14 @@ func TestBuild_InvalidName_ReturnsErrorOfTheItemKind(t *testing.T) {
 			graph.Routing{Middlewares: []graph.Middleware{{Name: "auth@file", Type: "basicauth"}, {Name: "auth@file", Type: "forwardauth"}}},
 			graph.ErrInvalidMiddleware,
 		},
+		"service with empty name": {
+			graph.Routing{Services: []graph.Service{{Name: ""}}},
+			graph.ErrInvalidService,
+		},
+		"services with duplicate name": {
+			graph.Routing{Services: []graph.Service{{Name: "app@file"}, {Name: "app@file"}}},
+			graph.ErrInvalidService,
+		},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {

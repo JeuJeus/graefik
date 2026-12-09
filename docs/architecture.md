@@ -45,6 +45,9 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   middleware's **full config, credentials included** (basicAuth users,
   header values, forwardAuth addresses, plugin keys) — read only through a
   field allowlist (threat model, "Secrets leakage").
+- `GET /api/http/services` is paginated like routers; load balancers list
+  `loadBalancer.servers[].url` (which may carry user info). Every listed
+  service becomes a graph node, also one no router uses.
 - Middleware `type` is lower-case (`ipallowlist`, `headers`, …); services list
   their routers in `usedBy` (empty when unused).
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.

@@ -68,8 +68,8 @@ http:
       loadBalancer:
         servers:
           - url: http://127.0.0.1:9
-    # Referenced by no router.
+    # Referenced by no router. Fake credentials in the URL must not reach our JSON.
     unused:
       loadBalancer:
         servers:
-          - url: http://127.0.0.1:9
+          - url: http://user:e2e-secret-marker@127.0.0.1:9

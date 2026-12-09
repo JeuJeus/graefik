@@ -123,6 +123,7 @@ type nodeResponse struct {
 	Middlewares []string `json:"middlewares,omitempty"`
 	Address     string   `json:"address,omitempty"`
 	RedirectTo  string   `json:"redirectTo,omitempty"`
+	Servers     []string `json:"servers,omitempty"`
 	Status      string   `json:"status,omitempty"`
 	Errors      []string `json:"errors,omitempty"`
 	Rule        string   `json:"rule,omitempty"`
@@ -160,6 +161,7 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Middlewares: n.Middlewares,
 		Address:     n.Address,
 		RedirectTo:  n.RedirectTo,
+		Servers:     n.Servers,
 		Status:      string(n.Status),
 		Errors:      n.Errors,
 		Rule:        n.Rule,

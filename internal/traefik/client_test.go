@@ -139,6 +139,40 @@ func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {
 	}
 }
 
+// A server URL may carry credentials (http://user:password@host); they are
+// stripped, and a URL too broken to strip them from is left out.
+func TestServices_ReturnsServerURLsWithoutCredentials(t *testing.T) {
+	server := fakeList(t, "/api/http/services", `[
+		{"name": "app@docker", "provider": "docker", "type": "loadbalancer", "status": "enabled",
+		 "loadBalancer": {"servers": [
+			{"url": "http://10.0.0.5:8080"},
+			{"url": "https://user:SECRET-PASSWORD@10.0.0.6/base"},
+			{"url": "http://user:SECRET-BROKEN@[::1"}
+		 ]},
+		 "serverStatus": {"http://10.0.0.5:8080": "UP"}, "usedBy": ["a@docker"]},
+		{"name": "canary@file", "provider": "file", "type": "weighted", "status": "warning",
+		 "weighted": {"services": [{"name": "app@docker", "weight": 1}]}},
+		{"name": "noop@internal", "provider": "internal", "status": "enabled"}
+	]`)
+
+	got, err := newClient(t, server).Services(t.Context())
+	if err != nil {
+		t.Fatalf("Services: unexpected error: %v", err)
+	}
+
+	want := []graph.Service{
+		{Name: "app@docker", Servers: []string{"http://10.0.0.5:8080", "https://10.0.0.6/base"}, Status: graph.StatusEnabled},
+		{Name: "canary@file", Status: graph.StatusWarning},
+		{Name: "noop@internal", Status: graph.StatusEnabled},
+	}
+	if !slices.EqualFunc(got, want, servicesEqual) {
+		t.Errorf("services = %+v, want %+v", got, want)
+	}
+	if dump := fmt.Sprintf("%#v", got); strings.Contains(dump, "SECRET") {
+		t.Errorf("services leak a secret: %s", dump)
+	}
+}
+
 func TestRouters_ParentRouterWithoutService_KeepsServiceEmpty(t *testing.T) {
 	server := fakeTraefik(t, `[{"name": "api@myprovider", "provider": "myprovider", "using": ["websecure"], "status": "enabled"}]`)
 
@@ -416,6 +450,10 @@ func entryPointsEqual(a, b graph.EntryPoint) bool {
 
 func middlewaresEqual(a, b graph.Middleware) bool {
 	return a.Name == b.Name && a.Type == b.Type && a.Status == b.Status && slices.Equal(a.SourceRanges, b.SourceRanges)
+}
+
+func servicesEqual(a, b graph.Service) bool {
+	return a.Name == b.Name && a.Status == b.Status && slices.Equal(a.Servers, b.Servers)
 }
 
 // fakeTraefik serves body as the only page of GET /api/http/routers.

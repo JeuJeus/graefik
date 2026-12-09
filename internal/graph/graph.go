@@ -60,7 +60,8 @@ type Node struct {
 	Middlewares []string // routers and entrypoints, in the order they are applied
 	Address     string   // entrypoints only
 	RedirectTo  string   // entrypoints only; the entrypoint all requests are redirected to
-	Status      Status   // routers only
+	Servers     []string // services only: the URLs it balances over
+	Status      Status   // routers and services
 	Errors      []string // routers only; untrusted text from Traefik
 	Rule        string   // routers only; untrusted text from Traefik
 	Priority    int64    // routers only; the effective priority Traefik reports
@@ -98,11 +99,15 @@ var ErrInvalidEntryPoint = errors.New("invalid entrypoint")
 // ErrInvalidMiddleware reports middleware data that cannot be listed with the graph.
 var ErrInvalidMiddleware = errors.New("invalid middleware")
 
+// ErrInvalidService reports service data that cannot be placed in the graph.
+var ErrInvalidService = errors.New("invalid service")
+
 // Routing is everything Traefik reports that the graph is built from.
 type Routing struct {
 	Routers     []Router
 	EntryPoints []EntryPoint
 	Middlewares []Middleware
+	Services    []Service
 }
 
 // EntryPoint is the routing information the graph needs about a Traefik entrypoint.
@@ -122,7 +127,7 @@ func Build(routing Routing) (Graph, error) {
 	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
 	return Graph{
-		Nodes:       nodes(routers, edges, routing.EntryPoints),
+		Nodes:       nodes(routers, edges, routing),
 		Edges:       edges,
 		Middlewares: cloneMiddlewares(routing.Middlewares),
 	}, nil
@@ -133,10 +138,12 @@ func validate(routing Routing) error {
 	routerNames := lo.Map(routing.Routers, func(r Router, _ int) string { return r.Name })
 	entryPointNames := lo.Map(routing.EntryPoints, func(ep EntryPoint, _ int) string { return ep.Name })
 	middlewareNames := lo.Map(routing.Middlewares, func(m Middleware, _ int) string { return m.Name })
+	serviceNames := lo.Map(routing.Services, func(s Service, _ int) string { return s.Name })
 	return cmp.Or(
 		validateNames(routerNames, "router", ErrInvalidRouter),
 		validateNames(entryPointNames, "entrypoint", ErrInvalidEntryPoint),
 		validateNames(middlewareNames, "middleware", ErrInvalidMiddleware),
+		validateNames(serviceNames, "service", ErrInvalidService),
 	)
 }
 
@@ -157,11 +164,21 @@ func validateNames(names []string, what string, invalid error) error {
 }
 
 // nodes lists routers first, then the nodes the edges connect, then the
-// entrypoints no router uses.
-func nodes(routers []Router, edges []Edge, entryPoints []EntryPoint) []Node {
+// listed entrypoints and services nothing connects (open ports without
+// routers, unused services).
+func nodes(routers []Router, edges []Edge, routing Routing) []Node {
 	endpoints := endpointIDs(edges)
+	listed := listedNodes(routing)
 	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r) })
-	return slices.Concat(routerNodes, endpointNodes(endpoints, entryPoints), unconnectedEntryPointNodes(endpoints, entryPoints))
+	return slices.Concat(routerNodes, endpointNodes(endpoints, listed), unconnectedNodes(endpoints, listed))
+}
+
+// listedNodes are the nodes of the entrypoints and services Traefik lists, with their data.
+func listedNodes(routing Routing) []Node {
+	return slices.Concat(
+		lo.Map(routing.EntryPoints, func(ep EntryPoint, _ int) Node { return entryPointNode(ep) }),
+		lo.Map(routing.Services, func(s Service, _ int) Node { return serviceNode(s) }),
+	)
 }
 
 // endpointIDs are the non-router nodes the edges connect, each once, in first-seen order.
@@ -170,17 +187,19 @@ func endpointIDs(edges []Edge) []NodeID {
 	return lo.Filter(lo.Uniq(ids), func(id NodeID, _ int) bool { return id.Kind != KindRouter })
 }
 
-// endpointNodes are the nodes of endpoints; listed entrypoints carry their data.
-func endpointNodes(endpoints []NodeID, entryPoints []EntryPoint) []Node {
-	listed := lo.KeyBy(entryPoints, func(ep EntryPoint) NodeID { return entryPointID(ep.Name) })
-	return lo.Map(endpoints, func(id NodeID, _ int) Node { return endpointNode(id, listed) })
+// endpointNodes are the nodes of endpoints; listed ones carry their data.
+func endpointNodes(endpoints []NodeID, listed []Node) []Node {
+	listedByID := lo.KeyBy(listed, func(n Node) NodeID { return n.ID })
+	return lo.Map(endpoints, func(id NodeID, _ int) Node { return lo.ValueOr(listedByID, id, Node{ID: id}) })
 }
 
-func endpointNode(id NodeID, listedEntryPoints map[NodeID]EntryPoint) Node {
-	if ep, isListed := listedEntryPoints[id]; isListed {
-		return entryPointNode(ep)
-	}
-	return Node{ID: id}
+// unconnectedNodes are the listed nodes no edge connects.
+func unconnectedNodes(connected []NodeID, listed []Node) []Node {
+	isConnected := lo.Keyify(connected)
+	return lo.Filter(listed, func(n Node, _ int) bool {
+		_, found := isConnected[n.ID]
+		return !found
+	})
 }
 
 func routerNode(r Router) Node {
@@ -222,7 +241,7 @@ func serviceEdges(r Router) []Edge {
 	if r.Service == "" {
 		return nil
 	}
-	return []Edge{{From: routerID(r), To: NodeID{Kind: KindService, Name: r.Service}}}
+	return []Edge{{From: routerID(r), To: serviceID(r.Service)}}
 }
 
 func routerID(r Router) NodeID {

@@ -53,8 +53,11 @@ export const toElements = (graph: GraphJSON): readonly Element[] => [
 const toNode = (node: NodeJSON): NodeElement => ({
   group: "nodes",
   data: { id: node.id, label: node.name },
-  classes: [node.kind, node.status].filter(isKnownClass),
+  classes: [node.kind, statusClass(node)].filter(isKnownClass),
 });
+
+// Only routers are coloured by status; other kinds keep their kind colour.
+const statusClass = (node: NodeJSON): string | undefined => (node.kind === "router" ? node.status : undefined);
 
 const toEdge = (edge: EdgeJSON): EdgeElement => ({
   group: "edges",

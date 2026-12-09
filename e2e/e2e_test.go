@@ -51,6 +51,7 @@ type nodeJSON struct {
 	TLS         bool     `json:"tls"`
 	Address     string   `json:"address"`
 	RedirectTo  string   `json:"redirectTo"`
+	Servers     []string `json:"servers"`
 }
 
 type edgeJSON struct {
@@ -71,7 +72,8 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
-	t.Run("middleware credentials never reach the JSON", checkNoMiddlewareSecrets(appURL))
+	t.Run("services carry servers, unused ones included", checkServices(routingGraph))
+	t.Run("credentials never reach the JSON", checkNoSecrets(appURL))
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
@@ -189,10 +191,24 @@ func checkMiddlewares(g graphJSON) func(*testing.T) {
 	}
 }
 
-func checkNoMiddlewareSecrets(appURL string) func(*testing.T) {
+func checkServices(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for id, servers := range map[string][]string{
+			"service:whoami@file": {"http://127.0.0.1:9"},
+			"service:unused@file": {"http://127.0.0.1:9"}, // credentials stripped
+		} {
+			if got := node(t, g, id).Servers; !slices.Equal(got, servers) {
+				t.Errorf("%s servers = %v, want %v", id, got, servers)
+			}
+		}
+	}
+}
+
+// The fixture hides fake credentials in middleware config and a server URL.
+func checkNoSecrets(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
 		if body := getBody(t, appURL+"/api/graph"); strings.Contains(body, "e2e-secret-marker") {
-			t.Errorf("graph JSON leaks middleware config: %s", body)
+			t.Errorf("graph JSON leaks credentials: %s", body)
 		}
 	}
 }

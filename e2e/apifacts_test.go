@@ -69,7 +69,7 @@ func runAPIFactChecks(traefikURL string) func(*testing.T) {
 		t.Run("entrypoint redirect is an internal router", checkRedirectRouter(api))
 		t.Run("middleware type is reported lower-case", checkMiddlewareTypes(api))
 		t.Run("unused service is listed without users", checkUnusedService(api))
-		t.Run("middleware config with credentials is exposed", checkMiddlewareConfigExposed(traefikURL))
+		t.Run("middleware config and server URLs with credentials are exposed", checkCredentialsExposed(traefikURL))
 	}
 }
 
@@ -173,12 +173,14 @@ func checkUnusedService(api rawAPI) func(*testing.T) {
 	}
 }
 
-// Why the client decodes middlewares through a field allowlist; also keeps
-// the graph's "no secrets" check from passing trivially.
-func checkMiddlewareConfigExposed(traefikURL string) func(*testing.T) {
+// Why the client decodes through allowlists and strips server URL user info;
+// also keeps the graph's "no secrets" check from passing trivially.
+func checkCredentialsExposed(traefikURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		if body := getBody(t, traefikURL+"/api/http/middlewares"); !strings.Contains(body, "e2e-secret-marker") {
-			t.Errorf("Traefik no longer exposes middleware config; body = %s", body)
+		for _, path := range []string{"/api/http/middlewares", "/api/http/services"} {
+			if body := getBody(t, traefikURL+path); !strings.Contains(body, "e2e-secret-marker") {
+				t.Errorf("%s no longer exposes the fixture's credentials; body = %s", path, body)
+			}
 		}
 	}
 }

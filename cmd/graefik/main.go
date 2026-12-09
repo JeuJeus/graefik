@@ -78,7 +78,11 @@ func fetchRouting(ctx context.Context, client *traefik.Client) (graph.Routing, e
 	if err != nil {
 		return graph.Routing{}, err
 	}
-	return graph.Routing{Routers: routers, EntryPoints: entryPoints, Middlewares: middlewares}, nil
+	services, err := client.Services(ctx)
+	if err != nil {
+		return graph.Routing{}, err
+	}
+	return graph.Routing{Routers: routers, EntryPoints: entryPoints, Middlewares: middlewares, Services: services}, nil
 }
 
 func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *http.Server {

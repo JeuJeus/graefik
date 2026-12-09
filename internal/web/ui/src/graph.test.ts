@@ -47,6 +47,18 @@ test("classes contain only known kinds and statuses", () => {
   assert.deepEqual(classes, [["service"], []]);
 });
 
+// Colour shows the kind; only routers are coloured by status, so a service
+// with a status must keep its service colour.
+test("a service with a status is classed by kind only", () => {
+  const elements = toElements({
+    nodes: [{ id: "service:svc@docker", kind: "service", name: "svc@docker", status: "enabled" }],
+    edges: [],
+  });
+
+  const classes = elements.flatMap((e) => (e.group === "nodes" ? [e.classes] : []));
+  assert.deepEqual(classes, [["service"]]);
+});
+
 test("problems lists routers that are not enabled, with Traefik's errors", () => {
   const graph = {
     nodes: [
