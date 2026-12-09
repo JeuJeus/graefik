@@ -205,16 +205,33 @@ func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
 	}
 }
 
+// A finding names the node it concerns; only router findings name a router.
+func TestGetGraph_Findings_NameTheirNode(t *testing.T) {
+	g := graph.Graph{Findings: []graph.Finding{
+		{Level: graph.LevelNote, Node: graph.NodeID{Kind: graph.KindRouter, Name: "app@file"}, Router: "app@file", Title: "t"},
+		{Level: graph.LevelNote, Node: graph.NodeID{Kind: graph.KindService, Name: "unused@file"}, Title: "u"},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"findings":[` +
+		`{"level":"note","node":"router:app@file","router":"app@file","title":"t"},` +
+		`{"level":"note","node":"service:unused@file","title":"u"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_Findings_AreListedBesideTheGraph(t *testing.T) {
 	g := graph.Graph{Findings: []graph.Finding{{
-		Level: graph.LevelError, Router: "app@file",
+		Level: graph.LevelError, Node: graph.NodeID{Kind: graph.KindRouter, Name: "app@file"}, Router: "app@file",
 		Hosts: graph.Hosts{Names: []string{"a.example"}, Patterns: []string{`^b\.`}, Any: true},
 		Title: "Router disabled", Detail: `the service "<x>" does not exist`,
 	}}}
 
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
-	want := `{"nodes":[],"edges":[],"findings":[{"level":"error","router":"app@file",` +
+	want := `{"nodes":[],"edges":[],"findings":[{"level":"error","node":"router:app@file","router":"app@file",` +
 		`"hosts":["a.example"],"hostPatterns":["^b\\."],"anyHost":true,` +
 		`"title":"Router disabled","detail":"the service \"\u003cx\u003e\" does not exist"}]}` + "\n"
 	if got := rec.Body.String(); got != want {

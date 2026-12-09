@@ -23,7 +23,7 @@ func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
 			errors: []string{`the service "missing@file" does not exist`, "second"},
 			want: []graph.Finding{{
 				Level:  graph.LevelError,
-				Router: "app@file",
+				Router: "app@file", Node: routerNode("app@file"),
 				Hosts:  graph.Hosts{Names: []string{"a.example"}},
 				Title:  "Router disabled",
 				Detail: `the service "missing@file" does not exist; second`,
@@ -35,7 +35,7 @@ func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
 			errors: []string{"some warning"},
 			want: []graph.Finding{{
 				Level:  graph.LevelWarning,
-				Router: "app@file",
+				Router: "app@file", Node: routerNode("app@file"),
 				Hosts:  graph.Hosts{Names: []string{"a.example"}},
 				Title:  "Router has warnings",
 				Detail: "some warning",
@@ -46,9 +46,9 @@ func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
 			status: graph.StatusUnknown,
 			want: []graph.Finding{{
 				Level:  graph.LevelWarning,
-				Router: "app@file",
-				Hosts:  graph.Hosts{Names: []string{"a.example"}},
-				Title:  "Router status unknown",
+				Router: "app@file", Node: routerNode("app@file"),
+				Hosts: graph.Hosts{Names: []string{"a.example"}},
+				Title: "Router status unknown",
 			}},
 		},
 		{
@@ -82,7 +82,7 @@ func TestBuild_ChildRouterWithWarnings_IsAnError(t *testing.T) {
 	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{parent, child}})
 
 	want := []graph.Finding{{
-		Level: graph.LevelError, Router: "api-v1@file", Hosts: graph.Hosts{Any: true},
+		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Any: true},
 		Title: "Child router left out by its parent", Detail: "some warning",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -238,7 +238,7 @@ func TestBuild_SameRuleWithLoginOnAnotherEntryPointOnly_IsANote(t *testing.T) {
 			got := mustBuildRouting(t, routing)
 
 			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
-				Level: graph.LevelNote, Router: "shop@file", Hosts: graph.Hosts{Names: []string{"shop.example"}},
+				Level: graph.LevelNote, Router: "shop@file", Node: routerNode("shop@file"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
 				Title: "Login on other entrypoints only", Detail: "login on: websecure; none on: web",
 			}}, nil)
 			if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -278,7 +278,7 @@ func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
 			got := mustBuildRouting(t, routing)
 
 			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
-				Level: graph.LevelNote, Router: "api@file", Hosts: graph.Hosts{Names: []string{"shop.example"}},
+				Level: graph.LevelNote, Router: "api@file", Node: routerNode("api@file"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
 				Title: "Tried before a router with login", Detail: "skips the login of: shop@file on web",
 			}}, nil)
 			if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -316,7 +316,7 @@ func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testin
 			got := mustBuildRouting(t, routing)
 
 			want := lo.Ternary(tt.wantFinding, []graph.Finding{{
-				Level: graph.LevelWarning, Router: "app@file", Hosts: graph.Hosts{Names: []string{"a.example"}},
+				Level: graph.LevelWarning, Router: "app@file", Node: routerNode("app@file"), Hosts: graph.Hosts{Names: []string{"a.example"}},
 				Title: "Middleware runs twice", Detail: "on the entrypoint and the router: strip@file",
 			}}, nil)
 			if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -341,9 +341,13 @@ func basicAuth() graph.Middleware {
 
 func publicWithoutLogin(router string, hosts graph.Hosts) graph.Finding {
 	return graph.Finding{
-		Level: graph.LevelNote, Router: router, Hosts: hosts,
+		Level: graph.LevelNote, Router: router, Node: routerNode(router), Hosts: hosts,
 		Title: "Public router without login", Detail: "public entrypoints: web",
 	}
+}
+
+func routerNode(name string) graph.NodeID {
+	return graph.NodeID{Kind: graph.KindRouter, Name: name}
 }
 
 func equalFinding(a, b graph.Finding) bool {

@@ -19,7 +19,8 @@ const (
 // Finding is something about the routing an operator should look at.
 type Finding struct {
 	Level  Level
-	Router string // the router it concerns
+	Node   NodeID // the node it concerns
+	Router string // the router it concerns; empty for other nodes
 	Hosts  Hosts  // the hosts that router can match
 	Title  string // fixed text
 	Detail string // may contain untrusted text from Traefik
@@ -51,7 +52,7 @@ func present(candidates ...lo.Tuple2[Finding, bool]) []Finding {
 
 // routerFinding is a finding about the router n.
 func routerFinding(n Node, level Level, title, detail string) Finding {
-	return Finding{Level: level, Router: n.ID.Name, Hosts: n.Hosts, Title: title, Detail: detail}
+	return Finding{Level: level, Node: n.ID, Router: n.ID.Name, Hosts: n.Hosts, Title: title, Detail: detail}
 }
 
 // childRouters are the routers a parent router hands requests to.
