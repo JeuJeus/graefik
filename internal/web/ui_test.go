@@ -37,25 +37,18 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 	}
 }
 
-func TestUI_IndexPageLinksTheFavicon(t *testing.T) {
+func TestUI_IndexPageShowsNameAndFavicon(t *testing.T) {
 	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
 
 	body := get(t, handler, "/").Body.String()
 
-	const faviconLink = `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`
-	if !strings.Contains(body, faviconLink) {
-		t.Errorf("index page does not contain %s", faviconLink)
-	}
-}
-
-func TestUI_IndexPageIsNamedTraefikRoutingGraph(t *testing.T) {
-	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
-
-	body := get(t, handler, "/").Body.String()
-
-	for _, want := range []string{"<title>Traefik Routing Graph</title>", "<h1>Traefik Routing Graph</h1>"} {
+	for name, want := range map[string]string{
+		"title":        "<title>Traefik Routing Graph</title>",
+		"heading":      "<h1>Traefik Routing Graph</h1>",
+		"favicon link": `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`,
+	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("index page does not contain %s", want)
+			t.Errorf("index page has no %s: %s", name, want)
 		}
 	}
 }
