@@ -89,3 +89,12 @@ func flattenedInside(names []string, byName map[string]Middleware, enclosing []s
 		}
 	})
 }
+
+// firstWithRole is the first middleware of chain, as listed, with one of the
+// roles. The role comes from the type, so the middlewares may be Traefik's
+// list as read or the graph's.
+func firstWithRole(chain []string, listed []Middleware, roles ...Role) (Middleware, bool) {
+	byName := lo.KeyBy(listed, func(m Middleware) string { return m.Name })
+	name, found := lo.Find(chain, func(name string) bool { return slices.Contains(roles, roleOf(byName[name].Type)) })
+	return byName[name], found
+}

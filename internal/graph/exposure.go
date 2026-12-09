@@ -159,11 +159,8 @@ func (w wayStarts) find(id NodeID, onPath []NodeID) []wayStart {
 // guardOf is the first middleware of chain, chains expanded, that logs in or
 // redirects.
 func guardOf(chain []string, listed []Middleware) guard {
-	roles := lo.SliceToMap(listed, func(m Middleware) (string, Role) { return m.Name, m.Role })
-	first, _ := lo.Find(flattened(chain, listed), func(name string) bool {
-		return roles[name] == RoleLogin || roles[name] == RoleRedirect
-	})
-	return map[Role]guard{RoleLogin: guardLogin, RoleRedirect: guardRedirect}[roles[first]]
+	first, _ := firstWithRole(flattened(chain, listed), listed, RoleLogin, RoleRedirect)
+	return map[Role]guard{RoleLogin: guardLogin, RoleRedirect: guardRedirect}[roleOf(first.Type)]
 }
 
 // parentsOf are, per router, the routers that hand requests to it.

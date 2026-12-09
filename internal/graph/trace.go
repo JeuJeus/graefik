@@ -322,8 +322,8 @@ func isParent(r Router, routers []Router) bool {
 
 // firstRedirect is the first middleware of chain whose role is redirect.
 func firstRedirect(chain []string, listed []Middleware) (string, bool) {
-	roles := lo.SliceToMap(listed, func(m Middleware) (string, Role) { return m.Name, roleOf(m.Type) })
-	return lo.Find(chain, func(name string) bool { return roles[name] == RoleRedirect })
+	first, found := firstWithRole(chain, listed, RoleRedirect)
+	return first.Name, found
 }
 
 func routerNames(steps []RouterStep) []string {
