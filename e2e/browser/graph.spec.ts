@@ -195,62 +195,61 @@ test("clicking the background hides the details", async ({ page }) => {
   await expect(page.locator("#details")).toBeHidden();
 });
 
-// Centre of the pixels in exactly this colour (a node's fill), decoded in the browser.
+// Centre of the pixels in exactly this colour (a node's fill).
 // Screenshot pixels are CSS pixels at Desktop Chrome's device scale factor of 1.
-const centreOf = (
-  page: Page,
-  screenshot: Buffer,
-  colour: Rgb,
-): Promise<{ x: number; y: number }> =>
-  page.evaluate(
-    async ([base64, [red, green, blue]]) => {
-      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))]));
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
-      context?.drawImage(image, 0, 0);
-      const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-      const matches = Array.from({ length: pixels.length / 4 }, (_, i) => i).filter(
-        (i) => pixels[i * 4] === red && pixels[i * 4 + 1] === green && pixels[i * 4 + 2] === blue,
-      );
-      const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
-      return {
-        x: mean(matches.map((i) => i % image.width)),
-        y: mean(matches.map((i) => Math.floor(i / image.width))),
-      };
-    },
-    [screenshot.toString("base64"), colour] as const,
-  );
+const centreOf = async (page: Page, screenshot: Buffer, colour: Rgb): Promise<{ x: number; y: number }> => {
+  const { width, indexes } = await pixelsIn(page, screenshot, colour);
+  return { x: mean(indexes.map((i) => i % width)), y: mean(indexes.map((i) => Math.floor(i / width))) };
+};
+
+const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 // Share of node-coloured pixels the two screenshots have in common
 // (intersection over union). Compares node positions and sizes only: label
 // text is grey/black and may be anti-aliased differently between draws.
 const nodeAreaOverlap = async (page: Page, first: Buffer, second: Buffer): Promise<number> => {
-  const { inAll, inAny } = await nodePixels(page, [first, second]);
-  return inAny === 0 ? 0 : inAll / inAny;
+  const [inFirst, inSecond] = await Promise.all([nodePixelSet(page, first), nodePixelSet(page, second)]);
+  const inBoth = [...inFirst].filter((i) => inSecond.has(i)).length;
+  const inEither = inFirst.size + inSecond.size - inBoth;
+  return inEither === 0 ? 0 : inBoth / inEither;
 };
 
 const nodePixelCount = async (page: Page, screenshot: Buffer): Promise<number> =>
-  (await nodePixels(page, [screenshot])).inAny;
+  (await nodePixelSet(page, screenshot)).size;
 
-// How many pixels are node-coloured in all and in any of the screenshots.
-// Decoded and counted in the browser, which has the PNG codec, so only two
-// numbers come back instead of one value per pixel.
-const nodePixels = (page: Page, screenshots: readonly Buffer[]): Promise<{ inAll: number; inAny: number }> =>
-  page.evaluate(async (images) => {
-    const nodeMask = async (base64: string): Promise<readonly boolean[]> => {
-      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))]));
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
-      context?.drawImage(image, 0, 0);
-      const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-      const isColoured = (rgb: Uint8ClampedArray): boolean => Math.max(...rgb) - Math.min(...rgb) > 60;
-      return Array.from({ length: pixels.length / 4 }, (_, i) => isColoured(pixels.subarray(i * 4, i * 4 + 3)));
-    };
-    const masks = await Promise.all(images.map(nodeMask));
-    const pixelIndexes = [...(masks[0] ?? []).keys()];
-    return {
-      inAll: pixelIndexes.filter((i) => masks.every((mask) => mask[i] === true)).length,
-      inAny: pixelIndexes.filter((i) => masks.some((mask) => mask[i] === true)).length,
-    };
-  }, screenshots.map((screenshot) => screenshot.toString("base64")));
+const nodePixelSet = async (page: Page, screenshot: Buffer): Promise<ReadonlySet<number>> =>
+  new Set((await pixelsIn(page, screenshot, "any node colour")).indexes);
+
+// One exact colour (a node's fill), or any node colour: saturated, unlike the
+// grey/black labels, edges and background.
+type PixelColour = Rgb | "any node colour";
+
+// The indexes of the pixels in this colour. Decoded in the browser, which has
+// the PNG codec, so only the matches come back instead of one value per pixel.
+const pixelsIn = (
+  page: Page,
+  screenshot: Buffer,
+  colour: PixelColour,
+): Promise<{ width: number; indexes: readonly number[] }> =>
+  page.evaluate(
+    async ([base64, wanted]) => {
+      const decode = async (png: string): Promise<{ width: number; pixels: Uint8ClampedArray }> => {
+        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))]));
+        const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+        context?.drawImage(image, 0, 0);
+        const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
+        return { width: image.width, pixels };
+      };
+      const isWanted = (rgb: Uint8ClampedArray): boolean =>
+        wanted === "any node colour"
+          ? Math.max(...rgb) - Math.min(...rgb) > 60
+          : rgb.every((value, channel) => value === wanted[channel]);
+      const { width, pixels } = await decode(base64);
+      const pixelIndexes = Array.from({ length: pixels.length / 4 }, (_, i) => i);
+      return { width, indexes: pixelIndexes.filter((i) => isWanted(pixels.subarray(i * 4, i * 4 + 3))) };
+    },
+    [screenshot.toString("base64"), colour] as const,
+  );
 
 // Cytoscape draws in animation frames (and labels may wait for fonts): only a
 // screenshot that equals the next one shows the finished drawing.
