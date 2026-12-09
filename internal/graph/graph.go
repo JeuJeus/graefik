@@ -135,6 +135,9 @@ type EntryPoint struct {
 	// (its default is https).
 	RedirectScheme string
 	Request        RequestOptions // how the entrypoint changes a request before routing it
+	// DeniedEncodedCharacters are the characters a root router on the
+	// entrypoint rejects percent-encoded in the path (http.encodedCharacters).
+	DeniedEncodedCharacters []byte
 }
 
 // Build constructs the routing graph from the given routing data.

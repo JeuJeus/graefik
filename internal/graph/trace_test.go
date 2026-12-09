@@ -412,6 +412,23 @@ func TestTraceRequest_ParentReplacingThePathWithAnUndecodableOne_IsRejected(t *t
 	}
 }
 
+// An entrypoint's http.encodedCharacters makes the root router that takes the
+// request answer 400 for a denied escape in the path, before any middleware
+// (v3.8.1 pkg/server/router denyEncodedPathCharacters).
+func TestTraceRequest_EscapeTheEntryPointDenies_IsRejected(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`)", 10)
+	app.Middlewares = []string{"auth@file"}
+	routing := tracedRouting(app)
+	routing.EntryPoints[0].DeniedEncodedCharacters = []byte{'/'}
+
+	got := mustTraceRequest(t, routing, "http://app.example/a%2Fb")
+
+	assertTrace(t, got, graph.Trace{
+		EntryPoint: "web", Outcome: graph.OutcomeRejected,
+		Routers: []graph.RouterStep{{Name: "app@file", Middlewares: []string{"auth@file"}}}, DeniedEncodedCharacter: "%2F",
+	})
+}
+
 // traceBehindRewrite traces path on app.example through a parent with the
 // rewrite middleware to its only child, which matches childPath.
 func traceBehindRewrite(t *testing.T, rewrite graph.Middleware, path, childPath string) graph.Trace {

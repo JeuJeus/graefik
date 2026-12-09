@@ -57,8 +57,11 @@ type Trace struct {
 	Routers               []RouterStep // the routers the request passes, outermost parent first
 	RedirectedBy          string       // OutcomeRedirected: the first redirect middleware of the last router's chain
 	RejectedBy            string       // OutcomeRejected: the middleware that answers
-	Service               string
-	Servers               []string
+	// DeniedEncodedCharacter is OutcomeRejected by the entrypoint instead:
+	// the escape in the path it denies, e.g. %2F.
+	DeniedEncodedCharacter string
+	Service                string
+	Servers                []string
 }
 
 // TraceRequest is the path a request for rawURL takes when it arrives on the
@@ -165,6 +168,9 @@ func traceOn(routing Routing, handler handlerKey, request routedRequest) Trace {
 // router isn't a parent that hands the request on to its children.
 func throughWinner(trace Trace, request routedRequest, won contest, routing Routing) (Trace, routedRequest, bool) {
 	trace = passedThrough(trace, won, routing)
+	if escape, denied := deniedOnArrival(trace, request, routing.EntryPoints); denied {
+		return deniedBy(trace, escape), request, true
+	}
 	request, trace.RejectedBy = request.rewrittenBy(runBefore(won.winner.Middlewares, trace.RedirectedBy), routing.Middlewares)
 	switch {
 	case trace.RejectedBy != "":
