@@ -51,7 +51,7 @@ const isService = (node: NodeJSON): boolean => node.kind === "service";
 // The ids in each column, top to bottom; sorted by id as a deterministic start.
 const stacks = (columns: Columns): Stacks => {
   const byColumn = Map.groupBy(columns.keys(), (id) => columns.get(id) ?? 0);
-  return Array.from({ length: byColumn.size === 0 ? 0 : Math.max(...byColumn.keys()) + 1 }, (_, column) =>
+  return Array.from({ length: Math.max(-1, ...byColumn.keys()) + 1 }, (_, column) =>
     (byColumn.get(column) ?? []).toSorted(),
   );
 };
@@ -71,12 +71,15 @@ const sweep = (initial: Stacks, towards: Neighbours): Stacks =>
     initial,
   );
 
-// The sort is stable, so ties keep their order and the layout stays deterministic.
+// Heights are computed once per node, not per comparison. The sort is stable,
+// so ties keep their order and the layout stays deterministic.
 const byBarycenter = (stacks: Stacks, column: number, towards: Neighbours): readonly string[] => {
   const rows = centredRows(stacks);
   const heightOf = (id: string): number =>
     mean((towards.get(id) ?? []).flatMap((other) => rows.get(other) ?? [])) ?? rows.get(id) ?? 0;
-  return (stacks[column] ?? []).toSorted((a, b) => heightOf(a) - heightOf(b));
+  const stack = stacks[column] ?? [];
+  const heights = new Map(stack.map((id) => [id, heightOf(id)]));
+  return stack.toSorted((a, b) => (heights.get(a) ?? 0) - (heights.get(b) ?? 0));
 };
 
 const centredRows = (stacks: Stacks): ReadonlyMap<string, number> =>
