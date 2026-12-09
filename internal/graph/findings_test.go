@@ -241,10 +241,14 @@ func TestBuild_StackOfParentDiamonds_IsJudgedInTime(t *testing.T) {
 
 func buildWithin(t *testing.T, limit time.Duration, routing graph.Routing) graph.Graph {
 	t.Helper()
-	built := make(chan graph.Graph, 1)
-	go func() { built <- mustBuildRouting(t, routing) }()
+	built := make(chan lo.Tuple2[graph.Graph, error], 1)
+	go func() { built <- lo.T2(graph.Build(routing)) }()
 	select {
-	case g := <-built:
+	case result := <-built:
+		g, err := result.Unpack()
+		if err != nil {
+			t.Fatalf("Build: %v", err)
+		}
 		return g
 	case <-time.After(limit):
 		t.Fatalf("Build took longer than %v", limit)
