@@ -58,6 +58,23 @@ func bypassFinding(n Node, view exposureView) (Finding, bool) {
 	return routerFinding(n, LevelNote, "Login on other entrypoints only", "login on: "+strings.Join(login, ", ")+"; none on: "+strings.Join(open, ", ")), true
 }
 
+// unknownZoneFinding notes an entrypoint of unknown zone through which some
+// router serves without a login: graefik can't tell whether it faces the
+// internet, so the operator should declare it.
+func unknownZoneFinding(n Node, view exposureView) (Finding, bool) {
+	open := lo.Filter(view.nodes, func(r Node, _ int) bool {
+		return slices.Contains(entryPointsGuardedBy(waysInto(r, view), guardNone), n.ID.Name)
+	})
+	if n.ID.Kind != KindEntryPoint || n.Zone != ZoneUnknown || len(open) == 0 {
+		return Finding{}, false
+	}
+	names := lo.Map(open, func(r Node, _ int) string { return r.ID.Name })
+	return Finding{
+		Level: LevelNote, Node: n.ID,
+		Title: "Unknown zone, serves without login", Detail: "routers without login: " + strings.Join(names, ", "),
+	}, true
+}
+
 // waysInto are the ways a request reaches the service of router n; none if n
 // isn't a router with a service.
 func waysInto(n Node, view exposureView) []wayIn {

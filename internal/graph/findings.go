@@ -42,6 +42,7 @@ func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOr
 			lo.T2(priorityBypassFinding(n, view)),
 			lo.T2(duplicateFinding(n, listed)),
 			lo.T2(unusedServiceFinding(n, edges)),
+			lo.T2(unknownZoneFinding(n, view)),
 		)
 	})
 }
