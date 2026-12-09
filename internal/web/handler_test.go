@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
-	"github.com/JeuJeus/traefik-routing-graph/internal/web"
+	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/web"
 )
 
 func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {

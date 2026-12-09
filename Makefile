@@ -6,7 +6,7 @@ ui: ## install browser deps (install scripts disabled), vendor them, compile Typ
 	npm run ui
 
 build: ui
-	go build -o bin/traefik-routing-graph ./cmd/traefik-routing-graph
+	go build -o bin/graefik ./cmd/graefik
 
 test: ui
 	go test -race ./...

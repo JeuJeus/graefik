@@ -12,7 +12,7 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 // GraphSource supplies the current routing graph.

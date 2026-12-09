@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
-	"github.com/JeuJeus/traefik-routing-graph/internal/traefik"
+	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/traefik"
 )
 
 func TestRouters_SinglePage_ReturnsRoutersWithEffectiveEntryPoints(t *testing.T) {

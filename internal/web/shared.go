@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 // sharedSource lets concurrent requests share one in-flight fetch, so a

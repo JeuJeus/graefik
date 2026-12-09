@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 func TestBuild_RouterWithoutMiddlewares_ConnectsEntryPointToRouterToService(t *testing.T) {

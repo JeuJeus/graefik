@@ -93,7 +93,7 @@ func checkServesUI(appURL string) func(*testing.T) {
 }
 
 func checkNonRootImage(t *testing.T) {
-	out, err := exec.CommandContext(t.Context(), "docker", "image", "inspect", "--format", "{{.Config.User}}", "traefik-routing-graph:e2e").CombinedOutput()
+	out, err := exec.CommandContext(t.Context(), "docker", "image", "inspect", "--format", "{{.Config.User}}", "graefik:e2e").CombinedOutput()
 	if err != nil {
 		t.Fatalf("docker image inspect: %v\n%s", err, out)
 	}
@@ -230,7 +230,7 @@ func composeCommand(ctx context.Context, project string, profiles []string, args
 func startApp(t *testing.T, traefikURL string) string {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "app")
-	build := exec.CommandContext(t.Context(), "go", "build", "-cover", "-o", binary, "../cmd/traefik-routing-graph")
+	build := exec.CommandContext(t.Context(), "go", "build", "-cover", "-o", binary, "../cmd/graefik")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}

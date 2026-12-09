@@ -1,4 +1,4 @@
-module github.com/JeuJeus/traefik-routing-graph
+module github.com/JeuJeus/graefik
 
 go 1.26.0
 

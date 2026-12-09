@@ -28,14 +28,14 @@ COPY --from=ui /src/internal/web/ui/vendor/ internal/web/ui/vendor/
 COPY --from=ui /src/internal/web/ui/dist/ internal/web/ui/dist/
 RUN --mount=type=cache,target=/root/.cache/go-build \
     GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" \
-      -o /out/traefik-routing-graph ./cmd/traefik-routing-graph
+      -o /out/graefik ./cmd/graefik
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
-COPY --from=build /out/traefik-routing-graph /traefik-routing-graph
+COPY --from=build /out/graefik /graefik
 # Reached through a published port, so not loopback-only: the allowlist names
 # the hosts a browser on the Docker host uses (DNS rebinding, threat model).
 ENV TRG_LISTEN_ADDR=:9000 \
     TRG_ALLOWED_HOSTS=localhost,127.0.0.1,::1
 EXPOSE 9000
 USER nonroot:nonroot
-ENTRYPOINT ["/traefik-routing-graph"]
+ENTRYPOINT ["/graefik"]

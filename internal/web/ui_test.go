@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
-	"github.com/JeuJeus/traefik-routing-graph/internal/web"
+	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/web"
 )
 
 func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
@@ -43,8 +43,8 @@ func TestUI_IndexPageShowsNameAndFavicon(t *testing.T) {
 	body := get(t, handler, "/").Body.String()
 
 	for name, want := range map[string]string{
-		"title":        "<title>Traefik Routing Graph</title>",
-		"heading":      "<h1>Traefik Routing Graph</h1>",
+		"title":        "<title>Graefik</title>",
+		"heading":      "<h1>Graefik</h1>",
 		"favicon link": `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`,
 	} {
 		if !strings.Contains(body, want) {

@@ -14,7 +14,7 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 // pageSize is the routers per page we ask for (Traefik's default is 100): fewer,

@@ -1,4 +1,4 @@
-// Command traefik-routing-graph serves a web UI and JSON API showing how a
+// Command graefik serves a web UI and JSON API showing how a
 // Traefik instance routes traffic, read live from the Traefik API.
 //
 // This is the imperative shell: it only wires the tested packages together.
@@ -16,9 +16,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/JeuJeus/traefik-routing-graph/internal/graph"
-	"github.com/JeuJeus/traefik-routing-graph/internal/traefik"
-	"github.com/JeuJeus/traefik-routing-graph/internal/web"
+	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/traefik"
+	"github.com/JeuJeus/graefik/internal/web"
 )
 
 // graphFetchTimeout bounds one GET /api/graph, all Traefik pages included.

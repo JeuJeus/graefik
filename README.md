@@ -1,9 +1,13 @@
-# traefik-routing-graph
+# Graefik
 
-[![ci](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/ci.yml)
-[![security](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/security.yml/badge.svg)](https://github.com/JeuJeus/traefik-routing-graph/actions/workflows/security.yml)
-[![image](https://img.shields.io/github/v/tag/JeuJeus/traefik-routing-graph?sort=semver&label=ghcr.io&logo=docker)](https://github.com/JeuJeus/traefik-routing-graph/pkgs/container/traefik-routing-graph)
+[![ci](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml)
+[![security](https://github.com/JeuJeus/graefik/actions/workflows/security.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/security.yml)
+[![image](https://img.shields.io/github/v/tag/JeuJeus/graefik?sort=semver&label=ghcr.io&logo=docker)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)
 [![license: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
+
+Graefik combines the German word Grafik ('graphic' or 'chart') with Traefik,
+and that's what it does: it turns your Traefik routers, services and
+middlewares into a clear visual overview.
 
 See how requests flow through a running Traefik: entrypoint → router →
 middlewares → service, read live from the Traefik API (v3, read-only).
@@ -16,8 +20,8 @@ Run it next to Traefik, in the same Docker network, with Traefik's API enabled (
 
 ```yaml
 services:
-  traefik-routing-graph:
-    image: ghcr.io/jeujeus/traefik-routing-graph:latest
+  graefik:
+    image: ghcr.io/jeujeus/graefik:latest
     environment:
       TRG_TRAEFIK_API_URL: http://traefik:8080
     ports:
@@ -30,10 +34,10 @@ services:
 
 Open <http://127.0.0.1:9000/>. The graph is also served as JSON at `GET /api/graph`.
 
-Images: `ghcr.io/jeujeus/traefik-routing-graph` with tags `latest`, `X.Y` and
-`X.Y.Z` ([all versions](https://github.com/JeuJeus/traefik-routing-graph/pkgs/container/traefik-routing-graph)),
+Images: `ghcr.io/jeujeus/graefik` with tags `latest`, `X.Y` and
+`X.Y.Z` ([all versions](https://github.com/JeuJeus/graefik/pkgs/container/graefik)),
 for amd64 and arm64, with an SBOM and signed build provenance
-(`gh attestation verify oci://ghcr.io/jeujeus/traefik-routing-graph:<version> --owner jeujeus`).
+(`gh attestation verify oci://ghcr.io/jeujeus/graefik:<version> --owner jeujeus`).
 
 ## Configuration
 

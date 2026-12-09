@@ -1,7 +1,7 @@
 # Publishes the image to GHCR for version tags (v1.2.3 -> :1.2.3, :1.2, :latest),
 # for amd64 and arm64, with an SBOM and a signed build provenance attestation -
 # only after the full CI and security workflows pass on the tagged commit.
-# Verify: gh attestation verify oci://ghcr.io/jeujeus/traefik-routing-graph:<version> --owner jeujeus
+# Verify: gh attestation verify oci://ghcr.io/jeujeus/graefik:<version> --owner jeujeus
 name: release
 
 on:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/jeujeus/traefik-routing-graph # GHCR names must be lowercase
+  IMAGE: ghcr.io/jeujeus/graefik # GHCR names must be lowercase
 
 jobs:
   ci:

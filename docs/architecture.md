@@ -35,7 +35,7 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 ## Structure (ports & adapters)
 
 ```
-cmd/traefik-routing-graph/   main: config from env, wiring, server startup
+cmd/graefik/   main: config from env, wiring, server startup
 internal/graph/              domain: build graph from routing data (pure, no I/O)
 internal/traefik/            adapter: read-only Traefik API client
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
