@@ -69,21 +69,21 @@ func newSource(client *traefik.Client, publicEntryPoints []string) web.Source {
 }
 
 func fetchRouting(ctx context.Context, client *traefik.Client) (graph.Routing, error) {
-	routers, err := client.Routers(ctx)
-	if err != nil {
-		return graph.Routing{}, err
+	routers, routersErr := client.Routers(ctx)
+	if routersErr != nil {
+		return graph.Routing{}, routersErr
 	}
-	entryPoints, err := client.EntryPoints(ctx)
-	if err != nil {
-		return graph.Routing{}, err
+	entryPoints, entryPointsErr := client.EntryPoints(ctx)
+	if entryPointsErr != nil {
+		return graph.Routing{}, entryPointsErr
 	}
-	middlewares, err := client.Middlewares(ctx)
-	if err != nil {
-		return graph.Routing{}, err
+	middlewares, middlewaresErr := client.Middlewares(ctx)
+	if middlewaresErr != nil {
+		return graph.Routing{}, middlewaresErr
 	}
-	services, err := client.Services(ctx)
-	if err != nil {
-		return graph.Routing{}, err
+	services, servicesErr := client.Services(ctx)
+	if servicesErr != nil {
+		return graph.Routing{}, servicesErr
 	}
 	return graph.Routing{Routers: routers, EntryPoints: entryPoints, Middlewares: middlewares, Services: services}, nil
 }
