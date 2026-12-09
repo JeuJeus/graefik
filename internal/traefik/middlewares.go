@@ -29,8 +29,7 @@ type apiMiddleware struct {
 		SourceRange []string `json:"sourceRange"`
 	} `json:"ipAllowList"`
 	StripPrefix struct {
-		Prefixes   []string `json:"prefixes"`
-		ForceSlash bool     `json:"forceSlash"` // unset means false (v3.8.1 stripprefix.New)
+		Prefixes []string `json:"prefixes"`
 	} `json:"stripPrefix"`
 	StripPrefixRegex struct {
 		Regex []string `json:"regex"`
@@ -62,7 +61,6 @@ func toMiddleware(m apiMiddleware) graph.Middleware {
 func toPathRewrite(m apiMiddleware) graph.PathRewrite {
 	return graph.PathRewrite{
 		Prefixes:    m.StripPrefix.Prefixes,
-		ForceSlash:  m.StripPrefix.ForceSlash,
 		Regexes:     m.StripPrefixRegex.Regex,
 		Path:        m.ReplacePath.Path,
 		Regex:       m.ReplacePathRegex.Regex,

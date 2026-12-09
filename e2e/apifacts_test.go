@@ -43,8 +43,7 @@ type rawMiddleware struct {
 	Name        string `json:"name"`
 	Type        string `json:"type"`
 	StripPrefix struct {
-		Prefixes   []string `json:"prefixes"`
-		ForceSlash *bool    `json:"forceSlash"`
+		Prefixes []string `json:"prefixes"`
 	} `json:"stripPrefix"`
 	StripPrefixRegex struct {
 		Regex []string `json:"regex"`
@@ -192,8 +191,8 @@ func checkMiddlewareTypes(api rawAPI) func(*testing.T) {
 func checkPathRewrites(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
 		strip := find(t, api.middlewares, "strip@file", middlewareName).StripPrefix
-		if !slices.Equal(strip.Prefixes, []string{"/strip"}) || strip.ForceSlash != nil {
-			t.Errorf("stripPrefix = %+v, want prefixes [/strip] and no forceSlash (unset means false)", strip)
+		if !slices.Equal(strip.Prefixes, []string{"/strip"}) {
+			t.Errorf("stripPrefix = %+v, want prefixes [/strip]", strip)
 		}
 		if got := find(t, api.middlewares, "strip-regex@file", middlewareName).StripPrefixRegex.Regex; !slices.Equal(got, []string{"^/v[0-9]+"}) {
 			t.Errorf("stripPrefixRegex.regex = %v, want [^/v[0-9]+]", got)

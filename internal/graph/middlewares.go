@@ -20,8 +20,9 @@ type Middleware struct {
 // PathRewrite is how a middleware rewrites the request path. Which fields
 // apply depends on its type; the others are empty.
 type PathRewrite struct {
-	Prefixes    []string // stripprefix: the first that prefixes the path is removed
-	ForceSlash  bool     // stripprefix: the deprecated mode that also strips the slashes left over
+	// stripprefix: the first that prefixes the path is removed. Its
+	// deprecated forceSlash isn't read: both of its modes strip alike.
+	Prefixes    []string
 	Regexes     []string // stripprefixregex: the first that matches at the start is removed
 	Path        string   // replacepath: the new path
 	Regex       string   // replacepathregex: each match is replaced with Replacement

@@ -168,7 +168,7 @@ func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {
 func TestMiddlewares_ReturnsPathRewrites(t *testing.T) {
 	server := fakeList(t, "/api/http/middlewares", `[
 		{"name": "strip@file", "type": "stripprefix", "status": "enabled",
-		 "stripPrefix": {"prefixes": ["/a", "/b"], "forceSlash": true}},
+		 "stripPrefix": {"prefixes": ["/a", "/b"]}},
 		{"name": "strip-regex@file", "type": "stripprefixregex", "status": "enabled",
 		 "stripPrefixRegex": {"regex": ["^/v[0-9]+"]}},
 		{"name": "replace@file", "type": "replacepath", "status": "enabled", "replacePath": {"path": "/new"}},
@@ -183,7 +183,7 @@ func TestMiddlewares_ReturnsPathRewrites(t *testing.T) {
 	}
 
 	want := []graph.PathRewrite{
-		{Prefixes: []string{"/a", "/b"}, ForceSlash: true},
+		{Prefixes: []string{"/a", "/b"}},
 		{Regexes: []string{"^/v[0-9]+"}},
 		{Path: "/new"},
 		{Regex: "^/old/(.*)", Replacement: "/new/$1"},

@@ -52,8 +52,8 @@ middlewares → services (→ servers), read live from a running Traefik instanc
 - `GET /api/http/services` is paginated like routers; load balancers list
   `loadBalancer.servers[].url` (which may carry user info). Every listed
   service becomes a graph node, also one no router uses.
-- Path rewrites report their config as `stripPrefix.prefixes` (+ `forceSlash`,
-  absent when unset, which means false), `stripPrefixRegex.regex` (a list),
+- Path rewrites report their config as `stripPrefix.prefixes` (its deprecated
+  `forceSlash` strips alike either way), `stripPrefixRegex.regex` (a list),
   `replacePath.path`, `replacePathRegex.regex`/`replacement` and
   `addPrefix.prefix` (pinned in apifacts e2e). A parent's rewrites change the
   path its children are matched on.
