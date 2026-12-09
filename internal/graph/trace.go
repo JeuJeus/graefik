@@ -233,10 +233,7 @@ func contestOf(order RouterOrder, tried []triedRouter, winner int) contest {
 
 // handlerOrder is the order in which handler tries its routers.
 func handlerOrder(routers []Router, handler handlerKey) RouterOrder {
-	order, _ := lo.Find(routerOrders(routers), func(o RouterOrder) bool {
-		return o.EntryPoint == handler.entryPoint && o.TLS == handler.tls
-	})
-	return order
+	return routerOrder(handler, lo.Filter(handlerRouters(routers), func(r Router, _ int) bool { return handlerOf(r) == handler }))
 }
 
 // triedRouters are the routers of order, in order, each with its verdict on req.

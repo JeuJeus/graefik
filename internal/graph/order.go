@@ -35,12 +35,18 @@ type handlerKey struct {
 
 // routerOrders are the router orders of every handler the routers use.
 func routerOrders(routers []Router) []RouterOrder {
-	rootRouters := lo.Filter(routers, func(r Router, _ int) bool { return isInEntryPointHandler(r) })
-	byHandler := lo.GroupBy(lo.FlatMap(rootRouters, entryPointCopies), handlerOf)
+	byHandler := lo.GroupBy(handlerRouters(routers), handlerOf)
 	handlers := slices.SortedFunc(maps.Keys(byHandler), byEntryPointThenPlainFirst)
 	return lo.Map(handlers, func(handler handlerKey, _ int) RouterOrder {
 		return routerOrder(handler, byHandler[handler])
 	})
+}
+
+// handlerRouters are the routers in entrypoint handlers, each once per
+// entrypoint, on just that entrypoint.
+func handlerRouters(routers []Router) []Router {
+	rootRouters := lo.Filter(routers, func(r Router, _ int) bool { return isInEntryPointHandler(r) })
+	return lo.FlatMap(rootRouters, entryPointCopies)
 }
 
 // isInEntryPointHandler reports whether Traefik adds r to its entrypoints'
