@@ -47,17 +47,25 @@ func NewHandler(source Source, logger *slog.Logger, opts Options) http.Handler {
 // of a dropped connection.
 func graphHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.Duration) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), fetchTimeout)
-		defer cancel()
-		snapshot, err := shared.get(ctx)
-		if err != nil {
-			// Details (hostnames, ports) stay in the server log.
-			logger.ErrorContext(r.Context(), "fetch routing graph", "error", err)
-			http.Error(w, "routing data unavailable", http.StatusBadGateway)
-			return
+		if snapshot, isFetched := snapshotOrBadGateway(w, r, shared, logger, fetchTimeout); isFetched {
+			writeJSON(w, r, logger, toResponse(snapshot.Graph))
 		}
-		writeJSON(w, r, logger, toResponse(snapshot.Graph))
 	}
+}
+
+// snapshotOrBadGateway is the routing fetched within fetchTimeout, or false
+// once it has answered 502.
+func snapshotOrBadGateway(w http.ResponseWriter, r *http.Request, shared *sharedSource, logger *slog.Logger, fetchTimeout time.Duration) (Snapshot, bool) {
+	ctx, cancel := context.WithTimeout(r.Context(), fetchTimeout)
+	defer cancel()
+	snapshot, err := shared.get(ctx)
+	if err != nil {
+		// Details (hostnames, ports) stay in the server log.
+		logger.ErrorContext(r.Context(), "fetch routing", "error", err)
+		http.Error(w, "routing data unavailable", http.StatusBadGateway)
+		return Snapshot{}, false
+	}
+	return snapshot, true
 }
 
 // withAllowedHosts rejects requests addressed to any other host name. Binding

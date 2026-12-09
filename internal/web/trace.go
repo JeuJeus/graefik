@@ -1,7 +1,6 @@
 package web
 
 import (
-	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -50,15 +49,9 @@ func traceHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.D
 			http.Error(w, "URL too long", http.StatusBadRequest)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), fetchTimeout)
-		defer cancel()
-		snapshot, err := shared.get(ctx)
-		if err != nil {
-			logger.ErrorContext(r.Context(), "fetch routing", "error", err)
-			http.Error(w, "routing data unavailable", http.StatusBadGateway)
-			return
+		if snapshot, isFetched := snapshotOrBadGateway(w, r, shared, logger, fetchTimeout); isFetched {
+			writeTrace(w, r, logger, snapshot.Routing, entryPoint, rawURL)
 		}
-		writeTrace(w, r, logger, snapshot.Routing, entryPoint, rawURL)
 	}
 }
 
