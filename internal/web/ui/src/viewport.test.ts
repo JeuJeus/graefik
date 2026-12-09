@@ -65,7 +65,7 @@ test("transformOf is the SVG transform that applies the view", () => {
 
 // Scrolling down zooms out; a scroll back up undoes it exactly.
 test("wheelFactor zooms out on scrolling down and back in by as much on scrolling up", () => {
-  const [down, up] = [wheelFactor(100), wheelFactor(-100)];
+  const [down, up] = [wheelFactor({ deltaY: 100, deltaMode: 0 }), wheelFactor({ deltaY: -100, deltaMode: 0 })];
 
   assert.ok(down < 1, `scrolling down zooms by ${String(down)}`);
   assert.equal(down * up, 1);
@@ -90,4 +90,16 @@ test("follow zooms with two pointers by their spread, around their midpoint", ()
   ];
 
   assert.deepEqual(follow(view, before, after), { x: -90, y: -150, scale: 1 });
+});
+
+// Some mice and browsers scroll by lines (deltaMode 1), a few by pages (2):
+// a notch must zoom about as much as a notch measured in pixels.
+test("wheelFactor zooms as much for a scroll measured in lines or pages as in pixels", () => {
+  const [pixels, lines, pages] = [
+    wheelFactor({ deltaY: 100, deltaMode: 0 }),
+    wheelFactor({ deltaY: 3, deltaMode: 1 }),
+    wheelFactor({ deltaY: 0.125, deltaMode: 2 }),
+  ];
+
+  assert.ok(Math.abs(lines - pixels) < 0.05 && Math.abs(pages - pixels) < 0.05, JSON.stringify({ pixels, lines, pages }));
 });

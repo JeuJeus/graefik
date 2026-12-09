@@ -93,10 +93,11 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
 };
 
-const sizeOf = (element: Element): { readonly width: number; readonly height: number } => ({
-  width: element.clientWidth,
-  height: element.clientHeight,
-});
+// Measured like the pointers (pointOf), so fit and gestures share one box.
+const sizeOf = (element: Element): { readonly width: number; readonly height: number } => {
+  const area = element.getBoundingClientRect();
+  return { width: area.width, height: area.height };
+};
 
 const setView = (page: Page, state: Ref, view: Viewport): void => {
   state.current = { ...state.current, view };
@@ -166,7 +167,7 @@ const zoomOnWheel = (page: Page, state: Ref): void => {
     "wheel",
     (event) => {
       event.preventDefault(); // the wheel zooms the graph, not the page
-      setView(page, state, zoomAt(state.current.view, pointOf(page, event), wheelFactor(event.deltaY)));
+      setView(page, state, zoomAt(state.current.view, pointOf(page, event), wheelFactor(event)));
     },
     { passive: false },
   );

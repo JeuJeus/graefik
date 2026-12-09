@@ -46,8 +46,17 @@ export const panBy = (view: Viewport, distance: Point): Viewport => ({
 export const transformOf = (view: Viewport): string =>
   `translate(${String(view.x)} ${String(view.y)}) scale(${String(view.scale)})`;
 
-/** The zoom factor for a wheel's vertical scroll, in pixels. */
-export const wheelFactor = (deltaY: number): number => Math.exp(-deltaY * wheelSensitivity);
+/** A wheel's vertical scroll and its unit, as in a WheelEvent. */
+export type WheelDelta = { readonly deltaY: number; readonly deltaMode: number };
+
+/** The zoom factor for a wheel's vertical scroll. */
+export const wheelFactor = (wheel: WheelDelta): number =>
+  Math.exp(-wheel.deltaY * (pixelsPerUnit[wheel.deltaMode] ?? 1) * wheelSensitivity);
+
+// WheelEvent's DOM_DELTA_PIXEL, _LINE and _PAGE: a notch is about 3 lines or 100 px.
+const pixelsPerLine = 33;
+const pixelsPerPage = 800;
+const pixelsPerUnit: readonly number[] = [1, pixelsPerLine, pixelsPerPage];
 
 /** The view after the pointers on it moved from before to after (same pointers, same order). */
 export const follow = (view: Viewport, before: readonly Point[], after: readonly Point[]): Viewport => {
