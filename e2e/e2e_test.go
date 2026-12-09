@@ -103,7 +103,8 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("unqualified middleware gets the router's provider", checkMiddlewaresQualified(routingGraph))
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
-	t.Run("disabled router is an error finding, enabled one none", checkStatusFindings(routingGraph))
+	t.Run("disabled router is an error finding, enabled one no status finding", checkStatusFindings(routingGraph))
+	t.Run("public router without login is a note, one behind a chained login none", checkExposureFindings(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
@@ -199,8 +200,24 @@ func checkStatusFindings(g graphJSON) func(*testing.T) {
 			broken[0].Detail == "" {
 			t.Errorf("findings of broken@file = %+v, want one error for broken.localhost with a detail", broken)
 		}
-		if enabled := byRouter["whoami@file"]; len(enabled) != 0 {
-			t.Errorf("findings of whoami@file = %+v, want none", enabled)
+		statusFindings := lo.Reject(byRouter["whoami@file"], func(f findingJSON, _ int) bool { return f.Level == "note" })
+		if len(statusFindings) != 0 {
+			t.Errorf("status findings of whoami@file = %+v, want none", statusFindings)
+		}
+	}
+}
+
+// web is public (GRAEFIK_PUBLIC_ENTRYPOINTS): whoami serves on it without a
+// login, admin only behind one inside a chain.
+func checkExposureFindings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
+		if whoami := byRouter["whoami@file"]; len(whoami) != 1 || whoami[0].Level != "note" ||
+			whoami[0].Title != "Public router without login" || whoami[0].Detail != "public entrypoints: web" {
+			t.Errorf("findings of whoami@file = %+v, want one note: public router without login on web", whoami)
+		}
+		if admin := byRouter["admin@file"]; len(admin) != 0 {
+			t.Errorf("findings of admin@file = %+v, want none", admin)
 		}
 	}
 }

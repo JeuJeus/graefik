@@ -156,6 +156,11 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   (`internal/graph/findings.go`). A disabled router is an error, and so is a
   child router with warnings (its parent leaves it out); a root router with
   warnings or any router with an unknown status is a warning.
+  A router with a service that a public entrypoint reaches without a `login`
+  or redirect middleware is a note (it may be meant to be open;
+  `internal/graph/exposure.go`). A child is judged through its parents: their
+  entrypoints and middlewares, chains expanded, count with its own. Only
+  `login` counts as protection so far, not allow-lists.
 
 ## Structure (ports & adapters)
 

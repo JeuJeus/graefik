@@ -70,6 +70,12 @@ http:
       priority: 50
       service: whoami
 
+    # Public (web) but behind a login inside a chain: no exposure note.
+    admin:
+      rule: Host(`admin.localhost`)
+      entryPoints: [web]
+      middlewares: [admin-chain]
+      service: whoami
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
     "<img src=x onerror=alert(1)>":
       rule: Host(`xss.localhost`)
@@ -108,6 +114,9 @@ http:
         frameDeny: true
         customRequestHeaders:
           X-Api-Token: e2e-secret-marker # must never reach our JSON (field allowlist)
+    admin-chain:
+      chain:
+        middlewares: [admin-auth]
     # Fake credentials: the graph JSON must not contain them.
     admin-auth:
       basicAuth:
