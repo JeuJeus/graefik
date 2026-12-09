@@ -28,8 +28,6 @@ export type NodeElement = {
     readonly label: string;
     readonly kind: string;
     readonly status: string | undefined;
-    readonly middlewares: readonly string[];
-    readonly errors: readonly string[];
   };
   readonly classes: readonly string[];
 };
@@ -64,8 +62,6 @@ const toNode = (node: NodeJSON): NodeElement => ({
     label: node.name,
     kind: node.kind,
     status: node.status,
-    middlewares: node.middlewares ?? [],
-    errors: node.errors ?? [],
   },
   classes: [node.kind, node.status].filter(isKnownClass),
 });
