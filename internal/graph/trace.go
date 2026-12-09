@@ -155,7 +155,7 @@ func traceOn(routing Routing, handler handlerKey, request routedRequest) Trace {
 // router isn't a parent that hands the request on to its children.
 func throughWinner(trace Trace, request routedRequest, won contest, routing Routing) (Trace, routedRequest, bool) {
 	trace = passedThrough(trace, won, routing)
-	request, trace.RejectedBy = request.rewrittenBy(won.winner.Middlewares, routing.Middlewares)
+	request, trace.RejectedBy = request.rewrittenBy(runBefore(won.winner.Middlewares, trace.RedirectedBy), routing.Middlewares)
 	switch {
 	case trace.RejectedBy != "":
 		return rejected(trace), request, true
@@ -164,6 +164,15 @@ func throughWinner(trace Trace, request routedRequest, won contest, routing Rout
 	default:
 		return trace, request, false
 	}
+}
+
+// runBefore are the middlewares of chain that run before the one named, or
+// all of them if none is.
+func runBefore(chain []string, name string) []string {
+	if at := slices.Index(chain, name); at >= 0 {
+		return chain[:at]
+	}
+	return chain
 }
 
 // rejected is trace ending in a middleware that answers with an error status.

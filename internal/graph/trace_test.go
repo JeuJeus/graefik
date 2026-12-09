@@ -346,6 +346,41 @@ func TestTraceRequest_ParentPathRewriteLeavingAnUncleanPath_IsRejected(t *testin
 	}
 }
 
+// Each parent rewrites the path its own parent's rewrites left.
+func TestTraceRequest_PathRewritesOfSeveralParents_AddUp(t *testing.T) {
+	routing := tracedRouting(parentRouter("root@file", "strip-api@file"),
+		parentRouterOf("v1@file", "PathPrefix(`/v1`)", "root@file"),
+		childRouter("users@file", "Path(`/users`)", 10, "v1@file"),
+	)
+	routing.Routers[1].Middlewares = []string{"strip-v1@file"}
+	stripAPI, stripV1 := stripPrefix("/api"), stripPrefix("/v1")
+	stripAPI.Name, stripV1.Name = "strip-api@file", "strip-v1@file"
+	routing.Middlewares = []graph.Middleware{stripAPI, stripV1}
+
+	got := mustTraceRequest(t, routing, "http://app.example/api/v1/users")
+
+	if takenBy(got) != "users@file" {
+		t.Errorf("trace = %+v, want users@file", got)
+	}
+}
+
+// Middlewares run in chain order: a redirect answers before a later rewrite
+// can reject the request.
+func TestTraceRequest_RedirectBeforeARejectingRewrite_Redirects(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`)", 10)
+	app.Middlewares = []string{"to-https@file", "strip@file"}
+	routing := tracedRouting(app)
+	strip := stripPrefix("/a")
+	strip.Name = "strip@file"
+	routing.Middlewares = []graph.Middleware{{Name: "to-https@file", Type: "redirectscheme"}, strip}
+
+	got := mustTraceRequest(t, routing, "http://app.example/a./b")
+
+	if got.Outcome != graph.OutcomeRedirected || got.RejectedBy != "" {
+		t.Errorf("outcome, rejected by = %q, %q, want redirected and no rejection", got.Outcome, got.RejectedBy)
+	}
+}
+
 // replacePath answers 500 for a configured path that doesn't decode.
 func TestTraceRequest_ParentReplacingThePathWithAnUndecodableOne_IsRejected(t *testing.T) {
 	broken := graph.Middleware{Type: "replacepath", PathRewrite: graph.PathRewrite{Path: "/a%zz"}}
