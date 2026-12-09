@@ -26,19 +26,26 @@ type Finding struct {
 	Detail string // may contain untrusted text from Traefik
 }
 
-// findings are what the routing shows an operator should look at: the edges
-// tell which routers are children, the middlewares what protects them, the
+// newExposureView sees the routing as exposure needs it: the edges tell
+// which routers are children, the middlewares what protects them, the
 // orders which router an entrypoint tries first.
-func findings(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOrder) []Finding {
+func newExposureView(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOrder) exposureView {
 	view := exposureView{
 		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), edges: edges,
 		parents: parentsOf(edges), listed: listed, orders: orders,
 	}
 	routers := lo.Filter(nodes, func(n Node, _ int) bool { return n.ID.Kind == KindRouter })
-	view.guards = lo.SliceToMap(routers, func(n Node) (NodeID, guard) { return n.ID, guardOf(n.Middlewares, listed) })
+	view.guards = lo.SliceToMap(routers, func(n Node) (NodeID, Guard) { return n.ID, guardOf(n.Middlewares, listed) })
 	view.ways = lo.SliceToMap(routers, func(n Node) (NodeID, []wayIn) { return n.ID, waysInto(n, view) })
 	view.byRule = lo.GroupBy(routers, func(n Node) string { return n.Rule })
 	view.openOn = routersOpenOn(routers, view.ways)
+	return view
+}
+
+// findings are what the routing, seen through view, shows an operator should
+// look at.
+func findings(nodes []Node, view exposureView) []Finding {
+	listed, edges := view.listed, view.edges
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
 			lo.T2(statusFinding(n, view.parents)),

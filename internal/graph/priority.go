@@ -11,7 +11,7 @@ import (
 // an entrypoint tries before a router with a login for a host they share:
 // the first matching router wins, so the requests it matches skip that login.
 func priorityBypassFinding(n Node, view exposureView) (Finding, bool) {
-	if n.ID.Kind != KindRouter || !hasService(n.ID, view.edges) || view.guards[n.ID] != guardNone {
+	if n.ID.Kind != KindRouter || !hasService(n.ID, view.edges) || view.guards[n.ID] != GuardNone {
 		return Finding{}, false
 	}
 	skipped := lo.Uniq(lo.FlatMap(view.orders, func(order RouterOrder, _ int) []string { return skippedLogins(n, order, view) }))
@@ -30,7 +30,7 @@ func skippedLogins(n Node, order RouterOrder, view exposureView) []string {
 	}
 	later := lo.Map(order.Routers[at+1:], func(name string, _ int) Node { return view.byID[NodeID{Kind: KindRouter, Name: name}] })
 	protected := lo.Filter(later, func(other Node, _ int) bool {
-		return sharesHostName(n, other) && view.guards[other.ID] == guardLogin
+		return sharesHostName(n, other) && view.guards[other.ID] == GuardLogin
 	})
 	return lo.Map(protected, func(other Node, _ int) string { return skippedLogin(n, other, order) })
 }

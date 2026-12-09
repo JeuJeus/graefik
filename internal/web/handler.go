@@ -2,6 +2,7 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"log/slog"
@@ -145,9 +146,15 @@ type nodeResponse struct {
 	Priority              int64    `json:"priority,omitempty"`
 	TLS                   bool     `json:"tls,omitempty"`
 	hostsResponse
-	Paths        []string `json:"paths,omitempty"`
-	PathPatterns []string `json:"pathPatterns,omitempty"`
-	AnyPath      bool     `json:"anyPath,omitempty"`
+	Paths        []string      `json:"paths,omitempty"`
+	PathPatterns []string      `json:"pathPatterns,omitempty"`
+	AnyPath      bool          `json:"anyPath,omitempty"`
+	Ways         []wayResponse `json:"ways,omitempty"`
+}
+
+type wayResponse struct {
+	EntryPoint string `json:"entryPoint"`
+	Guard      string `json:"guard"` // "none", "login" or "redirect"
 }
 
 // hostsResponse are a router's hosts, inlined into the object that embeds it.
@@ -230,7 +237,12 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Paths:                 n.Paths.Values,
 		PathPatterns:          n.Paths.Patterns,
 		AnyPath:               n.Paths.Any,
+		Ways:                  lo.Map(n.Ways, func(way graph.Way, _ int) wayResponse { return toWayResponse(way) }),
 	}
+}
+
+func toWayResponse(way graph.Way) wayResponse {
+	return wayResponse{EntryPoint: way.EntryPoint, Guard: cmp.Or(string(way.Guard), "none")}
 }
 
 func toHostsResponse(h graph.Hosts) hostsResponse {

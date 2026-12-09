@@ -73,23 +73,24 @@ type nodeJSON struct {
 	ID          string   `json:"id"`
 	Middlewares []string `json:"middlewares"`
 	// EntryPointMiddlewares counts the leading Middlewares the entrypoint prepends.
-	EntryPointMiddlewares int      `json:"entryPointMiddlewares"`
-	Status                string   `json:"status"`
-	Errors                []string `json:"errors"`
-	Rule                  string   `json:"rule"`
-	RuleError             string   `json:"ruleError"`
-	Hosts                 []string `json:"hosts"`
-	HostPatterns          []string `json:"hostPatterns"`
-	AnyHost               bool     `json:"anyHost"`
-	Paths                 []string `json:"paths"`
-	AnyPath               bool     `json:"anyPath"`
-	Priority              int64    `json:"priority"`
-	TLS                   bool     `json:"tls"`
-	Address               string   `json:"address"`
-	RedirectTo            string   `json:"redirectTo"`
-	Zone                  string   `json:"zone"`
-	ZoneSource            string   `json:"zoneSource"`
-	Servers               []string `json:"servers"`
+	EntryPointMiddlewares int       `json:"entryPointMiddlewares"`
+	Status                string    `json:"status"`
+	Errors                []string  `json:"errors"`
+	Rule                  string    `json:"rule"`
+	RuleError             string    `json:"ruleError"`
+	Hosts                 []string  `json:"hosts"`
+	HostPatterns          []string  `json:"hostPatterns"`
+	AnyHost               bool      `json:"anyHost"`
+	Paths                 []string  `json:"paths"`
+	AnyPath               bool      `json:"anyPath"`
+	Ways                  []wayJSON `json:"ways"`
+	Priority              int64     `json:"priority"`
+	TLS                   bool      `json:"tls"`
+	Address               string    `json:"address"`
+	RedirectTo            string    `json:"redirectTo"`
+	Zone                  string    `json:"zone"`
+	ZoneSource            string    `json:"zoneSource"`
+	Servers               []string  `json:"servers"`
 }
 
 type edgeJSON struct {
@@ -115,6 +116,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
 	t.Run("routers list the paths their rule matches", checkRouterPaths(routingGraph))
+	t.Run("routers list their ways in and what guards each", checkRouterWays(routingGraph))
 	t.Run("entrypoints order routers by priority and flag ties", checkRouterOrders(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
@@ -303,6 +305,26 @@ func checkRouterPaths(g graphJSON) func(*testing.T) {
 		}
 		if whoami := node(t, g, "router:whoami@file"); len(whoami.Paths) != 0 || !whoami.AnyPath {
 			t.Errorf("whoami = %+v, want any path", whoami)
+		}
+	}
+}
+
+type wayJSON struct {
+	EntryPoint string `json:"entryPoint"`
+	Guard      string `json:"guard"`
+}
+
+// A login inside a chain guards admin; a child's ways are its parent's entrypoints.
+func checkRouterWays(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for router, want := range map[string][]wayJSON{
+			"router:admin@file":        {{EntryPoint: "web", Guard: "login"}},
+			"router:admin-health@file": {{EntryPoint: "web", Guard: "none"}},
+			"router:api-v1@file":       {{EntryPoint: "websecure", Guard: "none"}},
+		} {
+			if ways := node(t, g, router).Ways; !slices.Equal(ways, want) {
+				t.Errorf("ways of %s = %+v, want %+v", router, ways, want)
+			}
 		}
 	}
 }

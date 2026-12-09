@@ -91,6 +91,23 @@ func TestGetGraph_RouterHostsAndPaths_AreInJSON(t *testing.T) {
 	}
 }
 
+// An open way is spelled out: the UI never has to read an empty guard.
+func TestGetGraph_RouterWays_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{{
+		ID:   graph.NodeID{Kind: graph.KindRouter, Name: "a@file"},
+		Ways: []graph.Way{{EntryPoint: "web", Guard: graph.GuardNone}, {EntryPoint: "websecure", Guard: graph.GuardLogin}},
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file",` +
+		`"ways":[{"entryPoint":"web","guard":"none"},{"entryPoint":"websecure","guard":"login"}]}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_EntryPointZones_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{
 		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "public"}, Zone: graph.ZonePublic, ZoneSource: graph.ZoneSourceConfigured},

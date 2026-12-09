@@ -75,6 +75,9 @@ type Node struct {
 	Paths                 Paths      // routers only; empty if the rule cannot be parsed
 	Priority              int64      // routers only; the effective priority Traefik reports
 	TLS                   bool       // routers only
+	// Ways are, for routers with a service, the entrypoints a request reaches
+	// that service through and what first stops it on each.
+	Ways []Way
 }
 
 // Graph is the routing graph. Middlewares are listed beside it, not as nodes
@@ -153,12 +156,13 @@ func Build(routing Routing) (Graph, error) {
 	routingNodes := nodes(routers, edges, routing)
 	listed := middlewares(routing)
 	orders := routerOrders(routers)
+	view := newExposureView(routingNodes, edges, listed, orders)
 	return Graph{
-		Nodes:        routingNodes,
+		Nodes:        withWays(routingNodes, view.ways),
 		Edges:        edges,
 		Middlewares:  listed,
 		RouterOrders: orders,
-		Findings:     findings(routingNodes, edges, listed, orders),
+		Findings:     findings(routingNodes, view),
 	}, nil
 }
 

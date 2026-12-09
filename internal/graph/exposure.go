@@ -14,32 +14,40 @@ type exposureView struct {
 	parents map[NodeID][]NodeID // per router, the routers that hand requests to it
 	listed  []Middleware
 	orders  []RouterOrder
-	guards  map[NodeID]guard   // what first stops a request in each router's own chain
+	guards  map[NodeID]Guard   // what first stops a request in each router's own chain
 	ways    map[NodeID][]wayIn // into each router's service
 	byRule  map[string][]Node  // routers by rule
 	openOn  map[string][]Node  // per entrypoint, the routers serving through it without a login
 }
 
-// guard is what first stops a request on its way to a router's service.
-type guard string
+// Guard is what first stops a request on its way to a router's service.
+type Guard string
 
+// Guards, from none to the ones that stop a request.
 const (
-	guardNone     guard = ""         // nothing: the router serves it
-	guardLogin    guard = "login"    // the user must log in
-	guardRedirect guard = "redirect" // the client is sent elsewhere
+	GuardNone     Guard = ""         // nothing: the router serves it
+	GuardLogin    Guard = "login"    // the user must log in
+	GuardRedirect Guard = "redirect" // the client is sent elsewhere
 )
+
+// Way is an entrypoint through which a request reaches a router's service,
+// and what first stops it there.
+type Way struct {
+	EntryPoint string
+	Guard      Guard
+}
 
 // wayIn is one way a request reaches a router through serving routers: the
 // entrypoints it arrives on and what guards it.
 type wayIn struct {
 	entryPoints []string
-	guard       guard
+	guard       Guard
 }
 
 // exposureFinding notes a router that serves requests from the internet
 // without a login. It may be meant to be open, so it is only a note.
 func exposureFinding(n Node, view exposureView) (Finding, bool) {
-	public := lo.Filter(entryPointsGuardedBy(view.ways[n.ID], guardNone), func(name string, _ int) bool {
+	public := lo.Filter(entryPointsGuardedBy(view.ways[n.ID], GuardNone), func(name string, _ int) bool {
 		return view.byID[entryPointID(name)].Zone == ZonePublic
 	})
 	if len(public) == 0 {
@@ -55,8 +63,8 @@ func bypassFinding(n Node, view exposureView) (Finding, bool) {
 	if n.ID.Kind != KindRouter {
 		return Finding{}, false
 	}
-	login := entryPointsGuardedBy(lo.FlatMap(view.byRule[n.Rule], func(twin Node, _ int) []wayIn { return view.ways[twin.ID] }), guardLogin)
-	open := lo.Without(entryPointsGuardedBy(view.ways[n.ID], guardNone), login...)
+	login := entryPointsGuardedBy(lo.FlatMap(view.byRule[n.Rule], func(twin Node, _ int) []wayIn { return view.ways[twin.ID] }), GuardLogin)
+	open := lo.Without(entryPointsGuardedBy(view.ways[n.ID], GuardNone), login...)
 	if len(login) == 0 || len(open) == 0 {
 		return Finding{}, false
 	}
@@ -90,16 +98,31 @@ func waysInto(n Node, view exposureView) []wayIn {
 	})
 }
 
+// withWays are nodes, each router with its ways in (see Node.Ways).
+func withWays(nodes []Node, ways map[NodeID][]wayIn) []Node {
+	return lo.Map(nodes, func(n Node, _ int) Node {
+		n.Ways = perEntryPoint(ways[n.ID])
+		return n
+	})
+}
+
+// perEntryPoint are the ways, one per entrypoint and guard.
+func perEntryPoint(ways []wayIn) []Way {
+	return lo.Uniq(lo.FlatMap(ways, func(way wayIn, _ int) []Way {
+		return lo.Map(way.entryPoints, func(entryPoint string, _ int) Way { return Way{EntryPoint: entryPoint, Guard: way.guard} })
+	}))
+}
+
 // routersOpenOn are, per entrypoint, the routers serving through it without
 // a login.
 func routersOpenOn(routers []Node, ways map[NodeID][]wayIn) map[string][]Node {
 	pairs := lo.FlatMap(routers, func(r Node, _ int) []lo.Tuple2[string, Node] {
-		return lo.Map(entryPointsGuardedBy(ways[r.ID], guardNone), func(entryPoint string, _ int) lo.Tuple2[string, Node] { return lo.T2(entryPoint, r) })
+		return lo.Map(entryPointsGuardedBy(ways[r.ID], GuardNone), func(entryPoint string, _ int) lo.Tuple2[string, Node] { return lo.T2(entryPoint, r) })
 	})
 	return lo.GroupByMap(pairs, func(pair lo.Tuple2[string, Node]) (string, Node) { return pair.Unpack() })
 }
 
-func entryPointsGuardedBy(ways []wayIn, g guard) []string {
+func entryPointsGuardedBy(ways []wayIn, g Guard) []string {
 	guarded := lo.Filter(ways, func(way wayIn, _ int) bool { return way.guard == g })
 	return lo.Uniq(lo.FlatMap(guarded, func(way wayIn, _ int) []string { return way.entryPoints }))
 }
@@ -109,13 +132,13 @@ func entryPointsGuardedBy(ways []wayIn, g guard) []string {
 // these and never as paths, whose number doubles with each diamond of parents.
 type wayStart struct {
 	root  NodeID
-	guard guard
+	guard Guard
 }
 
 // then is the way going on through a router whose own guard is g: what
 // already guards the way stops the request first.
-func (start wayStart) then(g guard) wayStart {
-	return wayStart{root: start.root, guard: lo.Ternary(start.guard == guardNone, g, start.guard)}
+func (start wayStart) then(g Guard) wayStart {
+	return wayStart{root: start.root, guard: lo.Ternary(start.guard == GuardNone, g, start.guard)}
 }
 
 // wayStarts finds the ways into routers through serving routers, each
@@ -159,9 +182,9 @@ func (w wayStarts) find(id NodeID, onPath []NodeID) []wayStart {
 
 // guardOf is the first middleware of chain, chains expanded, that logs in or
 // redirects.
-func guardOf(chain []string, listed []Middleware) guard {
+func guardOf(chain []string, listed []Middleware) Guard {
 	first, _ := firstWithRole(flattened(chain, listed), listed, RoleLogin, RoleRedirect)
-	return map[Role]guard{RoleLogin: guardLogin, RoleRedirect: guardRedirect}[roleOf(first.Type)]
+	return map[Role]Guard{RoleLogin: GuardLogin, RoleRedirect: GuardRedirect}[roleOf(first.Type)]
 }
 
 // parentsOf are, per router, the routers that hand requests to it.
