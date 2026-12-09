@@ -11,10 +11,13 @@ import (
 // prepends and the router's own part runs, chains expanded: they run twice,
 // and a path rewrite run twice changes the request.
 func duplicateFinding(n Node, listed []Middleware) (Finding, bool) {
+	if n.ID.Kind != KindRouter {
+		return Finding{}, false
+	}
 	prepended := flattened(n.Middlewares[:n.EntryPointMiddlewares], listed)
 	own := flattened(n.Middlewares[n.EntryPointMiddlewares:], listed)
 	twice := lo.Filter(lo.Uniq(own), func(name string, _ int) bool { return slices.Contains(prepended, name) })
-	if n.ID.Kind != KindRouter || len(twice) == 0 {
+	if len(twice) == 0 {
 		return Finding{}, false
 	}
 	return routerFinding(n, LevelWarning, "Middleware runs twice", "on the entrypoint and the router: "+strings.Join(twice, ", ")), true
