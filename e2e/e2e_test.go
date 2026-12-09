@@ -29,9 +29,22 @@ import (
 // graphJSON mirrors the public JSON contract of GET /api/graph; the test treats
 // the app as a black box and does not import its packages.
 type graphJSON struct {
-	Nodes       []nodeJSON       `json:"nodes"`
-	Edges       []edgeJSON       `json:"edges"`
-	Middlewares []middlewareJSON `json:"middlewares"`
+	Nodes        []nodeJSON        `json:"nodes"`
+	Edges        []edgeJSON        `json:"edges"`
+	Middlewares  []middlewareJSON  `json:"middlewares"`
+	RouterOrders []routerOrderJSON `json:"routerOrders"`
+}
+
+type routerOrderJSON struct {
+	EntryPoint string    `json:"entryPoint"`
+	TLS        bool      `json:"tls"`
+	Routers    []string  `json:"routers"`
+	Ties       []tieJSON `json:"ties"`
+}
+
+type tieJSON struct {
+	First  string `json:"first"`
+	Second string `json:"second"`
 }
 
 type middlewareJSON struct {
@@ -81,6 +94,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
 	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
+	t.Run("entrypoints order routers by priority and flag ties", checkRouterOrders(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
 	t.Run("entrypoints have zones: configured, inferred, unknown", checkZones(routingGraph))
@@ -197,6 +211,37 @@ func checkRouterHosts(g graphJSON) func(*testing.T) {
 		if redirect := node(t, g, "router:web-to-websecure@internal"); !slices.Equal(redirect.HostPatterns, []string{"^.+$"}) {
 			t.Errorf("redirect router = %+v, want host pattern ^.+$", redirect)
 		}
+	}
+}
+
+func checkRouterOrders(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		checkWebRouterOrder(t, routerOrder(t, g, "web", false))
+		checkWebsecureRouterOrders(t, routerOrder(t, g, "websecure", false), routerOrder(t, g, "websecure", true))
+	}
+}
+
+func checkWebRouterOrder(t *testing.T, web routerOrderJSON) {
+	t.Helper()
+	if len(web.Routers) == 0 || web.Routers[0] != "web-to-websecure@internal" {
+		t.Errorf("web order = %v, want the entrypoint redirect (priority MaxInt64-1) first", web.Routers)
+	}
+	if slices.Contains(web.Routers, "broken@file") {
+		t.Errorf("web order = %v, want disabled broken@file left out", web.Routers)
+	}
+	if want := []tieJSON{{First: "tie-a@file", Second: "tie-b@file"}}; !slices.Equal(web.Ties, want) {
+		t.Errorf("web ties = %v, want %v (distinct-a/-b have other hosts)", web.Ties, want)
+	}
+}
+
+// Traefik builds separate TLS and non-TLS handlers; child routers sit in their parent's.
+func checkWebsecureRouterOrders(t *testing.T, plain, tls routerOrderJSON) {
+	t.Helper()
+	if !slices.Equal(tls.Routers, []string{"shop-admin@file"}) {
+		t.Errorf("websecure TLS order = %v, want only shop-admin@file", tls.Routers)
+	}
+	if slices.Contains(plain.Routers, "api-v1@file") || !slices.Contains(plain.Routers, "shop-admin-plain@file") {
+		t.Errorf("websecure order = %v, want shop-admin-plain@file and no child router", plain.Routers)
 	}
 }
 
@@ -524,6 +569,15 @@ func node(t *testing.T, g graphJSON, id string) nodeJSON {
 		t.Fatalf("node %s missing", id)
 	}
 	return g.Nodes[i]
+}
+
+func routerOrder(t *testing.T, g graphJSON, entryPoint string, tls bool) routerOrderJSON {
+	t.Helper()
+	i := slices.IndexFunc(g.RouterOrders, func(o routerOrderJSON) bool { return o.EntryPoint == entryPoint && o.TLS == tls })
+	if i < 0 {
+		t.Fatalf("router order of %s (TLS %v) missing in %+v", entryPoint, tls, g.RouterOrders)
+	}
+	return g.RouterOrders[i]
 }
 
 func hasEdge(g graphJSON, from, to string) bool {

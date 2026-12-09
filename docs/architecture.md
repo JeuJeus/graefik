@@ -75,6 +75,20 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   (`internal/graph/hosts.go`): `Host` names (lower-cased), `HostRegexp`
   patterns, and "any host" when some request matches regardless of host
   (no `Host`, `Host(*)`, a negated or OR-ed host).
+- Each entrypoint has two router handlers, one for TLS routers and one for the
+  rest, so the two never compete. A handler holds only enabled root routers
+  (child routers sit in their parent's handler) and tries them by priority,
+  highest first. Equal priorities go by `providers.precedence`, first listed
+  wins, with unlisted providers such as `internal` last. Anything still equal
+  is left in undefined order (v3.8.1 `pkg/muxer/http/mux.go`,
+  `pkg/server/router/router.go`). The precedence is static configuration the
+  API doesn't report, so the graph assumes the default
+  (`internal/graph/providers.go`). `routerOrders` in the JSON lists each
+  handler's order, broken by name where Traefik leaves it undefined. It flags
+  as ties the pairs left undefined whose hosts may overlap: a shared name,
+  any host, a `HostRegexp`, a wildcard or an unread rule
+  (`internal/graph/order.go`). Equal priority alone is common, because the
+  default priority is the rule length.
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.

@@ -37,6 +37,31 @@ http:
       tls: {}
       service: whoami
 
+    # Plain (non-TLS) twin of shop-admin: competes in websecure's non-TLS order only.
+    shop-admin-plain:
+      rule: Host(`shop.localhost`) && PathPrefix(`/admin`)
+      entryPoints: [websecure]
+      priority: 1000
+      service: whoami
+    # Same rule length (default priority) and provider: Traefik's order between
+    # them is undefined. tie-a/tie-b share a host (a tie), distinct-a/-b don't.
+    tie-a:
+      rule: Host(`tie.localhost`) && Path(`/a`)
+      entryPoints: [web]
+      service: whoami
+    tie-b:
+      rule: Host(`tie.localhost`) && Path(`/b`)
+      entryPoints: [web]
+      service: whoami
+    distinct-a:
+      rule: Host(`one.localhost`) && Path(`/x`)
+      entryPoints: [web]
+      service: whoami
+    distinct-b:
+      rule: Host(`two.localhost`) && Path(`/x`)
+      entryPoints: [web]
+      service: whoami
+
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
     "<img src=x onerror=alert(1)>":
       rule: Host(`xss.localhost`)
