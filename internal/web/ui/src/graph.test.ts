@@ -12,7 +12,7 @@ test("a router becomes a node labelled with its name, classed by kind and status
   assert.deepEqual(elements, [
     {
       group: "nodes",
-      data: { id: "router:web@docker", label: "web@docker", kind: "router", status: "enabled" },
+      data: { id: "router:web@docker", label: "web@docker" },
       classes: ["router", "enabled"],
     },
   ]);

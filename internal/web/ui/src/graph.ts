@@ -23,12 +23,7 @@ export type EdgeJSON = {
 
 export type NodeElement = {
   readonly group: "nodes";
-  readonly data: {
-    readonly id: string;
-    readonly label: string;
-    readonly kind: string;
-    readonly status: string | undefined;
-  };
+  readonly data: { readonly id: string; readonly label: string };
   readonly classes: readonly string[];
 };
 
@@ -57,12 +52,7 @@ export const toElements = (graph: GraphJSON): readonly Element[] => [
 
 const toNode = (node: NodeJSON): NodeElement => ({
   group: "nodes",
-  data: {
-    id: node.id,
-    label: node.name,
-    kind: node.kind,
-    status: node.status,
-  },
+  data: { id: node.id, label: node.name },
   classes: [node.kind, node.status].filter(isKnownClass),
 });
 
