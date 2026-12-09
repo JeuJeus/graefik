@@ -62,14 +62,16 @@ type Node struct {
 	// EntryPointMiddlewares counts, for routers, the leading Middlewares that
 	// the router's entrypoint prepends; the rest are the router's own.
 	EntryPointMiddlewares int
-	Address               string   // entrypoints only
-	RedirectTo            string   // entrypoints only; the entrypoint all requests are redirected to
-	Servers               []string // services only: the URLs it balances over
-	Status                Status   // routers and services
-	Errors                []string // routers only; untrusted text from Traefik
-	Rule                  string   // routers only; untrusted text from Traefik
-	Priority              int64    // routers only; the effective priority Traefik reports
-	TLS                   bool     // routers only
+	Address               string     // entrypoints only
+	RedirectTo            string     // entrypoints only; the entrypoint all requests are redirected to
+	Zone                  Zone       // entrypoints only
+	ZoneSource            ZoneSource // entrypoints only; empty for ZoneUnknown
+	Servers               []string   // services only: the URLs it balances over
+	Status                Status     // routers and services
+	Errors                []string   // routers only; untrusted text from Traefik
+	Rule                  string     // routers only; untrusted text from Traefik
+	Priority              int64      // routers only; the effective priority Traefik reports
+	TLS                   bool       // routers only
 }
 
 // Graph is the routing graph. Middlewares are listed beside it, not as nodes
@@ -108,12 +110,15 @@ var ErrInvalidMiddleware = errors.New("invalid middleware")
 // ErrInvalidService reports service data that cannot be placed in the graph.
 var ErrInvalidService = errors.New("invalid service")
 
-// Routing is everything Traefik reports that the graph is built from.
+// Routing is everything the graph is built from: what Traefik reports, plus
+// what only the operator knows.
 type Routing struct {
 	Routers     []Router
 	EntryPoints []EntryPoint
 	Middlewares []Middleware
 	Services    []Service
+
+	PublicEntryPoints []string // operator-declared internet-facing entrypoints
 }
 
 // EntryPoint is the routing information the graph needs about a Traefik entrypoint.
@@ -183,7 +188,7 @@ func nodes(routers []Router, edges []Edge, routing Routing) []Node {
 // listedNodes are the nodes of the entrypoints and services Traefik lists, with their data.
 func listedNodes(routing Routing) []Node {
 	return slices.Concat(
-		lo.Map(routing.EntryPoints, func(ep EntryPoint, _ int) Node { return entryPointNode(ep) }),
+		lo.Map(routing.EntryPoints, func(ep EntryPoint, _ int) Node { return entryPointNode(ep, routing) }),
 		lo.Map(routing.Services, func(s Service, _ int) Node { return serviceNode(s) }),
 	)
 }
