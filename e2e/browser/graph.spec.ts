@@ -206,6 +206,7 @@ test("clicking the background hides the details", async ({ page }) => {
 // Screenshot pixels are CSS pixels at Desktop Chrome's device scale factor of 1.
 const centreOf = async (page: Page, screenshot: Buffer, colour: Rgb): Promise<{ x: number; y: number }> => {
   const { width, indexes } = await pixelsIn(page, screenshot, colour);
+  expect(indexes.length, `no pixels in rgb(${colour.join(", ")})`).toBeGreaterThan(0);
   return { x: mean(indexes.map((i) => i % width)), y: mean(indexes.map((i) => Math.floor(i / width))) };
 };
 
