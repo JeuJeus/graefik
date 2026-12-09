@@ -23,15 +23,31 @@ var ErrInvalidURL = errors.New("invalid URL")
 // rawURL on an entrypoint with the given options. It only parses rawURL,
 // never requests it.
 func RequestOf(rawURL string, options RequestOptions) (Request, error) {
+	routed, err := routedRequestOf(rawURL, options)
+	return routed.Request, err
+}
+
+// routedRequest is a request with the URL Traefik routes it by, whose path
+// middlewares may still rewrite.
+type routedRequest struct {
+	Request
+	url url.URL
+}
+
+func routedRequestOf(rawURL string, options RequestOptions) (routedRequest, error) {
 	requestURL, err := parseHTTPURL(rawURL)
 	if err != nil {
-		return Request{}, err
+		return routedRequest{}, err
 	}
-	return Request{
-		Host:  strings.ToLower(requestURL.Hostname()),
-		Path:  routingPath(beforeRouting(*requestURL, options)),
-		Query: query(requestURL.RawQuery, options),
-		TLS:   isTLSScheme(requestURL.Scheme),
+	routedURL := beforeRouting(*requestURL, options)
+	return routedRequest{
+		Request: Request{
+			Host:  strings.ToLower(requestURL.Hostname()),
+			Path:  routingPath(routedURL),
+			Query: query(requestURL.RawQuery, options),
+			TLS:   isTLSScheme(requestURL.Scheme),
+		},
+		url: routedURL,
 	}, nil
 }
 

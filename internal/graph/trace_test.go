@@ -304,6 +304,51 @@ func TestTraceRequest_CycleOfParentRefs_Ends(t *testing.T) {
 	}
 }
 
+// A parent's middlewares run before its children are matched, so its path
+// rewrites change the path they see (v3.8.1 pkg/middlewares/*, the child
+// muxer recomputes the routing path from the rewritten URL).
+func TestTraceRequest_ParentPathRewrite_ChangesThePathItsChildrenSee(t *testing.T) {
+	for _, test := range []struct {
+		name, url, childSees string
+		rewrite              graph.Middleware
+	}{
+		{"strip prefix", "/api/users", "/users", stripPrefix("/api")},
+		{"strip prefix keeps escapes", "/api/a%2Fb", "/a%2Fb", stripPrefix("/api")},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := traceBehindRewrite(t, test.rewrite, test.url, test.childSees)
+
+			if takenBy(got) != "child@file" {
+				t.Errorf("trace = %+v, want the child for path %s", got, test.childSees)
+			}
+		})
+	}
+}
+
+// Traefik's strip middlewares answer 400 when the stripped path isn't clean.
+func TestTraceRequest_ParentPathRewriteLeavingAnUncleanPath_IsRejected(t *testing.T) {
+	got := traceBehindRewrite(t, stripPrefix("/a"), "/a./b", "/b")
+
+	if got.Outcome != graph.OutcomeRejected || got.RejectedBy != "rewrite@file" || takenBy(got) != "parent@file" {
+		t.Errorf("trace = %+v, want rejected by rewrite@file in parent@file", got)
+	}
+}
+
+// traceBehindRewrite traces path on app.example through a parent with the
+// rewrite middleware to its only child, which matches childPath.
+func traceBehindRewrite(t *testing.T, rewrite graph.Middleware, path, childPath string) graph.Trace {
+	t.Helper()
+	rewrite.Name = "rewrite@file"
+	routing := tracedRouting(parentRouter("parent@file", rewrite.Name),
+		childRouter("child@file", "Path(`"+childPath+"`)", 10, "parent@file"))
+	routing.Middlewares = []graph.Middleware{rewrite}
+	return mustTraceRequest(t, routing, "http://app.example"+path)
+}
+
+func stripPrefix(prefixes ...string) graph.Middleware {
+	return graph.Middleware{Type: "stripprefix", PathRewrite: graph.PathRewrite{Prefixes: prefixes}}
+}
+
 // parentRouter is a root router for app.example on web without a service,
 // with middlewares.
 func parentRouter(name string, middlewares ...string) graph.Router {

@@ -23,6 +23,9 @@ const (
 	// OutcomeRedirectLoop: an entrypoint redirect sends the request back to a
 	// handler it already passed.
 	OutcomeRedirectLoop Outcome = "redirect loop"
+	// OutcomeRejected: a middleware answers with an error status instead of
+	// passing the request on, e.g. 400 for a path it can't rewrite cleanly.
+	OutcomeRejected Outcome = "rejected"
 )
 
 // RouterStep is a router a traced request passes, with its own middlewares.
@@ -52,6 +55,7 @@ type Trace struct {
 	EntryPointMiddlewares []string
 	Routers               []RouterStep // the routers the request passes, outermost parent first
 	RedirectedBy          string       // OutcomeRedirected: the first redirect middleware of the last router's chain
+	RejectedBy            string       // OutcomeRejected: the middleware that answers
 	Service               string
 	Servers               []string
 }
@@ -63,20 +67,20 @@ func TraceRequest(routing Routing, entryPoint, rawURL string) ([]Trace, error) {
 	if !isListed(entryPoint, routing.EntryPoints) {
 		return nil, ErrUnknownEntryPoint
 	}
-	req, err := RequestOf(rawURL, RequestOptions{SanitizePath: true})
+	request, err := routedRequestOf(rawURL, RequestOptions{SanitizePath: true})
 	if err != nil {
 		return nil, err
 	}
-	return traceHops(routing, handlerKey{entryPoint: entryPoint, tls: req.TLS}, req), nil
+	return traceHops(routing, handlerKey{entryPoint: entryPoint, tls: request.TLS}, request), nil
 }
 
-// traceHops is the trace of req through each entrypoint it passes, starting
+// traceHops is the trace of request through each entrypoint it passes, starting
 // with handler: an entrypoint redirect sends it on to its target entrypoint.
-func traceHops(routing Routing, handler handlerKey, req Request) []Trace {
+func traceHops(routing Routing, handler handlerKey, request routedRequest) []Trace {
 	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
 	var hops []Trace
 	for {
-		hops = append(hops, traceOn(routing, handler, req))
+		hops = append(hops, traceOn(routing, handler, request))
 		next, redirected := entryPointRedirect(hops[len(hops)-1], entryPoints)
 		if !redirected {
 			return hops
@@ -85,7 +89,7 @@ func traceHops(routing Routing, handler handlerKey, req Request) []Trace {
 			hops[len(hops)-1].Outcome = OutcomeRedirectLoop
 			return hops
 		}
-		handler, req.TLS = next, next.tls
+		handler, request.TLS = next, next.tls
 	}
 }
 
@@ -122,15 +126,15 @@ type triedRouter struct {
 	verdict Verdict
 }
 
-// traceOn is the path req takes through the handler. In each router order,
+// traceOn is the path request takes through the handler. In each router order,
 // starting with the handler's, the first router that matches takes it, unless
 // its order with another matching one is undefined; a parent router hands it
 // on to the order of its children.
-func traceOn(routing Routing, handler handlerKey, req Request) Trace {
+func traceOn(routing Routing, handler handlerKey, request routedRequest) Trace {
 	trace := Trace{EntryPoint: handler.entryPoint, TLS: handler.tls, Outcome: OutcomeNotFound}
 	order := handlerOrder(routing.Routers, handler)
 	for {
-		won, found := contestIn(order, routing.Routers, req)
+		won, found := contestIn(order, routing.Routers, request.Request)
 		trace.Candidates = lo.Uniq(slices.Concat(trace.Candidates, won.candidates))
 		if !found {
 			return trace
@@ -138,12 +142,34 @@ func traceOn(routing Routing, handler handlerKey, req Request) Trace {
 		if len(won.tied) > 0 {
 			return ambiguous(trace, won)
 		}
-		trace = passedThrough(trace, won, routing)
-		if trace.RedirectedBy != "" || !isParent(won.winner, routing.Routers) {
-			return endingAt(trace, won.winner, routing.Services)
+		var ends bool
+		if trace, request, ends = throughWinner(trace, request, won, routing); ends {
+			return trace
 		}
 		order = routerOrder(handler, childrenOf(won.winner, routing.Routers, trace.Routers))
 	}
+}
+
+// throughWinner is trace and request after the router that won and its
+// chain, and whether the trace ends there: a middleware answers, or the
+// router isn't a parent that hands the request on to its children.
+func throughWinner(trace Trace, request routedRequest, won contest, routing Routing) (Trace, routedRequest, bool) {
+	trace = passedThrough(trace, won, routing)
+	request, trace.RejectedBy = request.rewrittenBy(won.winner.Middlewares, routing.Middlewares)
+	switch {
+	case trace.RejectedBy != "":
+		return rejected(trace), request, true
+	case trace.RedirectedBy != "" || !isParent(won.winner, routing.Routers):
+		return endingAt(trace, won.winner, routing.Services), request, true
+	default:
+		return trace, request, false
+	}
+}
+
+// rejected is trace ending in a middleware that answers with an error status.
+func rejected(trace Trace) Trace {
+	trace.Outcome = OutcomeRejected
+	return trace
 }
 
 // contestIn is the contest the first router of order that matches req wins;
