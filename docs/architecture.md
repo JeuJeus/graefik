@@ -70,6 +70,11 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   lower-, upper- and title-case. A router's `ruleSyntax` (the core default is
   copied into it) of `v2` is flagged as unsupported, not misread. Rules from
   the e2e fixture, internal and redirect routers included, all parse.
+- `Host` lower-cases its argument and accepts `*` (any host) and `*.x` /
+  `**.x` wildcards. A router's hosts come from its own rule
+  (`internal/graph/hosts.go`): `Host` names (lower-cased), `HostRegexp`
+  patterns, and "any host" when some request matches regardless of host
+  (no `Host`, `Host(*)`, a negated or OR-ed host).
 - These facts are pinned against a real Traefik by `e2e/apifacts_test.go`.
 - Paginated: `per_page` (default 100), `page`; `X-Next-Page` header is the next
   page number, `1` when there is none.

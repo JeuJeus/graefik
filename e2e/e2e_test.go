@@ -51,6 +51,9 @@ type nodeJSON struct {
 	Errors                []string `json:"errors"`
 	Rule                  string   `json:"rule"`
 	RuleError             string   `json:"ruleError"`
+	Hosts                 []string `json:"hosts"`
+	HostPatterns          []string `json:"hostPatterns"`
+	AnyHost               bool     `json:"anyHost"`
 	Priority              int64    `json:"priority"`
 	TLS                   bool     `json:"tls"`
 	Address               string   `json:"address"`
@@ -77,6 +80,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
 	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
 	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
+	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
 	t.Run("entrypoints have zones: configured, inferred, unknown", checkZones(routingGraph))
@@ -178,6 +182,20 @@ func checkRulesParse(g graphJSON) func(*testing.T) {
 			if n.RuleError != "" {
 				t.Errorf("%s: rule %q: %s", n.ID, n.Rule, n.RuleError)
 			}
+		}
+	}
+}
+
+func checkRouterHosts(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if admin := node(t, g, "router:shop-admin@file"); !slices.Equal(admin.Hosts, []string{"shop.localhost"}) || admin.AnyHost {
+			t.Errorf("shop-admin = %+v, want host shop.localhost only", admin)
+		}
+		if api := node(t, g, "router:api@file"); len(api.Hosts) != 0 || !api.AnyHost {
+			t.Errorf("api = %+v, want any host (PathPrefix only)", api)
+		}
+		if redirect := node(t, g, "router:web-to-websecure@internal"); !slices.Equal(redirect.HostPatterns, []string{"^.+$"}) {
+			t.Errorf("redirect router = %+v, want host pattern ^.+$", redirect)
 		}
 	}
 }
