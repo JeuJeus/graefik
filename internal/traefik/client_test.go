@@ -127,6 +127,27 @@ func TestEntryPoints_ReturnsRedirectScheme(t *testing.T) {
 	}
 }
 
+// Request options as the API reports them (apifacts): sanitizePath always,
+// encodeQuerySemicolons only when set. A missing sanitizePath is off, as
+// Traefik reads it (v3.8.1 server_entrypoint_tcp.go).
+func TestEntryPoints_ReturnsRequestOptions(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "web", "http": {"sanitizePath": true}},
+		{"name": "raw", "http": {"sanitizePath": false, "encodeQuerySemicolons": true}},
+		{"name": "bare"}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	want := []graph.RequestOptions{{SanitizePath: true}, {EncodeQuerySemicolons: true}, {}}
+	if gotOptions := lo.Map(got, func(ep graph.EntryPoint, _ int) graph.RequestOptions { return ep.Request }); !slices.Equal(gotOptions, want) {
+		t.Errorf("request options = %+v, want %+v", gotOptions, want)
+	}
+}
+
 // Middleware config holds credentials (basicAuth hashes, header tokens,
 // forwardAuth URLs, plugin API keys); only allowlisted fields may come out.
 func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {

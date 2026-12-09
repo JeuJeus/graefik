@@ -29,6 +29,8 @@ type apiEntryPoint struct {
 				Scheme string `json:"scheme"` // Traefik reports its default, https, when unset
 			} `json:"entryPoint"`
 		} `json:"redirections"`
+		SanitizePath          *bool `json:"sanitizePath"` // missing is off; Traefik reports its default, true
+		EncodeQuerySemicolons bool  `json:"encodeQuerySemicolons"`
 	} `json:"http"`
 }
 
@@ -41,5 +43,9 @@ func toEntryPoint(ep apiEntryPoint) graph.EntryPoint {
 		Middlewares:    ep.HTTP.Middlewares,
 		RedirectTo:     ep.HTTP.Redirections.EntryPoint.To,
 		RedirectScheme: ep.HTTP.Redirections.EntryPoint.Scheme,
+		Request: graph.RequestOptions{
+			SanitizePath:          lo.FromPtr(ep.HTTP.SanitizePath),
+			EncodeQuerySemicolons: ep.HTTP.EncodeQuerySemicolons,
+		},
 	}
 }
