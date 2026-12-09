@@ -150,12 +150,13 @@ func Build(routing Routing) (Graph, error) {
 	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
 	routingNodes := nodes(routers, edges, routing)
+	listed := middlewares(routing)
 	return Graph{
 		Nodes:        routingNodes,
 		Edges:        edges,
-		Middlewares:  middlewares(routing),
+		Middlewares:  listed,
 		RouterOrders: routerOrders(routers),
-		Findings:     findings(routingNodes, edges),
+		Findings:     findings(routingNodes, edges, listed),
 	}, nil
 }
 

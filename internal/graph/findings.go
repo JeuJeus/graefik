@@ -25,11 +25,24 @@ type Finding struct {
 	Detail string // may contain untrusted text from Traefik
 }
 
-// findings are what the nodes show an operator should look at; the edges
-// tell which routers are children.
-func findings(nodes []Node, edges []Edge) []Finding {
-	children := childRouters(edges)
-	return lo.FilterMap(nodes, func(n Node, _ int) (Finding, bool) { return statusFinding(n, children[n.ID]) })
+// findings are what the routing shows an operator should look at: the edges
+// tell which routers are children, the middlewares what protects them.
+func findings(nodes []Node, edges []Edge, listed []Middleware) []Finding {
+	view := exposureView{
+		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), edges: edges,
+		children: childRouters(edges), listed: listed,
+	}
+	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
+		return present(
+			lo.T2(statusFinding(n, view.children[n.ID])),
+			lo.T2(exposureFinding(n, view)),
+		)
+	})
+}
+
+// present are the findings that were found.
+func present(candidates ...lo.Tuple2[Finding, bool]) []Finding {
+	return lo.FilterMap(candidates, func(c lo.Tuple2[Finding, bool], _ int) (Finding, bool) { return c.Unpack() })
 }
 
 // childRouters are the routers a parent router hands requests to.
@@ -51,6 +64,13 @@ func statusFinding(n Node, isChild bool) (Finding, bool) {
 		Title:  title,
 		Detail: strings.Join(n.Errors, "; "),
 	}, true
+}
+
+// isLeftOut reports whether Traefik serves nothing through a router of this
+// status.
+func isLeftOut(status Status, isChild bool) bool {
+	level, _ := routerProblem(status, isChild)
+	return level == LevelError
 }
 
 // routerProblem rates a router's status; no title means no problem. Traefik
