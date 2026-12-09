@@ -45,6 +45,7 @@ const isComplete = (candidates: { readonly [K in keyof Page]: Page[K] | null }):
 const mount = (page: Page): Promise<void> => {
   // Fit zooms in on small graphs; beyond this nodes would be blown up.
   const view = cytoscape({ container: page.graph, style: graphStyle, maxZoom: 1.5 });
+  hideDetailsOnOtherTaps(page, view);
   page.refresh.addEventListener("click", () => {
     load(page, view);
   });
@@ -68,20 +69,27 @@ const show = (page: Page, view: GraphView, graph: GraphJSON): void => {
   render(view, graph);
   renderProblems(page.problems, problems(graph));
   renderDetails(page, undefined); // the selected node may be gone
-  showDetailsOnTap(page, view, graph);
+  showDetailsOnNodeTap(page, view, graph);
 };
 
-// Rebound on every load: the handler looks nodes up in the graph it was bound with.
-const showDetailsOnTap = (page: Page, view: GraphView, graph: GraphJSON): void => {
-  view.removeListener("tap");
-  view.on("tap", (event: EventObject) => {
-    renderDetails(page, tappedDetails(view, graph, event));
+// Bound to the nodes, which every load replaces: their listeners go with them,
+// and each looks its node up in the graph it was drawn from.
+const showDetailsOnNodeTap = (page: Page, view: GraphView, graph: GraphJSON): void => {
+  view.nodes().on("tap", (event: EventObjectNode) => {
+    renderDetails(page, nodeDetails(graph, event.target.id()));
   });
 };
 
-// A tap on the background hides the details; edges have none either.
-const tappedDetails = (view: GraphView, graph: GraphJSON, event: EventObject): NodeDetails | undefined =>
-  isElementTap(view, event) ? nodeDetails(graph, event.target.id()) : undefined;
+// Bound once: a tap on the background or on an edge hides the details.
+const hideDetailsOnOtherTaps = (page: Page, view: GraphView): void => {
+  view.on("tap", (event: EventObject) => {
+    if (isNodeTap(view, event)) return; // the node's own listener shows its details
+    renderDetails(page, undefined);
+  });
+};
+
+const isNodeTap = (view: GraphView, event: EventObject): event is EventObjectNode =>
+  isElementTap(view, event) && event.target.isNode();
 
 const isElementTap = (view: GraphView, event: EventObject): event is EventObjectNode | EventObjectEdge =>
   event.target !== view;
