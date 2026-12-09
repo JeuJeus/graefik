@@ -139,6 +139,21 @@ func TestGetGraph_Middlewares_AreListedBesideTheGraph(t *testing.T) {
 	}
 }
 
+// The UI shows a chain's members; roles are resolved through them.
+func TestGetGraph_ChainMembers_AreInJSON(t *testing.T) {
+	g := graph.Graph{Middlewares: []graph.Middleware{
+		{Name: "secure@file", Type: "chain", Chain: []string{"auth@file", "strip@file"}, Role: graph.RoleOther},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"middlewares":[` +
+		`{"name":"secure@file","type":"chain","chain":["auth@file","strip@file"],"role":"other"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_MiddlewareRoles_AreInJSON(t *testing.T) {
 	g := graph.Graph{Middlewares: []graph.Middleware{
 		{Name: "lan-allow@file", Type: "ipallowlist", Role: graph.RoleAllow},

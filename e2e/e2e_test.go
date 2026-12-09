@@ -63,6 +63,7 @@ type middlewareJSON struct {
 	Type         string   `json:"type"`
 	Status       string   `json:"status"`
 	SourceRanges []string `json:"sourceRanges"`
+	Chain        []string `json:"chain"`
 	Role         string   `json:"role"`
 }
 
@@ -111,6 +112,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
 	t.Run("entrypoints have zones: configured, inferred, unknown", checkZones(routingGraph))
 	t.Run("middlewares have roles, missing ones included", checkMiddlewareRoles(routingGraph))
+	t.Run("chain members are qualified with the chain's provider", checkChainMembersQualified(routingGraph))
 	t.Run("router counts the middlewares its entrypoint prepends", checkEntryPointMiddlewareCount(routingGraph))
 	t.Run("services carry servers, unused ones included", checkServices(routingGraph))
 	t.Run("credentials never reach the JSON", checkNoSecrets(appURL))
@@ -359,6 +361,15 @@ func checkMiddlewares(g graphJSON) func(*testing.T) {
 		}
 		if len(want) > 0 {
 			t.Errorf("middlewares missing: %v", slices.Collect(maps.Keys(want)))
+		}
+	}
+}
+
+func checkChainMembersQualified(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		chain, _ := lo.Find(g.Middlewares, func(m middlewareJSON) bool { return m.Name == "strip-chain@file" })
+		if want := []string{"strip@file", "add-prefix@file"}; !slices.Equal(chain.Chain, want) {
+			t.Errorf("strip-chain = %+v, want members %v", chain, want)
 		}
 	}
 }
