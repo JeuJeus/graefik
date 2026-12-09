@@ -19,6 +19,11 @@ func (h Hosts) restrictsNothing() bool {
 	return h.Any && len(h.Names) == 0 && len(h.Patterns) == 0
 }
 
+// clone is h with its own slices, for a value handed out twice.
+func (h Hosts) clone() Hosts {
+	return Hosts{Names: slices.Clone(h.Names), Patterns: slices.Clone(h.Patterns), Any: h.Any}
+}
+
 // hostsOf are the hosts r's rule can match; none if the rule isn't read
 // (v2 syntax or unparseable, see ruleError).
 func hostsOf(r Router) Hosts {

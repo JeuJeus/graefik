@@ -54,7 +54,7 @@ func present(candidates ...lo.Tuple2[Finding, bool]) []Finding {
 
 // routerFinding is a finding about the router n.
 func routerFinding(n Node, level Level, title, detail string) Finding {
-	return Finding{Level: level, Node: n.ID, Router: n.ID.Name, Hosts: n.Hosts, Title: title, Detail: detail}
+	return Finding{Level: level, Node: n.ID, Router: n.ID.Name, Hosts: n.Hosts.clone(), Title: title, Detail: detail}
 }
 
 // childRouters are the routers a parent router hands requests to.

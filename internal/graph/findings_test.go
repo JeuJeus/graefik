@@ -387,6 +387,22 @@ func TestBuild_UnknownZoneEntryPointServingWithoutLogin_IsANote(t *testing.T) {
 	}
 }
 
+// A caller that edits a finding's hosts must not change the router node's.
+func TestBuild_FindingHosts_AreNotTheNodes(t *testing.T) {
+	router := orderedRouter("app@file", "Host(`a.example`) || HostRegexp(`^b`)", 10)
+	router.Status = graph.StatusDisabled
+	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{router}})
+
+	got.Findings[0].Hosts.Names[0] = "changed"
+	got.Findings[0].Hosts.Patterns[0] = "changed"
+
+	node, _ := lo.Find(got.Nodes, func(n graph.Node) bool { return n.ID == routerNode("app@file") })
+	want := graph.Hosts{Names: []string{"a.example"}, Patterns: []string{"^b"}}
+	if !reflect.DeepEqual(node.Hosts, want) {
+		t.Errorf("node Hosts = %+v, want %+v", node.Hosts, want)
+	}
+}
+
 // publicRouting is routers on the entrypoint web, which the operator declared public.
 func publicRouting(routers ...graph.Router) graph.Routing {
 	return graph.Routing{
