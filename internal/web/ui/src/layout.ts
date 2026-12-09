@@ -48,12 +48,12 @@ const servicesLast = (graph: GraphJSON, columns: Columns): Columns => {
 
 const isService = (node: NodeJSON): boolean => node.kind === "service";
 
-// The ids in each column, top to bottom; sorted by id as a deterministic start.
+// The ids in each occupied column, top to bottom; sorted by id as a
+// deterministic start. A router cycle pushes its nodes many columns right:
+// skipping the empty columns keeps the graph compact.
 const stacks = (columns: Columns): Stacks => {
   const byColumn = Map.groupBy(columns.keys(), (id) => columns.get(id) ?? 0);
-  return Array.from({ length: Math.max(-1, ...byColumn.keys()) + 1 }, (_, column) =>
-    (byColumn.get(column) ?? []).toSorted(),
-  );
+  return [...byColumn.keys()].toSorted((a, b) => a - b).map((column) => (byColumn.get(column) ?? []).toSorted());
 };
 
 // Barycenter heuristic: each node moves towards the average height of its

@@ -83,6 +83,21 @@ test("a cycle between routers still gets finite positions", () => {
   assert.ok(coordinates.every(Number.isFinite));
 });
 
+// Fit would shrink the whole graph to make room for empty columns.
+test("a cycle between routers leaves no empty columns", () => {
+  const services = Array.from({ length: 20 }, (_, i) => `service:s${String(i)}`);
+  const positions = layout(
+    graphOf(
+      ["entrypoint:web", "router:a", "router:b", ...services],
+      [edge("entrypoint:web", "router:a"), edge("router:a", "router:b"), edge("router:b", "router:a")],
+    ),
+  );
+
+  const columns = [...new Set([...positions.values()].map((position) => position.x))].toSorted((a, b) => a - b);
+  const gaps = columns.slice(1).map((x, i) => x - (columns[i] ?? 0));
+  assert.equal(new Set(gaps).size, 1, `uneven column gaps: ${gaps.join(", ")}`);
+});
+
 // A refresh with unchanged data must not move anything, whatever order the API lists it in.
 test("the same graph in a different order gets the same positions", () => {
   const ids = ["entrypoint:web", "entrypoint:websecure", "router:a", "router:b", "service:x", "service:y"];
