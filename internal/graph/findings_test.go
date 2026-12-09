@@ -372,6 +372,26 @@ func TestBuild_RouterBeforeALoginByProviderPrecedence_SaysItIsAssumed(t *testing
 	}
 }
 
+// Traefik leaves the order of equal priorities from one provider undefined;
+// only graefik's tie-break by name puts api before shop.
+func TestBuild_RouterBeforeALoginByTieBreak_SaysTheOrderIsUndefined(t *testing.T) {
+	protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+	protected.Middlewares = []string{"auth@file"}
+	before := orderedRouter("api@file", "Host(`shop.example`) && PathPrefix(`/api`)", 10)
+	routing := graph.Routing{Routers: []graph.Router{protected, before}, Middlewares: []graph.Middleware{basicAuth()}}
+
+	got := mustBuildRouting(t, routing)
+
+	want := []graph.Finding{{
+		Level: graph.LevelNote, Router: "api@file", Node: routerNode("api@file"), Hosts: graph.Hosts{Names: []string{"shop.example"}},
+		Title:  "Tried before a router with login",
+		Detail: "skips the login of: shop@file on web (order undefined: equal priority)",
+	}}
+	if !slices.EqualFunc(got.Findings, want, equalFinding) {
+		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+	}
+}
+
 // Traefik prepends an entrypoint's middlewares to the router's own, so one
 // that both list runs twice; a path rewrite run twice changes the request.
 func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testing.T) {

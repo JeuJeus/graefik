@@ -36,13 +36,18 @@ func skippedLogins(n Node, order RouterOrder, view exposureView) []string {
 }
 
 // skippedLogin names other as "router on entrypoint", saying when only the
-// assumed providers.precedence puts n before it.
+// assumed providers.precedence, or nothing Traefik defines, puts n before it.
 func skippedLogin(n, other Node, order RouterOrder) string {
+	pair := Tie{First: n.ID.Name, Second: other.ID.Name}
 	name := other.ID.Name + " on " + order.EntryPoint
-	if slices.Contains(order.PrecedenceTies, Tie{First: n.ID.Name, Second: other.ID.Name}) {
+	switch {
+	case slices.Contains(order.PrecedenceTies, pair):
 		return name + " (by the assumed default providers.precedence)"
+	case slices.Contains(order.Ties, pair):
+		return name + " (order undefined: equal priority)"
+	default:
+		return name
 	}
-	return name
 }
 
 func sharesHostName(a, b Node) bool {
