@@ -134,6 +134,9 @@ type nodeResponse struct {
 	RuleError             string   `json:"ruleError,omitempty"`
 	Priority              int64    `json:"priority,omitempty"`
 	TLS                   bool     `json:"tls,omitempty"`
+	Hosts                 []string `json:"hosts,omitempty"`
+	HostPatterns          []string `json:"hostPatterns,omitempty"`
+	AnyHost               bool     `json:"anyHost,omitempty"`
 }
 
 type middlewareResponse struct {
@@ -177,6 +180,9 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		RuleError:             n.RuleError,
 		Priority:              n.Priority,
 		TLS:                   n.TLS,
+		Hosts:                 n.Hosts.Names,
+		HostPatterns:          n.Hosts.Patterns,
+		AnyHost:               n.Hosts.Any,
 	}
 }
 
