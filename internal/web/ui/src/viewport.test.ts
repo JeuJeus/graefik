@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fit, follow, panBy, transformOf, wheelFactor, zoomAt } from "./viewport.ts";
+import { fit, focus, follow, panBy, transformOf, wheelFactor, zoomAt } from "./viewport.ts";
 
 const container = { width: 880, height: 480 };
 
@@ -102,4 +102,18 @@ test("wheelFactor zooms as much for a scroll measured in lines or pages as in pi
   ];
 
   assert.ok(Math.abs(lines - pixels) < 0.05 && Math.abs(pages - pixels) < 0.05, JSON.stringify({ pixels, lines, pages }));
+});
+
+// Showing a selection keeps the zoom the user chose, unless the selection
+// would not fit: then it zooms out, never in.
+test("focus centres the boxes at the current scale, zooming out only when they would not fit", () => {
+  const views = [
+    focus({ x: 0, y: 0, scale: 0.5 }, { x: 100, y: 100, width: 200, height: 100 }, container),
+    focus({ x: 0, y: 0, scale: 1 }, { x: 0, y: 0, width: 1600, height: 100 }, container),
+  ];
+
+  assert.deepEqual(views, [
+    { x: 340, y: 165, scale: 0.5 },
+    { x: 40, y: 215, scale: 0.5 },
+  ]);
 });

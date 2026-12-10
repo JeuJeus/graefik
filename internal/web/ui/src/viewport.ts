@@ -14,14 +14,20 @@ const minScale = 0.01;
 const wheelSensitivity = 0.002;
 
 /** The view that shows the whole drawing (its bounds) centred in the container. */
-export const fit = (bounds: Box, container: Size): Viewport => {
-  const scale = clampScale(Math.min(fitting(container.width, bounds.width), fitting(container.height, bounds.height)));
-  return {
-    x: container.width / 2 - (bounds.x + bounds.width / 2) * scale,
-    y: container.height / 2 - (bounds.y + bounds.height / 2) * scale,
-    scale,
-  };
-};
+export const fit = (bounds: Box, container: Size): Viewport => centred(bounds, container, fittingScale(bounds, container));
+
+/** The view that centres the boxes' bounds, zoomed out only as far as they need to fit. */
+export const focus = (view: Viewport, bounds: Box, container: Size): Viewport =>
+  centred(bounds, container, Math.min(view.scale, fittingScale(bounds, container)));
+
+const centred = (bounds: Box, container: Size, scale: number): Viewport => ({
+  x: container.width / 2 - (bounds.x + bounds.width / 2) * scale,
+  y: container.height / 2 - (bounds.y + bounds.height / 2) * scale,
+  scale,
+});
+
+const fittingScale = (bounds: Box, container: Size): number =>
+  clampScale(Math.min(fitting(container.width, bounds.width), fitting(container.height, bounds.height)));
 
 // The scale at which an extent fills the room inside the padding; no extent fits at any scale.
 const fitting = (room: number, extent: number): number => (extent > 0 ? (room - 2 * padding) / extent : maxScale);
