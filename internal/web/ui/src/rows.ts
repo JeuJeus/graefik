@@ -10,6 +10,8 @@ type RowView = {
   readonly routers: ReadonlyMap<string, NodeJSON>;
   readonly children: ReadonlyMap<string, readonly string[]>;
   readonly onEntryPoint: ReadonlyMap<string, readonly string[]>;
+  // Parent → its children in the order it tries them (router ids).
+  readonly tried: ReadonlyMap<string, readonly string[]>;
   readonly graph: GraphJSON;
 };
 
@@ -33,6 +35,9 @@ const rowView = (graph: GraphJSON): RowView => {
     routers: new Map(routerNodes.map((node) => [node.id, node])),
     children: targetsBy(graph, (from, to) => from.startsWith("router:") && to.startsWith("router:")),
     onEntryPoint: targetsBy(graph, (from, to) => from.startsWith("entrypoint:") && to.startsWith("router:")),
+    tried: new Map(
+      (graph.childOrders ?? []).map((order) => [`router:${order.parent}`, order.routers.map((name) => `router:${name}`)]),
+    ),
     graph,
   };
 };
@@ -89,11 +94,17 @@ type Step = { readonly id: string; readonly entryPoint: string | undefined; read
 const descend = (view: RowView, step: Step, seen: ReadonlySet<string>): Placed => {
   if (seen.has(step.id) || step.depth > maxDepth) return { rows: [], seen };
   const own: Placed = { rows: [{ router: step.id, entryPoint: step.entryPoint, depth: step.depth }], seen: new Set([...seen, step.id]) };
-  return (view.children.get(step.id) ?? []).reduce<Placed>(
+  return childrenInOrder(view, step.id).reduce<Placed>(
     (placed, child) => withRows(placed, descend(view, { ...step, id: child, depth: step.depth + 1 }, placed.seen)),
     own,
   );
 };
+
+// The children in the order their parent tries them; those it leaves out
+// (children with errors) after them.
+const childrenInOrder = (view: RowView, parent: string): readonly string[] => [
+  ...new Set([...(view.tried.get(parent) ?? []), ...(view.children.get(parent) ?? [])]),
+];
 
 const withRows = (placed: Placed, more: Placed): Placed => ({ rows: [...placed.rows, ...more.rows], seen: more.seen });
 

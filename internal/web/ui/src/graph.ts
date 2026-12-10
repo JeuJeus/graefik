@@ -6,6 +6,7 @@ export type GraphJSON = {
   readonly edges: readonly EdgeJSON[];
   readonly middlewares?: readonly MiddlewareJSON[];
   readonly routerOrders?: readonly RouterOrderJSON[];
+  readonly childOrders?: readonly ChildOrderJSON[];
   readonly findings?: readonly FindingJSON[];
 };
 
@@ -60,6 +61,14 @@ export type MiddlewareJSON = { readonly name: string; readonly type: string; rea
 export type RouterOrderJSON = {
   readonly entryPoint: string;
   readonly tls?: boolean;
+  readonly routers: readonly string[];
+  readonly ties?: readonly TieJSON[];
+  readonly precedenceTies?: readonly TieJSON[];
+};
+
+/** The order a parent router tries its children in, once its own rule matched; ties as in RouterOrderJSON. */
+export type ChildOrderJSON = {
+  readonly parent: string;
   readonly routers: readonly string[];
   readonly ties?: readonly TieJSON[];
   readonly precedenceTies?: readonly TieJSON[];
@@ -162,6 +171,13 @@ const isRouterOrderJSON = shaped({
   precedenceTies: optional(listOf(isTieJSON)),
 });
 
+const isChildOrderJSON = shaped({
+  parent: isString,
+  routers: listOf(isString),
+  ties: optional(listOf(isTieJSON)),
+  precedenceTies: optional(listOf(isTieJSON)),
+});
+
 const isFindingJSON = shaped({
   check: optional(isString),
   level: isString,
@@ -176,5 +192,6 @@ const isGraphJSON = (value: unknown): value is GraphJSON =>
     edges: listOf(isEdgeJSON),
     middlewares: optional(listOf(isMiddlewareJSON)),
     routerOrders: optional(listOf(isRouterOrderJSON)),
+    childOrders: optional(listOf(isChildOrderJSON)),
     findings: optional(listOf(isFindingJSON)),
   })(value);

@@ -48,6 +48,7 @@ const validGraph = {
       precedenceTies: [{ first: "b@file", second: "c@docker" }],
     },
   ],
+  childOrders: [{ parent: "a@file", routers: ["b@file"], ties: [{ first: "b@file", second: "c@file" }] }],
   findings: [{ check: "status", level: "error", node: "router:a@file", title: "Router disabled" }],
 };
 
@@ -92,6 +93,7 @@ const invalidGraphs = [
   ["a finding whose check is not a string", { nodes: [], edges: [], findings: [{ check: 1, level: "note", node: "x", title: "t" }] }],
   ["a router order with a tie missing its second router", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [], ties: [{ first: "a" }] }] }],
   ["a router order whose precedence ties are not a list", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [], precedenceTies: {} }] }],
+  ["a child order without its parent", { nodes: [], edges: [], childOrders: [{ routers: ["a"] }] }],
   ["a router order whose routers are not strings", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [1] }] }],
 ] as const;
 

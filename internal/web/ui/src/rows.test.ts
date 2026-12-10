@@ -71,6 +71,19 @@ test("a child's row follows its parent's on each of the parent's entrypoints, on
   ]);
 });
 
+// The parent's muxer tries its children by priority; those it leaves out
+// (children with errors) still get a row, after the others.
+test("a parent's children follow it in the order the parent tries them, left-out ones last", () => {
+  const graph: GraphJSON = {
+    nodes: [entrypoint("web", "public"), router("parent"), router("low"), router("broken", { status: "disabled" }), router("high")],
+    edges: [...onEntryPoint("web", ["parent"]), ...["low", "broken", "high"].map((name) => edge("router:parent", `router:${name}`))],
+    routerOrders: [{ entryPoint: "web", routers: ["parent"] }],
+    childOrders: [{ parent: "parent", routers: ["high", "low"] }],
+  };
+
+  assert.deepEqual(rows(graph), [row("parent", "web"), row("high", "web", 1), row("low", "web", 1), row("broken", "web", 1)]);
+});
+
 // Traefik leaves disabled routers out of its orders; they still get a row.
 test("routers an entrypoint's orders leave out come last in its column", () => {
   const graph: GraphJSON = {
