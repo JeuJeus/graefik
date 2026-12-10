@@ -515,7 +515,7 @@ const keyActions: Readonly<Record<Action, KeyAction>> = {
 // A panel selection: the view follows; the card's name takes the focus, so
 // Enter selects it again and Tab goes on to its ways.
 const stepHost = (page: Page, state: Ref, step: number): void => {
-  const shown = [...state.current.hostCards].filter(([card]) => !card.hasAttribute("hidden"));
+  const shown = [...state.current.hostCards].filter(([, host]) => state.current.shown.hosts.has(host));
   const host = hostAfter(shown.map(([, name]) => name), state.current.selection.hosts, step);
   const name = shown.find(([, candidate]) => candidate === host)?.[0].querySelector<HTMLElement>("h3 button");
   if (host === undefined || name === undefined || name === null) return;
