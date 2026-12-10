@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { GraphJSON, NodeJSON } from "./graph.ts";
+import { type Lane, lanes } from "./lanes.ts";
+
+const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
+
+const router = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({
+  id: `router:${name}`,
+  kind: "router",
+  name,
+  status: "enabled",
+  ...fields,
+});
+
+const graph: GraphJSON = {
+  nodes: [
+    entrypoint("lan", "lan"),
+    entrypoint("web", "public"),
+    router("a", { priority: "20" }),
+    router("b", { priority: "20" }),
+    router("secure", { tls: true }),
+    router("parent"),
+    router("x"),
+    router("y"),
+    router("inside"),
+  ],
+  edges: [
+    ...["a", "b", "secure", "parent"].map((name) => ({ from: "entrypoint:web", to: `router:${name}` })),
+    { from: "entrypoint:lan", to: "router:inside" },
+    { from: "router:parent", to: "router:x" },
+    { from: "router:parent", to: "router:y" },
+  ],
+  routerOrders: [
+    { entryPoint: "lan", routers: ["inside"] },
+    { entryPoint: "web", routers: ["a", "b", "parent"], ties: [{ first: "a", second: "b" }] },
+    { entryPoint: "web", tls: true, routers: ["secure"] },
+  ],
+  childOrders: [{ parent: "parent", routers: ["x", "y"], precedenceTies: [{ first: "x", second: "y" }] }],
+};
+
+// Entrypoint, then each router as "name/depth".
+const outline = (all: readonly Lane[]): readonly string[] =>
+  all.map((lane) => `${lane.entryPoint.name}: ${lane.routes.map((route) => `${route.router.name}/${String(route.row.depth)}`).join(" ")}`);
+
+// One list per entrypoint, as the graph's column: plain, then TLS, children under their parent.
+test("lanes list each entrypoint's routers in the order Traefik tries them", () => {
+  assert.deepEqual(outline(lanes(graph)), ["web: a/0 b/0 parent/0 x/1 y/1 secure/0", "lan: inside/0"]);
+});
+
+test("a route names the routers it ties with: undefined order, or only provider precedence", () => {
+  const routes = lanes(graph).flatMap((lane) => lane.routes);
+
+  assert.deepEqual(
+    routes.map((route) => `${route.router.name}: ${route.tiedWith.join(",")} | ${route.precedenceWith.join(",")}`),
+    ["a: b | ", "b: a | ", "parent:  | ", "x:  | y", "y:  | x", "secure:  | ", "inside:  | "],
+  );
+});

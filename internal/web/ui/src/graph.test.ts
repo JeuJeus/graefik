@@ -35,6 +35,7 @@ const validGraph = {
       rule: "Hots(`a.example`)",
       effectiveHosts: { hosts: ["a.example"], hostPatterns: ["^b"], anyHost: true },
       priority: "9223372036854775806",
+      tls: true,
     },
     { id: "service:s@file", kind: "service", name: "s@file" },
   ],
@@ -86,6 +87,7 @@ const invalidGraphs = [
     ["a redirect mark that is not a boolean", { entryPointRedirect: 1 }],
     ["a rule error that is not a string", { ruleError: false }],
     ["a rule that is not a string", { rule: 1 }],
+    ["a TLS flag that is not a boolean", { tls: "yes" }],
     ["effective hosts that are not strings", { effectiveHosts: { hosts: [1] } }],
     ["effective hosts that are a list", { effectiveHosts: ["a.example"] }],
     // Near MaxInt64 a JSON number would lose precision.

@@ -37,6 +37,7 @@ export type NodeJSON = {
   // Decimal text: a JSON number would lose precision near MaxInt64. Display only;
   // the order comes from routerOrders.
   readonly priority?: string;
+  readonly tls?: boolean;
   readonly entryPointMiddlewares?: number;
   readonly hosts?: readonly string[];
   readonly hostPatterns?: readonly string[];
@@ -153,6 +154,7 @@ const isNodeJSON = shaped({
   rule: optional(isString),
   ruleError: optional(isString),
   priority: optional(isString),
+  tls: optional(isBoolean),
   entryPointMiddlewares: optional(isNumber),
   hosts: optionalStrings,
   hostPatterns: optionalStrings,
