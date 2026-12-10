@@ -235,7 +235,9 @@ The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph JSON and its
 checks, rows, gates, entrypoint texts), `graph/`, `exposure/`, `lanes/` and
 `trace/` one pane each, and `shell/` the page code with DOM and network
-access plus the pure keys, tabs and theme it uses. `dist/` mirrors these
+access: `app.ts` loads the graph and wires up one module per pane, the
+header, the shortcuts and the view, all sharing one state box (`state.ts`);
+the pure keys, tabs and theme sit next to them. `dist/` mirrors these
 folders.
 
 Dependencies point inward: `web` and `traefik` depend on `graph`, `web`

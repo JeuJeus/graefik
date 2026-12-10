@@ -8,7 +8,12 @@ import tseslint from "typescript-eslint";
 
 const uiSources = "internal/web/ui/src/**/*.ts";
 const unitTests = "internal/web/ui/src/**/*.test.ts";
-const shell = "internal/web/ui/src/shell/app.ts"; // DOM and network access live only here
+// DOM and network access live only in these shell modules; keys, tabs and
+// theme next to them are pure and keep every rule.
+const shell = [
+  ...["app", "dom", "drawing", "exposure-pane", "header", "lanes-pane"],
+  ...["page", "panes", "shortcuts", "state", "trace-pane", "view"],
+].map((module) => `internal/web/ui/src/shell/${module}.ts`);
 const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
 const browserTests = "e2e/browser/**/*.ts";
 const playwrightConfig = "playwright.config.ts";
@@ -44,7 +49,7 @@ export default defineConfig(
   {
     // Imperative by nature: test registrations and the DOM/network shell.
     // Only the side-effect rules are relaxed; immutability rules stay on.
-    files: [unitTests, shell, themeScript, browserTests],
+    files: [unitTests, ...shell, themeScript, browserTests],
     rules: {
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",
@@ -54,7 +59,7 @@ export default defineConfig(
   {
     // DOM elements, Playwright's Page and Node Buffers are mutable by nature;
     // immutability of data is enforced in the functional core.
-    files: [shell, browserTests],
+    files: [...shell, browserTests],
     rules: {
       "functional/prefer-immutable-types": "off",
     },
@@ -64,7 +69,7 @@ export default defineConfig(
     // the DOM, and keeps its state between events in one ref box (`.current`),
     // which only ever gets new immutable values; every other mutation stays
     // forbidden.
-    files: [shell],
+    files: shell,
     rules: {
       "functional/immutable-data": [
         "error",
