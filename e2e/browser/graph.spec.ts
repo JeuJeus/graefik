@@ -208,6 +208,37 @@ test("a clicked router keeps its look", async ({ page }) => {
   expect(await lookOf(router), "router repainted").toBe(before);
 });
 
+// web redirects to websecure, and app is served on both: two ways, neither redirected.
+const appOnBoth = {
+  nodes: [
+    { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public", redirectTo: "websecure" },
+    { id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", zone: "public" },
+    {
+      id: "router:app",
+      kind: "router",
+      name: "app",
+      status: "enabled",
+      hosts: ["app.example"],
+      ways: ["web", "websecure"].map((entryPoint) => ({ entryPoint, guard: "none" })),
+    },
+    { id: "service:app", kind: "service", name: "app" },
+  ],
+  edges: [
+    { from: "entrypoint:web", to: "router:app" },
+    { from: "entrypoint:websecure", to: "router:app" },
+    { from: "router:app", to: "service:app" },
+  ],
+};
+
+test("selecting a host lights only the edges its ways run along, not the redirect between its entrypoints", async ({ page }) => {
+  await openWith(page, appOnBoth);
+
+  await row(page, "app").first().click();
+
+  await expect(page.locator("#edges .edge.lit")).toHaveCount(4);
+  await expect(page.locator("#edges .edge.redirect")).not.toHaveClass(/\blit\b/);
+});
+
 const expectNothingSelected = async (page: Page): Promise<void> => {
   await expect(page.locator("#graph .lit")).toHaveCount(0);
   await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(0);
