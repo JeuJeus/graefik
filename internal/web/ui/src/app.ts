@@ -392,6 +392,23 @@ const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   traceTab: (page) => {
     selectTab(page, page.traceTab);
   },
+  fit: (page, state) => {
+    setView(page, state, fit(state.current.drawn.bounds, sizeOf(page.drawing)));
+  },
+  zoomIn: (page, state) => {
+    zoomAtMiddle(page, state, keyZoomFactor);
+  },
+  zoomOut: (page, state) => {
+    zoomAtMiddle(page, state, 1 / keyZoomFactor);
+  },
+};
+
+// One press zooms about as much as a few wheel notches.
+const keyZoomFactor = 1.25;
+
+const zoomAtMiddle = (page: Page, state: Ref, factor: number): void => {
+  const size = sizeOf(page.drawing);
+  setView(page, state, zoomAt(state.current.view, { x: size.width / 2, y: size.height / 2 }, factor));
 };
 
 const isSelected = (tab: Element): boolean => tab.getAttribute("aria-selected") === "true";

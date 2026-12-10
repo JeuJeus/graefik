@@ -329,6 +329,23 @@ const zoomAndDragOff = async (page: Page, area: Area): Promise<void> => {
 
 const isInside = (box: Area, area: Area): boolean => box.x >= area.x && box.x + box.width <= area.x + area.width;
 
+test("+ and - zoom about the middle, 0 fits the graph again", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const widthOf = async (node: Locator): Promise<number> => (await areaOf(node)).width;
+  const app = row(page, "app");
+  const fitted = await widthOf(app);
+
+  // A graph this small fits at the largest scale: out first, then in.
+  await page.keyboard.press("-");
+  await page.keyboard.press("-");
+  const zoomedOut = await widthOf(app);
+  expect(zoomedOut, "zoomed out").toBeLessThan(fitted);
+  await page.keyboard.press("+");
+  expect(await widthOf(app), "zoomed in").toBeGreaterThan(zoomedOut);
+  await page.keyboard.press("0");
+  expect(await widthOf(app), "fitted").toBeCloseTo(fitted, 1);
+});
+
 // Zoomed in and dragged off: the selection must come into view.
 test("selecting in the panel brings the lit boxes into view", async ({ page }) => {
   await openWith(page, twoHosts);
