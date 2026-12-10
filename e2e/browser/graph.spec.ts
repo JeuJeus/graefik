@@ -973,6 +973,7 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
     test("header and panel text is legible (WCAG AA)", async ({ page }) => {
       await storeTheme(page, theme);
       await openWith(page, withWarning);
+      expect(await isDark(page), "the theme in effect").toBe(theme === "dark" || (theme === "system" && colorScheme === "dark"));
 
       expect(await illegible(headerAndPanelText(page))).toEqual([]);
     });
@@ -980,6 +981,7 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
     test("the pressed Findings only button and the help are legible (WCAG AA)", async ({ page }) => {
       await storeTheme(page, theme);
       await openWith(page, withWarning);
+      expect(await isDark(page), "the theme in effect").toBe(theme === "dark" || (theme === "system" && colorScheme === "dark"));
       await page.getByRole("button", { name: "Findings only" }).click();
       await page.locator("#help").click();
 
