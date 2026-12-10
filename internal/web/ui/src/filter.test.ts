@@ -65,6 +65,18 @@ test("findings only keeps the hosts with an error or a warning on one of their r
   assert.deepEqual(outline(graph, "broken", true).hosts, ["broken.example"]);
 });
 
+// Serving the Internet without a login is only a note, but its row is red: the toggle keeps what the colours flag.
+test("findings only keeps a host whose row is red without an error or a warning", () => {
+  const open = router("open", { hosts: ["open.example"] });
+  const graph: GraphJSON = {
+    nodes: [{ id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" }, open, router("fine", { hosts: ["fine.example"], ways: [{ entryPoint: "web", guard: "login" }] })],
+    edges: [{ from: "entrypoint:web", to: "router:open" }, { from: "entrypoint:web", to: "router:fine" }],
+    findings: [{ level: "note", node: "router:open", title: "Public router without login" }],
+  };
+
+  assert.deepEqual(outline(graph, "", true).hosts, ["open.example"]);
+});
+
 // A disabled router is a way into no host: only an active filter fades it.
 test("without a search or findings only, every row stays, even one that is a way into no host", () => {
   const graph = graphOf([router("app", { hosts: ["app.example"] }), router("old", { hosts: ["old.example"], status: "disabled" })]);
