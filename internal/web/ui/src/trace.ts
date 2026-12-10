@@ -48,3 +48,27 @@ const isTraceJSON = (value: unknown): value is TraceJSON => shaped({ hops: listO
 
 /** Validates untrusted JSON as the /api/trace shape; undefined if it isn't. */
 export const parseTraceJSON = (value: unknown): TraceJSON | undefined => (isTraceJSON(value) ? value : undefined);
+
+// Each outcome Go reports, in words; Traefik's names only as text. Maps,
+// so an outcome like "constructor" never reaches a built-in property.
+const fixedVerdicts: ReadonlyMap<string, string> = new Map([
+  ["not found", "No router matches: Traefik answers 404"],
+  ["redirect loop", "Redirect loop: the entrypoint redirect leads back to an entrypoint already passed"],
+]);
+
+const rejection = (hop: HopJSON): string =>
+  hop.deniedEncodedCharacter === undefined
+    ? `Rejected by ${hop.rejectedBy ?? "a middleware"}`
+    : `Rejected by the entrypoint: it denies ${hop.deniedEncodedCharacter} in the path`;
+
+const verdicts: ReadonlyMap<string, (hop: HopJSON) => string> = new Map([
+  ["routed", (hop: HopJSON) => `Reaches ${hop.service ?? "no service"}`],
+  ["redirected", (hop: HopJSON) => `Redirected by ${hop.redirectedBy ?? "a redirect"}`],
+  ["ambiguous", (hop: HopJSON) => `Ambiguous: ${(hop.tied ?? []).join(", ")} match in undefined order (same priority)`],
+  ["rejected", rejection],
+]);
+
+
+/** What happens to the request on this hop, in words. */
+export const verdictOf = (hop: HopJSON): string =>
+  verdicts.get(hop.outcome)?.(hop) ?? fixedVerdicts.get(hop.outcome) ?? `Outcome: ${hop.outcome}`;

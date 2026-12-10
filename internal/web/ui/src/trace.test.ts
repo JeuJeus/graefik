@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { parseTraceJSON } from "./trace.ts";
+import { type HopJSON, parseTraceJSON, verdictOf } from "./trace.ts";
 
 const routed = {
   hops: [
@@ -31,4 +31,37 @@ test("a trace of another shape is rejected", () => {
   ];
 
   assert.deepEqual(malformed.map(parseTraceJSON), malformed.map(() => undefined));
+});
+
+const hop = (fields: Partial<HopJSON>): HopJSON => ({ entryPoint: "web", outcome: "routed", ...fields });
+
+test("the verdict says in words what happens to the request", () => {
+  const hops = [
+    hop({ service: "whoami@file" }),
+    hop({ outcome: "not found" }),
+    hop({ outcome: "redirected", redirectedBy: "to-https@file" }),
+    hop({ outcome: "ambiguous", tied: ["a@file", "b@file"] }),
+    hop({ outcome: "redirect loop" }),
+    hop({ outcome: "rejected", rejectedBy: "lan-allow@file" }),
+    hop({ outcome: "rejected", deniedEncodedCharacter: "%2F" }),
+    hop({ outcome: "something new" }),
+  ];
+
+  assert.deepEqual(hops.map(verdictOf), [
+    "Reaches whoami@file",
+    "No router matches: Traefik answers 404",
+    "Redirected by to-https@file",
+    "Ambiguous: a@file, b@file match in undefined order (same priority)",
+    "Redirect loop: the entrypoint redirect leads back to an entrypoint already passed",
+    "Rejected by lan-allow@file",
+    "Rejected by the entrypoint: it denies %2F in the path",
+    "Outcome: something new",
+  ]);
+});
+
+test("an outcome named like a built-in property is an unknown outcome", () => {
+  assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(hop({ outcome }))), [
+    "Outcome: constructor",
+    "Outcome: toString",
+  ]);
 });
