@@ -40,9 +40,10 @@ header h1::before {
 }
 
 /* The status takes the room left and wraps within it, so the controls stay
-   on the title's line on a desktop. */
+   on the title's line on a desktop. Its share is in ch, so it widens with a
+   wider font and keeps to two lines whichever font the system has. */
 #status {
-  flex: 1 1 14rem;
+  flex: 1 1 40ch;
   margin: 0;
   font-size: 13px;
   color: var(--muted);
@@ -52,9 +53,11 @@ header h1::before {
   color: var(--danger);
 }
 
+/* The search starts small, leaving the line's room to the status, and grows
+   into what is left. */
 .search {
-  flex: 0 1 14rem;
-  min-width: 8rem;
+  flex: 1 1 8rem;
+  max-width: 14rem;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -142,6 +145,7 @@ kbd {
 
   .search {
     flex-basis: 100%;
+    max-width: none;
   }
 
   .search input {
