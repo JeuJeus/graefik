@@ -159,6 +159,10 @@ keeps just the hosts that need attention.
   at all, such as a disabled router's, and the edges into and out of
   them. Entrypoints and services stay as they are. Fading is separate from
   selecting: both can apply at once.
+- A faded row still selects when clicked. Its host card is hidden, so the
+  Exposure tab says so instead ("Hidden by the search or Findings only:
+  app.example") until the filter keeps the host again or the selection
+  changes.
 - The findings list itself is not filtered.
 
 ## Keyboard
@@ -181,6 +185,9 @@ lists a key that does something else.
   middleware chips; while it is open the shortcuts wait, and `Esc` closes
   only the dialog. A header button opens it too: "? Keys", or "Legend" on
   a touch screen, where the keys are left out.
+- Unlike the mock-up, `3` opens Trace without focusing its URL field
+  (`/` does that there), and Enter is not a global key: `j` and `k`
+  focus the card's name, where Enter works as on any button.
 - Keys pressed with Ctrl, Alt or Meta stay the browser's (Shift is not
   counted: it types `?` and `+`), and in a field only `Esc` is a shortcut.
 

@@ -1,6 +1,6 @@
 // The imperative shell of the UI: DOM and network access live only here.
 import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
-import { fadedKeys, type Filter, kept } from "./filter.ts";
+import { fadedKeys, type Filter, hiddenNote, kept } from "./filter.ts";
 import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
@@ -48,6 +48,7 @@ type Page = {
   readonly sheetHandle: HTMLButtonElement;
   readonly findings: HTMLElement;
   readonly hosts: HTMLElement;
+  readonly hiddenNote: HTMLElement;
   readonly lanes: HTMLElement;
   readonly traceTab: HTMLElement;
   readonly traceForm: HTMLFormElement;
@@ -71,8 +72,7 @@ const findPage = (document: Document): Page | undefined => {
     nodes: document.querySelector<SVGGElement>("#nodes"),
     tabs: document.querySelector<HTMLElement>("#panel [role=tablist]"),
     sheetHandle: document.querySelector<HTMLButtonElement>("#panel .sheet-handle"),
-    findings: document.querySelector<HTMLElement>("#findings"),
-    hosts: document.querySelector<HTMLElement>("#hosts"),
+    ...findExposurePane(document),
     lanes: document.querySelector<HTMLElement>("#pane-lanes"),
     ...findTracePane(document),
   };
@@ -91,6 +91,12 @@ const findHelp = (document: Document) => ({
   help: document.querySelector<HTMLDialogElement>("#help-dialog"),
   helpKeys: document.querySelector<HTMLElement>("#help-keys"),
   helpClose: document.querySelector<HTMLButtonElement>("#help-close"),
+});
+
+const findExposurePane = (document: Document) => ({
+  findings: document.querySelector<HTMLElement>("#findings"),
+  hosts: document.querySelector<HTMLElement>("#hosts"),
+  hiddenNote: document.querySelector<HTMLElement>("#hidden-note"),
 });
 
 const findTracePane = (document: Document) => ({
@@ -351,6 +357,14 @@ const light = (page: Page, state: Ref, selection: Selection): void => {
   state.current.hostCards.forEach((host, card) => {
     card.setAttribute("aria-current", String(selection.hosts.includes(host)));
   });
+  noteHidden(page, state);
+};
+
+// A selected host whose card the filter hides is named, so the panel never shows nothing silently.
+const noteHidden = (page: Page, state: Ref): void => {
+  const note = hiddenNote(state.current.selection.hosts, kept(state.current.graph, state.current.filter));
+  page.hiddenNote.textContent = note;
+  page.hiddenNote.toggleAttribute("hidden", note === "");
 };
 
 const filterOnInput = (page: Page, state: Ref): void => {
@@ -380,6 +394,7 @@ const applyFilter = (page: Page, state: Ref, filter: Filter): void => {
   state.current.hostCards.forEach((host, card) => {
     card.toggleAttribute("hidden", !shown.hosts.has(host));
   });
+  noteHidden(page, state);
 };
 
 // The help lists the keys from the same table they work from.

@@ -23,6 +23,12 @@ export const kept = (graph: GraphJSON, filter: Filter): Kept => {
 export const fadedKeys = (graph: GraphJSON, shown: Kept): ReadonlySet<string> =>
   new Set(rows(graph).map(rowKey).filter((key) => !shown.rows.has(key)));
 
+/** Says which selected hosts the filter hides, so a selection never shows nothing silently; "" when none. */
+export const hiddenNote = (selected: readonly string[], shown: Kept): string => {
+  const hidden = selected.filter((host) => !shown.hosts.has(host));
+  return hidden.length === 0 ? "" : `Hidden by the search or Findings only: ${hidden.join(", ")}`;
+};
+
 const waysOf = (cards: readonly HostCard[]): readonly Row[] => cards.flatMap((card) => card.ways.map((way) => way.row));
 
 // Unfiltered, rows that are a way into no host (a disabled router) stay too.

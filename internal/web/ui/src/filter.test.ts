@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fadedKeys, kept } from "./filter.ts";
+import { fadedKeys, hiddenNote, kept } from "./filter.ts";
 import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
 import { rowKey } from "./rows.ts";
 
@@ -77,4 +77,12 @@ test("the faded keys are the rows the filter drops, nothing else in the drawing"
   const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
 
   assert.deepEqual([...fadedKeys(graph, kept(graph, { term: "photo", findingsOnly: false }))], [rowOf("mail")]);
+});
+
+test("the hidden note names the selected hosts the filter hides, and is empty when it hides none", () => {
+  const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
+  const shown = kept(graph, { term: "photo", findingsOnly: false });
+
+  assert.equal(hiddenNote(["photos.example", "mail.example"], shown), "Hidden by the search or Findings only: mail.example");
+  assert.equal(hiddenNote(["photos.example"], shown), "");
 });

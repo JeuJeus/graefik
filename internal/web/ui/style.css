@@ -193,6 +193,15 @@ h1 {
 }
 
 /* Exposure: findings, then host cards with their ways in and gates. */
+#hidden-note {
+  margin: 12px 0 0;
+  padding: 6px 10px;
+  border-left: 4px solid var(--note);
+  background: var(--note-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 #findings {
   margin: 0;
   padding: 0;
