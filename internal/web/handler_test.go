@@ -91,6 +91,24 @@ func TestGetGraph_RouterHostsAndPaths_AreInJSON(t *testing.T) {
 	}
 }
 
+// A child's effective hosts are sent even when empty: then no request reaches it.
+func TestGetGraph_ChildEffectiveHosts_AreInJSON(t *testing.T) {
+	reached, unreachable := graph.Hosts{Names: []string{"a.example"}}, graph.Hosts{}
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}, EffectiveHosts: &reached},
+		{ID: graph.NodeID{Kind: graph.KindRouter, Name: "b@file"}, EffectiveHosts: &unreachable},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file","effectiveHosts":{"hosts":["a.example"]}},` +
+		`{"id":"router:b@file","kind":"router","name":"b@file","effectiveHosts":{}}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // An open way is spelled out: the UI never has to read an empty guard.
 // The router of an entrypoint redirect is marked.
 func TestGetGraph_RouterWaysAndEntryPointRedirect_AreInJSON(t *testing.T) {

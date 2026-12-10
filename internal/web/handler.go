@@ -149,10 +149,12 @@ type nodeResponse struct {
 	Priority              string   `json:"priority,omitempty"` // a string: JSON numbers lose precision near MaxInt64
 	TLS                   bool     `json:"tls,omitempty"`
 	hostsResponse
-	Paths        []string      `json:"paths,omitempty"`
-	PathPatterns []string      `json:"pathPatterns,omitempty"`
-	AnyPath      bool          `json:"anyPath,omitempty"`
-	Ways         []wayResponse `json:"ways,omitempty"`
+	Paths        []string `json:"paths,omitempty"`
+	PathPatterns []string `json:"pathPatterns,omitempty"`
+	AnyPath      bool     `json:"anyPath,omitempty"`
+	// EffectiveHosts are a child router's hosts as its parents narrow them; sent even when empty.
+	EffectiveHosts *hostsResponse `json:"effectiveHosts,omitempty"`
+	Ways           []wayResponse  `json:"ways,omitempty"`
 	// EntryPointRedirect marks the router Traefik generates for an entrypoint's redirect.
 	EntryPointRedirect bool `json:"entryPointRedirect,omitempty"`
 }
@@ -250,6 +252,7 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Priority:              priorityText(n.Priority),
 		TLS:                   n.TLS,
 		hostsResponse:         toHostsResponse(n.Hosts),
+		EffectiveHosts:        toEffectiveHostsResponse(n.EffectiveHosts),
 		Paths:                 n.Paths.Values,
 		PathPatterns:          n.Paths.Patterns,
 		AnyPath:               n.Paths.Any,
@@ -264,6 +267,14 @@ func toWayResponse(way graph.Way) wayResponse {
 
 func toHostsResponse(h graph.Hosts) hostsResponse {
 	return hostsResponse{Hosts: h.Names, HostPatterns: h.Patterns, AnyHost: h.Any}
+}
+
+func toEffectiveHostsResponse(h *graph.Hosts) *hostsResponse {
+	if h == nil {
+		return nil
+	}
+	response := toHostsResponse(*h)
+	return &response
 }
 
 func toEdgeResponse(e graph.Edge) edgeResponse {
