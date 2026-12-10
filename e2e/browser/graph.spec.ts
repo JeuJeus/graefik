@@ -264,6 +264,28 @@ test("the Exposure tab lists each host with its risk, its ways in and their gate
   await expect(card.locator(".chip.gap")).toContainText("no login");
 });
 
+// Lanes: each entrypoint's routers as Traefik tries them, with priority and rule as text.
+const chainWithRule = {
+  ...chain,
+  nodes: chain.nodes.map((node) =>
+    node.kind === "router" ? { ...node, rule: "Host(`<b>app</b>.example`)", priority: "1000", tls: true } : node,
+  ),
+};
+
+test("the Lanes tab lists each entrypoint's routers with priority, rule and notes", async ({ page }) => {
+  await openWith(page, chainWithRule);
+
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  const lane = page.locator("#pane-lanes .lane");
+  await expect(lane.locator("h3")).toContainText("web");
+  const route = lane.locator(".route");
+  await expect(route).toContainText("1000");
+  await expect(route).toContainText("Host(`<b>app</b>.example`)");
+  await expect(route).toContainText("TLS");
+  await expect(route.locator("b")).toHaveCount(0);
+});
+
 // The panel beside the graph has three views; one shows at a time.
 test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
   await openWith(page, chain);

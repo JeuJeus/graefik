@@ -2,8 +2,11 @@
 import { type DetailRow, type NodeDetails, nodeDetails } from "./details.ts";
 import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
 import { type FindingItem, findingItems, type Level } from "./findings.ts";
+import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON } from "./graph.ts";
+import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
+import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 import { tabAfter } from "./tabs.ts";
 import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
@@ -23,6 +26,7 @@ type Page = {
   readonly sheetHandle: HTMLButtonElement;
   readonly findings: HTMLElement;
   readonly hosts: HTMLElement;
+  readonly lanes: HTMLElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
@@ -40,6 +44,7 @@ const findPage = (document: Document): Page | undefined => {
     sheetHandle: document.querySelector<HTMLButtonElement>("#panel .sheet-handle"),
     findings: document.querySelector<HTMLElement>("#findings"),
     hosts: document.querySelector<HTMLElement>("#hosts"),
+    lanes: document.querySelector<HTMLElement>("#pane-lanes"),
   };
   return isComplete(candidates) ? candidates : undefined;
 };
@@ -139,6 +144,7 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   const nodeIds = draw(page, drawn);
   renderFindings(page.findings, findingItems(graph));
   renderHosts(page.hosts, graph, exposure(graph));
+  renderLanes(page.lanes, graph, lanes(graph));
   renderDetails(page, undefined); // the selected node may be gone
   state.current = { ...state.current, graph, nodeIds };
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
@@ -330,13 +336,43 @@ const hostElement = (document: Document, graph: GraphJSON, card: HostCard): HTML
   );
 
 // Its entrypoint and paths, then its gates: the entrypoint's first, then the router's.
-const wayElement = (document: Document, graph: GraphJSON, way: Way): HTMLElement => {
-  const chips = [...entryPointGates(graph, way.row), ...gates(graph, way.row)].map((gate) => chipElement(document, gate));
-  return classed(
-    parentElement(document, "div", [textElement(document, "span", wayText(way)), classed(parentElement(document, "span", chips), ["chips"])]),
-    ["via"],
-  );
+const wayElement = (document: Document, graph: GraphJSON, way: Way): HTMLElement =>
+  classed(parentElement(document, "div", [textElement(document, "span", wayText(way)), chipsElement(document, graph, way.row)]), [
+    "via",
+  ]);
+
+const chipsElement = (document: Document, graph: GraphJSON, row: Row): HTMLElement => {
+  const chips = [...entryPointGates(graph, row), ...gates(graph, row)].map((gate) => chipElement(document, gate));
+  return classed(parentElement(document, "span", chips), ["chips"]);
 };
+
+const renderLanes = (pane: HTMLElement, graph: GraphJSON, all: readonly Lane[]): void => {
+  pane.replaceChildren(...all.map((lane) => laneElement(pane.ownerDocument, graph, lane)));
+};
+
+const laneElement = (document: Document, graph: GraphJSON, lane: Lane): HTMLElement =>
+  classed(
+    parentElement(document, "section", [
+      parentElement(document, "h3", [
+        document.createTextNode(entryPointTitle(lane.entryPoint)),
+        textElement(document, "span", zoneText(lane.entryPoint)),
+      ]),
+      ...lane.routes.map((route) => routeElement(document, graph, route)),
+    ]),
+    ["lane"],
+  );
+
+// Priority, rule (or the name when there is none), gates, then notes.
+const routeElement = (document: Document, graph: GraphJSON, route: Route): HTMLElement =>
+  classed(
+    parentElement(document, "div", [
+      classed(textElement(document, "span", route.router.priority ?? ""), ["priority"]),
+      textElement(document, "code", route.router.rule ?? route.router.name),
+      chipsElement(document, graph, route.row),
+      ...routeNotes(route).map((note) => textElement(document, "small", note)),
+    ]),
+    ["route", ...(route.row.depth > 0 ? ["child"] : []), ...(route.router.status === "disabled" ? ["disabled"] : [])],
+  );
 
 const chipElement = (document: Document, gate: Gate): HTMLElement =>
   classed(

@@ -163,6 +163,59 @@ h1 {
 .chip.gap { background: transparent; border-style: dashed; }
 .chip.gap-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); font-weight: 650; }
 
+/* Lanes: per entrypoint, its routers as Traefik tries them. */
+.lane h3 {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+
+.lane h3 span {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.route {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 2px 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.route > * {
+  grid-column: 2;
+}
+
+.route .priority {
+  grid-column: 1;
+  grid-row: span 4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.route code {
+  font: 12px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.route small {
+  color: var(--muted);
+}
+
+.route.child {
+  margin-left: 16px;
+}
+
+.route.disabled {
+  color: var(--muted);
+  border-top-style: dashed;
+}
+
 .chip small {
   margin-left: 4px;
   padding: 0 3px;
