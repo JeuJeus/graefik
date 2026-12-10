@@ -92,6 +92,8 @@ type State = {
   readonly entryPoints: readonly string[];
   // A host card's trace button → the request it traces.
   readonly traceRequests: ReadonlyMap<Element, TraceRequest>;
+  // Counts traces asked for and graphs shown: only the latest trace's answer is shown.
+  readonly traceRun: number;
   readonly view: Viewport;
   readonly pointers: ReadonlyMap<number, Point>;
   readonly pressedAt: Point | undefined;
@@ -108,6 +110,7 @@ const initialState: State = {
   nodeIds: new Map(),
   entryPoints: [],
   traceRequests: new Map(),
+  traceRun: 0,
   view: { x: 0, y: 0, scale: 1 },
   pointers: new Map(),
   pressedAt: undefined,
@@ -187,8 +190,9 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   renderDetails(page, undefined); // the selected node may be gone
   renderTrace(page, graph, undefined); // a trace of old data must not pass for current
   page.traceStatus.textContent = "";
+  page.traceButton.disabled = false; // a trace still on its way is dropped
   const entryPoints = renderEntryPoints(page, state, graph);
-  state.current = { ...state.current, graph, nodeIds, entryPoints, traceRequests };
+  state.current = { ...state.current, graph, nodeIds, entryPoints, traceRequests, traceRun: state.current.traceRun + 1 };
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
 };
 
@@ -455,13 +459,16 @@ const traceOnSubmit = (page: Page, state: Ref): void => {
   });
 };
 
-// One trace at a time (its button disabled meanwhile), so a slower earlier
-// answer cannot overwrite a newer one.
+// The latest trace wins: a host card can start one while another is on its
+// way, so a slower earlier answer, or one for a graph since replaced, is dropped.
 const trace = async (page: Page, state: Ref): Promise<void> => {
   const query = new URLSearchParams({ entrypoint: chosenEntryPoint(page, state) ?? "", url: page.traceURL.value });
+  const run = state.current.traceRun + 1;
+  state.current = { ...state.current, traceRun: run };
   page.traceStatus.textContent = "Tracing…";
   page.traceButton.disabled = true;
   const traced = await fetchTrace(`/api/trace?${query.toString()}`);
+  if (state.current.traceRun !== run) return;
   page.traceButton.disabled = false;
   renderTrace(page, state.current.graph, typeof traced === "string" ? undefined : traced);
   page.traceStatus.textContent = typeof traced === "string" ? traced : "";
