@@ -5,6 +5,8 @@ body {
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
   margin: 0;
+  background: var(--ground);
+  color: var(--ink);
   font-family: system-ui, sans-serif;
 }
 
@@ -14,7 +16,8 @@ header {
   gap: 1rem;
   align-items: center;
   padding: 0.5rem 1rem;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
 }
 
 #findings-only[aria-pressed="true"] {
@@ -441,8 +444,9 @@ h2 {
   border-radius: 6px;
 }
 
-/* Mock-up D's palette; dark when the system is. */
+/* Mock-up D's palette; dark when the system is, native controls included. */
 :root {
+  color-scheme: light dark;
   --ground: #e8ecef;
   --paper: #f8fafb;
   --ink: #17202a;

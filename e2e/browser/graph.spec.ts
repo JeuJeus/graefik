@@ -856,3 +856,53 @@ test("a refresh clears the selection", async ({ page }) => {
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
   await expectNothingSelected(page);
 });
+
+// WCAG 2.1 contrast of an element's text against the first background
+// behind it; the browser's white when nothing paints one.
+const contrastOf = (element: Locator): Promise<number> =>
+  element.evaluate((node) => {
+    const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).map(Number);
+    const isOpaque = (css: string): boolean => (channels(css)[3] ?? 1) > 0;
+    const backgroundOf = (at: Element | null): number[] =>
+      at === null
+        ? [255, 255, 255]
+        : isOpaque(getComputedStyle(at).backgroundColor)
+          ? channels(getComputedStyle(at).backgroundColor)
+          : backgroundOf(at.parentElement);
+    const linear = (value: number): number => {
+      const share = value / 255;
+      return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([red = 0, green = 0, blue = 0]: number[]): number =>
+      0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    const [lighter = 0, darker = 0] = [luminance(channels(getComputedStyle(node).color)), luminance(backgroundOf(node))].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  });
+
+const illegible = async (texts: readonly Locator[]): Promise<readonly string[]> => {
+  const ratios = await Promise.all(texts.map(contrastOf));
+  const names = await Promise.all(texts.map((text) => text.evaluate((node) => node.outerHTML.slice(0, 60))));
+  return names.filter((_, index) => (ratios[index] ?? 0) < 4.5);
+};
+
+(["light", "dark"] as const).forEach((colorScheme) => {
+  test.describe(`in ${colorScheme} mode`, () => {
+    test.use({ colorScheme });
+
+    test("header and panel text is legible (WCAG AA)", async ({ page }) => {
+      await openWith(page, withWarning);
+
+      expect(
+        await illegible([
+          page.locator("h1"),
+          page.locator("#status"),
+          page.locator("#refresh"),
+          search(page),
+          page.getByRole("tab", { name: "Lanes" }),
+          page.locator("#findings li").first(),
+          hostName(page, "app.example"),
+        ]),
+      ).toEqual([]);
+    });
+  });
+});

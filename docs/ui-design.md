@@ -15,6 +15,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
 - On a narrow screen the panel becomes a bottom sheet below the graph that
   a handle expands.
 - A legend above the graph names the kinds of boxes.
+- Colours are the mock-up's palette, light or dark as the system is; the
+  page, its header and the native controls all follow it, so text keeps
+  at least WCAG AA contrast (4.5:1) in both.
 
 ## The graph
 
