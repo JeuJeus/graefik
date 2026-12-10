@@ -9,7 +9,7 @@ import { type Action, actionFor, type Press } from "./keys.ts";
 import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
-import { noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 import { tabAfter } from "./tabs.ts";
 import {
   hopNotes,
@@ -112,6 +112,8 @@ type State = {
   readonly traceRun: number;
   // What the search and findings-only keep; kept across refreshes.
   readonly filter: Filter;
+  // What is lit and marked, for the keys that step from it.
+  readonly selection: Selection;
   readonly view: Viewport;
   readonly pointers: ReadonlyMap<number, Point>;
   readonly pressedAt: Point | undefined;
@@ -134,6 +136,7 @@ const initialState: State = {
   traceRequests: new Map(),
   traceRun: 0,
   filter: { term: "", findingsOnly: false },
+  selection: noSelection,
   view: { x: 0, y: 0, scale: 1 },
   pointers: new Map(),
   pressedAt: undefined,
@@ -320,6 +323,7 @@ const select = (page: Page, state: Ref, target: EventTarget | null): void => {
 // Lights the selected boxes and the edges between them, dims the rest, and
 // marks the selected hosts' cards. Classes are known values only.
 const light = (page: Page, state: Ref, selection: Selection): void => {
+  state.current = { ...state.current, selection };
   page.drawing.classList.toggle("has-selection", selection.lit.size > 0);
   state.current.nodeKeys.forEach((key, element) => {
     element.classList.toggle("lit", selection.lit.has(key));
@@ -392,6 +396,12 @@ const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   traceTab: (page) => {
     selectTab(page, page.traceTab);
   },
+  next: (page, state) => {
+    stepHost(page, state, 1);
+  },
+  previous: (page, state) => {
+    stepHost(page, state, -1);
+  },
   fit: (page, state) => {
     setView(page, state, fit(state.current.drawn.bounds, sizeOf(page.drawing)));
   },
@@ -401,6 +411,18 @@ const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   zoomOut: (page, state) => {
     zoomAtMiddle(page, state, 1 / keyZoomFactor);
   },
+};
+
+// A panel selection: the view follows; the card's name takes the focus, so
+// Enter selects it again and Tab goes on to its ways.
+const stepHost = (page: Page, state: Ref, step: number): void => {
+  const shown = [...state.current.hostCards].filter(([card]) => !card.hasAttribute("hidden"));
+  const host = hostAfter(shown.map(([, name]) => name), state.current.selection.hosts, step);
+  const name = shown.find(([, candidate]) => candidate === host)?.[0].querySelector<HTMLElement>("h3 button");
+  if (host === undefined || name === undefined || name === null) return;
+  selectTab(page, page.exposureTab);
+  lightAndFocus(page, state, selectHosts(state.current.graph, [host]));
+  name.focus();
 };
 
 // One press zooms about as much as a few wheel notches.

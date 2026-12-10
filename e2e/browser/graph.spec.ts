@@ -310,6 +310,31 @@ test("f toggles findings only and r reloads, as their buttons do", async ({ page
   await reload;
 });
 
+const hostName = (page: Page, host: string): Locator => hostCard(page, host).getByRole("button", { name: host, exact: true });
+
+test("j and k select the next and previous host shown, focusing its card", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await page.keyboard.press("j");
+  await expect(hostName(page, "app.example")).toBeFocused();
+  await expectSelected(page, "app", "other");
+  await page.keyboard.press("j");
+  await expect(hostCard(page, "other.example")).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("k");
+  await expect(hostName(page, "app.example")).toBeFocused();
+  await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
+});
+
+test("j skips the hosts the search hides", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("other");
+  await search(page).blur();
+
+  await page.keyboard.press("j");
+
+  await expect(hostName(page, "other.example")).toBeFocused();
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {
