@@ -376,6 +376,13 @@ const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   clear: (page, state) => {
     clearFilterAndSelection(page, state);
   },
+  // Through the buttons: a disabled refresh means a load is running.
+  findings: (page) => {
+    page.findingsOnly.click();
+  },
+  reload: (page) => {
+    page.refresh.click();
+  },
   exposure: (page) => {
     selectTab(page, page.exposureTab);
   },

@@ -298,6 +298,18 @@ test("1, 2 and 3 switch the tabs; on Trace, / focuses the URL", async ({ page })
   await expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
 });
 
+test("f toggles findings only and r reloads, as their buttons do", async ({ page }) => {
+  await openWith(page, withWarning);
+
+  await page.keyboard.press("f");
+  await expect(page.getByRole("button", { name: "Findings only" })).toHaveAttribute("aria-pressed", "true");
+  await expect(hostCard(page, "other.example")).toBeHidden();
+
+  const reload = page.waitForRequest("**/api/graph", { timeout: 5000 });
+  await page.keyboard.press("r");
+  await reload;
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {
