@@ -26,9 +26,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   the API's address, which it doesn't need otherwise.
 - Where the header doesn't fit one line it wraps as a whole; no button
   breaks its label. On a phone the title, the status, the search and the
-  buttons each get a line; to fit the buttons on theirs they sit a little
-  closer, and the theme button shows only the theme ("Dark"), its
-  accessible name still "Theme: dark".
+  buttons each get a line; to fit the buttons on theirs (from 390px wide,
+  narrower they wrap) they sit a little closer, and the theme button shows
+  only the theme ("Dark"), its accessible name still "Theme: dark".
 - A legend above the graph names the kinds of boxes.
 - Colours come from one palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps
