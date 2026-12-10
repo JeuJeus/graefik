@@ -49,7 +49,7 @@ type Finding struct {
 func newExposureView(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOrder) exposureView {
 	view := exposureView{
 		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), edges: edges,
-		parents: parentsOf(edges), listed: listed, orders: orders,
+		parents: parentsOf(edges), served: servedRouters(edges), listed: listed, orders: orders,
 	}
 	routers := lo.Filter(nodes, func(n Node, _ int) bool { return n.ID.Kind == KindRouter })
 	view.guards = lo.SliceToMap(routers, func(n Node) (NodeID, Guard) { return n.ID, guardOf(n.Middlewares, listed) })

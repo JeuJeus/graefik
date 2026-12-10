@@ -12,6 +12,7 @@ type exposureView struct {
 	byID    map[NodeID]Node
 	edges   []Edge
 	parents map[NodeID][]NodeID // per router, the routers that hand requests to it
+	served  map[NodeID]bool     // the routers that hand requests to a service
 	listed  []Middleware
 	orders  []RouterOrder
 	guards  map[NodeID]Guard   // what first stops a request in each router's own chain
@@ -89,7 +90,7 @@ func unknownZoneFinding(n Node, view exposureView) (Finding, bool) {
 // waysInto are the ways a request reaches the service of router n; none if n
 // isn't a router with a service.
 func waysInto(n Node, view exposureView) []wayIn {
-	if n.ID.Kind != KindRouter || !hasService(n.ID, view.edges) {
+	if n.ID.Kind != KindRouter || !view.served[n.ID] {
 		return nil
 	}
 	starts := wayStarts{view: view, known: map[NodeID][]wayStart{}}.into(n.ID, nil)
@@ -193,8 +194,10 @@ func parentsOf(edges []Edge) map[NodeID][]NodeID {
 	return lo.GroupByMap(betweenRouters, func(e Edge) (NodeID, NodeID) { return e.To, e.From })
 }
 
-func hasService(id NodeID, edges []Edge) bool {
-	return lo.SomeBy(edges, func(e Edge) bool { return e.From == id && e.To.Kind == KindService })
+// servedRouters are the routers that hand requests to a service.
+func servedRouters(edges []Edge) map[NodeID]bool {
+	toServices := lo.Filter(edges, func(e Edge, _ int) bool { return e.From.Kind == KindRouter && e.To.Kind == KindService })
+	return lo.SliceToMap(toServices, func(e Edge) (NodeID, bool) { return e.From, true })
 }
 
 // entryPointsOf are the names of the entrypoints that hand requests to the
