@@ -44,3 +44,6 @@ export const actionFor = (press: Press): Action | undefined =>
 
 // Modified keys stay the browser's; in a field only Escape leaves it.
 const isForUs = (press: Press): boolean => !press.modified && (!press.typing || press.key === "Escape");
+
+/** How the help writes a key: as printed on the keyboard. */
+export const keyLabel = (key: string): string => (key === "Escape" ? "Esc" : key);

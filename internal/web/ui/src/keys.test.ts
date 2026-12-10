@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { actionFor } from "./keys.ts";
+import { actionFor, keyLabel } from "./keys.ts";
 
 const plain = { modified: false, typing: false };
 
@@ -16,4 +16,8 @@ test("a key with Ctrl, Alt or Meta, or typed into a field, does nothing, but Esc
   assert.equal(actionFor({ key: "f", modified: true, typing: false }), undefined);
   assert.equal(actionFor({ key: "j", modified: false, typing: true }), undefined);
   assert.equal(actionFor({ key: "Escape", modified: false, typing: true }), "clear");
+});
+
+test("the help names Escape as Esc, the other keys as they are", () => {
+  assert.deepEqual([keyLabel("Escape"), keyLabel("?")], ["Esc", "?"]);
 });

@@ -5,7 +5,7 @@ import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON } from "./graph.ts";
-import { type Action, actionFor, type Press, shortcuts } from "./keys.ts";
+import { type Action, actionFor, keyLabel, type Press, shortcuts } from "./keys.ts";
 import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
@@ -378,7 +378,7 @@ const helpOnClick = (page: Page): void => {
   const document = page.helpKeys.ownerDocument;
   page.helpKeys.replaceChildren(
     ...shortcuts.flatMap((shortcut) => [
-      parentElement(document, "dt", [textElement(document, "kbd", shortcut.key)]),
+      parentElement(document, "dt", [textElement(document, "kbd", keyLabel(shortcut.key))]),
       textElement(document, "dd", shortcut.description),
     ]),
   );
