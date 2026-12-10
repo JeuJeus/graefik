@@ -166,8 +166,9 @@ keeps just the hosts that need attention.
 - A host stays when the search text is part of its name, of one of its
   ways' router names, or of one of their paths, ignoring case (host names
   are case-insensitive).
-- Findings only keeps the hosts with an error or a warning on one of their
-  routers; a note alone does not count.
+- Findings only keeps the hosts the graph flags: those with a red or amber
+  row. A note alone flags nothing, except where it colours the row, such as
+  a public router without a login.
 - The Exposure tab hides the host cards that don't stay. The graph keeps
   its layout, so nothing jumps while typing: it fades the rows that are not
   a way into a remaining host, including rows that are a way into no host

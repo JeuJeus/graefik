@@ -321,7 +321,12 @@ test("a refresh keeps the search's filtering", async ({ page }) => {
   await expect.poll(() => opacityOf(row(page, "other")), "row faded").toBeLessThan(1);
 });
 
-const withWarning = { ...twoHosts, findings: [{ level: "warning", node: "router:app", title: "Tried before a login" }] };
+// app has a warning; other is behind a login, so nothing flags it.
+const withWarning = {
+  ...twoHosts,
+  nodes: twoHosts.nodes.map((node) => (node.id === "router:other" ? { ...node, ways: [{ entryPoint: "web", guard: "login" }] } : node)),
+  findings: [{ level: "warning", node: "router:app", title: "Tried before a login" }],
+};
 
 test("findings only keeps the hosts with an error or a warning, and toggles back", async ({ page }) => {
   await openWith(page, withWarning);

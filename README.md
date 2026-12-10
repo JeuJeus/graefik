@@ -25,7 +25,7 @@ Graph and panel stay in step: clicking a router selects its hosts, lighting
 every way into them and marking their cards; a host card's name, a finding,
 a route or a trace lights its part of the graph and brings it into view.
 A search in the header filters hosts by name, router or path, and "Findings
-only" keeps the hosts with an error or a warning; press `?` for the keyboard
+only" keeps the hosts the graph flags red or amber; press `?` for the keyboard
 shortcuts. The page is light or dark as the system is, or as chosen with the
 theme button in the header.
 

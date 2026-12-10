@@ -46,7 +46,7 @@ test("a search also keeps a host when it is part of a way's router name or path"
   assert.deepEqual(outline(graph, "/WEB").hosts, ["mail.example"]);
 });
 
-test("findings only keeps the hosts with an error or a warning on one of their routers, notes not counting", () => {
+test("findings only keeps the hosts with an error or a warning on one of their routers, a note colouring no row not counting", () => {
   const graph = graphOf(
     [
       router("broken", { hosts: ["broken.example"] }),

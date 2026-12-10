@@ -2,7 +2,6 @@
 // cards shown and the graph rows not faded. Rows follow their cards, so the
 // graph and the panel show the same hosts.
 import type { HostCard, Way } from "./exposure.ts";
-import { findingItems } from "./findings.ts";
 import type { GraphJSON } from "./graph.ts";
 import type { Model } from "./model.ts";
 import { type Row, rowKey } from "./rows.ts";
@@ -37,15 +36,11 @@ const isActive = (filter: Filter): boolean => filter.term.trim() !== "" || filte
 
 const cardFilter = (graph: GraphJSON, filter: Filter): ((card: HostCard) => boolean) => {
   const names = new Map(graph.nodes.map((node) => [node.id, node.name]));
-  const flagged = flaggedRouters(graph);
-  return (card) => matches(searchedIn(names, card), filter.term.trim()) && (!filter.findingsOnly || isFlagged(flagged, card));
+  return (card) => matches(searchedIn(names, card), filter.term.trim()) && (!filter.findingsOnly || isFlagged(card));
 };
 
-// Routers with an error or a warning; a note alone is nothing to filter for.
-const flaggedRouters = (graph: GraphJSON): ReadonlySet<string> =>
-  new Set(findingItems(graph).filter((item) => item.level === "error" || item.level === "warning").map((item) => item.node));
-
-const isFlagged = (flagged: ReadonlySet<string>, card: HostCard): boolean => card.ways.some((way) => flagged.has(way.row.router));
+// Flagged as the graph colours its rows: red or amber, whatever the finding's level.
+const isFlagged = (card: HostCard): boolean => card.risk !== undefined;
 
 // What a search looks in: the card's host, its ways' router names and paths.
 const searchedIn = (names: ReadonlyMap<string, string>, card: HostCard): readonly string[] => [
