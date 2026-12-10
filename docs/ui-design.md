@@ -196,6 +196,11 @@ keeps just the hosts that need attention.
 One table of keys drives both the shortcuts and the help, so the help never
 lists a key that does something else.
 
+The shortcuts are single keys that work anywhere outside a text field,
+with no switch to turn them off. That misses WCAG 2.1.4 (speech input can
+set one off by accident), a trade-off accepted for a tool used mostly with
+a keyboard and mouse.
+
 - `/` focuses the search; on the Trace tab, the URL field instead.
 - `j` and `k` select the next and previous host card shown (hidden cards
   are skipped), as clicking its name would, and focus that name, so Enter
