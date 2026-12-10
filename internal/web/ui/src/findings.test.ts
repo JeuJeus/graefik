@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findingItems } from "./findings.ts";
-import type { FindingJSON, GraphJSON } from "./graph.ts";
+import { findingItems, findingTone } from "./findings.ts";
+import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
+import { modelOf } from "./model.ts";
 
 const graphWith = (findings: readonly FindingJSON[]): GraphJSON => ({
   nodes: [{ id: "router:app@file", kind: "router", name: "app@file" }],
@@ -41,6 +42,45 @@ test("a finding of an unknown level comes last, without a level", () => {
     [
       ["A note", "note"],
       ["Odd", undefined],
+    ],
+  );
+});
+
+// A router on the public entrypoint web, guarded as given there.
+const routerOn = (name: string, guard: string): NodeJSON => ({
+  id: `router:${name}`,
+  kind: "router",
+  name,
+  status: "enabled",
+  hosts: [`${name}.example`],
+  ways: [{ entryPoint: "web", guard }],
+});
+
+const exposed: GraphJSON = {
+  nodes: [{ id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" }, routerOn("open", "none"), routerOn("guarded", "login")],
+  edges: [
+    { from: "entrypoint:web", to: "router:open" },
+    { from: "entrypoint:web", to: "router:guarded" },
+  ],
+  findings: [
+    { level: "note", node: "router:open", title: "Public router without login" },
+    { level: "note", node: "router:guarded", title: "A note" },
+    { level: "error", node: "router:guarded", title: "An error" },
+    { level: "note", node: "service:spare", title: "Unused" },
+  ],
+};
+
+// The panel and the graph agree: a note about a red row is red, yet the level never softens.
+test("a finding takes the colour of the row it describes when that is more severe than its level", () => {
+  const model = modelOf(exposed);
+
+  assert.deepEqual(
+    findingItems(exposed).map((item) => [item.title, findingTone(model, item)]),
+    [
+      ["An error", "danger"],
+      ["Public router without login", "danger"],
+      ["A note", "note"],
+      ["Unused", "note"],
     ],
   );
 });

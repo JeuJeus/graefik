@@ -1,5 +1,6 @@
 // Pure: the Exposure tab's findings list, most serious first.
 import type { FindingJSON, GraphJSON } from "./graph.ts";
+import type { Model } from "./model.ts";
 
 export type Level = "error" | "warning" | "note";
 
@@ -11,6 +12,11 @@ export type FindingItem = {
   readonly subject: string;
   readonly detail: string;
 };
+
+/** The colour a finding is shown in. */
+export type Tone = "danger" | "warn" | "note";
+
+export const findingTone = (_model: Model, _item: FindingItem): Tone | undefined => undefined;
 
 const levels: readonly Level[] = ["error", "warning", "note"];
 
