@@ -14,6 +14,12 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   stay in step (see [Selection](#selection)).
 - On a narrow screen the panel becomes a bottom sheet below the graph that
   a handle expands.
+- A header bar as in the mock-up: the title, then the status, the search
+  (with its `/` key shown where there is a keyboard), **Findings only**,
+  **Reload** and the help. Unlike the mock-up it doesn't name the Traefik
+  host: the page would have to be told the API's address, which it
+  doesn't need otherwise. On a phone the title and status share a line,
+  the search gets the next, the buttons the one after.
 - A legend above the graph names the kinds of boxes.
 - Colours are the mock-up's palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps

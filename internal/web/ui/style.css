@@ -10,19 +10,89 @@ body {
   font-family: system-ui, sans-serif;
 }
 
+/* Mock-up D's bar: the title pushes the status and the controls right. */
 header {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
   align-items: center;
-  padding: 0.5rem 1rem;
+  gap: 12px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
 
-#findings-only[aria-pressed="true"] {
-  background: var(--focus);
-  color: #fff;
+header h1 {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+#status {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--ground);
+}
+
+.search input {
+  width: 16rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--focus);
+}
+
+header button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+header button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper);
+  font: 600 12px/1 var(--mono);
+}
+
+/* Phones: title and status, then the search, then the buttons, each a line. */
+@media (pointer: coarse), (max-width: 640px) {
+  header {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+
+  .search input {
+    width: 100%;
+  }
 }
 
 /* The help: keys where there is a keyboard, only the legend on touch. */

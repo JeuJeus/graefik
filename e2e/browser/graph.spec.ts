@@ -906,3 +906,13 @@ const illegible = async (texts: readonly Locator[]): Promise<readonly string[]> 
     });
   });
 });
+
+// Mock-up D's bar: the title, what was loaded, then the controls.
+test("the header reads title, status, search with its key, Findings only, Reload, help", async ({ page }) => {
+  await openLoaded(page);
+
+  const lines = (await page.locator("header").innerText()).split("\n").map((line) => line.trim()).filter(Boolean);
+
+  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "Findings only", "Reload", "? Keys"]);
+  await expect(page.getByRole("button", { name: "Reload" })).toHaveAttribute("aria-keyshortcuts", "r");
+});
