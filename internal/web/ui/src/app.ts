@@ -1,5 +1,6 @@
 // The imperative shell of the UI: DOM and network access live only here.
 import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
+import { type Filter, kept } from "./filter.ts";
 import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
@@ -28,6 +29,7 @@ import { boundsOf, fit, focus, follow, type Point, transformOf, type Viewport, w
 type Page = {
   readonly status: HTMLElement;
   readonly refresh: HTMLButtonElement;
+  readonly search: HTMLInputElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
   readonly drawing: SVGSVGElement;
@@ -52,6 +54,7 @@ const findPage = (document: Document): Page | undefined => {
   const candidates = {
     status: document.querySelector<HTMLElement>("#status"),
     refresh: document.querySelector<HTMLButtonElement>("#refresh"),
+    search: document.querySelector<HTMLInputElement>("#search"),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
     drawing: document.querySelector<SVGSVGElement>("#graph svg"),
@@ -98,6 +101,8 @@ type State = {
   readonly traceRequests: ReadonlyMap<Element, TraceRequest>;
   // Counts traces asked for and graphs shown: only the latest trace's answer is shown.
   readonly traceRun: number;
+  // What the search and findings-only keep; kept across refreshes.
+  readonly filter: Filter;
   readonly view: Viewport;
   readonly pointers: ReadonlyMap<number, Point>;
   readonly pressedAt: Point | undefined;
@@ -119,6 +124,7 @@ const initialState: State = {
   entryPoints: [],
   traceRequests: new Map(),
   traceRun: 0,
+  filter: { term: "", findingsOnly: false },
   view: { x: 0, y: 0, scale: 1 },
   pointers: new Map(),
   pressedAt: undefined,
@@ -134,6 +140,7 @@ const mount = (page: Page): Promise<void> => {
   switchTabsOnClickOrKey(page);
   traceOnSubmit(page, state);
   traceWayOnClick(page, state);
+  filterOnInput(page, state);
   page.sheetHandle.addEventListener("click", () => {
     toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
   });
@@ -201,6 +208,7 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   const traceRun = state.current.traceRun + 1;
   state.current = { ...state.current, graph, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
   light(page, state, noSelection); // the selected boxes may be gone
+  applyFilter(page, state, state.current.filter); // the cards and rows are new
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
 };
 
@@ -311,6 +319,25 @@ const light = (page: Page, state: Ref, selection: Selection): void => {
   });
   state.current.hostCards.forEach((host, card) => {
     card.setAttribute("aria-current", String(selection.hosts.includes(host)));
+  });
+};
+
+const filterOnInput = (page: Page, state: Ref): void => {
+  page.search.addEventListener("input", () => {
+    applyFilter(page, state, { ...state.current.filter, term: page.search.value });
+  });
+};
+
+// Hides the cards and fades the router rows the filter doesn't keep; the
+// layout stays. Separate from the selection's dimming: both can apply.
+const applyFilter = (page: Page, state: Ref, filter: Filter): void => {
+  state.current = { ...state.current, filter };
+  const shown = kept(state.current.graph, filter);
+  state.current.nodeKeys.forEach((key, element) => {
+    element.classList.toggle("filtered-out", element.classList.contains("router") && !shown.rows.has(key));
+  });
+  state.current.hostCards.forEach((host, card) => {
+    card.toggleAttribute("hidden", !shown.hosts.has(host));
   });
 };
 

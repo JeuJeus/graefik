@@ -224,6 +224,22 @@ test("a host card's name selects its ways in the graph", async ({ page }) => {
   await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
 });
 
+const opacityOf = (element: Locator): Promise<number> => element.evaluate((node) => Number(getComputedStyle(node).opacity));
+
+const search = (page: Page): Locator => page.getByRole("searchbox", { name: "Filter hosts" });
+
+test("the search hides the cards of the hosts it doesn't match and fades their rows", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await search(page).fill("APP");
+
+  await expect(hostCard(page, "app.example")).toBeVisible();
+  await expect(hostCard(page, "other.example")).toBeHidden();
+  await expect.poll(() => opacityOf(row(page, "other")), "row faded").toBeLessThan(1);
+  expect(await opacityOf(row(page, "app")), "row kept").toBe(1);
+  expect(await opacityOf(nodesOf(page, "entrypoint")), "entrypoint kept").toBe(1);
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {

@@ -10,6 +10,7 @@ body {
 
 header {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
   padding: 0.5rem 1rem;
@@ -463,6 +464,11 @@ svg.has-selection .node:not(.lit),
 svg.has-selection .edge:not(.lit),
 svg.has-selection .edge-label:not(.lit) {
   opacity: 0.25;
+}
+
+/* Rows the search or findings-only filter out: faded, in place. */
+.node.filtered-out {
+  opacity: 0.15;
 }
 
 .edge.lit {
