@@ -1,27 +1,28 @@
 // Pure: what the header search and the findings-only toggle keep: the host
 // cards shown and the graph rows not faded. Rows follow their cards, so the
 // graph and the panel show the same hosts.
-import { exposure, type HostCard, type Way } from "./exposure.ts";
+import type { HostCard, Way } from "./exposure.ts";
 import { findingItems } from "./findings.ts";
 import type { GraphJSON } from "./graph.ts";
-import { type Row, rowKey, rows } from "./rows.ts";
+import type { Model } from "./model.ts";
+import { type Row, rowKey } from "./rows.ts";
 
 export type Filter = { readonly term: string; readonly findingsOnly: boolean };
 
 /** The hosts whose cards stay, and the keys of the rows that stay bright. */
 export type Kept = { readonly hosts: ReadonlySet<string>; readonly rows: ReadonlySet<string> };
 
-export const kept = (graph: GraphJSON, filter: Filter): Kept => {
-  const cards = exposure(graph).filter(cardFilter(graph, filter));
+export const kept = (model: Model, filter: Filter): Kept => {
+  const cards = model.cards.filter(cardFilter(model.graph, filter));
   return {
     hosts: new Set(cards.map((card) => card.host)),
-    rows: new Set((isActive(filter) ? waysOf(cards) : rows(graph)).map(rowKey)),
+    rows: new Set((isActive(filter) ? waysOf(cards) : model.rows).map(rowKey)),
   };
 };
 
 /** The keys of the drawn rows to fade: those the filter doesn't keep. */
-export const fadedKeys = (graph: GraphJSON, shown: Kept): ReadonlySet<string> =>
-  new Set(rows(graph).map(rowKey).filter((key) => !shown.rows.has(key)));
+export const fadedKeys = (model: Model, shown: Kept): ReadonlySet<string> =>
+  new Set(model.rows.map(rowKey).filter((key) => !shown.rows.has(key)));
 
 /** Says which selected hosts the filter hides, so a selection never shows nothing silently; "" when none. */
 export const hiddenNote = (selected: readonly string[], shown: Kept): string => {

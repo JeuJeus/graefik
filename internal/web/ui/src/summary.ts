@@ -1,13 +1,13 @@
 // Pure: the header's one-line summary of what is exposed.
-import { exposure, type HostCard, type Way } from "./exposure.ts";
+import type { HostCard, Way } from "./exposure.ts";
 import { openZoneOf } from "./gates.ts";
 import type { GraphJSON } from "./graph.ts";
+import type { Model } from "./model.ts";
 
 /** The summary in three parts; the alarm is what the header shows in red. */
 export type Summary = { readonly lead: string; readonly alarm: string; readonly tail: string };
 
-export const summary = (graph: GraphJSON): Summary => {
-  const cards = exposure(graph);
+export const summary = ({ graph, cards }: Model): Summary => {
   const internet = cards.filter((card) => card.ways.some(isFromInternet));
   const withoutLogin = internet.filter((card) => isOpenFromInternet(graph, card));
   const unknownReach = cards.filter((card) => !internet.includes(card) && card.ways.some(isOfUnknownReach));

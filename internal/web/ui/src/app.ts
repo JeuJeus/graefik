@@ -1,12 +1,13 @@
 // The imperative shell of the UI: DOM and network access live only here.
-import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
-import { fadedKeys, type Filter, hiddenNote, kept } from "./filter.ts";
+import { type HostCard, type Way, wayText } from "./exposure.ts";
+import { fadedKeys, type Filter, hiddenNote, type Kept, kept } from "./filter.ts";
 import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON } from "./graph.ts";
 import { type Action, actionFor, keyLabel, type Press, shortcuts } from "./keys.ts";
 import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
+import { type Model, modelOf } from "./model.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 import { hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
@@ -119,7 +120,7 @@ const isComplete = (candidates: { readonly [K in keyof Page]: Page[K] | null }):
 
 /** What the shell keeps between events: replaced as a whole, never changed in place. */
 type State = {
-  readonly graph: GraphJSON;
+  readonly model: Model;
   readonly drawn: Scene;
   // Drawn node → its key, drawn edge or label → the keys of its ends, host
   // card → its host: Traefik's names, so they never go into the DOM.
@@ -136,6 +137,8 @@ type State = {
   readonly traceRun: number;
   // What the search and findings-only keep; kept across refreshes.
   readonly filter: Filter;
+  // The hosts and rows that filter keeps in the model shown.
+  readonly shown: Kept;
   // What is lit and marked, for the keys that step from it.
   readonly selection: Selection;
   readonly view: Viewport;
@@ -147,11 +150,11 @@ type State = {
 // The one mutable holder (see eslint.config.js); it only ever gets new values.
 type Ref = { current: State };
 
-const noGraph: GraphJSON = { nodes: [], edges: [] };
+const noGraph: Model = modelOf({ nodes: [], edges: [] });
 
 const initialState: State = {
-  graph: noGraph,
-  drawn: scene(noGraph),
+  model: noGraph,
+  drawn: scene(noGraph.graph),
   nodeKeys: new Map(),
   edgeEnds: new Map(),
   hostCards: new Map(),
@@ -160,6 +163,7 @@ const initialState: State = {
   traceRequests: new Map(),
   traceRun: 0,
   filter: { term: "", findingsOnly: false },
+  shown: { hosts: new Set(), rows: new Set() },
   selection: noSelection,
   view: { x: 0, y: 0, scale: 1 },
   pointers: new Map(),
@@ -236,23 +240,25 @@ const load = async (page: Page, state: Ref): Promise<void> => {
   page.refresh.disabled = true;
   const graph = await fetchGraph("/api/graph").catch(reportFailure);
   page.refresh.disabled = false;
-  show(page, state, graph ?? noGraph); // old data must not pass for current
-  page.status.replaceChildren(...(graph === undefined ? ["Routing data unavailable"] : summaryParts(summary(graph))));
+  const model = graph === undefined ? noGraph : modelOf(graph);
+  show(page, state, model); // old data must not pass for current
+  page.status.replaceChildren(...(graph === undefined ? ["Routing data unavailable"] : summaryParts(summary(model))));
 };
 
 // The alarm in strong, which the stylesheet makes red.
 const summaryParts = (said: Summary): readonly (string | Node)[] => [said.lead, textElement(document, "strong", said.alarm), said.tail];
 
-const show = (page: Page, state: Ref, graph: GraphJSON): void => {
+const show = (page: Page, state: Ref, model: Model): void => {
+  const graph = model.graph;
   const drawn = scene(graph);
   const drawnElements = draw(page, drawn);
-  const panel = renderPanel(page, graph);
+  const panel = renderPanel(page, model);
   renderTrace(page, graph, undefined); // a trace of old data must not pass for current
   page.traceStatus.textContent = "";
   page.traceButton.disabled = false; // a trace still on its way is dropped
   const entryPoints = renderEntryPoints(page, state, graph);
   const traceRun = state.current.traceRun + 1;
-  state.current = { ...state.current, graph, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
+  state.current = { ...state.current, model, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
   light(page, state, noSelection); // the selected boxes may be gone
   applyFilter(page, state, state.current.filter); // the cards and rows are new
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
@@ -260,9 +266,9 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
 
 type PanelElements = Pick<State, "hostCards" | "picks" | "traceRequests">;
 
-const renderPanel = (page: Page, graph: GraphJSON): PanelElements => {
+const renderPanel = (page: Page, { graph, cards }: Model): PanelElements => {
   const findingPicks = renderFindings(page.findings, graph, findingItems(graph));
-  const hosts = renderHosts(page.hosts, graph, exposure(graph));
+  const hosts = renderHosts(page.hosts, graph, cards);
   const lanePicks = renderLanes(page.lanes, graph, lanes(graph));
   return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };
 };
@@ -348,7 +354,7 @@ const selectOnClickOrKey = (page: Page, state: Ref): void => {
 const select = (page: Page, state: Ref, target: EventTarget | null): void => {
   const node = target instanceof Element ? target.closest(".node") : null;
   const key = node === null ? undefined : state.current.nodeKeys.get(node);
-  const selection = key === undefined ? noSelection : selectDrawn(state.current.graph, key);
+  const selection = key === undefined ? noSelection : selectDrawn(state.current.model, key);
   light(page, state, selection);
   showFirstCard(page, state, selection);
 };
@@ -372,7 +378,7 @@ const light = (page: Page, state: Ref, selection: Selection): void => {
 
 // A selected host whose card the filter hides is named, so the panel never shows nothing silently.
 const noteHidden = (page: Page, state: Ref): void => {
-  const note = hiddenNote(state.current.selection.hosts, kept(state.current.graph, state.current.filter));
+  const note = hiddenNote(state.current.selection.hosts, state.current.shown);
   page.hiddenNote.textContent = note;
   page.hiddenNote.toggleAttribute("hidden", note === "");
 };
@@ -392,9 +398,9 @@ const filterOnInput = (page: Page, state: Ref): void => {
 // the edges into and out of them; the layout stays. Separate from the
 // selection's dimming: both can apply.
 const applyFilter = (page: Page, state: Ref, filter: Filter): void => {
-  state.current = { ...state.current, filter };
-  const shown = kept(state.current.graph, filter);
-  const faded = fadedKeys(state.current.graph, shown);
+  const shown = kept(state.current.model, filter);
+  state.current = { ...state.current, filter, shown };
+  const faded = fadedKeys(state.current.model, shown);
   state.current.nodeKeys.forEach((key, element) => {
     element.classList.toggle("filtered-out", faded.has(key));
   });
@@ -514,7 +520,7 @@ const stepHost = (page: Page, state: Ref, step: number): void => {
   const name = shown.find(([, candidate]) => candidate === host)?.[0].querySelector<HTMLElement>("h3 button");
   if (host === undefined || name === undefined || name === null) return;
   selectTab(page, page.exposureTab);
-  lightAndFocus(page, state, selectHosts(state.current.graph, [host]));
+  lightAndFocus(page, state, selectHosts(state.current.model, [host]));
   name.focus();
 };
 
@@ -574,7 +580,7 @@ const selectOnPanelPick = (page: Page, state: Ref): void => {
     const button = event.target instanceof Element ? event.target.closest("button") : null;
     const pick = button === null ? undefined : state.current.picks.get(button);
     if (pick === undefined) return;
-    lightAndFocus(page, state, pick(state.current.graph));
+    lightAndFocus(page, state, pick(state.current.model));
   });
 };
 
@@ -650,7 +656,7 @@ const levelNames: Readonly<Record<Level, string>> = { error: "Error", warning: "
 
 // A panel button and what it selects in the graph shown.
 type PanelPick = readonly [Element, Choice];
-type Choice = (graph: GraphJSON) => Selection;
+type Choice = (shown: Model) => Selection;
 
 // Each finding's title is a button that selects its node.
 const renderFindings = (list: HTMLElement, graph: GraphJSON, items: readonly FindingItem[]): readonly PanelPick[] => {
@@ -786,7 +792,7 @@ const trace = async (page: Page, state: Ref): Promise<void> => {
   const traced = await fetchTrace(`/api/trace?${query.toString()}`);
   if (state.current.traceRun !== run) return;
   page.traceButton.disabled = false;
-  renderTrace(page, state.current.graph, typeof traced === "string" ? undefined : traced);
+  renderTrace(page, state.current.model.graph, typeof traced === "string" ? undefined : traced);
   page.traceStatus.textContent = typeof traced === "string" ? traced : "";
   lightAndFocus(page, state, typeof traced === "string" ? noSelection : selectTrace(traced));
 };

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 import { rowKey } from "./rows.ts";
 import { hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { modelOf } from "./model.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
@@ -53,29 +54,29 @@ const lit = (keys: readonly string[], hosts: readonly string[] = []) => ({ lit: 
 const appWays = lit(["entrypoint:web", "entrypoint:lan", row("web", "app"), row("lan", "app"), "service:app"], ["app.example"]);
 
 test("a host lights every way into it: entrypoint, row and service", () => {
-  assert.deepEqual(sorted(selectHosts(graph, ["app.example"])), appWays);
+  assert.deepEqual(sorted(selectHosts(modelOf(graph), ["app.example"])), appWays);
 });
 
 // As the host cards list them: one router on two entrypoints is two ways.
 test("a drawn router row selects its hosts, every way into them", () => {
-  assert.deepEqual(sorted(selectDrawn(graph, row("web", "app"))), appWays);
+  assert.deepEqual(sorted(selectDrawn(modelOf(graph), row("web", "app"))), appWays);
 });
 
 // Any host is no host to show: the row alone is selected.
 test("a drawn row matching any host lights only its own path and selects no host", () => {
-  assert.deepEqual(sorted(selectDrawn(graph, row("lan", "any"))), lit(["entrypoint:lan", row("lan", "any"), "service:other"]));
+  assert.deepEqual(sorted(selectDrawn(modelOf(graph), row("lan", "any"))), lit(["entrypoint:lan", row("lan", "any"), "service:other"]));
 });
 
 test("a drawn entrypoint lights its rows' paths", () => {
   assert.deepEqual(
-    sorted(selectDrawn(graph, "entrypoint:web")),
+    sorted(selectDrawn(modelOf(graph), "entrypoint:web")),
     lit(["entrypoint:web", row("web", "app"), row("web", "other"), "service:app", "service:other"]),
   );
 });
 
 test("a drawn service lights the paths of the rows that use it; an unused one only itself", () => {
   assert.deepEqual(
-    [selectDrawn(graph, "service:other"), selectDrawn(graph, "service:spare")].map(sorted),
+    [selectDrawn(modelOf(graph), "service:other"), selectDrawn(modelOf(graph), "service:spare")].map(sorted),
     [
       lit(["entrypoint:web", row("web", "other"), "entrypoint:lan", row("lan", "any"), "service:other"]),
       lit(["service:spare"]),
@@ -86,7 +87,7 @@ test("a drawn service lights the paths of the rows that use it; an unused one on
 // A finding names a node: a router's hosts, else every row of it.
 test("a router node selects its hosts, or lights all its rows when it serves no named host", () => {
   assert.deepEqual(
-    [selectNode(graph, "router:app"), selectNode(graph, "router:any")].map(sorted),
+    [selectNode(modelOf(graph), "router:app"), selectNode(modelOf(graph), "router:any")].map(sorted),
     [appWays, lit(["entrypoint:lan", row("lan", "any"), "service:other"])],
   );
 });
@@ -100,7 +101,7 @@ const family: GraphJSON = {
 
 test("a row lights its own path only; a child's runs through its parent", () => {
   assert.deepEqual(
-    sorted(selectRow(family, { router: "router:child", entryPoint: "entrypoint:web", depth: 1 })),
+    sorted(selectRow(modelOf(family), { router: "router:child", entryPoint: "entrypoint:web", depth: 1 })),
     lit(["entrypoint:web", row("web", "parent"), row("web", "child"), "service:c"]),
   );
 });
@@ -122,7 +123,7 @@ test("a trace lights each hop's entrypoint, routers on it and service", () => {
 // Go may name a node the graph doesn't list: nothing lit, so nothing dimmed.
 test("a node the graph doesn't list selects nothing", () => {
   assert.deepEqual(
-    ["service:gone", "entrypoint:gone", "router:gone"].map((id) => sorted(selectNode(graph, id))),
+    ["service:gone", "entrypoint:gone", "router:gone"].map((id) => sorted(selectNode(modelOf(graph), id))),
     [lit([]), lit([]), lit([])],
   );
 });

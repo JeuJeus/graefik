@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { fadedKeys, hiddenNote, kept } from "./filter.ts";
 import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
 import { rowKey } from "./rows.ts";
+import { modelOf } from "./model.ts";
 
 const router = (name: string, fields: Partial<NodeJSON>): NodeJSON => ({
   id: `router:${name}`,
@@ -24,7 +25,7 @@ const graphOf = (routers: readonly NodeJSON[], findings: readonly FindingJSON[] 
 const rowOf = (name: string): string => rowKey({ router: `router:${name}`, entryPoint: "entrypoint:web" });
 
 const outline = (graph: GraphJSON, term: string, findingsOnly = false) => {
-  const shown = kept(graph, { term, findingsOnly });
+  const shown = kept(modelOf(graph), { term, findingsOnly });
   return { hosts: [...shown.hosts].toSorted(), rows: [...shown.rows].toSorted() };
 };
 
@@ -76,12 +77,12 @@ test("without a search or findings only, every row stays, even one that is a way
 test("the faded keys are the rows the filter drops, nothing else in the drawing", () => {
   const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
 
-  assert.deepEqual([...fadedKeys(graph, kept(graph, { term: "photo", findingsOnly: false }))], [rowOf("mail")]);
+  assert.deepEqual([...fadedKeys(modelOf(graph), kept(modelOf(graph), { term: "photo", findingsOnly: false }))], [rowOf("mail")]);
 });
 
 test("the hidden note names the selected hosts the filter hides, and is empty when it hides none", () => {
   const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
-  const shown = kept(graph, { term: "photo", findingsOnly: false });
+  const shown = kept(modelOf(graph), { term: "photo", findingsOnly: false });
 
   assert.equal(hiddenNote(["photos.example", "mail.example"], shown), "Hidden by the search or Findings only: mail.example");
   assert.equal(hiddenNote(["photos.example"], shown), "");
