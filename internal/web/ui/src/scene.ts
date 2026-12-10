@@ -4,6 +4,7 @@
 import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
 import { type Gate, gates, riskOf } from "./gates.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
+import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { hostChoices, pathChoices } from "./matches.ts";
 import type { Box, Point } from "./viewport.ts";
 
@@ -110,27 +111,13 @@ const entryPointLines: readonly Line[] = [
 const entryPointLook: Looks = (node, box) => ({
   parts: [
     frame(box, boxCornerRadius),
-    ...[titleOf(node), zoneOf(node), middlewaresOf(node)].flatMap((content, i) => {
+    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node)].flatMap((content, i) => {
       const line = entryPointLines[i];
       return line === undefined ? [] : [text(line, content, box)];
     }),
   ],
   classes: [],
 });
-
-const titleOf = (node: NodeJSON): string => `${node.name} ${portOf(node.address ?? "")}`.trim();
-
-const portOf = (address: string): string => {
-  const colon = address.lastIndexOf(":");
-  return colon < 0 ? "" : address.slice(colon);
-};
-
-const zoneNames: Readonly<Record<string, string>> = { public: "Internet", lan: "LAN", unknown: "Unknown reach" };
-
-const zoneOf = (node: NodeJSON): string => {
-  const zone = zoneNames[node.zone ?? "unknown"] ?? "Unknown reach";
-  return node.zoneSource === "inferred" ? `${zone} (inferred)` : zone;
-};
 
 const middlewaresOf = (node: NodeJSON): string => {
   if (node.redirectTo !== undefined && node.redirectTo !== "") return `redirect to ${node.redirectTo}`;
