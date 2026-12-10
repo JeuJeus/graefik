@@ -33,3 +33,21 @@ func TestBuild_RouterWays_NameEachEntryPointAndItsGuard(t *testing.T) {
 		}
 	}
 }
+
+// Traefik's router for an entrypoint redirect matches every host at priority
+// MaxInt64-1 (v3.8.1 pkg/config/static/entrypoints.go), above any user
+// router: a request on that entrypoint is redirected before reaching one.
+func TestBuild_RouterWays_OnAnEntryPointThatRedirectsFirst_AreRedirected(t *testing.T) {
+	app := graph.Router{
+		Name: "app@file", EntryPoints: []string{"web", "websecure"}, Service: "app@file",
+		Status: graph.StatusEnabled, Rule: "Host(`app.example`)",
+	}
+	routing := withEntryPointRedirect(tracedRouting(app), "web", "websecure", "https")
+
+	got := findNode(t, mustBuildRouting(t, routing), routerNodeID("app@file")).Ways
+
+	want := []graph.Way{{EntryPoint: "web", Guard: graph.GuardRedirect}, {EntryPoint: "websecure", Guard: graph.GuardNone}}
+	if !slices.Equal(got, want) {
+		t.Errorf("ways = %+v, want %+v", got, want)
+	}
+}
