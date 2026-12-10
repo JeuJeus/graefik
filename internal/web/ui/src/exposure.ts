@@ -1,5 +1,6 @@
 // Pure: the Exposure tab's host cards: each host a router serves, the ways
 // in to it, worst first by the risk the graph shows on their rows.
+import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { type Risk, riskOf } from "./gates.ts";
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 import { hostChoices, pathChoices } from "./matches.ts";
@@ -40,3 +41,9 @@ const hostCard = (graph: GraphJSON, host: string, ways: readonly Way[]): HostCar
 const worstFirst: readonly Risk[] = ["danger", "warn"];
 
 const rankOf = (risk: Risk | undefined): number => (risk === undefined ? worstFirst.length : worstFirst.indexOf(risk));
+
+/** How the panel names a way in: "Internet, web :80 /api". */
+export const wayText = (way: Way): string => {
+  const entryPoint = way.entryPoint === undefined ? "unknown entrypoint" : `${zoneText(way.entryPoint)}, ${entryPointTitle(way.entryPoint)}`;
+  return [entryPoint, ...way.paths].join(" ");
+};

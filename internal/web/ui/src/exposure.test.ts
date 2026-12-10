@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { exposure, type HostCard } from "./exposure.ts";
+import { exposure, type HostCard, wayText } from "./exposure.ts";
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
@@ -83,4 +83,14 @@ test("a child router is listed under its own hosts only", () => {
   );
 
   assert.deepEqual(hosts, ["c.example", "p.example"]);
+});
+
+test("a way in reads as the entrypoint's zone, name and port, then the paths", () => {
+  const app = router("app", { hosts: ["a.example"], paths: ["/api", "/v2"], ways: [{ entryPoint: "web", guard: "none" }] });
+  const graph = graphOf([[app, "web"]]);
+  const web = { ...entrypoint("web", "public"), address: ":80" };
+
+  const way = exposure({ ...graph, nodes: graph.nodes.map((node) => (node.id === web.id ? web : node)) })[0]?.ways[0];
+
+  assert.equal(way === undefined ? undefined : wayText(way), "Internet, web :80 /api /v2");
 });
