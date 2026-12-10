@@ -549,6 +549,15 @@ h2 {
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
 }
 
+/* A theme chosen with the header button overrides the system's. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 #graph {
   background: var(--ground);
 }

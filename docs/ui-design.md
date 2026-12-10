@@ -15,8 +15,8 @@ How the routing is analysed (orders, findings, zones, the trace) is in
 - On a narrow screen the panel becomes a bottom sheet below the graph that
   a handle expands.
 - A header bar: the title, then the status, the search (with its `/` key
-  shown where there is a keyboard), **Findings only**, **Reload** and the
-  help. The status sums up the exposure: "3 hosts reachable from the
+  shown where there is a keyboard), **Findings only**, **Reload**, the
+  theme and the help. The status sums up the exposure: "3 hosts reachable from the
   internet, 1 without a login; 9 of unknown reach. 12 findings.", the
   hosts without a login in red. The unknown reach (hosts not reachable
   from the Internet with a way on an entrypoint of unknown zone) is named
@@ -31,6 +31,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
 - Colours come from one palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps
   at least WCAG AA contrast (4.5:1) in both.
+- The theme button in the header overrides the system: each click goes
+  from "Theme: system" to "Theme: light", "Theme: dark" and back. The
+  button names the theme chosen, not the one it switches to.
 
 ## The graph
 

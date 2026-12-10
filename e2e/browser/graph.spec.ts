@@ -956,13 +956,49 @@ const illegible = async (texts: readonly Locator[]): Promise<readonly string[]> 
 });
 
 // The header bar: the title, what was loaded, then the controls.
-test("the header reads title, status, search with its key, Findings only, Reload, help", async ({ page }) => {
+test("the header reads title, status, search with its key, Findings only, Reload, theme, help", async ({ page }) => {
   await openLoaded(page);
 
   const lines = (await page.locator("header").innerText()).split("\n").map((line) => line.trim()).filter(Boolean);
 
-  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "Findings only", "Reload", "? Keys"]);
+  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "Findings only", "Reload", "Theme: system", "? Keys"]);
   await expect(page.getByRole("button", { name: "Reload" })).toHaveAttribute("aria-keyshortcuts", "r");
+});
+
+const themeButton = (page: Page): Locator => page.getByRole("button", { name: /^Theme: / });
+
+// Dark when the page's ground is closer to black than to white.
+const isDark = (page: Page): Promise<boolean> =>
+  page.locator("body").evaluate((body) => {
+    const [red = 0, green = 0, blue = 0] = (getComputedStyle(body).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+    return red + green + blue < (3 * 255) / 2;
+  });
+
+// Clicks the theme button once, to the theme it names; whether the page is dark then.
+const chooseTheme = async (page: Page, label: string): Promise<boolean> => {
+  await themeButton(page).click();
+  await expect(themeButton(page)).toHaveText(label);
+  return isDark(page);
+};
+
+test("the theme button cycles system, light, dark and the page follows", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openLoaded(page);
+
+  expect(await chooseTheme(page, "Theme: light")).toBe(false);
+  expect(await chooseTheme(page, "Theme: dark")).toBe(true);
+  expect(await chooseTheme(page, "Theme: system")).toBe(false);
+});
+
+test("a light theme stays light on a dark system", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openLoaded(page);
+  expect(await isDark(page), "the system's dark").toBe(true);
+
+  await themeButton(page).click();
+
+  await expect(themeButton(page)).toHaveText("Theme: light");
+  expect(await isDark(page)).toBe(false);
 });
 
 const heightsOf = (elements: Locator): Promise<readonly number[]> =>

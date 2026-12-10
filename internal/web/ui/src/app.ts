@@ -12,6 +12,7 @@ import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./
 import { hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 import { type Summary, summary } from "./summary.ts";
 import { tabAfter } from "./tabs.ts";
+import { type Theme, themeAfter, themeLabel, themeOf } from "./theme.ts";
 import {
   hopNotes,
   type HopJSON,
@@ -33,6 +34,7 @@ type Page = {
   readonly refresh: HTMLButtonElement;
   readonly search: HTMLInputElement;
   readonly findingsOnly: HTMLButtonElement;
+  readonly theme: HTMLButtonElement;
   readonly helpButton: HTMLButtonElement;
   readonly help: HTMLDialogElement;
   readonly helpKeys: HTMLElement;
@@ -84,6 +86,7 @@ const findHeader = (document: Document) => ({
   refresh: document.querySelector<HTMLButtonElement>("#refresh"),
   search: document.querySelector<HTMLInputElement>("#search"),
   findingsOnly: document.querySelector<HTMLButtonElement>("#findings-only"),
+  theme: document.querySelector<HTMLButtonElement>("#theme"),
 });
 
 const findHelp = (document: Document) => ({
@@ -174,9 +177,8 @@ const mount = (page: Page): Promise<void> => {
   filterOnInput(page, state);
   actOnKeys(page, state);
   helpOnClick(page);
-  page.sheetHandle.addEventListener("click", () => {
-    toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
-  });
+  themeOnClick(page);
+  expandSheetOnClick(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });
@@ -202,6 +204,12 @@ const switchTabsOnClickOrKey = (page: Page): void => {
 const tabMovedTo = (tabs: readonly HTMLElement[], event: KeyboardEvent): HTMLElement | undefined => {
   const index = tabAfter(tabs.length, tabs.findIndex((tab) => tab === event.target), event.key);
   return index === undefined ? undefined : tabs[index];
+};
+
+const expandSheetOnClick = (page: Page): void => {
+  page.sheetHandle.addEventListener("click", () => {
+    toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
+  });
 };
 
 const toggleExpanded = (button: HTMLElement): void => {
@@ -412,6 +420,19 @@ const helpOnClick = (page: Page): void => {
   page.helpClose.addEventListener("click", () => {
     page.help.close();
   });
+};
+
+// The theme is the root's data-theme, which the style sheet follows.
+const themeOnClick = (page: Page): void => {
+  const root = page.theme.ownerDocument.documentElement;
+  page.theme.addEventListener("click", () => {
+    showTheme(page, themeAfter(themeOf(root.getAttribute("data-theme"))));
+  });
+};
+
+const showTheme = (page: Page, theme: Theme): void => {
+  page.theme.ownerDocument.documentElement.setAttribute("data-theme", theme);
+  page.theme.textContent = themeLabel(theme);
 };
 
 // What each shortcut does; the table and the help are in keys.ts.
