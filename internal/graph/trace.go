@@ -193,9 +193,11 @@ func runBefore(chain []string, name string) []string {
 	return chain
 }
 
-// rejected is trace ending in a middleware that answers with an error status.
+// rejected is trace ending in a middleware that answers with an error status;
+// a redirect later in the chain never runs.
 func rejected(trace Trace) Trace {
 	trace.Outcome = OutcomeRejected
+	trace.RedirectedBy = ""
 	return trace
 }
 
