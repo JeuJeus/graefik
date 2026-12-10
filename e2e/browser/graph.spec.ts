@@ -286,6 +286,36 @@ test("on a wide screen the graph takes about two thirds, the panel the rest on i
   expect((await panel.boundingBox())?.x ?? 0, "panel right of the graph").toBeGreaterThanOrEqual(await widthOf(graph));
 });
 
+const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const box = await locator.boundingBox();
+  expect(box, "not drawn").not.toBeNull();
+  return box ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+
+// On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
+test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, chain);
+  const [panel, handle] = [page.locator("#panel"), page.getByRole("button", { name: "Details" })];
+
+  const sheet = await boxOf(panel);
+  expect(sheet.width, "full width").toBe(400);
+  expect(sheet.height, "42 % of the height").toBeCloseTo(336, -1);
+  expect(sheet.y + sheet.height, "at the bottom").toBeCloseTo(800, 0);
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+
+  await handle.click();
+
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => (await panel.boundingBox())?.height).toBeGreaterThan(600);
+});
+
+test("on a wide screen the panel has no sheet handle", async ({ page }) => {
+  await openWith(page, chain);
+
+  await expect(page.getByRole("button", { name: "Details" })).toBeHidden();
+});
+
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
 // The page shows one generic message; the console says why, for debugging.

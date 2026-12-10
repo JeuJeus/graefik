@@ -18,6 +18,7 @@ type Page = {
   readonly edges: SVGGElement;
   readonly nodes: SVGGElement;
   readonly tabs: HTMLElement;
+  readonly sheetHandle: HTMLButtonElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
@@ -33,6 +34,7 @@ const findPage = (document: Document): Page | undefined => {
     edges: document.querySelector<SVGGElement>("#edges"),
     nodes: document.querySelector<SVGGElement>("#nodes"),
     tabs: document.querySelector<HTMLElement>("#panel [role=tablist]"),
+    sheetHandle: document.querySelector<HTMLButtonElement>("#panel .sheet-handle"),
   };
   return isComplete(candidates) ? candidates : undefined;
 };
@@ -71,6 +73,9 @@ const mount = (page: Page): Promise<void> => {
   zoomOnWheel(page, state);
   panAndPinchOnPointers(page, state);
   switchTabsOnClickOrKey(page);
+  page.sheetHandle.addEventListener("click", () => {
+    toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
+  });
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });
@@ -96,6 +101,10 @@ const switchTabsOnClickOrKey = (page: Page): void => {
 const tabMovedTo = (tabs: readonly HTMLElement[], event: KeyboardEvent): HTMLElement | undefined => {
   const index = tabAfter(tabs.length, tabs.findIndex((tab) => tab === event.target), event.key);
   return index === undefined ? undefined : tabs[index];
+};
+
+const toggleExpanded = (button: HTMLElement): void => {
+  button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
 };
 
 // One tab selected and reachable with Tab, its pane the only one shown.
