@@ -32,6 +32,10 @@ header h1 {
   color: var(--muted);
 }
 
+#status strong {
+  color: var(--danger);
+}
+
 .search {
   display: flex;
   align-items: center;

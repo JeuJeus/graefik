@@ -22,7 +22,7 @@ const refreshGraph = async (page: Page): Promise<void> => {
 test("loads and draws the routing graph", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.locator("#status")).toHaveText(/^Loaded \d+ nodes, \d+ edges$/);
+  await expect(page.locator("#status")).toHaveText(/^\d+ hosts? reachable from the internet, \d+ without a login(; \d+ of unknown reach)?\. \d+ findings?\.$/);
   await expect(nodesOf(page).first()).toBeVisible();
 });
 
@@ -489,6 +489,25 @@ const publicWithoutLogin = {
     return node.kind === "router" ? { ...node, ways: [{ entryPoint: "web", guard: "none" }] } : node;
   }),
 };
+
+// The palette's danger colour as the browser computes it.
+const dangerOf = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.setProperty("color", "var(--danger)");
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+
+// The header says what matters first: how many hosts the Internet reaches, the ones without a login in red.
+test("the status sums up the exposure, the hosts without a login in red", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  await expect(page.locator("#status")).toHaveText("1 host reachable from the internet, 1 without a login. 0 findings.");
+  await expect(page.locator("#status strong")).toHaveText("1 without a login");
+  expect(await page.locator("#status strong").evaluate((node) => getComputedStyle(node).color)).toBe(await dangerOf(page));
+});
 
 test("a router serving the Internet without a login is drawn as a danger", async ({ page }) => {
   await openWith(page, publicWithoutLogin);

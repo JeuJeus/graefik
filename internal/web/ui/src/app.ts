@@ -10,6 +10,7 @@ import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 import { hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { type Summary, summary } from "./summary.ts";
 import { tabAfter } from "./tabs.ts";
 import {
   hopNotes,
@@ -220,8 +221,11 @@ const load = async (page: Page, state: Ref): Promise<void> => {
   const graph = await fetchGraph("/api/graph").catch(reportFailure);
   page.refresh.disabled = false;
   show(page, state, graph ?? noGraph); // old data must not pass for current
-  page.status.textContent = graph === undefined ? "Routing data unavailable" : summary(graph);
+  page.status.replaceChildren(...(graph === undefined ? ["Routing data unavailable"] : summaryParts(summary(graph))));
 };
+
+// The alarm in strong, which the stylesheet makes red.
+const summaryParts = (said: Summary): readonly (string | Node)[] => [said.lead, textElement(document, "strong", said.alarm), said.tail];
 
 const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   const drawn = scene(graph);
@@ -864,9 +868,6 @@ const reportFailure = (reason: unknown): undefined => {
   console.warn(`Routing data unavailable: ${String(reason)}`);
   return undefined;
 };
-
-const summary = (graph: GraphJSON): string =>
-  `Loaded ${String(graph.nodes.length)} nodes, ${String(graph.edges.length)} edges`;
 
 const start = (page: Page | undefined): Promise<void> => (page === undefined ? Promise.resolve() : mount(page));
 
