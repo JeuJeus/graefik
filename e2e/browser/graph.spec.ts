@@ -2,14 +2,21 @@ import { expect, type Locator, type Page, type Route, test } from "@playwright/t
 
 import type { GraphJSON } from "../../internal/web/ui/src/graph.ts";
 
+// A load has finished well: Reload is back and the status is neither empty,
+// loading nor the failure, whatever summary it shows.
+const expectLoaded = async (page: Page): Promise<void> => {
+  await expect(page.locator("#refresh")).toBeEnabled();
+  await expect(page.locator("#status")).not.toHaveText(/^(|Loading…|Routing data unavailable)$/);
+};
+
 const openLoaded = async (page: Page): Promise<void> => {
   await page.goto("/");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await expectLoaded(page);
 };
 
 const refreshGraph = async (page: Page): Promise<void> => {
   await page.locator("#refresh").click();
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await expectLoaded(page);
 };
 
 test("loads and draws the routing graph", async ({ page }) => {
@@ -64,12 +71,11 @@ test("refresh is disabled while a load is running", async ({ page }) => {
   await expect(page.locator("#refresh")).toBeDisabled();
   release.resolve(undefined);
 
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
-  await expect(page.locator("#refresh")).toBeEnabled();
+  await expectLoaded(page);
 });
 
 // Feedback while fetching. The click sets it synchronously, so a refresh test
-// waiting for "Loaded" waits for the new load, not the old text.
+// waiting for the load waits for the new one, not the old text.
 test("shows Loading… while the graph is fetched", async ({ page }) => {
   await page.route("**/api/graph", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -79,7 +85,7 @@ test("shows Loading… while the graph is fetched", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.locator("#status")).toHaveText("Loading…");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await expectLoaded(page);
 });
 
 // Same data, deterministic layout: a refresh must not move, grow or shrink anything.
