@@ -99,6 +99,9 @@ stay short.
 
 - **Findings** first, errors before warnings before notes. Each names the
   node it is about; its title selects that node in the graph.
+  Its bar and level word take the more severe of its level's colour and
+  the risk the graph shows on that node's rows: a note about a router drawn
+  red is red too, while an error stays red even on an amber row.
 - **Host cards**, one per host a router serves, worst first, then by name.
   A card's level is the worst risk among its rows, so the panel agrees with
   the graph.

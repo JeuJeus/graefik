@@ -1,7 +1,7 @@
 // The imperative shell of the UI: DOM and network access live only here.
 import { type HostCard, type Way, wayText } from "./exposure.ts";
 import { fadedKeys, type Filter, hiddenNote, type Kept, kept } from "./filter.ts";
-import { type FindingItem, findingItems, type Level } from "./findings.ts";
+import { type FindingItem, findingItems, findingTone, type Level, type Tone } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON } from "./graph.ts";
@@ -266,8 +266,9 @@ const show = (page: Page, state: Ref, model: Model): void => {
 
 type PanelElements = Pick<State, "hostCards" | "picks" | "traceRequests">;
 
-const renderPanel = (page: Page, { graph, cards }: Model): PanelElements => {
-  const findingPicks = renderFindings(page.findings, graph, findingItems(graph));
+const renderPanel = (page: Page, model: Model): PanelElements => {
+  const { graph, cards } = model;
+  const findingPicks = renderFindings(page.findings, model, findingItems(graph));
   const hosts = renderHosts(page.hosts, graph, cards);
   const lanePicks = renderLanes(page.lanes, graph, lanes(graph));
   return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };
@@ -675,21 +676,26 @@ type PanelPick = readonly [Element, Choice];
 type Choice = (shown: Model) => Selection;
 
 // Each finding's title is a button that selects its node.
-const renderFindings = (list: HTMLElement, graph: GraphJSON, items: readonly FindingItem[]): readonly PanelPick[] => {
-  const drawn = items.map((item) => findingElement(list.ownerDocument, graph, item));
+const renderFindings = (list: HTMLElement, model: Model, items: readonly FindingItem[]): readonly PanelPick[] => {
+  const drawn = items.map((item) => findingElement(list.ownerDocument, findingTone(model, item), item));
   list.replaceChildren(...drawn.map(([element]) => element));
   return drawn.map(([, pick]) => pick);
 };
 
-const findingElement = (document: Document, graph: GraphJSON, item: FindingItem): readonly [HTMLElement, PanelPick] => {
-  const title = textElement(document, "strong", `${item.level === undefined ? "" : levelNames[item.level]} ${item.title}`.trim());
-  const button = pickButton(document, [title]);
+// The bar and the level word show the finding's tone, the colour the graph gives its node.
+const findingElement = (document: Document, tone: Tone | undefined, item: FindingItem): readonly [HTMLElement, PanelPick] => {
+  const button = pickButton(document, [parentElement(document, "strong", findingTitle(document, item))]);
   const element = classed(
     parentElement(document, "li", [button, textElement(document, "code", item.subject), textElement(document, "p", item.detail)]),
-    ["finding", ...(item.level === undefined ? [] : [`level-${item.level}`])],
+    ["finding", ...(tone === undefined ? [] : [`tone-${tone}`])],
   );
   return [element, [button, (shown) => selectNode(shown, item.node)]];
 };
+
+const findingTitle = (document: Document, item: FindingItem): readonly Node[] =>
+  item.level === undefined
+    ? [document.createTextNode(item.title)]
+    : [classed(textElement(document, "span", levelNames[item.level]), ["level"]), document.createTextNode(` ${item.title}`)];
 
 const pickButton = (document: Document, children: readonly Node[]): HTMLButtonElement => {
   const button = classed(parentElement(document, "button", children), ["pick"]);

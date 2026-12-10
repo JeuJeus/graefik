@@ -1031,8 +1031,19 @@ const headerAndPanelText = (page: Page): readonly Locator[] => [
   search(page),
   page.getByRole("tab", { name: "Lanes" }),
   page.locator("#findings li").first(),
+  ...[0, 1, 2].map((index) => page.locator("#findings .level").nth(index)),
   hostName(page, "app.example"),
 ];
+
+// A finding in each tone: app's red row, a warning on a service, a note on other's plain row.
+const inEveryTone = {
+  ...withWarning,
+  findings: [
+    ...withWarning.findings,
+    { level: "warning", node: "service:other", title: "A warning" },
+    { level: "note", node: "router:other", title: "A note" },
+  ],
+};
 
 const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
   page.getByRole("button", { name: "Findings only" }),
@@ -1048,7 +1059,7 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
 
     test("header and panel text is legible (WCAG AA)", async ({ page }) => {
       await storeTheme(page, theme);
-      await openWith(page, withWarning);
+      await openWith(page, inEveryTone);
       expect(await isDark(page), "the theme in effect").toBe(theme === "dark" || (theme === "system" && colorScheme === "dark"));
 
       expect(await illegible(headerAndPanelText(page))).toEqual([]);

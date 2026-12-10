@@ -230,15 +230,16 @@ kbd {
 
 .finding {
   padding: 6px 0 6px 10px;
-  border-left: 4px solid var(--line);
+  border-left: 4px solid var(--tone, var(--line));
   margin-bottom: 6px;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
-.finding.level-error { border-color: var(--danger); }
-.finding.level-warning { border-color: var(--warn); }
-.finding.level-note { border-color: var(--note); }
+.finding.tone-danger { --tone: var(--danger); }
+.finding.tone-warn { --tone: var(--warn); }
+.finding.tone-note { --tone: var(--note); }
+.finding .level { color: var(--tone, inherit); }
 
 .finding code {
   margin-left: 6px;
