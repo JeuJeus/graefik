@@ -31,7 +31,11 @@ export type NodeJSON = {
   readonly zoneSource?: string;
   readonly redirectTo?: string;
   // routers
+  readonly rule?: string;
   readonly ruleError?: string;
+  // Decimal text: a JSON number would lose precision near MaxInt64. Display only;
+  // the order comes from routerOrders.
+  readonly priority?: string;
   readonly entryPointMiddlewares?: number;
   readonly hosts?: readonly string[];
   readonly hostPatterns?: readonly string[];
@@ -48,8 +52,21 @@ export type WayJSON = { readonly entryPoint: string; readonly guard: string };
 
 export type MiddlewareJSON = { readonly name: string; readonly type: string; readonly role?: string };
 
-/** The order an entrypoint tries its plain or its TLS root routers in, by router name. */
-export type RouterOrderJSON = { readonly entryPoint: string; readonly tls?: boolean; readonly routers: readonly string[] };
+/**
+ * The order an entrypoint tries its plain or its TLS root routers in, by router
+ * name; ties are pairs Traefik leaves in undefined order, precedence ties pairs
+ * ordered only by the assumed default providers.precedence.
+ */
+export type RouterOrderJSON = {
+  readonly entryPoint: string;
+  readonly tls?: boolean;
+  readonly routers: readonly string[];
+  readonly ties?: readonly TieJSON[];
+  readonly precedenceTies?: readonly TieJSON[];
+};
+
+/** Two routers of equal priority that may match the same request. */
+export type TieJSON = { readonly first: string; readonly second: string };
 
 export type EdgeJSON = {
   readonly from: string;
@@ -117,7 +134,9 @@ const isNodeJSON = shaped({
   zone: optional(isString),
   zoneSource: optional(isString),
   redirectTo: optional(isString),
+  rule: optional(isString),
   ruleError: optional(isString),
+  priority: optional(isString),
   entryPointMiddlewares: optional(isNumber),
   hosts: optionalStrings,
   hostPatterns: optionalStrings,
@@ -133,7 +152,15 @@ const isEdgeJSON = shaped({ from: isString, to: isString });
 
 const isMiddlewareJSON = shaped({ name: isString, type: isString, role: optional(isString) });
 
-const isRouterOrderJSON = shaped({ entryPoint: isString, tls: optional(isBoolean), routers: listOf(isString) });
+const isTieJSON = shaped({ first: isString, second: isString });
+
+const isRouterOrderJSON = shaped({
+  entryPoint: isString,
+  tls: optional(isBoolean),
+  routers: listOf(isString),
+  ties: optional(listOf(isTieJSON)),
+  precedenceTies: optional(listOf(isTieJSON)),
+});
 
 const isFindingJSON = shaped({
   check: optional(isString),

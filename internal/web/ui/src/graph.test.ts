@@ -32,12 +32,22 @@ const validGraph = {
       ways: [{ entryPoint: "web", guard: "login" }],
       entryPointRedirect: true,
       ruleError: "unknown matcher",
+      rule: "Hots(`a.example`)",
+      priority: "9223372036854775806",
     },
     { id: "service:s@file", kind: "service", name: "s@file" },
   ],
   edges: [{ from: "router:a@file", to: "service:s@file" }],
   middlewares: [{ name: "auth@file", type: "basicauth", role: "login" }],
-  routerOrders: [{ entryPoint: "web", tls: true, routers: ["a@file"] }],
+  routerOrders: [
+    {
+      entryPoint: "web",
+      tls: true,
+      routers: ["a@file", "b@file", "c@docker"],
+      ties: [{ first: "a@file", second: "b@file" }],
+      precedenceTies: [{ first: "b@file", second: "c@docker" }],
+    },
+  ],
   findings: [{ check: "status", level: "error", node: "router:a@file", title: "Router disabled" }],
 };
 
@@ -73,10 +83,15 @@ const invalidGraphs = [
     ["an entrypoint-middleware count that is not a number", { entryPointMiddlewares: "1" }],
     ["a redirect mark that is not a boolean", { entryPointRedirect: 1 }],
     ["a rule error that is not a string", { ruleError: false }],
+    ["a rule that is not a string", { rule: 1 }],
+    // Near MaxInt64 a JSON number would lose precision.
+    ["a priority that is a number, not a string", { priority: 1000 }],
   ]),
   ["a middleware without a name", { nodes: [], edges: [], middlewares: [{ type: "basicauth", role: "login" }] }],
   ["a finding without a node", { nodes: [], edges: [], findings: [{ check: "status", level: "error", title: "t" }] }],
   ["a finding whose check is not a string", { nodes: [], edges: [], findings: [{ check: 1, level: "note", node: "x", title: "t" }] }],
+  ["a router order with a tie missing its second router", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [], ties: [{ first: "a" }] }] }],
+  ["a router order whose precedence ties are not a list", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [], precedenceTies: {} }] }],
   ["a router order whose routers are not strings", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [1] }] }],
 ] as const;
 
