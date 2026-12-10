@@ -25,7 +25,12 @@ export type FindingGroup = {
   readonly items: readonly FindingItem[];
 };
 
-export const findingGroups = (_model: Model, _items: readonly FindingItem[]): readonly FindingGroup[] => [];
+/** The items grouped by level and title, groups in the order of their first item. */
+export const findingGroups = (model: Model, items: readonly FindingItem[]): readonly FindingGroup[] =>
+  [...Map.groupBy(items, (item) => `${item.level ?? ""}:${item.title}`).values()].flatMap((members) => {
+    const [first] = members;
+    return first === undefined ? [] : [{ level: first.level, title: first.title, tone: mostSevere(members.map((item) => findingTone(model, item))), items: members }];
+  });
 
 const tones: readonly Tone[] = ["danger", "warn", "note"];
 
@@ -38,9 +43,10 @@ const levelTones: ReadonlyMap<Level, Tone> = new Map([
 /** The more severe of the finding's level and the risk the graph shows on its node's rows, so the two agree. */
 export const findingTone = ({ graph, rows }: Model, item: FindingItem): Tone | undefined => {
   const risks = rows.filter((row) => row.router === item.node).map((row) => riskOf(graph, row));
-  const candidates = [...(item.level === undefined ? [] : [levelTones.get(item.level)]), ...risks];
-  return tones.find((tone) => candidates.includes(tone));
+  return mostSevere([...(item.level === undefined ? [] : [levelTones.get(item.level)]), ...risks]);
 };
+
+const mostSevere = (candidates: readonly (Tone | undefined)[]): Tone | undefined => tones.find((tone) => candidates.includes(tone));
 
 const levels: readonly Level[] = ["error", "warning", "note"];
 
