@@ -11,9 +11,9 @@ middlewares into a clear visual overview.
 
 See how requests flow through a running Traefik: entrypoint → router →
 middlewares → service, read live from the Traefik API (v3, read-only).
-Beside the graph, the Exposure tab lists the findings (worst first) and every
-host with its ways in: which entrypoint reaches it, from where (Internet, LAN or
-unknown), and which middlewares guard it, or that no login does.
+Beside the graph, the Exposure tab lists every host, worst first, with its ways
+in: which entrypoint reaches it, from where (Internet, LAN or unknown), and which
+middlewares guard it, or that no login does; then the findings, grouped by kind.
 The Lanes tab lists each entrypoint's routers in the order Traefik tries them,
 with priority and rule, and notes where that order is undefined.
 The Trace tab shows where a URL arriving on an entrypoint goes: the verdict

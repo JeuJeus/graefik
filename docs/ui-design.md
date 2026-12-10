@@ -183,8 +183,8 @@ keeps just the hosts that need attention.
   selecting: both can apply at once.
 - A faded row still selects when clicked. Its host card is hidden, so the
   Exposure tab says so instead ("Hidden by the search or Findings only:
-  app.example") until the filter keeps the host again or the selection
-  changes.
+  app.example"), scrolled into view, until the filter keeps the host again
+  or the selection changes.
 - The findings list itself is not filtered.
 
 ## Keyboard

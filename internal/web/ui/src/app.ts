@@ -576,11 +576,13 @@ const leaveField = (document: Document): void => {
 const isField = (target: EventTarget | null): target is HTMLElement =>
   target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
 
+// The first selected card the filter shows; when it hides them all, the note saying so.
 const showFirstCard = (page: Page, state: Ref, selection: Selection): void => {
-  const first = [...state.current.hostCards].find(([, host]) => selection.hosts.includes(host));
-  if (first === undefined) return;
+  const first = [...state.current.hostCards].find(([, host]) => selection.hosts.includes(host) && state.current.shown.hosts.has(host));
+  const target = first?.[0] ?? (page.hiddenNote.hidden ? undefined : page.hiddenNote);
+  if (target === undefined) return;
   selectTab(page, page.exposureTab);
-  first[0].scrollIntoView({ block: "nearest" });
+  target.scrollIntoView({ block: "nearest" });
 };
 
 // Bound once, on the panel: a host card's name, a finding or a route selects
