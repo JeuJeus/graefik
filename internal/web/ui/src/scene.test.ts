@@ -275,6 +275,17 @@ test("the bounds enclose the gutter of a redirect routed round boxes", () => {
   assert.ok(drawn.bounds.x < Math.min(...xs, labelX), `bounds start at ${String(drawn.bounds.x)}`);
 });
 
+// Fit must not cut off the "unused" written right of a service's box.
+test("the bounds enclose the note beside an unused service", () => {
+  const graph: GraphJSON = { ...chain, nodes: [...chain.nodes, { id: "service:old@file", kind: "service", name: "old@file" }] };
+  const drawn = scene(graph);
+  const note = nodeOf(graph, "service:old@file").parts.find((part) => part.text === "unused");
+  const noteStart = sidesOf(nodeOf(graph, "service:old@file")).left + Number(note?.attributes.x);
+  const someOfTheNote = 25; // "unused" at 11px is wider
+
+  assert.ok(drawn.bounds.x + drawn.bounds.width >= noteStart + someOfTheNote, `bounds end at ${String(drawn.bounds.x + drawn.bounds.width)}, the note starts at ${String(noteStart)}`);
+});
+
 test("an empty graph has empty bounds", () => {
   assert.deepEqual(scene({ nodes: [], edges: [] }).bounds, { x: 0, y: 0, width: 0, height: 0 });
 });
