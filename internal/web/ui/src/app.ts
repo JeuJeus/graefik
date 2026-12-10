@@ -5,6 +5,7 @@ import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON } from "./graph.ts";
+import { type Action, actionFor, type Press } from "./keys.ts";
 import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
@@ -147,6 +148,7 @@ const mount = (page: Page): Promise<void> => {
   traceOnSubmit(page, state);
   traceWayOnClick(page, state);
   filterOnInput(page, state);
+  actOnKeys(page, state);
   page.sheetHandle.addEventListener("click", () => {
     toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
   });
@@ -351,6 +353,44 @@ const applyFilter = (page: Page, state: Ref, filter: Filter): void => {
     card.toggleAttribute("hidden", !shown.hosts.has(host));
   });
 };
+
+// What each shortcut does; the table and the help are in keys.ts.
+type KeyAction = (page: Page, state: Ref) => void;
+
+const actOnKeys = (page: Page, state: Ref): void => {
+  page.drawing.ownerDocument.addEventListener("keydown", (event) => {
+    const action = actionFor(pressOf(event));
+    const run = action === undefined ? undefined : keyActions[action];
+    if (run === undefined) return;
+    event.preventDefault(); // "/" would open the browser's quick find
+    run(page, state);
+  });
+};
+
+const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
+  search: (page) => {
+    page.search.focus();
+  },
+  clear: (page, state) => {
+    clearFilterAndSelection(page, state);
+  },
+};
+
+const clearFilterAndSelection = (page: Page, state: Ref): void => {
+  page.search.value = "";
+  page.search.blur();
+  applyFilter(page, state, { ...state.current.filter, term: "" });
+  light(page, state, noSelection);
+};
+
+const pressOf = (event: KeyboardEvent): Press => ({
+  key: event.key,
+  modified: event.ctrlKey || event.altKey || event.metaKey,
+  typing: isField(event.target),
+});
+
+const isField = (target: EventTarget | null): boolean =>
+  target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
 
 const showFirstCard = (page: Page, state: Ref, selection: Selection): void => {
   const first = [...state.current.hostCards].find(([, host]) => selection.hosts.includes(host));

@@ -269,6 +269,20 @@ test("findings only keeps the hosts with an error or a warning, and toggles back
   await expect(hostCard(page, "other.example")).toBeVisible();
 });
 
+test("/ focuses the search, Escape clears it and the selection", async ({ page }) => {
+  await openWithAppSelected(page);
+
+  await page.keyboard.press("/");
+  await page.keyboard.type("other");
+  await expect(search(page)).toHaveValue("other");
+  await page.keyboard.press("Escape");
+
+  await expect(search(page)).toHaveValue("");
+  await expect(search(page)).not.toBeFocused();
+  await expect(hostCard(page, "app.example")).toBeVisible();
+  await expectNothingSelected(page);
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {
