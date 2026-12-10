@@ -1,8 +1,9 @@
 // Pure: the /api/trace JSON, validated at the boundary, and how the Trace tab words it.
 import { isBoolean, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
 import { entryPointTitle } from "./entrypoints.ts";
+import type { Way } from "./exposure.ts";
 import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "./gates.ts";
-import type { GraphJSON } from "./graph.ts";
+import type { GraphJSON, NodeJSON } from "./graph.ts";
 
 /** JSON contract of GET /api/trace: one hop per entrypoint the request passes. */
 export type TraceJSON = { readonly hops: readonly HopJSON[] };
@@ -132,3 +133,38 @@ const failures: ReadonlyMap<number, string> = new Map([
 /** Why a trace failed, by the HTTP status of the answer (none if there was none). */
 export const traceFailureText = (status: number | undefined): string =>
   `Not traced: ${failures.get(status ?? 0) ?? "the trace failed"}`;
+
+/** What the trace form is filled with; incomplete when the user has to fill in a host or path. */
+export type TraceRequest = { readonly entryPoint: string; readonly url: string; readonly complete: boolean };
+
+/**
+ * The request a host card's way in traces: its entrypoint, and the URL of the
+ * host and its first path, over https for a TLS router. A host or path the
+ * rule matches only by pattern stays empty for the user to fill in.
+ */
+export const traceRequestOf = (graph: GraphJSON, host: string, way: Way): TraceRequest | undefined => {
+  const router = graph.nodes.find((node) => node.id === way.row.router);
+  if (way.entryPoint === undefined || router === undefined) return undefined;
+  const [exactHost, exactPath] = [exactHostOf(router, host), exactPathOf(router, way.paths)];
+  return {
+    entryPoint: way.entryPoint.name,
+    url: `${schemeOf(router)}://${exactHost ?? ""}${exactPath ?? "/"}`,
+    complete: exactHost !== undefined && exactPath !== undefined,
+  };
+};
+
+const schemeOf = (router: NodeJSON): string => (router.tls === true ? "https" : "http");
+
+const exactHostOf = (router: NodeJSON, host: string): string | undefined =>
+  exactHostsOf(router).includes(host) ? host : undefined;
+
+// The way's first path if the rule names it as it is; the root if it names none.
+const exactPathOf = (router: NodeJSON, paths: readonly string[]): string | undefined => {
+  const [path] = paths;
+  if (path === undefined) return "/";
+  return (router.paths ?? []).includes(path) ? path : undefined;
+};
+
+// The host names a request reaching the router can have, wildcards left out.
+const exactHostsOf = (router: NodeJSON): readonly string[] =>
+  ((router.effectiveHosts ?? router).hosts ?? []).filter((name) => !name.startsWith("*"));

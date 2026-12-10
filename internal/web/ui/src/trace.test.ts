@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { GraphJSON } from "./graph.ts";
+import type { Way } from "./exposure.ts";
+import type { GraphJSON, NodeJSON } from "./graph.ts";
 import {
   hopNotes,
   type HopJSON,
@@ -10,6 +11,7 @@ import {
   pathOf,
   type Step,
   traceFailureText,
+  traceRequestOf,
   verdictOf,
 } from "./trace.ts";
 
@@ -150,4 +152,60 @@ test("a failed trace says why in fixed words, never the server's", () => {
     "Not traced: the trace failed",
     "Not traced: the trace failed",
   ]);
+});
+
+// A host card's way in to a router on websecure, with the paths it shows.
+const wayTo = (router: Partial<NodeJSON>, paths: readonly string[] = []): { graph: GraphJSON; way: Way } => {
+  const [entryPoint] = graph.nodes;
+  return {
+    graph: { ...graph, nodes: [...graph.nodes, { id: "router:r", kind: "router", name: "r", ...router }] },
+    way: { row: { router: "router:r", entryPoint: entryPoint?.id, depth: 0 }, entryPoint, paths },
+  };
+};
+
+test("a way to an exact host and path traces that URL, over https for a TLS router", () => {
+  const { graph: withRouter, way } = wayTo({ tls: true, hosts: ["app.example"], paths: ["/api"] }, ["/api"]);
+
+  assert.deepEqual(traceRequestOf(withRouter, "app.example", way), {
+    entryPoint: "websecure",
+    url: "https://app.example/api",
+    complete: true,
+  });
+});
+
+test("a way without a path traces the host's root", () => {
+  const { graph: withRouter, way } = wayTo({ hosts: ["app.example"] });
+
+  assert.deepEqual(traceRequestOf(withRouter, "app.example", way), { entryPoint: "websecure", url: "http://app.example/", complete: true });
+});
+
+test("a host or path the rule only matches by pattern is left for the user to fill in", () => {
+  const anyHost = wayTo({ anyHost: true, paths: ["/api"] }, ["/api"]);
+  const wildcard = wayTo({ hosts: ["*.example"] });
+  const pathPattern = wayTo({ hosts: ["app.example"], pathPatterns: ["^/v[0-9]+"] }, ["^/v[0-9]+"]);
+
+  assert.deepEqual(
+    [
+      traceRequestOf(anyHost.graph, "any host", anyHost.way),
+      traceRequestOf(wildcard.graph, "*.example", wildcard.way),
+      traceRequestOf(pathPattern.graph, "app.example", pathPattern.way),
+    ],
+    [
+      { entryPoint: "websecure", url: "http:///api", complete: false },
+      { entryPoint: "websecure", url: "http:///", complete: false },
+      { entryPoint: "websecure", url: "http://app.example/", complete: false },
+    ],
+  );
+});
+
+test("a child's exact hosts are the ones its parents let through", () => {
+  const { graph: withRouter, way } = wayTo({ hosts: ["a.example"], effectiveHosts: { hostPatterns: ["^a"] } });
+
+  assert.equal(traceRequestOf(withRouter, "a.example", way)?.complete, false);
+});
+
+test("a way with no known entrypoint can't be traced", () => {
+  const { graph: withRouter, way } = wayTo({ hosts: ["app.example"] });
+
+  assert.equal(traceRequestOf(withRouter, "app.example", { ...way, entryPoint: undefined }), undefined);
 });
