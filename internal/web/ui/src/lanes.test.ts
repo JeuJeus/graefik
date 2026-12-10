@@ -65,7 +65,7 @@ test("a route's notes say TLS and which routers it ties with, and how", () => {
     .map(routeNotes);
 
   assert.deepEqual(notes, [
-    ["order against b undefined: same priority"],
+    ["same priority as b: which Traefik tries first is undefined"],
     ["order against y only by the assumed providers.precedence"],
     ["TLS"],
   ]);
