@@ -62,7 +62,7 @@ test("a route's notes say TLS and which routers it ties with, and how", () => {
   const notes = lanes(graph)
     .flatMap((lane) => lane.routes)
     .filter((route) => ["a", "x", "secure"].includes(route.router.name))
-    .map((route) => routeNotes(route));
+    .map(routeNotes);
 
   assert.deepEqual(notes, [
     ["order against b undefined: same priority"],
