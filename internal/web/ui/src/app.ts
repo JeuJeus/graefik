@@ -5,7 +5,7 @@ import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON } from "./graph.ts";
-import { type Action, actionFor, type Press } from "./keys.ts";
+import { type Action, actionFor, type Press, shortcuts } from "./keys.ts";
 import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
@@ -32,6 +32,10 @@ type Page = {
   readonly refresh: HTMLButtonElement;
   readonly search: HTMLInputElement;
   readonly findingsOnly: HTMLButtonElement;
+  readonly helpButton: HTMLButtonElement;
+  readonly help: HTMLDialogElement;
+  readonly helpKeys: HTMLElement;
+  readonly helpClose: HTMLButtonElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
   readonly lanesTab: HTMLElement;
@@ -56,6 +60,7 @@ type Page = {
 const findPage = (document: Document): Page | undefined => {
   const candidates = {
     ...findHeader(document),
+    ...findHelp(document),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
     lanesTab: document.querySelector<HTMLElement>("#tab-lanes"),
@@ -78,6 +83,13 @@ const findHeader = (document: Document) => ({
   refresh: document.querySelector<HTMLButtonElement>("#refresh"),
   search: document.querySelector<HTMLInputElement>("#search"),
   findingsOnly: document.querySelector<HTMLButtonElement>("#findings-only"),
+});
+
+const findHelp = (document: Document) => ({
+  helpButton: document.querySelector<HTMLButtonElement>("#help"),
+  help: document.querySelector<HTMLDialogElement>("#help-dialog"),
+  helpKeys: document.querySelector<HTMLElement>("#help-keys"),
+  helpClose: document.querySelector<HTMLButtonElement>("#help-close"),
 });
 
 const findTracePane = (document: Document) => ({
@@ -154,6 +166,7 @@ const mount = (page: Page): Promise<void> => {
   traceWayOnClick(page, state);
   filterOnInput(page, state);
   actOnKeys(page, state);
+  helpOnClick(page);
   page.sheetHandle.addEventListener("click", () => {
     toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
   });
@@ -360,11 +373,29 @@ const applyFilter = (page: Page, state: Ref, filter: Filter): void => {
   });
 };
 
+// The help lists the keys from the same table they work from.
+const helpOnClick = (page: Page): void => {
+  const document = page.helpKeys.ownerDocument;
+  page.helpKeys.replaceChildren(
+    ...shortcuts.flatMap((shortcut) => [
+      parentElement(document, "dt", [textElement(document, "kbd", shortcut.key)]),
+      textElement(document, "dd", shortcut.description),
+    ]),
+  );
+  page.helpButton.addEventListener("click", () => {
+    page.help.showModal();
+  });
+  page.helpClose.addEventListener("click", () => {
+    page.help.close();
+  });
+};
+
 // What each shortcut does; the table and the help are in keys.ts.
 type KeyAction = (page: Page, state: Ref) => void;
 
 const actOnKeys = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.addEventListener("keydown", (event) => {
+    if (page.help.open) return; // the dialog has the keys; Escape closes it
     const action = actionFor(pressOf(event));
     const run = action === undefined ? undefined : keyActions[action];
     if (run === undefined) return;
@@ -395,6 +426,9 @@ const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   },
   traceTab: (page) => {
     selectTab(page, page.traceTab);
+  },
+  help: (page) => {
+    page.help.showModal();
   },
   next: (page, state) => {
     stepHost(page, state, 1);

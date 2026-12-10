@@ -335,6 +335,34 @@ test("j skips the hosts the search hides", async ({ page }) => {
   await expect(hostName(page, "other.example")).toBeFocused();
 });
 
+test("? opens the help with the keys; Escape closes only the help, keys wait while it is open", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("app");
+  await search(page).blur();
+  const help = page.getByRole("dialog", { name: "Keys and legend" });
+
+  await page.keyboard.press("?");
+
+  await expect(help).toBeVisible();
+  await expect(help).toContainText("Next host");
+  await page.keyboard.press("j");
+  await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(search(page)).toHaveValue("app");
+});
+
+test("the help button opens the help, its Close button closes it", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const help = page.getByRole("dialog", { name: "Keys and legend" });
+
+  await page.getByRole("button", { name: "Keys" }).click();
+  await expect(help).toBeVisible();
+  await help.getByRole("button", { name: "Close" }).click();
+
+  await expect(help).toBeHidden();
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {

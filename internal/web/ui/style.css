@@ -22,6 +22,42 @@ header {
   color: #fff;
 }
 
+/* The help: keys where there is a keyboard, only the legend on touch. */
+.touch-only {
+  display: none;
+}
+
+@media (hover: none) {
+  .keys-only { display: none; }
+  .touch-only { display: inline; }
+}
+
+#help-dialog h3 {
+  font-size: 0.9rem;
+  margin: 1rem 0 0.5rem;
+}
+
+#help-dialog::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+
+#help-dialog dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+}
+
+#help-dialog dd {
+  margin: 0;
+}
+
+.chip-legend {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
 h1 {
   font-size: 1.1rem;
   margin: 0;
