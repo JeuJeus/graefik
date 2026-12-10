@@ -1,4 +1,5 @@
 // Pure: the /api/graph JSON, validated at the boundary, and what follows from it.
+import { isBoolean, isNumber, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
 
 /** JSON contract of GET /api/graph. */
 export type GraphJSON = {
@@ -116,25 +117,6 @@ const isKnownClass = (value: string | undefined): value is string =>
 
 /** Validates untrusted JSON as the /api/graph shape; undefined if it isn't. */
 export const parseGraphJSON = (value: unknown): GraphJSON | undefined => (isGraphJSON(value) ? value : undefined);
-
-type Check = (value: unknown) => boolean;
-
-const isString: Check = (value) => typeof value === "string";
-const isNumber: Check = (value) => typeof value === "number";
-const isBoolean: Check = (value) => typeof value === "boolean";
-const optional = (check: Check): Check => (value) => value === undefined || check(value);
-const listOf = (check: Check): Check => (value) => Array.isArray(value) && value.every(check);
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-// Every listed field must pass its check (unlisted fields are ignored).
-const shaped =
-  (fields: Readonly<Record<string, Check>>): Check =>
-  (value) =>
-    isRecord(value) && Object.entries(fields).every(([name, check]) => check(value[name]));
-
-const optionalStrings = optional(listOf(isString));
 
 const isHostsJSON = shaped({ hosts: optionalStrings, hostPatterns: optionalStrings, anyHost: optional(isBoolean) });
 
