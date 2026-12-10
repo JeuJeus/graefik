@@ -18,13 +18,21 @@ export const gates = (graph: GraphJSON, row: Row): readonly Gate[] => {
 };
 
 const ownGates = (graph: GraphJSON, router: NodeJSON): readonly Gate[] => {
-  const all = router.middlewares ?? [];
-  const prepended = all.slice(0, router.entryPointMiddlewares ?? 0);
-  return all.slice(prepended.length).map((name) => ({
+  const prepended = prependedOf(router);
+  return (router.middlewares ?? []).slice(prepended.length).map((name) => ({
     label: withoutProvider(name),
     classes: [roleClass(graph, name), ...(prepended.includes(name) ? ["twice"] : [])],
   }));
 };
+
+/** The middlewares the row's entrypoint runs before the router's own, by role, marked ep. */
+export const entryPointGates = (graph: GraphJSON, row: Row): readonly Gate[] => {
+  const router = graph.nodes.find((node) => node.id === row.router);
+  return prependedOf(router).map((name) => ({ label: withoutProvider(name), classes: [roleClass(graph, name), "ep"] }));
+};
+
+const prependedOf = (router: NodeJSON | undefined): readonly string[] =>
+  (router?.middlewares ?? []).slice(0, router?.entryPointMiddlewares ?? 0);
 
 const withoutProvider = (name: string): string => {
   const at = name.lastIndexOf("@");

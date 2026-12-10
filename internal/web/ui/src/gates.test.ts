@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { gates, riskOf } from "./gates.ts";
+import { entryPointGates, gates, riskOf } from "./gates.ts";
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 import type { Row } from "./rows.ts";
 
@@ -44,6 +44,16 @@ test("a gate the entrypoint already runs is marked as running twice", () => {
   });
 
   assert.deepEqual(labelsAndClasses(graphWith(router), rowOn("lan")), ["lan-allow [role-allow twice]", "no login [gap]"]);
+});
+
+// The panel shows a way's whole chain: what the entrypoint runs first, badged.
+test("a row's entrypoint gates are the middlewares the entrypoint runs first, marked ep", () => {
+  const router = app({ middlewares: ["lan-allow@file", "auth@file"], entryPointMiddlewares: 1 });
+
+  assert.deepEqual(
+    entryPointGates(graphWith(router), rowOn("lan")).map((gate) => `${gate.label} [${gate.classes.join(" ")}]`),
+    ["lan-allow [role-allow ep]"],
+  );
 });
 
 test("a middleware Traefik doesn't list is a missing gate", () => {
