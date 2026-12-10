@@ -9,6 +9,7 @@ import tseslint from "typescript-eslint";
 const uiSources = "internal/web/ui/src/**/*.ts";
 const unitTests = "internal/web/ui/src/**/*.test.ts";
 const shell = "internal/web/ui/src/app.ts"; // DOM and network access live only here
+const themeScript = "internal/web/ui/src/stored-theme.ts"; // and in this head script, for the theme
 const browserTests = "e2e/browser/**/*.ts";
 const playwrightConfig = "playwright.config.ts";
 
@@ -43,7 +44,7 @@ export default defineConfig(
   {
     // Imperative by nature: test registrations and the DOM/network shell.
     // Only the side-effect rules are relaxed; immutability rules stay on.
-    files: [unitTests, shell, browserTests],
+    files: [unitTests, shell, themeScript, browserTests],
     rules: {
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",

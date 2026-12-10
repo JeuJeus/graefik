@@ -33,7 +33,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   at least WCAG AA contrast (4.5:1) in both.
 - The theme button in the header overrides the system: each click goes
   from "Theme: system" to "Theme: light", "Theme: dark" and back. The
-  button names the theme chosen, not the one it switches to.
+  button names the theme chosen, not the one it switches to. The choice
+  is kept in the browser, and applied before the page is first drawn, so
+  a reload never flashes the system's theme first.
 
 ## The graph
 

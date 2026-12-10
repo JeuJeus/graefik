@@ -422,13 +422,19 @@ const helpOnClick = (page: Page): void => {
   });
 };
 
-// The theme is the root's data-theme, which the style sheet follows.
+// The theme is the root's data-theme, which the style sheet follows and
+// stored-theme.ts sets from storage before the page is drawn.
 const themeOnClick = (page: Page): void => {
   const root = page.theme.ownerDocument.documentElement;
+  showTheme(page, themeOf(root.getAttribute("data-theme")));
   page.theme.addEventListener("click", () => {
-    showTheme(page, themeAfter(themeOf(root.getAttribute("data-theme"))));
+    const theme = themeAfter(themeOf(root.getAttribute("data-theme")));
+    showTheme(page, theme);
+    localStorage.setItem(themeStorageKey, theme); // after showing it: storage may be refused
   });
 };
+
+const themeStorageKey = "graefik-theme"; // as in stored-theme.ts
 
 const showTheme = (page: Page, theme: Theme): void => {
   page.theme.ownerDocument.documentElement.setAttribute("data-theme", theme);

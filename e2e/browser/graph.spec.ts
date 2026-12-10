@@ -1001,6 +1001,33 @@ test("a light theme stays light on a dark system", async ({ page }) => {
   expect(await isDark(page)).toBe(false);
 });
 
+test("a chosen theme is kept across a reload, the button naming it", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openLoaded(page);
+  await chooseTheme(page, "Theme: light");
+  await chooseTheme(page, "Theme: dark");
+
+  await page.reload();
+  await expectLoaded(page);
+
+  await expect(themeButton(page)).toHaveText("Theme: dark");
+  expect(await isDark(page)).toBe(true);
+});
+
+// Before the app's module runs (it runs after the first paint), so a page
+// never flashes the system's theme first: without the module at all here.
+test("a chosen theme applies before the app runs", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openLoaded(page);
+  await chooseTheme(page, "Theme: light");
+  await chooseTheme(page, "Theme: dark");
+  await page.route("**/ui/dist/app.js", (route) => route.abort());
+
+  await page.reload();
+
+  expect(await isDark(page)).toBe(true);
+});
+
 const heightsOf = (elements: Locator): Promise<readonly number[]> =>
   elements.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().height));
 
