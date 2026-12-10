@@ -514,15 +514,17 @@ const publicWithoutLogin = {
   }),
 };
 
-// The palette's danger colour as the browser computes it.
-const dangerOf = (page: Page): Promise<string> =>
-  page.evaluate(() => {
+// A palette colour as the browser computes it.
+const paletteColourOf = (page: Page, name: string): Promise<string> =>
+  page.evaluate((variable) => {
     const probe = document.body.appendChild(document.createElement("i"));
-    probe.style.setProperty("color", "var(--danger)");
+    probe.style.setProperty("color", `var(${variable})`);
     const colour = getComputedStyle(probe).color;
     probe.remove();
     return colour;
-  });
+  }, name);
+
+const dangerOf = (page: Page): Promise<string> => paletteColourOf(page, "--danger");
 
 // The header says what matters first: how many hosts the Internet reaches, the ones without a login in red.
 test("the status sums up the exposure, the hosts without a login in red", async ({ page }) => {
@@ -539,6 +541,17 @@ test("a router serving the Internet without a login is drawn as a danger", async
   const router = nodesOf(page, "router");
   await expect(router).toHaveClass(/\brisk-danger\b/);
   await expect(router).toContainText("no login");
+});
+
+// The focus ring outranks the border a box's kind or risk gives it.
+test("a focused entrypoint or risky router shows the focus ring", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+  const focusColour = await paletteColourOf(page, "--focus");
+
+  for (const node of [nodesOf(page, "entrypoint"), nodesOf(page, "router")]) {
+    await node.focus();
+    expect(await node.locator(":first-child").evaluate((box) => getComputedStyle(box).stroke)).toBe(focusColour);
+  }
 });
 
 // Findings come with Traefik's reasons; the "<b>bold</b>" middleware name
