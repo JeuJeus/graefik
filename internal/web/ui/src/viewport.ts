@@ -13,6 +13,16 @@ const minScale = 0.01;
 // A typical wheel notch (100 px) zooms by about a fifth.
 const wheelSensitivity = 0.002;
 
+/** The smallest box enclosing all the boxes; an empty one at the origin for none. */
+export const boundsOf = (boxes: readonly Box[]): Box => {
+  if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+};
+
 /** The view that shows the whole drawing (its bounds) centred in the container. */
 export const fit = (bounds: Box, container: Size): Viewport => centred(bounds, container, fittingScale(bounds, container));
 

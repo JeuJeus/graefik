@@ -6,7 +6,7 @@ import { type Gate, gates, riskOf } from "./gates.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { hostChoices, pathChoices } from "./matches.ts";
-import type { Box, Point } from "./viewport.ts";
+import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
   readonly nodes: readonly SceneNode[];
@@ -320,12 +320,3 @@ const curve = (from: Point, to: Point): string => {
 };
 
 const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
-
-const boundsOf = (boxes: readonly Box[]): Box => {
-  if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
-  const left = Math.min(...boxes.map((box) => box.x));
-  const top = Math.min(...boxes.map((box) => box.y));
-  const right = Math.max(...boxes.map((box) => box.x + box.width));
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
-  return { x: left, y: top, width: right - left, height: bottom - top };
-};
