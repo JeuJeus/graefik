@@ -94,8 +94,30 @@ func waysInto(n Node, view exposureView) []wayIn {
 		return nil
 	}
 	starts := wayStarts{view: view, known: map[NodeID][]wayStart{}}.into(n.ID, nil)
-	return lo.Map(starts, func(start wayStart, _ int) wayIn {
-		return wayIn{entryPoints: entryPointsOf(start.root, view.edges), guard: start.guard}
+	return lo.FlatMap(starts, func(start wayStart, _ int) []wayIn { return waysFrom(start, view) })
+}
+
+// waysFrom are the ways in through the root router of start, one per
+// entrypoint: on one whose redirect is tried before that root, the redirect
+// stops the request first.
+func waysFrom(start wayStart, view exposureView) []wayIn {
+	return lo.Map(entryPointsOf(start.root, view.edges), func(entryPoint string, _ int) wayIn {
+		if isRedirectedBefore(start.root, entryPoint, view.orders, view.byID) {
+			return wayIn{entryPoints: []string{entryPoint}, guard: GuardRedirect}
+		}
+		return wayIn{entryPoints: []string{entryPoint}, guard: start.guard}
+	})
+}
+
+// isRedirectedBefore reports whether entryPoint tries its redirect's router
+// before the router id. That router matches every host, so no request on
+// entryPoint reaches id.
+func isRedirectedBefore(id NodeID, entryPoint string, orders []RouterOrder, byID map[NodeID]Node) bool {
+	return lo.SomeBy(orders, func(order RouterOrder) bool {
+		at := slices.Index(order.Routers, id.Name)
+		return order.EntryPoint == entryPoint && at > 0 && lo.SomeBy(order.Routers[:at], func(name string) bool {
+			return byID[NodeID{Kind: KindRouter, Name: name}].EntryPointRedirect
+		})
 	})
 }
 

@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/samber/lo"
+
 	"github.com/JeuJeus/graefik/internal/graph"
 )
 
@@ -48,6 +50,28 @@ func TestBuild_RouterWays_OnAnEntryPointThatRedirectsFirst_AreRedirected(t *test
 
 	want := []graph.Way{{EntryPoint: "web", Guard: graph.GuardRedirect}, {EntryPoint: "websecure", Guard: graph.GuardNone}}
 	if !slices.Equal(got, want) {
+		t.Errorf("ways = %+v, want %+v", got, want)
+	}
+}
+
+// The redirect's priority is configurable (http.redirections.entryPoint.priority):
+// a router tried before it still serves on that entrypoint.
+func TestBuild_RouterWays_TriedBeforeALoweredRedirect_StayServed(t *testing.T) {
+	app := graph.Router{
+		Name: "app@file", EntryPoints: []string{"web"}, Service: "app@file",
+		Status: graph.StatusEnabled, Rule: "Host(`app.example`)", Priority: 10,
+	}
+	routing := withEntryPointRedirect(tracedRouting(app), "web", "websecure", "https")
+	routing.Routers = lo.Map(routing.Routers, func(r graph.Router, _ int) graph.Router {
+		if r.Provider == "internal" {
+			r.Priority = 1
+		}
+		return r
+	})
+
+	got := findNode(t, mustBuildRouting(t, routing), routerNodeID("app@file")).Ways
+
+	if want := []graph.Way{{EntryPoint: "web", Guard: graph.GuardNone}}; !slices.Equal(got, want) {
 		t.Errorf("ways = %+v, want %+v", got, want)
 	}
 }
