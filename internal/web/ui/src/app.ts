@@ -469,6 +469,9 @@ const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   reload: (page) => {
     page.refresh.click();
   },
+  theme: (page) => {
+    page.theme.click();
+  },
   exposure: (page) => {
     selectTab(page, page.exposureTab);
   },

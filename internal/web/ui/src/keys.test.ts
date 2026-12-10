@@ -8,6 +8,7 @@ const plain = { modified: false, typing: false };
 test("a key names its action", () => {
   assert.equal(actionFor({ ...plain, key: "j" }), "next");
   assert.equal(actionFor({ ...plain, key: "?" }), "help");
+  assert.equal(actionFor({ ...plain, key: "d" }), "theme");
   assert.equal(actionFor({ ...plain, key: "x" }), undefined);
 });
 

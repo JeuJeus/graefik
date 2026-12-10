@@ -9,6 +9,7 @@ export type Action =
   | "reload"
   | "clear"
   | "help"
+  | "theme"
   | "exposure"
   | "lanes"
   | "traceTab"
@@ -32,6 +33,7 @@ export const shortcuts: readonly Shortcut[] = [
   { key: "+", description: "Zoom in", action: "zoomIn" },
   { key: "-", description: "Zoom out", action: "zoomOut" },
   { key: "r", description: "Reload from Traefik", action: "reload" },
+  { key: "d", description: "Next theme: system, light, dark", action: "theme" },
   { key: "Escape", description: "Clear the search and the selection", action: "clear" },
   { key: "?", description: "This help", action: "help" },
 ];

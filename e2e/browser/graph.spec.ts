@@ -343,6 +343,7 @@ test("the header controls name their keys for assistive technology", async ({ pa
   await expect(search(page)).toHaveAttribute("aria-keyshortcuts", "/");
   await expect(page.getByRole("button", { name: "Findings only" })).toHaveAttribute("aria-keyshortcuts", "f");
   await expect(page.locator("#refresh")).toHaveAttribute("aria-keyshortcuts", "r");
+  await expect(themeButton(page)).toHaveAttribute("aria-keyshortcuts", "d");
 });
 
 test("f toggles findings only and r reloads, as their buttons do", async ({ page }) => {
@@ -999,6 +1000,14 @@ test("a light theme stays light on a dark system", async ({ page }) => {
 
   await expect(themeButton(page)).toHaveText("Theme: light");
   expect(await isDark(page)).toBe(false);
+});
+
+test("d chooses the next theme, as its button does", async ({ page }) => {
+  await openLoaded(page);
+
+  await page.keyboard.press("d");
+
+  await expect(themeButton(page)).toHaveText("Theme: light");
 });
 
 test("a chosen theme is kept across a reload, the button naming it", async ({ page }) => {

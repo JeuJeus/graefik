@@ -184,7 +184,8 @@ lists a key that does something else.
   both start at the first card.
 - `t` traces the selected host's first way in, as its Trace button would.
 - `f` toggles findings only and `r` reloads, through their buttons, so a
-  reload already running is not started twice.
+  reload already running is not started twice; `d` chooses the next
+  theme, as the theme button does.
 - `1`, `2` and `3` open Exposure, Lanes and Trace; `0` fits the graph to
   the window, `+` and `-` zoom about its middle.
 - `Esc` clears the search and the selection and leaves the field typed in.
