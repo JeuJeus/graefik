@@ -453,6 +453,23 @@ func TestTraceRequest_RedirectBeforeARejectingRewrite_Redirects(t *testing.T) {
 	}
 }
 
+// A rewrite that rejects the request answers before a later redirect, which
+// the trace then doesn't name.
+func TestTraceRequest_RejectingRewriteBeforeARedirect_IsRejectedWithoutTheRedirect(t *testing.T) {
+	app := orderedRouter("app@file", "Host(`app.example`)", 10)
+	app.Middlewares = []string{"strip@file", "to-https@file"}
+	routing := tracedRouting(app)
+	strip := stripPrefix("/a")
+	strip.Name = "strip@file"
+	routing.Middlewares = []graph.Middleware{strip, {Name: "to-https@file", Type: "redirectscheme"}}
+
+	got := mustTraceRequest(t, routing, "http://app.example/a./b")
+
+	if got.Outcome != graph.OutcomeRejected || got.RejectedBy != "strip@file" || got.RedirectedBy != "" {
+		t.Errorf("outcome, rejected by, redirected by = %q, %q, %q, want rejected by strip@file only", got.Outcome, got.RejectedBy, got.RedirectedBy)
+	}
+}
+
 // replacePath answers 500 for a configured path that doesn't decode.
 func TestTraceRequest_ParentReplacingThePathWithAnUndecodableOne_IsRejected(t *testing.T) {
 	broken := graph.Middleware{Type: "replacepath", PathRewrite: graph.PathRewrite{Path: "/a%zz"}}
