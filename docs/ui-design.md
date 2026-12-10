@@ -97,11 +97,6 @@ stay short.
 
 ## Exposure tab
 
-- **Findings** first, errors before warnings before notes. Each names the
-  node it is about; its title selects that node in the graph.
-  Its bar and level word take the more severe of its level's colour and
-  the risk the graph shows on that node's rows: a note about a router drawn
-  red is red too, while an error stays red even on an amber row.
 - **Host cards**, one per host a router serves, worst first, then by name.
   A card's level is the worst risk among its rows, so the panel agrees with
   the graph.
@@ -111,6 +106,14 @@ stay short.
   that entrypoint, and never for a disabled router.
 - A child router is listed under the hosts a request can actually have when
   it reaches it, as narrowed by its parents.
+- **Findings** after the host cards, errors before warnings before notes.
+  Findings of one level and title are one line with their count ("Note
+  Public router without login · 7") that opens to the nodes they name,
+  each name selecting its node in the graph; a kind found once is listed
+  with its node, its title selecting it.
+  Its bar and level word take the more severe of its level's colour and
+  the risk the graph shows on that node's rows: a note about a router drawn
+  red is red too, while an error stays red even on an amber row.
 
 ## Lanes tab
 

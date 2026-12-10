@@ -241,6 +241,19 @@ kbd {
 .finding.tone-note { --tone: var(--note); }
 .finding .level { color: var(--tone, inherit); }
 
+.finding summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finding details ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding details li { margin-top: 4px; }
+
 .finding code {
   margin-left: 6px;
   font: 12px var(--mono);

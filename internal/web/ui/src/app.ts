@@ -1,7 +1,7 @@
 // The imperative shell of the UI: DOM and network access live only here.
 import { type HostCard, type Way, wayText } from "./exposure.ts";
 import { fadedKeys, type Filter, hiddenNote, type Kept, kept } from "./filter.ts";
-import { type FindingItem, findingItems, findingTone, type Level, type Tone } from "./findings.ts";
+import { type FindingGroup, findingGroups, type FindingItem, findingItems, type Level, type Tone } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON } from "./graph.ts";
@@ -676,26 +676,47 @@ type PanelPick = readonly [Element, Choice];
 type Choice = (shown: Model) => Selection;
 
 // Each finding's title is a button that selects its node.
+// A kind found once is listed as it is; found more often, as one line with its count that opens to a pick per node.
 const renderFindings = (list: HTMLElement, model: Model, items: readonly FindingItem[]): readonly PanelPick[] => {
-  const drawn = items.map((item) => findingElement(list.ownerDocument, findingTone(model, item), item));
+  const drawn = findingGroups(model, items).map((group) => groupElement(list.ownerDocument, group));
   list.replaceChildren(...drawn.map(([element]) => element));
-  return drawn.map(([, pick]) => pick);
+  return drawn.flatMap(([, picks]) => picks);
+};
+
+const groupElement = (document: Document, group: FindingGroup): readonly [HTMLElement, readonly PanelPick[]] => {
+  const [only] = group.items;
+  if (only !== undefined && group.items.length === 1) {
+    const [element, pick] = findingElement(document, group.tone, only);
+    return [element, [pick]];
+  }
+  const members = group.items.map((item) => memberElement(document, item));
+  const summary = parentElement(document, "summary", [...levelWord(document, group.level), document.createTextNode(`${group.title} · ${String(group.items.length)}`)]);
+  const details = parentElement(document, "details", [summary, parentElement(document, "ul", members.map(([element]) => element))]);
+  return [toned(parentElement(document, "li", [details]), group.tone), members.map(([, pick]) => pick)];
+};
+
+// A member of a group: its node's name selects it.
+const memberElement = (document: Document, item: FindingItem): readonly [HTMLElement, PanelPick] => {
+  const button = pickButton(document, [textElement(document, "code", item.subject)]);
+  return [parentElement(document, "li", [button, textElement(document, "p", item.detail)]), [button, (shown) => selectNode(shown, item.node)]];
 };
 
 // The bar and the level word show the finding's tone, the colour the graph gives its node.
 const findingElement = (document: Document, tone: Tone | undefined, item: FindingItem): readonly [HTMLElement, PanelPick] => {
-  const button = pickButton(document, [parentElement(document, "strong", findingTitle(document, item))]);
-  const element = classed(
+  const title = parentElement(document, "strong", [...levelWord(document, item.level), document.createTextNode(item.title)]);
+  const button = pickButton(document, [title]);
+  const element = toned(
     parentElement(document, "li", [button, textElement(document, "code", item.subject), textElement(document, "p", item.detail)]),
-    ["finding", ...(tone === undefined ? [] : [`tone-${tone}`])],
+    tone,
   );
   return [element, [button, (shown) => selectNode(shown, item.node)]];
 };
 
-const findingTitle = (document: Document, item: FindingItem): readonly Node[] =>
-  item.level === undefined
-    ? [document.createTextNode(item.title)]
-    : [classed(textElement(document, "span", levelNames[item.level]), ["level"]), document.createTextNode(` ${item.title}`)];
+// The level word before a title, followed by its space; nothing for an unknown level.
+const levelWord = (document: Document, level: Level | undefined): readonly Node[] =>
+  level === undefined ? [] : [classed(textElement(document, "span", levelNames[level]), ["level"]), document.createTextNode(" ")];
+
+const toned = (element: HTMLElement, tone: Tone | undefined): HTMLElement => classed(element, ["finding", ...(tone === undefined ? [] : [`tone-${tone}`])]);
 
 const pickButton = (document: Document, children: readonly Node[]): HTMLButtonElement => {
   const button = classed(parentElement(document, "button", children), ["pick"]);
