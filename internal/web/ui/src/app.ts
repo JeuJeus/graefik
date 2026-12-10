@@ -139,7 +139,7 @@ const edgeElements = (document: Document, edge: SceneEdge): readonly SVGElement[
 
 const edgeLabel = (document: Document, label: NonNullable<SceneEdge["label"]>): SVGElement => {
   const element = svgElement(document, "text", {
-    class: "edge-label",
+    class: ["edge-label", ...label.classes].join(" "),
     x: String(label.position.x),
     y: String(label.position.y),
   });

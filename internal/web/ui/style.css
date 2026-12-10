@@ -123,6 +123,11 @@ h2 {
   fill: var(--muted);
 }
 
+.edge-label.upright {
+  writing-mode: vertical-rl;
+  text-anchor: middle;
+}
+
 #arrow path {
   fill: var(--line);
 }

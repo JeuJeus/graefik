@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "./graph.ts";
-import { type Part, scene, type SceneNode } from "./scene.ts";
+import { type Part, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 
 const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };
 const app: NodeJSON = {
@@ -199,6 +199,37 @@ test("an entrypoint redirect is a labelled line between the two entrypoints", ()
   );
 });
 
+// Entrypoints a, b, c each with a row of their own, so b sits between a and c.
+const entryPointWithRow = (name: string, redirectTo?: string): readonly [NodeJSON, NodeJSON] => [
+  { ...web, id: `entrypoint:${name}`, name, ...(redirectTo === undefined ? {} : { redirectTo }) },
+  { ...app, id: `router:${name}`, name },
+];
+
+const redirectAroundB: GraphJSON = {
+  nodes: [...entryPointWithRow("a", "c"), ...entryPointWithRow("b"), ...entryPointWithRow("c")],
+  edges: ["a", "b", "c"].map((name) => ({ from: `entrypoint:${name}`, to: `router:${name}` })),
+};
+
+const redirectOf = (graph: GraphJSON): SceneEdge => {
+  const found = scene(graph).edges.find((edge) => edge.classes.includes("redirect"));
+  assert.ok(found, "no redirect edge");
+  return found;
+};
+
+const xsOf = (path: string): readonly number[] =>
+  (path.match(/-?\d+(\.\d+)?/g) ?? []).map(Number).filter((_, i) => i % 2 === 0);
+
+// A line behind a box would hide where it ends: it goes round the boxes between.
+test("an entrypoint redirect runs left of the entrypoint boxes between the two", () => {
+  const between = sidesOf(nodeOf(redirectAroundB, "entrypoint:b"));
+  const xs = xsOf(redirectOf(redirectAroundB).path);
+
+  assert.ok(
+    xs.every((x) => x <= between.left),
+    `the line stays left of the box between, x: ${xs.join(" ")}`,
+  );
+});
+
 // Fit shows the whole drawing: every box.
 test("the bounds enclose every box", () => {
   const drawn = scene(chain);
@@ -206,6 +237,15 @@ test("the bounds enclose every box", () => {
 
   assert.equal(drawn.bounds.x, 0);
   assert.equal(drawn.bounds.x + drawn.bounds.width, right);
+});
+
+// Fit must not cut off a line routed round boxes, nor its label.
+test("the bounds enclose the gutter of a redirect routed round boxes", () => {
+  const drawn = scene(redirectAroundB);
+  const xs = xsOf(redirectOf(redirectAroundB).path);
+  const labelX = redirectOf(redirectAroundB).label?.position.x ?? 0;
+
+  assert.ok(drawn.bounds.x < Math.min(...xs, labelX), `bounds start at ${String(drawn.bounds.x)}`);
 });
 
 test("an empty graph has empty bounds", () => {

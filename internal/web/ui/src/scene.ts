@@ -1,7 +1,7 @@
 // Pure: what the SVG shows for a graph, drawn as mock-up D: entrypoint boxes,
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
-import { type Columns, columns, type PlacedRow } from "./columns.ts";
+import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
 import { type Gate, gates, riskOf } from "./gates.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
 import type { Box, Point } from "./viewport.ts";
@@ -25,7 +25,7 @@ export type SceneNode = {
 export type SceneEdge = {
   readonly path: string;
   readonly classes: readonly string[];
-  readonly label?: { readonly position: Point; readonly text: string };
+  readonly label?: { readonly position: Point; readonly text: string; readonly classes: readonly string[] };
 };
 
 /** An SVG element without children; the shell creates it with these attributes and text. */
@@ -54,9 +54,18 @@ export const scene = (graph: GraphJSON): Scene => {
       ...placed.services.flatMap((item) => draw(item.id, item.box, serviceLook(used.has(item.id)))),
     ],
     edges: edgesOf(graph, placed),
-    bounds: boundsOf([...placed.entryPoints, ...placed.rows, ...placed.services].map((item) => item.box)),
+    bounds: sceneBounds(graph, placed),
   };
 };
+
+// Every box, and every gutter a redirect runs in.
+const sceneBounds = (graph: GraphJSON, placed: Columns): Box =>
+  boundsOf([
+    ...[...placed.entryPoints, ...placed.rows, ...placed.services].map((item) => item.box),
+    ...redirectsOf(graph, placed.entryPoints)
+      .filter((redirect) => redirect.around)
+      .map(gutterBox),
+  ]);
 
 const toSceneNode = (node: NodeJSON, box: Box, look: Look): SceneNode => ({
   id: node.id,
@@ -240,7 +249,7 @@ const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
       ...incoming(item, placed.rows.slice(0, i), entryPoints),
       ...(servicesOf.get(item.row.router) ?? []).flatMap((edge) => toService(item.box, services.get(edge.to))),
     ]),
-    ...redirects(graph, entryPoints),
+    ...redirectsOf(graph, placed.entryPoints).map(redirectEdge),
   ];
 };
 
@@ -267,21 +276,55 @@ const hanging = (parent: Box, child: Box): string => {
   return `M${xy({ x, y: parent.y + parent.height })} L${xy({ x, y: end.y })} L${xy(end)}`;
 };
 
-// A line where the redirecting entrypoint's box meets its target's, named.
+// A line where the redirecting entrypoint's box meets its target's, named;
+// when other boxes lie between, round them in a gutter left of the column.
 const redirectInset = 24;
 const redirectLabelOffset: Point = { x: 8, y: 4 };
+// Distances left of the entrypoint column: the line, the middle of its
+// upright label, and the gutter's whole width.
+const gutter = { line: 12, label: 22, width: 30 } as const;
 
-const redirects = (graph: GraphJSON, entryPoints: ReadonlyMap<string, Box>): readonly SceneEdge[] =>
-  graph.nodes.flatMap((node) => {
+type Redirect = { readonly from: Box; readonly to: Box; readonly around: boolean };
+
+const redirectsOf = (graph: GraphJSON, placedEntryPoints: readonly Placed[]): readonly Redirect[] => {
+  const entryPoints = new Map(placedEntryPoints.map((item) => [item.id, item.box]));
+  const boxes = [...entryPoints.values()];
+  return graph.nodes.flatMap((node) => {
     const [from, to] = [entryPoints.get(node.id), entryPoints.get(`entrypoint:${node.redirectTo ?? ""}`)];
-    return node.kind !== "entrypoint" || from === undefined || to === undefined ? [] : [redirectEdge(from, to)];
+    return node.kind !== "entrypoint" || from === undefined || to === undefined
+      ? []
+      : [{ from, to, around: hasBoxBetween(from, to, boxes) }];
   });
+};
 
-const redirectEdge = (from: Box, to: Box): SceneEdge => {
+const hasBoxBetween = (from: Box, to: Box, boxes: readonly Box[]): boolean => {
+  const [top, bottom] = [Math.min(from.y, to.y), Math.max(from.y, to.y)];
+  return boxes.some((box) => box.y > top && box.y < bottom);
+};
+
+const redirectEdge = (redirect: Redirect): SceneEdge => (redirect.around ? aroundEdge(redirect) : straightEdge(redirect));
+
+const straightEdge = ({ from, to }: Redirect): SceneEdge => {
   const x = from.x + redirectInset;
   const [start, end] = from.y < to.y ? [from.y + from.height, to.y] : [from.y, to.y + to.height];
   const position = { x: x + redirectLabelOffset.x, y: (start + end) / 2 + redirectLabelOffset.y };
-  return { path: `M${xy({ x, y: start })} L${xy({ x, y: end })}`, classes: ["redirect"], label: { position, text: "redirects" } };
+  return { path: `M${xy({ x, y: start })} L${xy({ x, y: end })}`, classes: ["redirect"], label: { position, text: "redirects", classes: [] } };
+};
+
+const aroundEdge = ({ from, to }: Redirect): SceneEdge => {
+  const [start, end] = [leftMiddle(from), leftMiddle(to)];
+  const x = from.x - gutter.line;
+  const position = { x: from.x - gutter.label, y: (start.y + end.y) / 2 };
+  return {
+    path: `M${xy(start)} L${xy({ x, y: start.y })} L${xy({ x, y: end.y })} L${xy(end)}`,
+    classes: ["redirect"],
+    label: { position, text: "redirects", classes: ["upright"] },
+  };
+};
+
+const gutterBox = ({ from, to }: Redirect): Box => {
+  const [top, bottom] = [Math.min(from.y, to.y), Math.max(from.y + from.height, to.y + to.height)];
+  return { x: from.x - gutter.width, y: top, width: gutter.width, height: bottom - top };
 };
 
 const rightMiddle = (box: Box): Point => ({ x: box.x + box.width, y: box.y + box.height / 2 });
