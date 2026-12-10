@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 import { rowKey } from "./rows.ts";
-import { selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
@@ -125,4 +125,14 @@ test("a node the graph doesn't list selects nothing", () => {
     ["service:gone", "entrypoint:gone", "router:gone"].map((id) => sorted(selectNode(graph, id))),
     [lit([]), lit([]), lit([])],
   );
+});
+
+test("the host a step away from the first selected one stays within the hosts shown, the first when none is", () => {
+  const shown = ["a", "b", "c"];
+
+  assert.deepEqual(
+    [hostAfter(shown, ["b"], 1), hostAfter(shown, ["b", "c"], -1), hostAfter(shown, ["c"], 1), hostAfter(shown, ["a"], -1)],
+    ["c", "a", "c", "a"],
+  );
+  assert.deepEqual([hostAfter(shown, [], -1), hostAfter(shown, ["hidden"], 1), hostAfter([], [], 1)], ["a", "a", undefined]);
 });

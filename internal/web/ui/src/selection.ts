@@ -88,3 +88,9 @@ const parentsOf = (all: readonly Row[], index: number): readonly Row[] => {
     { above: index, parents: [] },
   ).parents;
 };
+
+/** For j and k: the host shown a step from the first selected one, stopping at the ends; the first shown when none is. */
+export const hostAfter = (shown: readonly string[], selected: readonly string[], step: number): string | undefined => {
+  const at = shown.findIndex((host) => selected.includes(host));
+  return at < 0 ? shown[0] : shown[Math.min(shown.length - 1, Math.max(0, at + step))];
+};
