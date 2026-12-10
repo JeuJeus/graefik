@@ -941,10 +941,11 @@ const legibilityCases = (["light", "dark"] as const).flatMap((colorScheme) =>
 );
 
 // The theme a visit starts with, as if chosen on an earlier one.
-const storeTheme = (page: Page, theme: string): Promise<void> =>
-  page.addInitScript((stored) => {
+const storeTheme = async (page: Page, theme: string): Promise<void> => {
+  await page.addInitScript((stored) => {
     localStorage.setItem("graefik-theme", stored);
   }, theme);
+};
 
 const headerAndPanelText = (page: Page): readonly Locator[] => [
   page.locator("h1"),
