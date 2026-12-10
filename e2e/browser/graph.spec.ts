@@ -1109,6 +1109,47 @@ const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
   page.locator("#help-close"),
 ];
 
+// A line's or shape's colour against the background it is drawn on (WCAG 1.4.11 asks 3:1).
+const graphicContrastOf = (element: Locator, property: "stroke" | "fill"): Promise<number> =>
+  element.evaluate((node, paint) => {
+    const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).map(Number);
+    const isOpaque = (css: string): boolean => (channels(css)[3] ?? 1) > 0;
+    const backgroundOf = (at: Element | null): number[] =>
+      at === null
+        ? [255, 255, 255]
+        : isOpaque(getComputedStyle(at).backgroundColor)
+          ? channels(getComputedStyle(at).backgroundColor)
+          : backgroundOf(at.parentElement);
+    const linear = (value: number): number => {
+      const share = value / 255;
+      return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([red = 0, green = 0, blue = 0]: number[]): number =>
+      0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    const background = backgroundOf(document.querySelector("#graph"));
+    const [lighter = 0, darker = 0] = [luminance(channels(getComputedStyle(node)[paint])), luminance(background)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  }, property);
+
+(["light", "dark"] as const).forEach((colorScheme) => {
+  test.describe(`on a ${colorScheme} system`, () => {
+    test.use({ colorScheme });
+
+    test("the graph's edges, arrowheads and plain box borders stand out from its background (WCAG 1.4.11)", async ({ page }) => {
+      await openWith(page, chain);
+
+      const ratios = {
+        edge: await graphicContrastOf(page.locator("#edges .edge").first(), "stroke"),
+        arrowhead: await graphicContrastOf(page.locator("#arrow path"), "fill"),
+        router: await graphicContrastOf(nodesOf(page, "router").locator("rect").first(), "stroke"),
+        service: await graphicContrastOf(nodesOf(page, "service").locator("rect").first(), "stroke"),
+      };
+
+      expect(Object.entries(ratios).filter(([, ratio]) => ratio < 3)).toEqual([]);
+    });
+  });
+});
+
 legibilityCases.forEach(({ colorScheme, theme }) => {
   test.describe(`on a ${colorScheme} system with the ${theme} theme`, () => {
     test.use({ colorScheme });
