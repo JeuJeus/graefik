@@ -14,7 +14,17 @@ const knownRoles: ReadonlySet<string> = new Set(["allow", "ban", "login", "redir
 export const gates = (graph: GraphJSON, row: Row): readonly Gate[] => {
   const router = routerOf(graph, row);
   if (router === undefined) return [];
-  return [...ownGates(graph, router), ...gapGates(graph, router, row)];
+  const own = ownGates(graph, router);
+  return [...own, ...redirectedGates(router, row, [...entryPointGates(graph, row), ...own]), ...gapGates(graph, router, row)];
+};
+
+const redirected: Gate = { label: "redirected", classes: ["role-redirect"] };
+
+// Redirected before the router with no redirect among its gates: the entrypoint's own redirect, named here.
+const redirectedGates = (router: NodeJSON, row: Row, shown: readonly Gate[]): readonly Gate[] => {
+  const ways = waysOn(router, row);
+  const isRedirected = ways.length > 0 && ways.every((way) => way.guard === "redirect");
+  return isRedirected && !shown.some((gate) => gate.classes.includes("role-redirect")) ? [redirected] : [];
 };
 
 const ownGates = (graph: GraphJSON, router: NodeJSON): readonly Gate[] => {

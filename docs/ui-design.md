@@ -91,8 +91,11 @@ Each row shows its router's own middlewares as chips at its right end,
 coloured by role (allow-list, ban, login, redirect, other, missing) and
 named without their `@provider` suffix. When the row's way in has no login,
 a dashed "no login" chip marks the gap, red on an Internet-facing
-entrypoint. A middleware the entrypoint already runs is marked as running
-twice. The entrypoint's own middlewares stay on the entrypoint box, so rows
+entrypoint. A row whose entrypoint redirects every request before the
+router is tried shows a "redirected" chip in the redirect colour (unless a
+redirect middleware of its own already shows), on the graph and its host
+card: it serves nothing there. A middleware the entrypoint already runs is
+marked as running twice. The entrypoint's own middlewares stay on the entrypoint box, so rows
 stay short.
 
 ## Exposure tab
