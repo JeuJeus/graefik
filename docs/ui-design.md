@@ -151,7 +151,10 @@ graph and the panel always show the same thing.
   in the graph never moves the view: the box is where the user is already
   looking.
 - Selecting changes no box's own look (its border is its risk); only the
-  edges between lit boxes are highlighted.
+  edges a lit way runs along are highlighted. Two lit boxes don't light the
+  edge between them on their own: a host served on both web and websecure
+  leaves the "redirects" line between them dark, since neither way is
+  redirected. A trace lights it when a hop was redirected to the next.
 
 ## Search and findings only
 

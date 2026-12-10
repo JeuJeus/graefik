@@ -5,16 +5,21 @@ import type { Model } from "./model.ts";
 import { type Row, rowKey } from "./rows.ts";
 import type { HopJSON, TraceJSON } from "./trace.ts";
 
-/** The keys of the boxes lit; an edge is lit when both its ends are. The host cards marked. */
-export type Selection = { readonly lit: ReadonlySet<string>; readonly hosts: readonly string[] };
+/** The keys of the boxes lit, the edges lit (by edgeKey) and the host cards marked. */
+export type Selection = { readonly lit: ReadonlySet<string>; readonly edges: ReadonlySet<string>; readonly hosts: readonly string[] };
+
+type Lit = Omit<Selection, "hosts">;
 
 /** Nothing lit, no host card marked. */
-export const noSelection: Selection = { lit: new Set(), hosts: [] };
+export const noSelection: Selection = { lit: new Set(), edges: new Set(), hosts: [] };
+
+/** An edge by its ends: only edges a request runs along light, so a redirect between two lit entrypoints stays dark. */
+export const edgeKey = (from: string, to: string): string => `${from} → ${to}`;
 
 /** Every way into the hosts, as their host cards list them. */
 export const selectHosts = (model: Model, hosts: readonly string[]): Selection => {
   const cards = model.cards.filter((card) => hosts.includes(card.host));
-  return { lit: litPaths(model, cards.flatMap((card) => card.ways.map((way) => way.row))), hosts: cards.map((card) => card.host) };
+  return { ...litPaths(model, cards.flatMap((card) => card.ways.map((way) => way.row))), hosts: cards.map((card) => card.host) };
 };
 
 /** What clicking a drawn box selects: a router row its hosts (else itself), any other box its node. */
@@ -27,29 +32,31 @@ export const selectDrawn = (model: Model, key: string): Selection => {
 export const selectNode = (model: Model, id: string): Selection => {
   if (!model.graph.nodes.some((node) => node.id === id)) return noSelection;
   if (id.startsWith("router:")) return hostsOr(model, id, model.rows.filter((row) => row.router === id));
-  const users = model.rows.filter((row) => row.entryPoint === id || leadsTo(model, row.router, id));
-  return { lit: new Set([id, ...litPaths(model, users)]), hosts: [] };
+  const users = litPaths(model, model.rows.filter((row) => row.entryPoint === id || leadsTo(model, row.router, id)));
+  return { lit: new Set([id, ...users.lit]), edges: users.edges, hosts: [] };
 };
 
 /** The row's own path. */
-export const selectRow = (model: Model, row: Row): Selection => ({ lit: litPaths(model, [row]), hosts: [] });
+export const selectRow = (model: Model, row: Row): Selection => ({ ...litPaths(model, [row]), hosts: [] });
 
-/** Each hop's entrypoint, the routers it passes there, and its service. */
-export const selectTrace = (traced: TraceJSON): Selection => ({ lit: new Set(traced.hops.flatMap(hopKeys)), hosts: [] });
+/** Each hop's entrypoint, the routers it passes there, and its service; a redirect leads to the next hop. */
+export const selectTrace = (traced: TraceJSON): Selection => {
+  const paths = traced.hops.map(hopPath);
+  return { ...litOf(paths), edges: new Set([...paths.flatMap(pathEdges), ...pairs(paths.map((path) => path.chain[0] ?? ""))]), hosts: [] };
+};
 
-const hopKeys = (hop: HopJSON): readonly string[] => {
+const hopPath = (hop: HopJSON): Path => {
   const entryPoint = `entrypoint:${hop.entryPoint}`;
-  return [
-    entryPoint,
-    ...(hop.routers ?? []).map((router) => rowKey({ router: `router:${router.name}`, entryPoint })),
-    ...(hop.service === undefined ? [] : [`service:${hop.service}`]),
-  ];
+  return {
+    chain: [entryPoint, ...(hop.routers ?? []).map((router) => rowKey({ router: `router:${router.name}`, entryPoint }))],
+    services: hop.service === undefined ? [] : [`service:${hop.service}`],
+  };
 };
 
 // Any host is no host card worth marking: then only the rows themselves.
 const hostsOr = (model: Model, router: string, fallback: readonly Row[]): Selection => {
   const hosts = namedHostsOf(model, router);
-  return hosts.length > 0 ? selectHosts(model, hosts) : { lit: litPaths(model, fallback), hosts: [] };
+  return hosts.length > 0 ? selectHosts(model, hosts) : { ...litPaths(model, fallback), hosts: [] };
 };
 
 const namedHostsOf = (model: Model, router: string): readonly string[] =>
@@ -60,16 +67,37 @@ const namedHostsOf = (model: Model, router: string): readonly string[] =>
 const leadsTo = (model: Model, from: string, to: string): boolean =>
   model.graph.edges.some((edge) => edge.from === from && edge.to === to);
 
-const litPaths = (model: Model, wanted: readonly Row[]): ReadonlySet<string> =>
-  new Set(wanted.flatMap((row) => pathKeys(model, row)));
+// A request's way in the graph: the boxes it passes in order, then the services the last one sends to.
+type Path = { readonly chain: readonly string[]; readonly services: readonly string[] };
 
-// Entrypoint, parents outermost first, the row, then the services it sends to.
-const pathKeys = ({ graph, rows }: Model, row: Row): readonly string[] => [
-  ...(row.entryPoint === undefined ? [] : [row.entryPoint]),
-  ...parentsOf(rows, rows.findIndex((candidate) => rowKey(candidate) === rowKey(row))).map(rowKey),
-  rowKey(row),
-  ...graph.edges.filter((edge) => edge.from === row.router && edge.to.startsWith("service:")).map((edge) => edge.to),
-];
+const litPaths = (model: Model, wanted: readonly Row[]): Lit => {
+  const paths = wanted.map((row) => pathOf(model, row));
+  return { ...litOf(paths), edges: new Set(paths.flatMap(pathEdges)) };
+};
+
+const litOf = (paths: readonly Path[]): Pick<Lit, "lit"> => ({ lit: new Set(paths.flatMap((path) => [...path.chain, ...path.services])) });
+
+const pathEdges = ({ chain, services }: Path): readonly string[] => {
+  const last = chain.at(-1);
+  return [...pairs(chain), ...(last === undefined ? [] : services.map((service) => edgeKey(last, service)))];
+};
+
+// Each key with the one before it, as edges.
+const pairs = (keys: readonly string[]): readonly string[] =>
+  keys.flatMap((to, i) => {
+    const from = keys[i - 1];
+    return from === undefined ? [] : [edgeKey(from, to)];
+  });
+
+// Entrypoint, parents outermost first, the row; then the services it sends to.
+const pathOf = ({ graph, rows }: Model, row: Row): Path => ({
+  chain: [
+    ...(row.entryPoint === undefined ? [] : [row.entryPoint]),
+    ...parentsOf(rows, rows.findIndex((candidate) => rowKey(candidate) === rowKey(row))).map(rowKey),
+    rowKey(row),
+  ],
+  services: graph.edges.filter((edge) => edge.from === row.router && edge.to.startsWith("service:")).map((edge) => edge.to),
+});
 
 // As the graph draws them: a row's parent is the nearest row above it one level up.
 const parentsOf = (all: readonly Row[], index: number): readonly Row[] => {

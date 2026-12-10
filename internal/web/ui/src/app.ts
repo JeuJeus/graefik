@@ -10,7 +10,7 @@ import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import { type Model, modelOf } from "./model.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
-import { hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { edgeKey, hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 import { type Summary, summary } from "./summary.ts";
 import { tabAfter } from "./tabs.ts";
 import { type Theme, themeAfter, themeLabel, themeOf } from "./theme.ts";
@@ -359,7 +359,7 @@ const select = (page: Page, state: Ref, target: EventTarget | null): void => {
   showFirstCard(page, state, selection);
 };
 
-// Lights the selected boxes and the edges between them, dims the rest, and
+// Lights the selected boxes and the edges their ways run along, dims the rest, and
 // marks the selected hosts' cards. Classes are known values only.
 const light = (page: Page, state: Ref, selection: Selection): void => {
   state.current = { ...state.current, selection };
@@ -368,7 +368,7 @@ const light = (page: Page, state: Ref, selection: Selection): void => {
     element.classList.toggle("lit", selection.lit.has(key));
   });
   state.current.edgeEnds.forEach((ends, element) => {
-    element.classList.toggle("lit", ends.every((key) => selection.lit.has(key)));
+    element.classList.toggle("lit", selection.edges.has(edgeKey(...ends)));
   });
   state.current.hostCards.forEach((host, card) => {
     card.setAttribute("aria-current", String(selection.hosts.includes(host)));

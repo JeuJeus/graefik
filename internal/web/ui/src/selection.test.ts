@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 import { rowKey } from "./rows.ts";
-import { hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { edgeKey, hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 import { modelOf } from "./model.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
@@ -118,6 +118,36 @@ test("a trace lights each hop's entrypoint, routers on it and service", () => {
     sorted(selectTrace(traced)),
     lit(["entrypoint:lan", "entrypoint:web", row("web", "parent"), row("web", "child"), "service:c"]),
   );
+});
+
+const edgesOf = (selection: Selection): readonly string[] => [...selection.edges].toSorted();
+
+const chainOf = (keys: readonly string[]): readonly string[] => keys.slice(1).map((key, i) => edgeKey(keys[i] ?? "", key));
+
+test("a row lights the edges along its path: entrypoint to parent to child to service", () => {
+  assert.deepEqual(
+    edgesOf(selectRow(modelOf(family), { router: "router:child", entryPoint: "entrypoint:web", depth: 1 })),
+    chainOf(["entrypoint:web", row("web", "parent"), row("web", "child"), "service:c"]).toSorted(),
+  );
+});
+
+// Both entrypoints are lit, but no way runs from one to the other.
+test("a host on two entrypoints doesn't light an edge between them", () => {
+  assert.deepEqual(
+    edgesOf(selectHosts(modelOf(graph), ["app.example"])),
+    [...chainOf(["entrypoint:web", row("web", "app"), "service:app"]), ...chainOf(["entrypoint:lan", row("lan", "app"), "service:app"])].toSorted(),
+  );
+});
+
+test("a trace lights the redirect from one hop's entrypoint to the next", () => {
+  const traced = {
+    hops: [
+      { entryPoint: "lan", outcome: "redirected" },
+      { entryPoint: "web", outcome: "routed", routers: [{ name: "app" }], service: "app" },
+    ],
+  };
+
+  assert.deepEqual(edgesOf(selectTrace(traced)), chainOf(["entrypoint:lan", "entrypoint:web", row("web", "app"), "service:app"]).toSorted());
 });
 
 // Go may name a node the graph doesn't list: nothing lit, so nothing dimmed.
