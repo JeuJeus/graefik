@@ -66,3 +66,10 @@ test("says host and finding for one of them", () => {
 
   assert.deepEqual(summary(modelOf(graph)), { lead: "1 host reachable from the internet, ", alarm: "1 without a login", tail: ". 1 finding." });
 });
+
+// Red is the alarm; none to raise at zero.
+test("no host without a login is said plainly, not as the alarm", () => {
+  const graph = graphOf([router("guarded.example", "web", "login")]);
+
+  assert.deepEqual(summary(modelOf(graph)), { lead: "1 host reachable from the internet, 0 without a login", alarm: "", tail: ". 0 findings." });
+});
