@@ -51,6 +51,6 @@ const partnersOf = (name: string, ties: readonly TieJSON[]): readonly string[] =
 /** What a route's row says beside its rule: TLS, and the routers it ties with. */
 export const routeNotes = (route: Route): readonly string[] => [
   ...(route.router.tls === true ? ["TLS"] : []),
-  ...route.tiedWith.map((other) => `order against ${other} undefined: same priority`),
+  ...route.tiedWith.map((other) => `same priority as ${other}: which Traefik tries first is undefined`),
   ...route.precedenceWith.map((other) => `order against ${other} only by the assumed providers.precedence`),
 ];
