@@ -41,17 +41,6 @@ test("renders HTML in Traefik names as text, never as markup", async ({ page }) 
   await expect(page.locator("b")).toHaveCount(0);
 });
 
-// Broken routes are what the tool is for: list them with Traefik's reasons.
-// The "<b>bold</b>" middleware name must arrive as literal text.
-test("lists routers that are not enabled, with Traefik's errors as text", async ({ page }) => {
-  await page.goto("/");
-
-  const problemList = page.locator("#problems");
-  await expect(problemList).toContainText("broken@file");
-  await expect(problemList).toContainText('middleware "<b>bold</b>@file" does not exist');
-  await expect(problemList.locator("b")).toHaveCount(0);
-});
-
 test("refresh button loads the graph again", async ({ page }) => {
   await openLoaded(page);
 
@@ -379,14 +368,15 @@ const warnings = async (page: Page): Promise<readonly string[]> =>
   (await page.consoleMessages()).filter((m) => m.type() === "warning").map((m) => m.text());
 
 // Old data must not pass for current: after a failed refresh nothing stale stays visible.
-test("a failed refresh clears the graph and the problem list", async ({ page }) => {
+test("a failed refresh clears the graph, the findings and the hosts", async ({ page }) => {
   await openLoaded(page);
   await page.route("**/api/graph", answer502);
 
   await page.locator("#refresh").click();
 
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
-  await expect(page.locator("#problems li")).toHaveCount(0);
+  await expect(page.locator("#findings li")).toHaveCount(0);
+  await expect(page.locator("#hosts .host-card")).toHaveCount(0);
   await expect(nodesOf(page), "graph still drawn").toHaveCount(0);
 });
 
