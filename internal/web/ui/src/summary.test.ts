@@ -36,6 +36,17 @@ test("names the hosts reachable from the Internet, those without a login as the 
   });
 });
 
+// A redirect stops the request before it reaches anything: the host isn't served there.
+test("doesn't count a host whose only way in from the Internet redirects first", () => {
+  const graph = graphOf([router("moved.example", "web", "redirect"), router("open.example", "web", "none")]);
+
+  assert.deepEqual(summary(modelOf(graph)), { lead: "1 host reachable from the internet, ", alarm: "1 without a login", tail: ". 0 findings." });
+});
+
+test("doesn't count a host of unknown reach whose only way there redirects first", () => {
+  assert.equal(summary(modelOf(graphOf([router("moved.example", "spare", "redirect")]))).tail, ". 0 findings.");
+});
+
 // Without public entrypoints configured, "0 reachable from the internet" alone would read as all clear.
 test("adds the hosts of unknown reach not already counted as reachable from the Internet", () => {
   const graph = graphOf([
