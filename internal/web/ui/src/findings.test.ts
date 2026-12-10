@@ -65,7 +65,7 @@ const exposed: GraphJSON = {
   findings: [
     { level: "note", node: "router:open", title: "Public router without login" },
     { level: "note", node: "router:guarded", title: "A note" },
-    { level: "error", node: "router:guarded", title: "An error" },
+    { level: "error", node: "service:spare", title: "An error" },
     { level: "note", node: "service:spare", title: "Unused" },
   ],
 };

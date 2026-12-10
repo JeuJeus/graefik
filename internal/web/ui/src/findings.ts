@@ -1,5 +1,6 @@
 // Pure: the Exposure tab's findings list, most serious first.
 import type { FindingJSON, GraphJSON } from "./graph.ts";
+import { riskOf } from "./gates.ts";
 import type { Model } from "./model.ts";
 
 export type Level = "error" | "warning" | "note";
@@ -16,7 +17,20 @@ export type FindingItem = {
 /** The colour a finding is shown in. */
 export type Tone = "danger" | "warn" | "note";
 
-export const findingTone = (_model: Model, _item: FindingItem): Tone | undefined => undefined;
+const tones: readonly Tone[] = ["danger", "warn", "note"];
+
+const levelTones: ReadonlyMap<Level, Tone> = new Map([
+  ["error", "danger"],
+  ["warning", "warn"],
+  ["note", "note"],
+]);
+
+/** The more severe of the finding's level and the risk the graph shows on its node's rows, so the two agree. */
+export const findingTone = ({ graph, rows }: Model, item: FindingItem): Tone | undefined => {
+  const risks = rows.filter((row) => row.router === item.node).map((row) => riskOf(graph, row));
+  const candidates = [...(item.level === undefined ? [] : [levelTones.get(item.level)]), ...risks];
+  return tones.find((tone) => candidates.includes(tone));
+};
 
 const levels: readonly Level[] = ["error", "warning", "note"];
 
