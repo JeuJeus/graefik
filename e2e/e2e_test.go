@@ -86,7 +86,7 @@ type nodeJSON struct {
 	AnyPath               bool      `json:"anyPath"`
 	Ways                  []wayJSON `json:"ways"`
 	EntryPointRedirect    bool      `json:"entryPointRedirect"`
-	Priority              int64     `json:"priority"`
+	Priority              string    `json:"priority"`
 	TLS                   bool      `json:"tls"`
 	Address               string    `json:"address"`
 	RedirectTo            string    `json:"redirectTo"`
@@ -268,7 +268,7 @@ func noteText(f findingJSON, _ int) string {
 func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		n := node(t, g, "router:shop-admin@file")
-		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != 1000 || !n.TLS {
+		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != "1000" || !n.TLS {
 			t.Errorf("router = %+v, want its rule, priority 1000 and TLS", n)
 		}
 	}

@@ -52,7 +52,7 @@ func TestGetGraph_RouterMatchSettings_AreInJSON(t *testing.T) {
 
 	want := `{"nodes":[` +
 		`{"id":"router:a@file","kind":"router","name":"a@file","rule":"Hots(` + "`a.example`" + `)",` +
-		`"ruleError":"unknown matcher \"Hots\": invalid rule","priority":1000,"tls":true}],` +
+		`"ruleError":"unknown matcher \"Hots\": invalid rule","priority":"1000","tls":true}],` +
 		`"edges":[]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)

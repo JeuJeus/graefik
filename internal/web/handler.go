@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -143,7 +144,7 @@ type nodeResponse struct {
 	Errors                []string `json:"errors,omitempty"`
 	Rule                  string   `json:"rule,omitempty"`
 	RuleError             string   `json:"ruleError,omitempty"`
-	Priority              int64    `json:"priority,omitempty"`
+	Priority              string   `json:"priority,omitempty"` // a string: JSON numbers lose precision near MaxInt64
 	TLS                   bool     `json:"tls,omitempty"`
 	hostsResponse
 	Paths        []string      `json:"paths,omitempty"`
@@ -234,7 +235,7 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Errors:                n.Errors,
 		Rule:                  n.Rule,
 		RuleError:             n.RuleError,
-		Priority:              n.Priority,
+		Priority:              priorityText(n.Priority),
 		TLS:                   n.TLS,
 		hostsResponse:         toHostsResponse(n.Hosts),
 		Paths:                 n.Paths.Values,
@@ -296,4 +297,12 @@ func writeJSON(w http.ResponseWriter, r *http.Request, logger *slog.Logger, resp
 		// Headers are sent already; all we can do is record it.
 		logger.WarnContext(r.Context(), "write response", "error", err)
 	}
+}
+
+// priorityText is a router's priority as decimal text; none (0) stays empty.
+func priorityText(priority int64) string {
+	if priority == 0 {
+		return ""
+	}
+	return strconv.FormatInt(priority, 10)
 }
