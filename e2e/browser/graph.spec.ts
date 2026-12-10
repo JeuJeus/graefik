@@ -246,6 +246,16 @@ test("the search hides the cards of the hosts it doesn't match and fades their r
   expect(await opacityOf(nodesOf(page, "entrypoint")), "entrypoint kept").toBe(1);
 });
 
+// An edge into a row the search drops leads nowhere kept: it fades with the row.
+test("the search fades the edges into and out of the rows it drops", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const edges = page.locator("#edges .edge");
+
+  await search(page).fill("app");
+
+  await expect.poll(async () => (await Promise.all((await edges.all()).map(opacityOf))).toSorted(), "other's two edges faded").toEqual([0.15, 0.15, 1, 1]);
+});
+
 // Both apply at once: a row the search drops fades further than one merely not selected.
 test("a row the search drops stays faded beyond the selection's dimming", async ({ page }) => {
   await openWithAppSelected(page);

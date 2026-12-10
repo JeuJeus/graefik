@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { kept } from "./filter.ts";
+import { fadedKeys, kept } from "./filter.ts";
 import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
 import { rowKey } from "./rows.ts";
 
@@ -70,4 +70,11 @@ test("without a search or findings only, every row stays, even one that is a way
 
   assert.deepEqual(outline(graph, "  ").rows, [rowOf("app"), rowOf("old")]);
   assert.deepEqual(outline(graph, "old").rows, []);
+});
+
+// Entrypoints and services stay as they are; only the dropped rows fade.
+test("the faded keys are the rows the filter drops, nothing else in the drawing", () => {
+  const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
+
+  assert.deepEqual([...fadedKeys(graph, kept(graph, { term: "photo", findingsOnly: false }))], [rowOf("mail")]);
 });

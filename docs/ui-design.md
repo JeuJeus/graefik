@@ -156,8 +156,9 @@ keeps just the hosts that need attention.
 - The Exposure tab hides the host cards that don't stay. The graph keeps
   its layout, so nothing jumps while typing: it fades the rows that are not
   a way into a remaining host, including rows that are a way into no host
-  at all, such as a disabled router's. Entrypoints and services stay as
-  they are. Fading is separate from selecting: both can apply at once.
+  at all, such as a disabled router's, and the edges into and out of
+  them. Entrypoints and services stay as they are. Fading is separate from
+  selecting: both can apply at once.
 - The findings list itself is not filtered.
 
 ## Keyboard

@@ -19,6 +19,10 @@ export const kept = (graph: GraphJSON, filter: Filter): Kept => {
   };
 };
 
+/** The keys of the drawn rows to fade: those the filter doesn't keep. */
+export const fadedKeys = (graph: GraphJSON, shown: Kept): ReadonlySet<string> =>
+  new Set(rows(graph).map(rowKey).filter((key) => !shown.rows.has(key)));
+
 const waysOf = (cards: readonly HostCard[]): readonly Row[] => cards.flatMap((card) => card.ways.map((way) => way.row));
 
 // Unfiltered, rows that are a way into no host (a disabled router) stay too.

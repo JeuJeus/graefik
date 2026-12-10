@@ -1,6 +1,6 @@
 // The imperative shell of the UI: DOM and network access live only here.
 import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
-import { type Filter, kept } from "./filter.ts";
+import { fadedKeys, type Filter, kept } from "./filter.ts";
 import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
@@ -364,13 +364,18 @@ const filterOnInput = (page: Page, state: Ref): void => {
   });
 };
 
-// Hides the cards and fades the router rows the filter doesn't keep; the
-// layout stays. Separate from the selection's dimming: both can apply.
+// Hides the cards and fades the router rows the filter doesn't keep, with
+// the edges into and out of them; the layout stays. Separate from the
+// selection's dimming: both can apply.
 const applyFilter = (page: Page, state: Ref, filter: Filter): void => {
   state.current = { ...state.current, filter };
   const shown = kept(state.current.graph, filter);
+  const faded = fadedKeys(state.current.graph, shown);
   state.current.nodeKeys.forEach((key, element) => {
-    element.classList.toggle("filtered-out", element.classList.contains("router") && !shown.rows.has(key));
+    element.classList.toggle("filtered-out", faded.has(key));
+  });
+  state.current.edgeEnds.forEach((ends, element) => {
+    element.classList.toggle("filtered-out", ends.some((key) => faded.has(key)));
   });
   state.current.hostCards.forEach((host, card) => {
     card.toggleAttribute("hidden", !shown.hosts.has(host));

@@ -585,9 +585,10 @@ svg.has-selection .edge-label:not(.lit) {
   opacity: 0.25;
 }
 
-/* Rows the search or findings-only filter out: faded, in place, beyond a
-   selection's dimming (the id outranks svg.has-selection). */
-#nodes .node.filtered-out {
+/* Rows the search or findings-only filter out, and their edges: faded, in
+   place, beyond a selection's dimming (the ids outrank svg.has-selection). */
+#nodes .node.filtered-out,
+#edges .filtered-out {
   opacity: 0.15;
 }
 
