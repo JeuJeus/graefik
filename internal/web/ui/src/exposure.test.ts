@@ -66,7 +66,7 @@ test("one host reached several ways lists each, its risk the worst of them", () 
 test("Traefik's entrypoint redirect routers and disabled routers expose no host", () => {
   const routers = [
     [router("redirect", { entryPointRedirect: true, ways: [{ entryPoint: "web", guard: "redirect" }] }), "web"],
-    [router("broken", { status: "disabled", hosts: ["broken.example"] }), "web"],
+    [router("broken", { status: "disabled", hosts: ["broken.example"], ways: [{ entryPoint: "web", guard: "none" }] }), "web"],
   ] as const;
 
   assert.deepEqual(exposure(graphOf(routers)), []);
