@@ -1,7 +1,7 @@
 // Pure: the Exposure tab's host cards: each host a router serves, the ways
 // in to it, worst first by the risk the graph shows on their rows.
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
-import { type Risk, riskOf } from "./gates.ts";
+import { type Risk, riskOf, waysOn } from "./gates.ts";
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 import { pathChoices, reachedHostChoices } from "./matches.ts";
 import { type Row, rows } from "./rows.ts";
@@ -31,7 +31,7 @@ const listingsOf = (byId: ReadonlyMap<string, NodeJSON>, row: Row): readonly Lis
 // Go decides the ways in (any guard: a redirect is a way in too); a disabled
 // router serves nothing, whatever ways its edges give it.
 const servesFrom = (router: NodeJSON, row: Row): boolean =>
-  router.status !== "disabled" && (router.ways ?? []).some((way) => `entrypoint:${way.entryPoint}` === row.entryPoint);
+  router.status !== "disabled" && waysOn(router, row).length > 0;
 
 const isNamed = (path: string): boolean => path !== "";
 

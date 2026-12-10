@@ -1,7 +1,7 @@
 // Pure: what guards a router row, as its chips show it: the router's own
 // middlewares by role, the gap where a login is missing, and the row's risk.
 // Exposure is decided in Go (ways, findings); this only reads it.
-import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
+import type { FindingJSON, GraphJSON, NodeJSON, WayJSON } from "./graph.ts";
 import type { Row } from "./rows.ts";
 
 /** A chip on a row: a middleware by role, or the gap where a login is missing. */
@@ -12,7 +12,7 @@ export type Risk = "danger" | "warn";
 const knownRoles: ReadonlySet<string> = new Set(["allow", "ban", "login", "redirect", "other", "missing"]);
 
 export const gates = (graph: GraphJSON, row: Row): readonly Gate[] => {
-  const router = graph.nodes.find((node) => node.id === row.router);
+  const router = routerOf(graph, row);
   if (router === undefined) return [];
   return [...ownGates(graph, router), ...gapGates(graph, router, row)];
 };
@@ -26,10 +26,10 @@ const ownGates = (graph: GraphJSON, router: NodeJSON): readonly Gate[] => {
 };
 
 /** The middlewares the row's entrypoint runs before the router's own, by role, marked ep. */
-export const entryPointGates = (graph: GraphJSON, row: Row): readonly Gate[] => {
-  const router = graph.nodes.find((node) => node.id === row.router);
-  return prependedOf(router).map((name) => entryPointGate(graph, name));
-};
+export const entryPointGates = (graph: GraphJSON, row: Row): readonly Gate[] =>
+  prependedOf(routerOf(graph, row)).map((name) => entryPointGate(graph, name));
+
+const routerOf = (graph: GraphJSON, row: Row): NodeJSON | undefined => graph.nodes.find((node) => node.id === row.router);
 
 /** A middleware as a chip: its name without the provider, classed by its role. */
 export const middlewareGate = (graph: GraphJSON, name: string): Gate => ({
@@ -63,8 +63,11 @@ const gapGates = (graph: GraphJSON, router: NodeJSON, row: Row): readonly Gate[]
 };
 
 // Whether a request reaches the router's service on the row's entrypoint with nothing to stop it.
-const servesOpenlyOn = (router: NodeJSON, row: Row): boolean =>
-  (router.ways ?? []).some((way) => `entrypoint:${way.entryPoint}` === row.entryPoint && way.guard === "none");
+const servesOpenlyOn = (router: NodeJSON, row: Row): boolean => waysOn(router, row).some((way) => way.guard === "none");
+
+/** The router's ways in through the row's entrypoint. */
+export const waysOn = (router: NodeJSON, row: Row): readonly WayJSON[] =>
+  (router.ways ?? []).filter((way) => `entrypoint:${way.entryPoint}` === row.entryPoint);
 
 const zoneOf = (graph: GraphJSON, row: Row): string =>
   graph.nodes.find((node) => node.id === row.entryPoint)?.zone ?? "unknown";
@@ -79,7 +82,7 @@ export const riskOf = (graph: GraphJSON, row: Row): Risk | undefined => {
 
 /** The zone of the row's entrypoint, if the row serves there without a login. */
 export const openZoneOf = (graph: GraphJSON, row: Row): string | undefined => {
-  const router = graph.nodes.find((node) => node.id === row.router);
+  const router = routerOf(graph, row);
   return router !== undefined && servesOpenlyOn(router, row) ? zoneOf(graph, row) : undefined;
 };
 
