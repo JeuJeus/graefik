@@ -17,6 +17,16 @@ export type FindingItem = {
 /** The colour a finding is shown in. */
 export type Tone = "danger" | "warn" | "note";
 
+/** Findings of one level and title, as the panel lists them together. */
+export type FindingGroup = {
+  readonly level: Level | undefined;
+  readonly title: string;
+  readonly tone: Tone | undefined;
+  readonly items: readonly FindingItem[];
+};
+
+export const findingGroups = (_model: Model, _items: readonly FindingItem[]): readonly FindingGroup[] => [];
+
 const tones: readonly Tone[] = ["danger", "warn", "note"];
 
 const levelTones: ReadonlyMap<Level, Tone> = new Map([

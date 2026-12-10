@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findingItems, findingTone } from "./findings.ts";
+import { findingGroups, findingItems, findingTone } from "./findings.ts";
 import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
 import { modelOf } from "./model.ts";
 
@@ -81,6 +81,28 @@ test("a finding takes the colour of the row it describes when that is more sever
       ["Public router without login", "danger"],
       ["A note", "note"],
       ["Unused", "note"],
+    ],
+  );
+});
+
+// Seven routers without a login are one line to read, not seven; the level order holds.
+test("findings of one level and title form a group, in the list's order, toned by its most severe member", () => {
+  const graph: GraphJSON = {
+    ...exposed,
+    findings: [
+      { level: "note", node: "router:guarded", title: "Public router without login" },
+      { level: "error", node: "service:spare", title: "An error" },
+      { level: "note", node: "router:open", title: "Public router without login" },
+      { level: "note", node: "service:spare", title: "Unused" },
+    ],
+  };
+
+  assert.deepEqual(
+    findingGroups(modelOf(graph), findingItems(graph)).map((group) => [group.level, group.title, group.tone, group.items.map((item) => item.subject)]),
+    [
+      ["error", "An error", "danger", ["spare"]],
+      ["note", "Public router without login", "danger", ["guarded", "open"]],
+      ["note", "Unused", "note", ["spare"]],
     ],
   );
 });
