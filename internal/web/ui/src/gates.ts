@@ -77,8 +77,8 @@ export const riskOf = (graph: GraphJSON, row: Row): Risk | undefined => {
   return openZone === "unknown" || findings.some(isProblem) ? "warn" : undefined;
 };
 
-// The zone of the row's entrypoint, if the row serves there without a login.
-const openZoneOf = (graph: GraphJSON, row: Row): string | undefined => {
+/** The zone of the row's entrypoint, if the row serves there without a login. */
+export const openZoneOf = (graph: GraphJSON, row: Row): string | undefined => {
   const router = graph.nodes.find((node) => node.id === row.router);
   return router !== undefined && servesOpenlyOn(router, row) ? zoneOf(graph, row) : undefined;
 };
