@@ -17,6 +17,11 @@ header {
   border-bottom: 1px solid #ccc;
 }
 
+#findings-only[aria-pressed="true"] {
+  background: var(--focus);
+  color: #fff;
+}
+
 h1 {
   font-size: 1.1rem;
   margin: 0;

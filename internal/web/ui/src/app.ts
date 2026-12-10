@@ -30,6 +30,7 @@ type Page = {
   readonly status: HTMLElement;
   readonly refresh: HTMLButtonElement;
   readonly search: HTMLInputElement;
+  readonly findingsOnly: HTMLButtonElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
   readonly drawing: SVGSVGElement;
@@ -52,9 +53,7 @@ type Page = {
 
 const findPage = (document: Document): Page | undefined => {
   const candidates = {
-    status: document.querySelector<HTMLElement>("#status"),
-    refresh: document.querySelector<HTMLButtonElement>("#refresh"),
-    search: document.querySelector<HTMLInputElement>("#search"),
+    ...findHeader(document),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
     drawing: document.querySelector<SVGSVGElement>("#graph svg"),
@@ -70,6 +69,13 @@ const findPage = (document: Document): Page | undefined => {
   };
   return isComplete(candidates) ? candidates : undefined;
 };
+
+const findHeader = (document: Document) => ({
+  status: document.querySelector<HTMLElement>("#status"),
+  refresh: document.querySelector<HTMLButtonElement>("#refresh"),
+  search: document.querySelector<HTMLInputElement>("#search"),
+  findingsOnly: document.querySelector<HTMLButtonElement>("#findings-only"),
+});
 
 const findTracePane = (document: Document) => ({
   traceTab: document.querySelector<HTMLElement>("#tab-trace"),
@@ -325,6 +331,11 @@ const light = (page: Page, state: Ref, selection: Selection): void => {
 const filterOnInput = (page: Page, state: Ref): void => {
   page.search.addEventListener("input", () => {
     applyFilter(page, state, { ...state.current.filter, term: page.search.value });
+  });
+  page.findingsOnly.addEventListener("click", () => {
+    const findingsOnly = !state.current.filter.findingsOnly;
+    page.findingsOnly.setAttribute("aria-pressed", String(findingsOnly));
+    applyFilter(page, state, { ...state.current.filter, findingsOnly });
   });
 };
 

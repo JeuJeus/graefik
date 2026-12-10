@@ -251,6 +251,24 @@ test("a refresh keeps the search's filtering", async ({ page }) => {
   await expect.poll(() => opacityOf(row(page, "other")), "row faded").toBeLessThan(1);
 });
 
+const withWarning = { ...twoHosts, findings: [{ level: "warning", node: "router:app", title: "Tried before a login" }] };
+
+test("findings only keeps the hosts with an error or a warning, and toggles back", async ({ page }) => {
+  await openWith(page, withWarning);
+  const toggle = page.getByRole("button", { name: "Findings only" });
+
+  await toggle.click();
+
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(hostCard(page, "app.example")).toBeVisible();
+  await expect(hostCard(page, "other.example")).toBeHidden();
+
+  await toggle.click();
+
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(hostCard(page, "other.example")).toBeVisible();
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {
