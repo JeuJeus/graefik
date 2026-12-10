@@ -528,43 +528,25 @@ h2 {
   border-radius: 6px;
 }
 
-/* The palette; dark when the system is, native controls included. */
+/* The palette, each colour light and dark; color-scheme picks which, the
+   native controls included: dark when the system is. */
 :root {
   color-scheme: light dark;
-  --ground: #e8ecef;
-  --paper: #f8fafb;
-  --ink: #17202a;
-  --muted: #5a6774;
-  --line: #c8d0d7;
-  --danger: #b42318;
-  --danger-soft: #fbe9e7;
-  --warn: #8a5a00;
-  --warn-soft: #fbf1dc;
-  --ok: #2d6a4f;
-  --ok-soft: #e3f1ea;
-  --note: #3a57a0;
-  --note-soft: #e6ebf7;
-  --focus: #1f5fd1;
+  --ground: light-dark(#e8ecef, #12181e);
+  --paper: light-dark(#f8fafb, #1a2129);
+  --ink: light-dark(#17202a, #e4e9ee);
+  --muted: light-dark(#5a6774, #9aa7b3);
+  --line: light-dark(#c8d0d7, #33404c);
+  --danger: light-dark(#b42318, #ff8a7a);
+  --danger-soft: light-dark(#fbe9e7, #3a1d1a);
+  --warn: light-dark(#8a5a00, #e5b45a);
+  --warn-soft: light-dark(#fbf1dc, #33290f);
+  --ok: light-dark(#2d6a4f, #7fd0a8);
+  --ok-soft: light-dark(#e3f1ea, #15302a);
+  --note: light-dark(#3a57a0, #9db3ff);
+  --note-soft: light-dark(#e6ebf7, #1d2740);
+  --focus: light-dark(#1f5fd1, #8ab4ff);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #12181e;
-    --paper: #1a2129;
-    --ink: #e4e9ee;
-    --muted: #9aa7b3;
-    --line: #33404c;
-    --danger: #ff8a7a;
-    --danger-soft: #3a1d1a;
-    --warn: #e5b45a;
-    --warn-soft: #33290f;
-    --ok: #7fd0a8;
-    --ok-soft: #15302a;
-    --note: #9db3ff;
-    --note-soft: #1d2740;
-    --focus: #8ab4ff;
-  }
 }
 
 #graph {
