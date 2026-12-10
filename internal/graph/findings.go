@@ -82,7 +82,16 @@ func present(candidates ...lo.Tuple2[Finding, bool]) []Finding {
 
 // routerFinding is a finding about the router n.
 func routerFinding(n Node, check Check, level Level, title, detail string) Finding {
-	return Finding{Check: check, Level: level, Node: n.ID, Router: n.ID.Name, Hosts: n.Hosts.clone(), Title: title, Detail: detail}
+	return Finding{Check: check, Level: level, Node: n.ID, Router: n.ID.Name, Hosts: reachedHosts(n), Title: title, Detail: detail}
+}
+
+// reachedHosts are the hosts a request can have when it reaches router n:
+// a child's as its parents narrow them, a root's its own.
+func reachedHosts(n Node) Hosts {
+	if n.EffectiveHosts != nil {
+		return n.EffectiveHosts.clone()
+	}
+	return n.Hosts.clone()
 }
 
 // statusFinding reports a router Traefik didn't fully enable, with its reasons.
