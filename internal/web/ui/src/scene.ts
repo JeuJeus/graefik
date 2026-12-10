@@ -4,6 +4,7 @@
 import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
 import { type Gate, gates, riskOf } from "./gates.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
+import { hostChoices, pathChoices } from "./matches.ts";
 import type { Box, Point } from "./viewport.ts";
 
 export type Scene = {
@@ -203,17 +204,6 @@ const rowLabel = (node: NodeJSON): string => {
 };
 
 const isRuleUnread = (node: NodeJSON): boolean => (node.ruleError ?? "") !== "";
-
-const hostChoices = (node: NodeJSON): readonly string[] =>
-  choices([...(node.hosts ?? []), ...(node.hostPatterns ?? [])], node.anyHost ?? false, "any host");
-
-const pathChoices = (node: NodeJSON): readonly string[] =>
-  choices([...(node.paths ?? []), ...(node.pathPatterns ?? [])], node.anyPath ?? false, "");
-
-// The values a rule names, plus "anything" when it also matches whatever
-// the value; only "anything" when it names none.
-const choices = (named: readonly string[], matchesAny: boolean, anything: string): readonly string[] =>
-  named.length === 0 ? [anything] : [...named, ...(matchesAny ? [anything] : [])];
 
 const serviceLine: Line = { x: 10, baseline: 16, font: "name" };
 
