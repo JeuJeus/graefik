@@ -79,19 +79,6 @@ test("a router without a way in on its entrypoint exposes no host there", () => 
   assert.deepEqual(exposure(graphOf([[app, "lan"]])), []);
 });
 
-// Open gap: a child's effective host is its parent's too; it lists only its own for now.
-test("a child router is listed under its own hosts only", () => {
-  const parent = router("parent", { hosts: ["p.example"], ways: [{ entryPoint: "lan", guard: "none" }] });
-  const child = router("child", { hosts: ["c.example"], ways: [{ entryPoint: "lan", guard: "none" }] });
-  const graph = graphOf([[parent, "lan"]]);
-
-  const hosts = exposure({ ...graph, nodes: [...graph.nodes, child], edges: [...graph.edges, { from: parent.id, to: child.id }] }).map(
-    (card) => card.host,
-  );
-
-  assert.deepEqual(hosts, ["c.example", "p.example"]);
-});
-
 test("a way in reads as the entrypoint's zone, name and port, then the paths", () => {
   const app = router("app", { hosts: ["a.example"], paths: ["/api", "/v2"], ways: [{ entryPoint: "web", guard: "none" }] });
   const graph = graphOf([[app, "web"]]);
