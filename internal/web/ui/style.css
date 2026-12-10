@@ -655,11 +655,6 @@ svg.has-selection .edge-label:not(.lit) {
   outline: none;
 }
 
-.node:focus-visible > rect:first-child {
-  stroke: var(--focus);
-  stroke-width: 3;
-}
-
 .node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
 .node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
@@ -678,6 +673,12 @@ svg.has-selection .edge-label:not(.lit) {
 .node.risk-danger > rect:first-child { stroke: var(--danger); stroke-width: 2.5; }
 .node.risk-warn > rect:first-child { stroke: var(--warn); stroke-width: 2; }
 .node.unused > rect:first-child { stroke-dasharray: 4 3; }
+
+/* Last, so the focus ring outranks a box's kind and risk borders. */
+.node:focus-visible > rect:first-child {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
 
 /* Gates: a middleware by role, or the gap where a login is missing. */
 .node .pill { stroke-width: 1.2; fill: var(--gate-fill, var(--paper)); stroke: var(--gate-stroke, var(--muted)); }

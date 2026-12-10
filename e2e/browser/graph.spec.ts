@@ -548,11 +548,14 @@ test("a focused entrypoint or risky router shows the focus ring", async ({ page 
   await openWith(page, publicWithoutLogin);
   const focusColour = await paletteColourOf(page, "--focus");
 
-  for (const node of [nodesOf(page, "entrypoint"), nodesOf(page, "router")]) {
-    await node.focus();
-    expect(await node.locator(":first-child").evaluate((box) => getComputedStyle(box).stroke)).toBe(focusColour);
-  }
+  expect(await focusedStrokeOf(nodesOf(page, "entrypoint")), "entrypoint").toBe(focusColour);
+  expect(await focusedStrokeOf(nodesOf(page, "router")), "router").toBe(focusColour);
 });
+
+const focusedStrokeOf = async (node: Locator): Promise<string> => {
+  await node.focus();
+  return node.locator(":first-child").evaluate((box) => getComputedStyle(box).stroke);
+};
 
 // Findings come with Traefik's reasons; the "<b>bold</b>" middleware name
 // (e2e/dynamic.yaml) must arrive as literal text.
