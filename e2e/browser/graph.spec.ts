@@ -240,6 +240,16 @@ test("the search hides the cards of the hosts it doesn't match and fades their r
   expect(await opacityOf(nodesOf(page, "entrypoint")), "entrypoint kept").toBe(1);
 });
 
+// Both apply at once: a row the search drops fades further than one merely not selected.
+test("a row the search drops stays faded beyond the selection's dimming", async ({ page }) => {
+  await openWithAppSelected(page);
+  const dimmed = await opacityOf(row(page, "other"));
+
+  await search(page).fill("app");
+
+  await expect.poll(() => opacityOf(row(page, "other")), "filtered beyond dimmed").toBeLessThan(dimmed);
+});
+
 // A refresh draws new rows and cards: the search still typed must still apply.
 test("a refresh keeps the search's filtering", async ({ page }) => {
   await openWith(page, twoHosts);
