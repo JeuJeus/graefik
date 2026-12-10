@@ -126,6 +126,25 @@ h1 {
   background: var(--line);
 }
 
+/* A panel item that selects in the graph: reads as its text, acts as a button. */
+.pick {
+  all: unset;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pick:hover {
+  text-decoration: underline;
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.host-card[aria-current="true"] {
+  background: var(--note-soft);
+}
+
 .host-card.risk-danger h3::before { background: var(--danger); }
 .host-card.risk-warn h3::before { background: var(--warn); }
 
@@ -329,20 +348,6 @@ h2 {
   font-size: 1rem;
 }
 
-#details-rows {
-  padding-left: 1rem;
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
-
-#details-rows dt {
-  font-weight: 600;
-}
-
-#details-rows dd {
-  margin-left: 1rem;
-}
-
 /* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */
 #graph {
   display: flex;
@@ -450,6 +455,19 @@ h2 {
 .edge-label {
   font: 11px system-ui, sans-serif;
   fill: var(--muted);
+}
+
+/* A selection: its boxes and the edges between them stand out, the rest
+   fades. Lit boxes keep their own look (the border is their risk). */
+svg.has-selection .node:not(.lit),
+svg.has-selection .edge:not(.lit),
+svg.has-selection .edge-label:not(.lit) {
+  opacity: 0.25;
+}
+
+.edge.lit {
+  stroke: var(--focus);
+  stroke-width: 2.5;
 }
 
 .edge-label.upright {

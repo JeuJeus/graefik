@@ -1,5 +1,4 @@
 // The imperative shell of the UI: DOM and network access live only here.
-import { type DetailRow, type NodeDetails, nodeDetails } from "./details.ts";
 import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
 import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
@@ -8,6 +7,7 @@ import { type GraphJSON, parseGraphJSON } from "./graph.ts";
 import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
+import { selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 import { tabAfter } from "./tabs.ts";
 import {
   hopNotes,
@@ -22,15 +22,14 @@ import {
   traceRequestOf,
   verdictOf,
 } from "./trace.ts";
-import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
+import { boundsOf, fit, focus, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
 
 /** The page elements the UI works with. */
 type Page = {
   readonly status: HTMLElement;
   readonly refresh: HTMLButtonElement;
-  readonly details: HTMLElement;
-  readonly detailsTitle: HTMLElement;
-  readonly detailsRows: HTMLElement;
+  readonly panel: HTMLElement;
+  readonly exposureTab: HTMLElement;
   readonly drawing: SVGSVGElement;
   readonly viewport: SVGGElement;
   readonly edges: SVGGElement;
@@ -53,9 +52,8 @@ const findPage = (document: Document): Page | undefined => {
   const candidates = {
     status: document.querySelector<HTMLElement>("#status"),
     refresh: document.querySelector<HTMLButtonElement>("#refresh"),
-    details: document.querySelector<HTMLElement>("#details"),
-    detailsTitle: document.querySelector<HTMLElement>("#details-title"),
-    detailsRows: document.querySelector<HTMLElement>("#details-rows"),
+    panel: document.querySelector<HTMLElement>("#panel"),
+    exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
     drawing: document.querySelector<SVGSVGElement>("#graph svg"),
     viewport: document.querySelector<SVGGElement>("#viewport"),
     edges: document.querySelector<SVGGElement>("#edges"),
@@ -86,8 +84,14 @@ const isComplete = (candidates: { readonly [K in keyof Page]: Page[K] | null }):
 /** What the shell keeps between events: replaced as a whole, never changed in place. */
 type State = {
   readonly graph: GraphJSON;
-  // Drawn node → its id: ids are Traefik's, so they never go into the DOM.
-  readonly nodeIds: ReadonlyMap<Element, string>;
+  readonly drawn: Scene;
+  // Drawn node → its key, drawn edge or label → the keys of its ends, host
+  // card → its host: Traefik's names, so they never go into the DOM.
+  readonly nodeKeys: ReadonlyMap<Element, string>;
+  readonly edgeEnds: ReadonlyMap<Element, SceneEdge["ends"]>;
+  readonly hostCards: ReadonlyMap<Element, string>;
+  // A panel button → what it selects in the graph, worked out when clicked.
+  readonly picks: ReadonlyMap<Element, Choice>;
   // The trace form's entrypoints by option index: names never become option values.
   readonly entryPoints: readonly string[];
   // A host card's trace button → the request it traces.
@@ -105,9 +109,15 @@ type Ref = { current: State };
 
 const noGraph: GraphJSON = { nodes: [], edges: [] };
 
+const noSelection: Selection = { lit: new Set(), hosts: [] };
+
 const initialState: State = {
   graph: noGraph,
-  nodeIds: new Map(),
+  drawn: scene(noGraph),
+  nodeKeys: new Map(),
+  edgeEnds: new Map(),
+  hostCards: new Map(),
+  picks: new Map(),
   entryPoints: [],
   traceRequests: new Map(),
   traceRun: 0,
@@ -120,6 +130,7 @@ const initialState: State = {
 const mount = (page: Page): Promise<void> => {
   const state: Ref = { current: initialState };
   selectOnClickOrKey(page, state);
+  selectOnPanelPick(page, state);
   zoomOnWheel(page, state);
   panAndPinchOnPointers(page, state);
   switchTabsOnClickOrKey(page);
@@ -183,17 +194,25 @@ const load = async (page: Page, state: Ref): Promise<void> => {
 
 const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   const drawn = scene(graph);
-  const nodeIds = draw(page, drawn);
-  renderFindings(page.findings, findingItems(graph));
-  const traceRequests = renderHosts(page.hosts, graph, exposure(graph));
-  renderLanes(page.lanes, graph, lanes(graph));
-  renderDetails(page, undefined); // the selected node may be gone
+  const drawnElements = draw(page, drawn);
+  const panel = renderPanel(page, graph);
   renderTrace(page, graph, undefined); // a trace of old data must not pass for current
   page.traceStatus.textContent = "";
   page.traceButton.disabled = false; // a trace still on its way is dropped
   const entryPoints = renderEntryPoints(page, state, graph);
-  state.current = { ...state.current, graph, nodeIds, entryPoints, traceRequests, traceRun: state.current.traceRun + 1 };
+  const traceRun = state.current.traceRun + 1;
+  state.current = { ...state.current, graph, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
+  light(page, state, noSelection); // the selected boxes may be gone
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
+};
+
+type PanelElements = Pick<State, "hostCards" | "picks" | "traceRequests">;
+
+const renderPanel = (page: Page, graph: GraphJSON): PanelElements => {
+  const findingPicks = renderFindings(page.findings, graph, findingItems(graph));
+  const hosts = renderHosts(page.hosts, graph, exposure(graph));
+  const lanePicks = renderLanes(page.lanes, graph, lanes(graph));
+  return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };
 };
 
 // Measured like the pointers (pointOf), so fit and gestures share one box.
@@ -207,12 +226,13 @@ const setView = (page: Page, state: Ref, view: Viewport): void => {
   page.viewport.setAttribute("transform", transformOf(view));
 };
 
-const draw = (page: Page, drawn: Scene): ReadonlyMap<Element, string> => {
+const draw = (page: Page, drawn: Scene): Pick<State, "nodeKeys" | "edgeEnds"> => {
   const document = page.drawing.ownerDocument;
-  const nodes = drawn.nodes.map((node) => [nodeElement(document, node), node.id] as const);
-  page.edges.replaceChildren(...drawn.edges.flatMap((edge) => edgeElements(document, edge)));
+  const nodes = drawn.nodes.map((node) => [nodeElement(document, node), node.key] as const);
+  const edges = drawn.edges.flatMap((edge) => edgeElements(document, edge).map((element) => [element, edge.ends] as const));
+  page.edges.replaceChildren(...edges.map(([element]) => element));
   page.nodes.replaceChildren(...nodes.map(([element]) => element));
-  return new Map(nodes);
+  return { nodeKeys: new Map(nodes), edgeEnds: new Map(edges) };
 };
 
 // A button for assistive technology and the keyboard; the name only as text.
@@ -258,8 +278,8 @@ const svgElement = (document: Document, tag: string, attributes: Readonly<Record
   return element;
 };
 
-// Bound once, on the drawing: a click or Enter/Space on a node shows its
-// details; on the background or an edge it hides them. A drag is no click.
+// Bound once, on the drawing: a click or Enter/Space on a node selects it;
+// on the background or an edge it clears the selection. A drag is no click.
 const selectOnClickOrKey = (page: Page, state: Ref): void => {
   page.drawing.addEventListener("click", (event) => {
     if (state.current.dragged) return;
@@ -272,10 +292,53 @@ const selectOnClickOrKey = (page: Page, state: Ref): void => {
   });
 };
 
+// Selecting in the graph never moves the view: the box is where the user looks.
 const select = (page: Page, state: Ref, target: EventTarget | null): void => {
   const node = target instanceof Element ? target.closest(".node") : null;
-  const id = node === null ? undefined : state.current.nodeIds.get(node);
-  renderDetails(page, id === undefined ? undefined : nodeDetails(state.current.graph, id));
+  const key = node === null ? undefined : state.current.nodeKeys.get(node);
+  const selection = key === undefined ? noSelection : selectDrawn(state.current.graph, key);
+  light(page, state, selection);
+  showFirstCard(page, state, selection);
+};
+
+// Lights the selected boxes and the edges between them, dims the rest, and
+// marks the selected hosts' cards. Classes are known values only.
+const light = (page: Page, state: Ref, selection: Selection): void => {
+  page.drawing.classList.toggle("has-selection", selection.lit.size > 0);
+  state.current.nodeKeys.forEach((key, element) => {
+    element.classList.toggle("lit", selection.lit.has(key));
+  });
+  state.current.edgeEnds.forEach((ends, element) => {
+    element.classList.toggle("lit", ends.every((key) => selection.lit.has(key)));
+  });
+  state.current.hostCards.forEach((host, card) => {
+    card.setAttribute("aria-current", String(selection.hosts.includes(host)));
+  });
+};
+
+const showFirstCard = (page: Page, state: Ref, selection: Selection): void => {
+  const first = [...state.current.hostCards].find(([, host]) => selection.hosts.includes(host));
+  if (first === undefined) return;
+  selectTab(page, page.exposureTab);
+  first[0].scrollIntoView({ block: "nearest" });
+};
+
+// Bound once, on the panel: a host card's name, a finding or a route selects
+// in the graph and brings the selection into view.
+const selectOnPanelPick = (page: Page, state: Ref): void => {
+  page.panel.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("button") : null;
+    const pick = button === null ? undefined : state.current.picks.get(button);
+    if (pick === undefined) return;
+    lightAndFocus(page, state, pick(state.current.graph));
+  });
+};
+
+const lightAndFocus = (page: Page, state: Ref, selection: Selection): void => {
+  light(page, state, selection);
+  const boxes = state.current.drawn.nodes.filter((node) => selection.lit.has(node.key)).map((node) => node.box);
+  if (boxes.length === 0) return;
+  setView(page, state, focus(state.current.view, boundsOf(boxes), sizeOf(page.drawing)));
 };
 
 const zoomOnWheel = (page: Page, state: Ref): void => {
@@ -338,52 +401,61 @@ const pointOf = (page: Page, event: MouseEvent): Point => {
   return { x: event.clientX - area.left, y: event.clientY - area.top };
 };
 
-// Text only: the details are Traefik's names and messages.
-const renderDetails = (page: Page, details: NodeDetails | undefined): void => {
-  page.details.toggleAttribute("hidden", details === undefined);
-  page.detailsTitle.textContent = details?.title ?? "";
-  const document = page.detailsRows.ownerDocument;
-  page.detailsRows.replaceChildren(...(details?.rows ?? []).flatMap((row) => detailRow(document, row)));
-};
-
-const detailRow = (document: Document, row: DetailRow): readonly HTMLElement[] => [
-  textElement(document, "dt", row.term),
-  ...row.values.map((value) => textElement(document, "dd", value)),
-];
-
 // Traefik's names and messages are attacker-controllable: text only, never HTML.
 const levelNames: Readonly<Record<Level, string>> = { error: "Error", warning: "Warning", note: "Note" };
 
-const renderFindings = (list: HTMLElement, items: readonly FindingItem[]): void => {
-  list.replaceChildren(...items.map((item) => findingElement(list.ownerDocument, item)));
+// A panel button and what it selects in the graph shown.
+type PanelPick = readonly [Element, Choice];
+type Choice = (graph: GraphJSON) => Selection;
+
+// Each finding's title is a button that selects its node.
+const renderFindings = (list: HTMLElement, graph: GraphJSON, items: readonly FindingItem[]): readonly PanelPick[] => {
+  const drawn = items.map((item) => findingElement(list.ownerDocument, graph, item));
+  list.replaceChildren(...drawn.map(([element]) => element));
+  return drawn.map(([, pick]) => pick);
 };
 
-const findingElement = (document: Document, item: FindingItem): HTMLElement =>
-  classed(
-    parentElement(document, "li", [
-      textElement(document, "strong", `${item.level === undefined ? "" : levelNames[item.level]} ${item.title}`.trim()),
-      textElement(document, "code", item.subject),
-      textElement(document, "p", item.detail),
-    ]),
+const findingElement = (document: Document, graph: GraphJSON, item: FindingItem): readonly [HTMLElement, PanelPick] => {
+  const title = textElement(document, "strong", `${item.level === undefined ? "" : levelNames[item.level]} ${item.title}`.trim());
+  const button = pickButton(document, [title]);
+  const element = classed(
+    parentElement(document, "li", [button, textElement(document, "code", item.subject), textElement(document, "p", item.detail)]),
     ["finding", ...(item.level === undefined ? [] : [`level-${item.level}`])],
   );
+  return [element, [button, (shown) => selectNode(shown, item.node)]];
+};
+
+const pickButton = (document: Document, children: readonly Node[]): HTMLButtonElement => {
+  const button = classed(parentElement(document, "button", children), ["pick"]);
+  button.setAttribute("type", "button");
+  return button;
+};
 
 // Each drawn trace button with the request it traces.
 type TraceButtons = readonly (readonly [Element, TraceRequest])[];
 
-const renderHosts = (container: HTMLElement, graph: GraphJSON, cards: readonly HostCard[]): ReadonlyMap<Element, TraceRequest> => {
+// A drawn host card, the pick its name is, and its trace buttons.
+type DrawnHost = { readonly element: HTMLElement; readonly host: string; readonly pick: PanelPick; readonly traceButtons: TraceButtons };
+
+const renderHosts = (container: HTMLElement, graph: GraphJSON, cards: readonly HostCard[]): PanelElements => {
   const drawn = cards.map((card) => hostElement(container.ownerDocument, graph, card));
-  container.replaceChildren(...drawn.map(([element]) => element));
-  return new Map(drawn.flatMap(([, buttons]) => buttons));
+  container.replaceChildren(...drawn.map((host) => host.element));
+  return {
+    hostCards: new Map(drawn.map((host) => [host.element, host.host])),
+    picks: new Map(drawn.map((host) => host.pick)),
+    traceRequests: new Map(drawn.flatMap((host) => host.traceButtons)),
+  };
 };
 
-const hostElement = (document: Document, graph: GraphJSON, card: HostCard): readonly [HTMLElement, TraceButtons] => {
+const hostElement = (document: Document, graph: GraphJSON, card: HostCard): DrawnHost => {
   const ways = card.ways.map((way) => wayElement(document, graph, { host: card.host, way }));
+  const name = pickButton(document, [document.createTextNode(card.host)]);
   const element = classed(
-    parentElement(document, "section", [textElement(document, "h3", card.host), ...ways.map(([way]) => way)]),
+    parentElement(document, "section", [parentElement(document, "h3", [name]), ...ways.map(([way]) => way)]),
     ["host-card", ...(card.risk === undefined ? [] : [`risk-${card.risk}`])],
   );
-  return [element, ways.flatMap(([, buttons]) => buttons)];
+  const pick: PanelPick = [name, (shown) => selectHosts(shown, [card.host])];
+  return { element, host: card.host, pick, traceButtons: ways.flatMap(([, buttons]) => buttons) };
 };
 
 // Its entrypoint and paths, then its gates (the entrypoint's first, then the
@@ -472,6 +544,7 @@ const trace = async (page: Page, state: Ref): Promise<void> => {
   page.traceButton.disabled = false;
   renderTrace(page, state.current.graph, typeof traced === "string" ? undefined : traced);
   page.traceStatus.textContent = typeof traced === "string" ? traced : "";
+  lightAndFocus(page, state, typeof traced === "string" ? noSelection : selectTrace(traced));
 };
 
 // The trace, or why there is none; the console says more, for debugging.
@@ -518,33 +591,36 @@ const stepElement = (document: Document, step: Step): HTMLElement =>
     ["step"],
   );
 
-const renderLanes = (pane: HTMLElement, graph: GraphJSON, all: readonly Lane[]): void => {
-  pane.replaceChildren(...all.map((lane) => laneElement(pane.ownerDocument, graph, lane)));
+// Each route's rule is a button that selects its row.
+const renderLanes = (pane: HTMLElement, graph: GraphJSON, all: readonly Lane[]): readonly PanelPick[] => {
+  const drawn = all.map((lane) => laneElement(pane.ownerDocument, graph, lane));
+  pane.replaceChildren(...drawn.map(([element]) => element));
+  return drawn.flatMap(([, picks]) => picks);
 };
 
-const laneElement = (document: Document, graph: GraphJSON, lane: Lane): HTMLElement =>
-  classed(
-    parentElement(document, "section", [
-      parentElement(document, "h3", [
-        document.createTextNode(entryPointTitle(lane.entryPoint)),
-        textElement(document, "span", zoneText(lane.entryPoint)),
-      ]),
-      ...lane.routes.map((route) => routeElement(document, graph, route)),
-    ]),
-    ["lane"],
-  );
+const laneElement = (document: Document, graph: GraphJSON, lane: Lane): readonly [HTMLElement, readonly PanelPick[]] => {
+  const routes = lane.routes.map((route) => routeElement(document, graph, route));
+  const heading = parentElement(document, "h3", [
+    document.createTextNode(entryPointTitle(lane.entryPoint)),
+    textElement(document, "span", zoneText(lane.entryPoint)),
+  ]);
+  return [classed(parentElement(document, "section", [heading, ...routes.map(([route]) => route)]), ["lane"]), routes.map(([, pick]) => pick)];
+};
 
 // Priority, rule (or the name when there is none), gates, then notes.
-const routeElement = (document: Document, graph: GraphJSON, route: Route): HTMLElement =>
-  classed(
+const routeElement = (document: Document, graph: GraphJSON, route: Route): readonly [HTMLElement, PanelPick] => {
+  const rule = pickButton(document, [textElement(document, "code", route.router.rule ?? route.router.name)]);
+  const element = classed(
     parentElement(document, "div", [
       classed(textElement(document, "span", route.router.priority ?? ""), ["priority"]),
-      textElement(document, "code", route.router.rule ?? route.router.name),
+      rule,
       chipsElement(document, graph, route.row),
       ...routeNotes(route).map((note) => textElement(document, "small", note)),
     ]),
     ["route", ...(route.row.depth > 0 ? ["child"] : []), ...(route.router.status === "disabled" ? ["disabled"] : [])],
   );
+  return [element, [rule, (shown) => selectRow(shown, route.row)]];
+};
 
 const chipElement = (document: Document, gate: Gate): HTMLElement =>
   classed(

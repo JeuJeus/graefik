@@ -21,6 +21,9 @@ The Trace tab shows where a URL arriving on an entrypoint goes: the verdict
 routers and their middlewares to the service, and routers that might take the
 request instead. Each way in on a host card has a Trace button that fills
 the form (and runs it when the host and path are exact).
+Graph and panel stay in step: clicking a router selects its hosts, lighting
+every way into them and marking their cards; a host card's name, a finding,
+a route or a trace lights its part of the graph and brings it into view.
 
 <!-- Screenshot: add with the request-flow UI. -->
 
