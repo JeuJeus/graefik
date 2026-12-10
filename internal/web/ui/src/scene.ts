@@ -60,14 +60,15 @@ export const scene = (graph: GraphJSON): Scene => {
       ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(used.has(item.id)))),
     ],
     edges: edgesOf(graph, placed),
-    bounds: sceneBounds(graph, placed),
+    bounds: sceneBounds(graph, placed, used),
   };
 };
 
-// Every box, and every gutter a redirect runs in.
-const sceneBounds = (graph: GraphJSON, placed: Columns): Box =>
+// Every box, every note beside an unused service, and every gutter a redirect runs in.
+const sceneBounds = (graph: GraphJSON, placed: Columns, used: ReadonlySet<string>): Box =>
   boundsOf([
     ...[...placed.entryPoints, ...placed.rows, ...placed.services].map((item) => item.box),
+    ...placed.services.filter((item) => !used.has(item.id)).map((item) => unusedNoteBox(item.box)),
     ...redirectsOf(graph, placed.entryPoints)
       .filter((redirect) => redirect.around)
       .map(gutterBox),
@@ -213,10 +214,20 @@ const serviceLook =
     classes: isUsed ? [] : ["unused"],
   });
 
+const unusedText = "unused";
+
 const unusedNote = (box: Box): Part => ({
   tag: "text",
   attributes: { x: String(box.width + unusedNoteGap), y: String(serviceLine.baseline), class: "sub" },
-  text: "unused",
+  text: unusedText,
+});
+
+// Where the note beside an unused service is written, for the bounds.
+const unusedNoteBox = (box: Box): Box => ({
+  x: box.x + box.width + unusedNoteGap,
+  y: box.y,
+  width: unusedText.length * characterWidths.sub,
+  height: box.height,
 });
 
 const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
