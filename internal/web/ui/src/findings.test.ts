@@ -10,6 +10,7 @@ const graphWith = (findings: readonly FindingJSON[]): GraphJSON => ({
   findings,
 });
 
+// The node id stays with the item, so the panel can select the node in the graph.
 test("findings come errors first, then warnings, then notes, each naming its node", () => {
   const items = findingItems(
     graphWith([
@@ -20,9 +21,9 @@ test("findings come errors first, then warnings, then notes, each naming its nod
   );
 
   assert.deepEqual(items, [
-    { level: "error", title: "An error", subject: "app@file", detail: "" },
-    { level: "warning", title: "A warning", subject: "gone@file", detail: "" },
-    { level: "note", title: "A note", subject: "app@file", detail: "why" },
+    { level: "error", title: "An error", node: "router:app@file", subject: "app@file", detail: "" },
+    { level: "warning", title: "A warning", node: "router:gone@file", subject: "gone@file", detail: "" },
+    { level: "note", title: "A note", node: "router:app@file", subject: "app@file", detail: "why" },
   ]);
 });
 

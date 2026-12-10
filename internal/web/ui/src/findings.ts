@@ -4,7 +4,13 @@ import type { FindingJSON, GraphJSON } from "./graph.ts";
 export type Level = "error" | "warning" | "note";
 
 /** A finding as the panel lists it; level is undefined for one the UI doesn't know. */
-export type FindingItem = { readonly level: Level | undefined; readonly title: string; readonly subject: string; readonly detail: string };
+export type FindingItem = {
+  readonly level: Level | undefined;
+  readonly title: string;
+  readonly node: string;
+  readonly subject: string;
+  readonly detail: string;
+};
 
 const levels: readonly Level[] = ["error", "warning", "note"];
 
@@ -18,6 +24,7 @@ export const findingItems = (graph: GraphJSON): readonly FindingItem[] => {
 const toItem = (finding: FindingJSON, subject: string): FindingItem => ({
   level: levels.find((level) => level === finding.level),
   title: finding.title,
+  node: finding.node,
   subject,
   detail: finding.detail ?? "",
 });
