@@ -218,22 +218,16 @@ type edgeResponse struct {
 
 func toResponse(routingGraph graph.Graph) graphResponse {
 	return graphResponse{
-		Nodes: lo.Map(routingGraph.Nodes, func(n graph.Node, _ int) nodeResponse { return toNodeResponse(n) }),
-		Edges: lo.Map(routingGraph.Edges, func(e graph.Edge, _ int) edgeResponse { return toEdgeResponse(e) }),
-		Middlewares: lo.Map(routingGraph.Middlewares, func(m graph.Middleware, _ int) middlewareResponse {
-			return toMiddlewareResponse(m)
-		}),
-		RouterOrders: lo.Map(routingGraph.RouterOrders, func(o graph.RouterOrder, _ int) routerOrderResponse {
-			return toRouterOrderResponse(o)
-		}),
-		ChildOrders: lo.Map(routingGraph.ChildOrders, func(o graph.ChildOrder, _ int) childOrderResponse {
-			return toChildOrderResponse(o)
-		}),
-		Findings: lo.Map(routingGraph.Findings, func(f graph.Finding, _ int) findingResponse { return toFindingResponse(f) }),
+		Nodes:        lo.Map(routingGraph.Nodes, toNodeResponse),
+		Edges:        lo.Map(routingGraph.Edges, toEdgeResponse),
+		Middlewares:  lo.Map(routingGraph.Middlewares, toMiddlewareResponse),
+		RouterOrders: lo.Map(routingGraph.RouterOrders, toRouterOrderResponse),
+		ChildOrders:  lo.Map(routingGraph.ChildOrders, toChildOrderResponse),
+		Findings:     lo.Map(routingGraph.Findings, toFindingResponse),
 	}
 }
 
-func toNodeResponse(n graph.Node) nodeResponse {
+func toNodeResponse(n graph.Node, _ int) nodeResponse {
 	return nodeResponse{
 		ID:                    n.ID.String(),
 		Kind:                  string(n.ID.Kind),
@@ -256,12 +250,12 @@ func toNodeResponse(n graph.Node) nodeResponse {
 		Paths:                 n.Paths.Values,
 		PathPatterns:          n.Paths.Patterns,
 		AnyPath:               n.Paths.Any,
-		Ways:                  lo.Map(n.Ways, func(way graph.Way, _ int) wayResponse { return toWayResponse(way) }),
+		Ways:                  lo.Map(n.Ways, toWayResponse),
 		EntryPointRedirect:    n.EntryPointRedirect,
 	}
 }
 
-func toWayResponse(way graph.Way) wayResponse {
+func toWayResponse(way graph.Way, _ int) wayResponse {
 	return wayResponse{EntryPoint: way.EntryPoint, Guard: cmp.Or(string(way.Guard), "none")}
 }
 
@@ -277,18 +271,18 @@ func toEffectiveHostsResponse(h *graph.Hosts) *hostsResponse {
 	return &response
 }
 
-func toEdgeResponse(e graph.Edge) edgeResponse {
+func toEdgeResponse(e graph.Edge, _ int) edgeResponse {
 	return edgeResponse{From: e.From.String(), To: e.To.String()}
 }
 
-func toMiddlewareResponse(m graph.Middleware) middlewareResponse {
+func toMiddlewareResponse(m graph.Middleware, _ int) middlewareResponse {
 	return middlewareResponse{
 		Name: m.Name, Type: m.Type, Status: string(m.Status), SourceRanges: m.SourceRanges, Chain: m.Chain,
 		Role: string(m.Role),
 	}
 }
 
-func toRouterOrderResponse(o graph.RouterOrder) routerOrderResponse {
+func toRouterOrderResponse(o graph.RouterOrder, _ int) routerOrderResponse {
 	return routerOrderResponse{
 		EntryPoint:     o.EntryPoint,
 		TLS:            o.TLS,
@@ -298,7 +292,7 @@ func toRouterOrderResponse(o graph.RouterOrder) routerOrderResponse {
 	}
 }
 
-func toChildOrderResponse(o graph.ChildOrder) childOrderResponse {
+func toChildOrderResponse(o graph.ChildOrder, _ int) childOrderResponse {
 	return childOrderResponse{
 		Parent:         o.Parent,
 		Routers:        o.Routers,
@@ -311,7 +305,7 @@ func toTieResponse(t graph.Tie, _ int) tieResponse {
 	return tieResponse{First: t.First, Second: t.Second}
 }
 
-func toFindingResponse(f graph.Finding) findingResponse {
+func toFindingResponse(f graph.Finding, _ int) findingResponse {
 	return findingResponse{
 		Check:         string(f.Check),
 		Level:         string(f.Level),

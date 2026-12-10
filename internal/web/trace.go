@@ -68,11 +68,11 @@ func writeTrace(w http.ResponseWriter, r *http.Request, logger *slog.Logger, rou
 		logger.ErrorContext(r.Context(), "trace request", "error", err)
 		http.Error(w, "trace failed", http.StatusInternalServerError)
 	default:
-		writeJSON(w, r, logger, traceResponse{Hops: lo.Map(hops, func(h graph.Trace, _ int) hopResponse { return toHopResponse(h) })})
+		writeJSON(w, r, logger, traceResponse{Hops: lo.Map(hops, toHopResponse)})
 	}
 }
 
-func toHopResponse(h graph.Trace) hopResponse {
+func toHopResponse(h graph.Trace, _ int) hopResponse {
 	return hopResponse{
 		EntryPoint: h.EntryPoint, TLS: h.TLS, Outcome: string(h.Outcome),
 		Candidates: h.Candidates, Tied: h.Tied, PrecedenceOver: h.PrecedenceOver,
