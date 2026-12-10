@@ -934,24 +934,55 @@ const illegible = async (texts: readonly Locator[]): Promise<readonly string[]> 
   return names.filter((_, index) => (ratios[index] ?? 0) < 4.5);
 };
 
-(["light", "dark"] as const).forEach((colorScheme) => {
-  test.describe(`in ${colorScheme} mode`, () => {
+// Every theme on either system: a chosen theme must hold up against the
+// system's opposite, the native controls included.
+const legibilityCases = (["light", "dark"] as const).flatMap((colorScheme) =>
+  (["system", "light", "dark"] as const).map((theme) => ({ colorScheme, theme })),
+);
+
+// The theme a visit starts with, as if chosen on an earlier one.
+const storeTheme = (page: Page, theme: string): Promise<void> =>
+  page.addInitScript((stored) => {
+    localStorage.setItem("graefik-theme", stored);
+  }, theme);
+
+const headerAndPanelText = (page: Page): readonly Locator[] => [
+  page.locator("h1"),
+  page.locator("#status"),
+  page.locator("#refresh"),
+  themeButton(page),
+  search(page),
+  page.getByRole("tab", { name: "Lanes" }),
+  page.locator("#findings li").first(),
+  hostName(page, "app.example"),
+];
+
+const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
+  page.getByRole("button", { name: "Findings only" }),
+  page.locator("#help-title"),
+  page.locator("#help-dialog dd").first(),
+  page.locator("#help-dialog kbd").first(),
+  page.locator("#help-close"),
+];
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`on a ${colorScheme} system with the ${theme} theme`, () => {
     test.use({ colorScheme });
 
     test("header and panel text is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
       await openWith(page, withWarning);
 
-      expect(
-        await illegible([
-          page.locator("h1"),
-          page.locator("#status"),
-          page.locator("#refresh"),
-          search(page),
-          page.getByRole("tab", { name: "Lanes" }),
-          page.locator("#findings li").first(),
-          hostName(page, "app.example"),
-        ]),
-      ).toEqual([]);
+      expect(await illegible(headerAndPanelText(page))).toEqual([]);
+    });
+
+    test("the pressed Findings only button and the help are legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, withWarning);
+      await page.getByRole("button", { name: "Findings only" }).click();
+      await page.locator("#help").click();
+
+      expect(await illegible(pressedButtonAndHelpText(page))).toEqual([]);
     });
   });
 });
