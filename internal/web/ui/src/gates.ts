@@ -19,16 +19,28 @@ export const gates = (graph: GraphJSON, row: Row): readonly Gate[] => {
 
 const ownGates = (graph: GraphJSON, router: NodeJSON): readonly Gate[] => {
   const prepended = prependedOf(router);
-  return (router.middlewares ?? []).slice(prepended.length).map((name) => ({
-    label: withoutProvider(name),
-    classes: [roleClass(graph, name), ...(prepended.includes(name) ? ["twice"] : [])],
-  }));
+  return (router.middlewares ?? []).slice(prepended.length).map((name) => {
+    const gate = middlewareGate(graph, name);
+    return { ...gate, classes: [...gate.classes, ...(prepended.includes(name) ? ["twice"] : [])] };
+  });
 };
 
 /** The middlewares the row's entrypoint runs before the router's own, by role, marked ep. */
 export const entryPointGates = (graph: GraphJSON, row: Row): readonly Gate[] => {
   const router = graph.nodes.find((node) => node.id === row.router);
-  return prependedOf(router).map((name) => ({ label: withoutProvider(name), classes: [roleClass(graph, name), "ep"] }));
+  return prependedOf(router).map((name) => entryPointGate(graph, name));
+};
+
+/** A middleware as a chip: its name without the provider, classed by its role. */
+export const middlewareGate = (graph: GraphJSON, name: string): Gate => ({
+  label: withoutProvider(name),
+  classes: [roleClass(graph, name)],
+});
+
+/** A middleware the entrypoint runs first, as a chip marked ep. */
+export const entryPointGate = (graph: GraphJSON, name: string): Gate => {
+  const gate = middlewareGate(graph, name);
+  return { ...gate, classes: [...gate.classes, "ep"] };
 };
 
 const prependedOf = (router: NodeJSON | undefined): readonly string[] =>
