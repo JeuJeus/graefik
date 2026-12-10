@@ -623,7 +623,12 @@ const press = (state: Ref, pointerId: number, point: Point): void => {
 };
 
 // Captured only once it is a drag, so a plain click still reaches the node.
+// No button held means its release went elsewhere (a context menu took it).
 const move = (page: Page, state: Ref, event: PointerEvent): void => {
+  if (isReleased(event)) {
+    release(state, event.pointerId);
+    return;
+  }
   const before = state.current.pointers;
   if (!before.has(event.pointerId)) return;
   const point = pointOf(page, event);
@@ -634,6 +639,8 @@ const move = (page: Page, state: Ref, event: PointerEvent): void => {
   page.drawing.setPointerCapture(event.pointerId);
   setView(page, state, follow(state.current.view, [...before.values()], [...after.values()]));
 };
+
+const isReleased = (event: PointerEvent): boolean => event.buttons === 0;
 
 // A hand on a mouse or a finger on glass wobbles a little during a click.
 const dragThreshold = 4;
