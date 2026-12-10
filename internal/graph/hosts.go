@@ -160,6 +160,11 @@ func narrowed(child, parent Hosts) Hosts {
 	}
 }
 
+// isUnreached reports whether no request host gets through h.
+func isUnreached(h Hosts) bool {
+	return namesNone(h) && !h.Any
+}
+
 // namesNone reports whether h names no host: its rule matches any or wasn't read.
 func namesNone(h Hosts) bool {
 	return len(h.Names) == 0 && len(h.Patterns) == 0

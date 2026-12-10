@@ -29,6 +29,7 @@ const (
 	CheckRunsTwice          Check = "runs-twice"           // a middleware on both entrypoint and router
 	CheckUnusedService      Check = "unused-service"       // a service no router uses
 	CheckUnknownZone        Check = "unknown-zone"         // an unknown-zone entrypoint serves without login
+	CheckUnreachableChild   Check = "unreachable-child"    // a child naming hosts its parents never pass
 )
 
 // Finding is something about the routing an operator should look at.
@@ -71,6 +72,7 @@ func findings(nodes []Node, view exposureView) []Finding {
 			lo.T2(duplicateFinding(n, listed)),
 			lo.T2(unusedServiceFinding(n, edges)),
 			lo.T2(unknownZoneFinding(n, view)),
+			lo.T2(unreachableChildFinding(n, view)),
 		)
 	})
 }
@@ -83,6 +85,20 @@ func present(candidates ...lo.Tuple2[Finding, bool]) []Finding {
 // routerFinding is a finding about the router n.
 func routerFinding(n Node, check Check, level Level, title, detail string) Finding {
 	return Finding{Check: check, Level: level, Node: n.ID, Router: n.ID.Name, Hosts: reachedHosts(n), Title: title, Detail: detail}
+}
+
+// unreachableChildFinding reports a child whose own hosts its parents never
+// pass, so no request reaches it. A child whose rule names no host (or
+// wasn't read) is not one: it narrows nothing.
+func unreachableChildFinding(n Node, view exposureView) (Finding, bool) {
+	if n.EffectiveHosts == nil || !isUnreached(*n.EffectiveHosts) || namesNone(n.Hosts) {
+		return Finding{}, false
+	}
+	passed := lo.Uniq(lo.FlatMap(view.parents[n.ID], func(parent NodeID, _ int) []string {
+		return reachedHosts(view.byID[parent]).Names
+	}))
+	detail := "its hosts: " + strings.Join(n.Hosts.Names, ", ") + "; its parents pass: " + strings.Join(passed, ", ")
+	return routerFinding(n, CheckUnreachableChild, LevelWarning, "Child router no request reaches", detail), true
 }
 
 // reachedHosts are the hosts a request can have when it reaches router n:
