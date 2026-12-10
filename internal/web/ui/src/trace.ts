@@ -121,3 +121,14 @@ export const hopRisk = (graph: GraphJSON, hop: HopJSON): Risk | undefined => {
   const depth = (hop.routers ?? []).length - 1;
   return riskOf(graph, { router: `router:${last.name}`, entryPoint: `entrypoint:${hop.entryPoint}`, depth });
 };
+
+// Go answers 400 for an unknown entrypoint or an invalid URL, 502 when
+// Traefik's routing can't be fetched.
+const failures: ReadonlyMap<number, string> = new Map([
+  [400, "the URL or the entrypoint is not valid"],
+  [502, "routing data unavailable"],
+]);
+
+/** Why a trace failed, by the HTTP status of the answer (none if there was none). */
+export const traceFailureText = (status: number | undefined): string =>
+  `Not traced: ${failures.get(status ?? 0) ?? "the trace failed"}`;

@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON } from "./graph.ts";
-import { hopNotes, type HopJSON, hopRisk, parseTraceJSON, pathOf, type Step, verdictOf } from "./trace.ts";
+import {
+  hopNotes,
+  type HopJSON,
+  hopRisk,
+  parseTraceJSON,
+  pathOf,
+  type Step,
+  traceFailureText,
+  verdictOf,
+} from "./trace.ts";
 
 const routed = {
   hops: [
@@ -132,4 +141,13 @@ test("a hop that reaches no service has no risk", () => {
   const stopped = hop({ entryPoint: "websecure", outcome: "rejected", routers: [{ name: "open@file" }], rejectedBy: "x" });
 
   assert.equal(hopRisk(exposed, stopped), undefined);
+});
+
+test("a failed trace says why in fixed words, never the server's", () => {
+  assert.deepEqual([400, 502, 500, undefined].map(traceFailureText), [
+    "Not traced: the URL or the entrypoint is not valid",
+    "Not traced: routing data unavailable",
+    "Not traced: the trace failed",
+    "Not traced: the trace failed",
+  ]);
 });

@@ -16,6 +16,10 @@ host with its ways in: which entrypoint reaches it, from where (Internet, LAN or
 unknown), and which middlewares guard it, or that no login does.
 The Lanes tab lists each entrypoint's routers in the order Traefik tries them,
 with priority and rule, and notes where that order is undefined.
+The Trace tab shows where a URL arriving on an entrypoint goes: the verdict
+(reaches a service, 404, redirected, rejected), the path through entrypoint,
+routers and their middlewares to the service, and routers that might take the
+request instead.
 
 <!-- Screenshot: add with the request-flow UI. -->
 

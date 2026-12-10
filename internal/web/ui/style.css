@@ -216,6 +216,59 @@ h1 {
   border-top-style: dashed;
 }
 
+/* Trace: where a URL goes, hop by hop; the verdict coloured as the graph draws its router. */
+#trace-form {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+#trace-form label {
+  display: grid;
+  gap: 2px;
+}
+
+#trace-form button {
+  justify-self: start;
+}
+
+.hop {
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.hop .verdict {
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border-left: 4px solid var(--line);
+  font-weight: 650;
+}
+
+.hop.risk-danger .verdict { border-color: var(--danger); background: var(--danger-soft); }
+.hop.risk-warn .verdict { border-color: var(--warn); background: var(--warn-soft); }
+
+.path {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding-left: 1.5rem;
+}
+
+.step {
+  overflow-wrap: anywhere;
+}
+
+.step > * {
+  margin-right: 6px;
+}
+
+.step small,
+.hop > small {
+  display: block;
+  color: var(--muted);
+}
+
 .chip small {
   margin-left: 4px;
   padding: 0 3px;

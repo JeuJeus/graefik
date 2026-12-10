@@ -286,6 +286,87 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
+// Trace: where a URL arriving on an entrypoint goes, as /api/trace says.
+const traced = {
+  hops: [
+    {
+      entryPoint: "web",
+      outcome: "routed",
+      entryPointMiddlewares: ["<i>headers</i>@file"],
+      routers: [{ name: "<b>app</b>", middlewares: ["strip@file"] }],
+      service: "app",
+      servers: ["http://10.0.0.2:80"],
+      candidates: ["by-header@file"],
+    },
+  ],
+};
+
+const traceOn = async (page: Page, entryPoint: string, url: string): Promise<void> => {
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByLabel("Entrypoint").selectOption({ label: entryPoint });
+  await page.getByLabel("URL").fill(url);
+  await page.getByRole("button", { name: "Trace", exact: true }).click();
+};
+
+test("the Trace tab offers the graph's entrypoints", async ({ page }) => {
+  await openWith(page, { ...chain, nodes: [...chain.nodes, { id: "entrypoint:lan", kind: "entrypoint", name: "lan" }] });
+
+  await page.getByRole("tab", { name: "Trace" }).click();
+
+  await expect(page.getByLabel("Entrypoint").locator("option")).toHaveText([/web/, /lan/]);
+});
+
+test("the Trace tab asks Go where the URL goes on the chosen entrypoint", async ({ page }) => {
+  await openWith(page, chain);
+  const asked = page.waitForRequest("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await traceOn(page, "web (Unknown reach)", "http://app.example/a b");
+
+  const query = new URL((await asked).url()).searchParams;
+  expect([query.get("entrypoint"), query.get("url")]).toEqual(["web", "http://app.example/a b"]);
+});
+
+test("the Trace tab shows the verdict and the path taken, Traefik's names as text", async ({ page }) => {
+  await openWith(page, chain);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await traceOn(page, "web (Unknown reach)", "http://app.example/");
+
+  const hop = page.locator("#trace-result .hop");
+  await expect(hop.locator(".verdict")).toHaveText("Reaches app");
+  await expect(hop.locator(".step")).toHaveText([/web/, /<b>app<\/b>/, /app.*http:\/\/10\.0\.0\.2:80/]);
+  await expect(hop.locator(".chip.ep")).toContainText("<i>headers</i>");
+  await expect(hop).toContainText("by-header@file is tried first");
+  await expect(hop.locator("b, i")).toHaveCount(0);
+});
+
+test("a URL Go rejects shows why, not the trace of before", async ({ page }) => {
+  await openWith(page, chain);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+  await traceOn(page, "web (Unknown reach)", "http://app.example/");
+  await page.unroute("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ status: 400, body: "invalid URL" }));
+
+  await traceOn(page, "web (Unknown reach)", "http://app.example/");
+
+  await expect(page.locator("#trace-status")).toHaveText("Not traced: the URL or the entrypoint is not valid");
+  await expect(page.locator("#trace-result .hop")).toHaveCount(0);
+});
+
+// e2e/dynamic.yaml: api on websecure passes /api/v1 on to its child api-v1.
+test("a trace against the real Traefik follows a parent router to its child", async ({ page }) => {
+  await openLoaded(page);
+  await page.getByRole("tab", { name: "Trace" }).click();
+  const websecure = await page.getByLabel("Entrypoint").locator("option", { hasText: "websecure" }).textContent();
+
+  await traceOn(page, websecure ?? "", "http://any.localhost/api/v1/users");
+
+  const hop = page.locator("#trace-result .hop");
+  await expect(hop.locator(".verdict")).toHaveText("Reaches whoami@file");
+  await expect(hop.locator(".step")).toHaveText([/websecure/, /^api@file/, /^api-v1@file/, /^whoami@file/]);
+});
+
 // The panel beside the graph has three views; one shows at a time.
 test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
   await openWith(page, chain);

@@ -48,7 +48,15 @@
         <div id="hosts"></div>
       </div>
       <div class="pane" role="tabpanel" id="pane-lanes" aria-labelledby="tab-lanes" hidden></div>
-      <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden></div>
+      <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden>
+        <form id="trace-form">
+          <label>Entrypoint <select id="trace-entrypoint"></select></label>
+          <label>URL <input id="trace-url" type="url" required placeholder="https://app.example/path"></label>
+          <button type="submit">Trace</button>
+        </form>
+        <p id="trace-status" role="status"></p>
+        <div id="trace-result"></div>
+      </div>
     </aside>
   </div>
 </body>

@@ -9,6 +9,17 @@ import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 import { tabAfter } from "./tabs.ts";
+import {
+  hopNotes,
+  type HopJSON,
+  hopRisk,
+  parseTraceJSON,
+  pathOf,
+  type Step,
+  traceFailureText,
+  type TraceJSON,
+  verdictOf,
+} from "./trace.ts";
 import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
 
 /** The page elements the UI works with. */
@@ -27,6 +38,12 @@ type Page = {
   readonly findings: HTMLElement;
   readonly hosts: HTMLElement;
   readonly lanes: HTMLElement;
+  readonly traceForm: HTMLFormElement;
+  readonly traceEntryPoint: HTMLSelectElement;
+  readonly traceURL: HTMLInputElement;
+  readonly traceButton: HTMLButtonElement;
+  readonly traceStatus: HTMLElement;
+  readonly traceResult: HTMLElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
@@ -45,9 +62,19 @@ const findPage = (document: Document): Page | undefined => {
     findings: document.querySelector<HTMLElement>("#findings"),
     hosts: document.querySelector<HTMLElement>("#hosts"),
     lanes: document.querySelector<HTMLElement>("#pane-lanes"),
+    ...findTracePane(document),
   };
   return isComplete(candidates) ? candidates : undefined;
 };
+
+const findTracePane = (document: Document) => ({
+  traceForm: document.querySelector<HTMLFormElement>("#trace-form"),
+  traceEntryPoint: document.querySelector<HTMLSelectElement>("#trace-entrypoint"),
+  traceURL: document.querySelector<HTMLInputElement>("#trace-url"),
+  traceButton: document.querySelector<HTMLButtonElement>("#trace-form button"),
+  traceStatus: document.querySelector<HTMLElement>("#trace-status"),
+  traceResult: document.querySelector<HTMLElement>("#trace-result"),
+});
 
 const isComplete = (candidates: { readonly [K in keyof Page]: Page[K] | null }): candidates is Page =>
   Object.values(candidates).every((element) => element !== null);
@@ -57,6 +84,8 @@ type State = {
   readonly graph: GraphJSON;
   // Drawn node → its id: ids are Traefik's, so they never go into the DOM.
   readonly nodeIds: ReadonlyMap<Element, string>;
+  // The trace form's entrypoints by option index: names never become option values.
+  readonly entryPoints: readonly string[];
   readonly view: Viewport;
   readonly pointers: ReadonlyMap<number, Point>;
   readonly pressedAt: Point | undefined;
@@ -71,6 +100,7 @@ const noGraph: GraphJSON = { nodes: [], edges: [] };
 const initialState: State = {
   graph: noGraph,
   nodeIds: new Map(),
+  entryPoints: [],
   view: { x: 0, y: 0, scale: 1 },
   pointers: new Map(),
   pressedAt: undefined,
@@ -83,6 +113,7 @@ const mount = (page: Page): Promise<void> => {
   zoomOnWheel(page, state);
   panAndPinchOnPointers(page, state);
   switchTabsOnClickOrKey(page);
+  traceOnSubmit(page, state);
   page.sheetHandle.addEventListener("click", () => {
     toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
   });
@@ -146,7 +177,9 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   renderHosts(page.hosts, graph, exposure(graph));
   renderLanes(page.lanes, graph, lanes(graph));
   renderDetails(page, undefined); // the selected node may be gone
-  state.current = { ...state.current, graph, nodeIds };
+  renderTrace(page, graph, undefined); // a trace of old data must not pass for current
+  page.traceStatus.textContent = "";
+  state.current = { ...state.current, graph, nodeIds, entryPoints: renderEntryPoints(page, state, graph) };
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
 };
 
@@ -341,10 +374,90 @@ const wayElement = (document: Document, graph: GraphJSON, way: Way): HTMLElement
     "via",
   ]);
 
-const chipsElement = (document: Document, graph: GraphJSON, row: Row): HTMLElement => {
-  const chips = [...entryPointGates(graph, row), ...gates(graph, row)].map((gate) => chipElement(document, gate));
-  return classed(parentElement(document, "span", chips), ["chips"]);
+const chipsElement = (document: Document, graph: GraphJSON, row: Row): HTMLElement =>
+  chipList(document, [...entryPointGates(graph, row), ...gates(graph, row)]);
+
+const chipList = (document: Document, all: readonly Gate[]): HTMLElement =>
+  classed(parentElement(document, "span", all.map((gate) => chipElement(document, gate))), ["chips"]);
+
+// The entrypoints a URL can be traced on, keeping the one chosen if it is still there.
+const renderEntryPoints = (page: Page, state: Ref, graph: GraphJSON): readonly string[] => {
+  const chosen = chosenEntryPoint(page, state);
+  const entryPoints = graph.nodes.filter((node) => node.kind === "entrypoint");
+  const options = entryPoints.map((node) => {
+    const option = textElement(page.traceEntryPoint.ownerDocument, "option", `${entryPointTitle(node)} (${zoneText(node)})`);
+    option.toggleAttribute("selected", node.name === chosen);
+    return option;
+  });
+  page.traceEntryPoint.replaceChildren(...options);
+  return entryPoints.map((node) => node.name);
 };
+
+const chosenEntryPoint = (page: Page, state: Ref): string | undefined =>
+  state.current.entryPoints[page.traceEntryPoint.selectedIndex];
+
+const traceOnSubmit = (page: Page, state: Ref): void => {
+  page.traceForm.addEventListener("submit", (event) => {
+    event.preventDefault(); // the page traces itself; the CSP forbids submitting forms
+    trace(page, state);
+  });
+};
+
+// One trace at a time (its button disabled meanwhile), so a slower earlier
+// answer cannot overwrite a newer one.
+const trace = async (page: Page, state: Ref): Promise<void> => {
+  const query = new URLSearchParams({ entrypoint: chosenEntryPoint(page, state) ?? "", url: page.traceURL.value });
+  page.traceStatus.textContent = "Tracing…";
+  page.traceButton.disabled = true;
+  const traced = await fetchTrace(`/api/trace?${query.toString()}`);
+  page.traceButton.disabled = false;
+  renderTrace(page, state.current.graph, typeof traced === "string" ? undefined : traced);
+  page.traceStatus.textContent = typeof traced === "string" ? traced : "";
+};
+
+// The trace, or why there is none; the console says more, for debugging.
+const fetchTrace = (url: string): Promise<TraceJSON | string> =>
+  fetch(url)
+    .then(traceOrFailure)
+    .catch((reason: unknown) => failed(String(reason), undefined));
+
+const traceOrFailure = async (response: Response): Promise<TraceJSON | string> => {
+  if (!response.ok) return failed(`HTTP ${String(response.status)}`, response.status);
+  return parseTraceJSON(await response.json()) ?? failed("unexpected shape of the trace JSON", undefined);
+};
+
+const failed = (reason: string, status: number | undefined): string => {
+  console.warn(`Trace failed: ${reason}`);
+  return traceFailureText(status);
+};
+
+const renderTrace = (page: Page, graph: GraphJSON, traced: TraceJSON | undefined): void => {
+  const document = page.traceResult.ownerDocument;
+  page.traceResult.replaceChildren(...(traced?.hops ?? []).map((hop) => hopElement(document, graph, hop)));
+};
+
+// A hop as its verdict, coloured as the graph draws its router, then its path and notes.
+const hopElement = (document: Document, graph: GraphJSON, hop: HopJSON): HTMLElement => {
+  const risk = hopRisk(graph, hop);
+  return classed(
+    parentElement(document, "section", [
+      classed(textElement(document, "p", verdictOf(hop)), ["verdict"]),
+      classed(parentElement(document, "ol", pathOf(graph, hop).map((step) => stepElement(document, step))), ["path"]),
+      ...hopNotes(hop).map((note) => textElement(document, "small", note)),
+    ]),
+    ["hop", ...(risk === undefined ? [] : [`risk-${risk}`])],
+  );
+};
+
+const stepElement = (document: Document, step: Step): HTMLElement =>
+  classed(
+    parentElement(document, "li", [
+      textElement(document, "span", step.label),
+      chipList(document, step.gates),
+      ...step.details.map((detail) => textElement(document, "small", detail)),
+    ]),
+    ["step"],
+  );
 
 const renderLanes = (pane: HTMLElement, graph: GraphJSON, all: readonly Lane[]): void => {
   pane.replaceChildren(...all.map((lane) => laneElement(pane.ownerDocument, graph, lane)));
