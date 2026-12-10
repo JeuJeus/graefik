@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/samber/lo"
+
+	"github.com/JeuJeus/graefik/internal/rule"
 )
 
 // Hosts are the request hosts a router's rule can match.
@@ -32,7 +34,7 @@ func hostsOf(r Router) Hosts {
 
 // matchesOf are the values r's rule can match of one request part, each
 // matcher's read by ofMatcher (hosts or paths); none if the rule isn't read.
-func matchesOf(r Router, ofMatcher func(Matcher) Hosts) Hosts {
+func matchesOf(r Router, ofMatcher func(rule.Matcher) Hosts) Hosts {
 	expr, err := readRule(r)
 	if err != nil {
 		return Hosts{}
@@ -41,24 +43,24 @@ func matchesOf(r Router, ofMatcher func(Matcher) Hosts) Hosts {
 }
 
 // matchesOfExpr recurses as deep as the rule nests, which ParseRule bounds.
-func matchesOfExpr(expr Expr, ofMatcher func(Matcher) Hosts) Hosts {
+func matchesOfExpr(expr rule.Expr, ofMatcher func(rule.Matcher) Hosts) Hosts {
 	switch e := expr.(type) {
-	case Matcher:
+	case rule.Matcher:
 		return ofMatcher(e)
-	case Or:
+	case rule.Or:
 		return either(matchesOfExpr(e.Left, ofMatcher), matchesOfExpr(e.Right, ofMatcher))
-	case And:
+	case rule.And:
 		return both(matchesOfExpr(e.Left, ofMatcher), matchesOfExpr(e.Right, ofMatcher))
 	default: // Not: a negated value leaves every other value
 		return Hosts{Any: true}
 	}
 }
 
-func matcherHosts(m Matcher) Hosts {
+func matcherHosts(m rule.Matcher) Hosts {
 	switch m.Name {
-	case matcherHost:
+	case rule.MatcherHost:
 		return hostHosts(m.Args[0])
-	case matcherHostRegexp:
+	case rule.MatcherHostRegexp:
 		return Hosts{Patterns: []string{m.Args[0]}}
 	default: // matches regardless of host
 		return Hosts{Any: true}

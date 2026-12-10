@@ -79,7 +79,7 @@ How the UI presents all this: [UI design](ui-design.md).
   resolves only if one provider alone has a middleware of that name.
 - Rules (v3 syntax) are Go expressions: Traefik parses them with
   `vulcand/predicate` on stdlib `go/parser`. We parse them the same way
-  (`internal/graph/rule.go`) and accept only matcher calls with string
+  (`internal/rule/rule.go`) and accept only matcher calls with string
   arguments, `&&`, `||`, `!` and parentheses. Matchers and their argument
   counts come from `pkg/muxer/http/matcher.go`; names are accepted as given,
   lower-, upper- and title-case. A router's `ruleSyntax` (the core default is
@@ -114,7 +114,7 @@ How the UI presents all this: [UI design](ui-design.md).
   redirect takes its configured priority, so it can tie with them.
 - A rule is evaluated against a request host, routing path and query, the
   way v3.8.1 matches them (`pkg/muxer/http/matcher.go`,
-  `internal/graph/evaluate.go`). `Host` ignores case. `*.x` stands for
+  `internal/rule/evaluate.go`). `Host` ignores case. `*.x` stands for
   exactly one label and `**.x` for one or more. Trailing dots are ignored.
   `PathRegexp`, `HostRegexp` and `QueryRegexp` are unanchored Go (RE2)
   regexes, linear-time on untrusted input. `Query` with one argument means
@@ -222,14 +222,15 @@ How the UI presents all this: [UI design](ui-design.md).
 
 ```
 cmd/graefik/   main: config from env, wiring, server startup
-internal/graph/              domain: build graph from routing data (pure, no I/O)
+internal/rule/               domain: parse router rules, evaluate them on a request (pure)
+internal/graph/              domain: build graph and findings from routing data (pure, no I/O)
 internal/traefik/            adapter: read-only Traefik API client
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
 ```
 
 Dependencies point inward: `web` and `traefik` depend on `graph`; `graph`
-depends on nothing outside the standard library.
+depends on `rule`, the rule language, which knows nothing of routers.
 
 ## Delivery slices (each test-first)
 

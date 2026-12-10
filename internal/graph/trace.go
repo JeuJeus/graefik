@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"github.com/samber/lo"
+
+	"github.com/JeuJeus/graefik/internal/rule"
 )
 
 // Outcome is what happens to a traced request.
@@ -138,7 +140,7 @@ func isListed(entryPoint string, listed []EntryPoint) bool {
 // triedRouter is a router the handler tries, with its verdict on the request.
 type triedRouter struct {
 	Router
-	verdict Verdict
+	verdict rule.Verdict
 }
 
 // traceOn is the path request takes through the handler. In each router order,
@@ -203,9 +205,9 @@ func rejected(trace Trace) Trace {
 
 // contestIn is the contest the first router of order that matches req wins;
 // without one, only its candidates.
-func contestIn(order RouterOrder, routers []Router, req Request) (contest, bool) {
+func contestIn(order RouterOrder, routers []Router, req rule.Request) (contest, bool) {
 	tried := triedRouters(routers, order, req)
-	winner := slices.IndexFunc(tried, func(r triedRouter) bool { return r.verdict == VerdictMatch })
+	winner := slices.IndexFunc(tried, func(r triedRouter) bool { return r.verdict == rule.VerdictMatch })
 	if winner < 0 {
 		return contest{candidates: undecided(tried)}, false
 	}
@@ -228,8 +230,8 @@ func contestOf(order RouterOrder, tried []triedRouter, winner int) contest {
 	return contest{
 		winner:         tried[winner].Router,
 		candidates:     lo.Uniq(slices.Concat(undecided(tried[:winner]), undecided(tied))),
-		tied:           namesWith(tied, VerdictMatch),
-		precedenceOver: namesWith(byPrecedence, VerdictMatch, VerdictUndecidable),
+		tied:           namesWith(tied, rule.VerdictMatch),
+		precedenceOver: namesWith(byPrecedence, rule.VerdictMatch, rule.VerdictUndecidable),
 	}
 }
 
@@ -239,7 +241,7 @@ func handlerOrder(routers []Router, handler handlerKey) RouterOrder {
 }
 
 // triedRouters are the routers of order, in order, each with its verdict on req.
-func triedRouters(routers []Router, order RouterOrder, req Request) []triedRouter {
+func triedRouters(routers []Router, order RouterOrder, req rule.Request) []triedRouter {
 	byName := lo.KeyBy(routers, func(r Router) string { return r.Name })
 	return lo.Map(order.Routers, func(name string, _ int) triedRouter {
 		return triedRouter{Router: byName[name], verdict: routerVerdict(byName[name], req)}
@@ -247,21 +249,21 @@ func triedRouters(routers []Router, order RouterOrder, req Request) []triedRoute
 }
 
 // routerVerdict is whether r's rule matches req; rules we can't read are undecidable.
-func routerVerdict(r Router, req Request) Verdict {
+func routerVerdict(r Router, req rule.Request) rule.Verdict {
 	expr, err := readRule(r)
 	if err != nil {
-		return VerdictUndecidable
+		return rule.VerdictUndecidable
 	}
-	return Evaluate(expr, req)
+	return rule.Evaluate(expr, req)
 }
 
 // undecided are the names of the routers among tried whose verdict is undecidable.
 func undecided(tried []triedRouter) []string {
-	return namesWith(tried, VerdictUndecidable)
+	return namesWith(tried, rule.VerdictUndecidable)
 }
 
 // namesWith are the names of the routers among tried with one of the verdicts.
-func namesWith(tried []triedRouter, verdicts ...Verdict) []string {
+func namesWith(tried []triedRouter, verdicts ...rule.Verdict) []string {
 	withVerdict := lo.Filter(tried, func(r triedRouter, _ int) bool { return slices.Contains(verdicts, r.verdict) })
 	return lo.Map(withVerdict, func(r triedRouter, _ int) string { return r.Name })
 }

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/rule"
 )
 
 // defaultOptions are Traefik's entrypoint defaults: sanitizePath on,
@@ -16,13 +17,13 @@ func defaultOptions() graph.RequestOptions { return graph.RequestOptions{Sanitiz
 func TestRequestOf_HostIsCanonicalAndQueryDecoded(t *testing.T) {
 	got := mustRequestOf(t, "https://App.Example:8443/api?lang=en&lang=de&q=a%20b", defaultOptions())
 
-	assertRequest(t, got, graph.Request{
+	assertRequest(t, got, rule.Request{
 		Host: "app.example", Path: "/api",
 		Query: map[string][]string{"lang": {"en", "de"}, "q": {"a b"}},
 	})
 }
 
-func mustRequestOf(t *testing.T, rawURL string, options graph.RequestOptions) graph.Request {
+func mustRequestOf(t *testing.T, rawURL string, options graph.RequestOptions) rule.Request {
 	t.Helper()
 	req, err := graph.RequestOf(rawURL, options)
 	if err != nil {
@@ -31,7 +32,7 @@ func mustRequestOf(t *testing.T, rawURL string, options graph.RequestOptions) gr
 	return req
 }
 
-func assertRequest(t *testing.T, got, want graph.Request) {
+func assertRequest(t *testing.T, got, want rule.Request) {
 	t.Helper()
 	if got.Host != want.Host || got.Path != want.Path || !maps.EqualFunc(got.Query, want.Query, slices.Equal) {
 		t.Errorf("request = %+v, want %+v", got, want)
@@ -98,7 +99,7 @@ func TestRequestOf_QuerySemicolons(t *testing.T) {
 		t.Run(test.desc, func(t *testing.T) {
 			got := mustRequestOf(t, "https://a.example/?a=1;b=2", test.options)
 
-			assertRequest(t, got, graph.Request{Host: "a.example", Path: "/", Query: test.want})
+			assertRequest(t, got, rule.Request{Host: "a.example", Path: "/", Query: test.want})
 		})
 	}
 }

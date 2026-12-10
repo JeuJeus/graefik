@@ -1,4 +1,4 @@
-package graph
+package rule
 
 import (
 	"regexp"
@@ -60,16 +60,16 @@ type matcherVerdict func(args []string, req Request) Verdict
 // Traefik v3.8.1 implements them (pkg/muxer/http/matcher.go).
 func decidableMatchers() map[string]matcherVerdict {
 	return map[string]matcherVerdict{
-		matcherHost: func(args []string, req Request) Verdict { return verdictOf(matchesHost(args[0], req.Host)) },
-		matcherHostRegexp: func(args []string, req Request) Verdict {
+		MatcherHost: func(args []string, req Request) Verdict { return verdictOf(matchesHost(args[0], req.Host)) },
+		MatcherHostRegexp: func(args []string, req Request) Verdict {
 			// "" is the CNAME-flattened host, empty with flattening off (the default).
 			return regexpVerdict(args[0], req.Host, "")
 		},
-		matcherPath:       func(args []string, req Request) Verdict { return verdictOf(req.Path == args[0]) },
-		matcherPathPrefix: func(args []string, req Request) Verdict { return verdictOf(strings.HasPrefix(req.Path, args[0])) },
-		matcherPathRegexp: func(args []string, req Request) Verdict { return regexpVerdict(args[0], req.Path) },
-		matcherQuery:      queryVerdict,
-		matcherQueryRegexp: func(args []string, req Request) Verdict {
+		MatcherPath:       func(args []string, req Request) Verdict { return verdictOf(req.Path == args[0]) },
+		MatcherPathPrefix: func(args []string, req Request) Verdict { return verdictOf(strings.HasPrefix(req.Path, args[0])) },
+		MatcherPathRegexp: func(args []string, req Request) Verdict { return regexpVerdict(args[0], req.Path) },
+		MatcherQuery:      queryVerdict,
+		MatcherQueryRegexp: func(args []string, req Request) Verdict {
 			if len(args) == 1 {
 				return queryVerdict(args, req)
 			}

@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/samber/lo"
+
+	"github.com/JeuJeus/graefik/internal/rule"
 )
 
 // RequestOptions are the entrypoint settings that change a request before
@@ -22,7 +24,7 @@ var ErrInvalidURL = errors.New("invalid URL")
 // RequestOf is the request Traefik's matchers see when a client requests
 // rawURL on an entrypoint with the given options. It only parses rawURL,
 // never requests it.
-func RequestOf(rawURL string, options RequestOptions) (Request, error) {
+func RequestOf(rawURL string, options RequestOptions) (rule.Request, error) {
 	routed, err := routedRequestOf(rawURL, options)
 	return routed.Request, err
 }
@@ -30,7 +32,7 @@ func RequestOf(rawURL string, options RequestOptions) (Request, error) {
 // routedRequest is a request with the URL Traefik routes it by, whose path
 // middlewares may still rewrite.
 type routedRequest struct {
-	Request
+	rule.Request
 	url url.URL
 }
 
@@ -47,7 +49,7 @@ func routedRequestOf(rawURL string, options RequestOptions) (routedRequest, erro
 func arrivedAs(requestURL url.URL, options RequestOptions) routedRequest {
 	routedURL := beforeRouting(requestURL, options)
 	return routedRequest{
-		Request: Request{
+		Request: rule.Request{
 			Host:  strings.ToLower(requestURL.Hostname()),
 			Path:  routingPath(routedURL),
 			Query: query(requestURL.RawQuery, options),
