@@ -298,6 +298,14 @@ test("1, 2 and 3 switch the tabs; on Trace, / focuses the URL", async ({ page })
   await expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
 });
 
+test("the header controls name their keys for assistive technology", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await expect(search(page)).toHaveAttribute("aria-keyshortcuts", "/");
+  await expect(page.getByRole("button", { name: "Findings only" })).toHaveAttribute("aria-keyshortcuts", "f");
+  await expect(page.locator("#refresh")).toHaveAttribute("aria-keyshortcuts", "r");
+});
+
 test("f toggles findings only and r reloads, as their buttons do", async ({ page }) => {
   await openWith(page, withWarning);
 
