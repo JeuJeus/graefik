@@ -227,7 +227,7 @@ func checkStatusFindings(g graphJSON) func(*testing.T) {
 	}
 }
 
-// web is public (GRAEFIK_PUBLIC_ENTRYPOINTS): whoami serves on it without a
+// open is public (GRAEFIK_PUBLIC_ENTRYPOINTS): whoami serves on it without a
 // login, admin only behind one inside a chain. admin-spare has admin's rule
 // on spare without that login; admin-health is tried before admin. twice
 // repeats a middleware websecure prepends.
@@ -235,14 +235,15 @@ func checkExposureFindings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
 		for router, want := range map[string][]string{
-			"whoami@file":      {"Public router without login: public entrypoints: web"},
+			"whoami@file":      {"Public router without login: public entrypoints: open"},
 			"admin@file":       nil,
 			"twice@file":       {"warning Middleware runs twice: on the entrypoint and the router: lan-allow@file"},
-			"admin-spare@file": {"Login on other entrypoints only: login on: web; none on: spare"},
+			"admin-spare@file": {"Login on other entrypoints only: login on: open; none on: spare"},
 			"admin-health@file": {
-				"Public router without login: public entrypoints: web",
-				"Tried before a router with login: skips the login of: admin@file on web",
+				"Public router without login: public entrypoints: open",
+				"Tried before a router with login: skips the login of: admin@file on open",
 			},
+			"tie-a@file": nil, // public too, but web's redirect is tried first
 		} {
 			if got := lo.Map(byRouter[router], noteText); !slices.Equal(got, want) {
 				t.Errorf("findings of %s = %q, want notes %q", router, got, want)
@@ -335,12 +336,16 @@ type wayJSON struct {
 	Guard      string `json:"guard"`
 }
 
-// A login inside a chain guards admin; a child's ways are its parent's entrypoints.
+// A login inside a chain guards admin; a child's ways are its parent's
+// entrypoints. web's redirect (priority MaxInt64-1) is tried before tie-a;
+// bounce's (priority 50) after bounce-app, which the file provider puts first.
 func checkRouterWays(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		for router, want := range map[string][]wayJSON{
-			"router:admin@file":        {{EntryPoint: "web", Guard: "login"}},
-			"router:admin-health@file": {{EntryPoint: "web", Guard: "none"}},
+			"router:admin@file":        {{EntryPoint: "open", Guard: "login"}},
+			"router:admin-health@file": {{EntryPoint: "open", Guard: "none"}},
+			"router:tie-a@file":        {{EntryPoint: "web", Guard: "redirect"}},
+			"router:bounce-app@file":   {{EntryPoint: "bounce", Guard: "none"}},
 			"router:api-v1@file":       {{EntryPoint: "websecure", Guard: "none"}},
 		} {
 			if ways := node(t, g, router).Ways; !slices.Equal(ways, want) {
@@ -438,7 +443,8 @@ func checkZones(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		for id, want := range map[string][2]string{
 			"entrypoint:web":       {"public", "configured"}, // GRAEFIK_PUBLIC_ENTRYPOINTS
-			"entrypoint:websecure": {"lan", "inferred"},      // lan-allow: private ranges only
+			"entrypoint:open":      {"public", "configured"},
+			"entrypoint:websecure": {"lan", "inferred"}, // lan-allow: private ranges only
 			"entrypoint:spare":     {"unknown", ""},
 		} {
 			if n := node(t, g, id); n.Zone != want[0] || n.ZoneSource != want[1] {
@@ -533,7 +539,7 @@ func checkNoSecrets(appURL string) func(*testing.T) {
 func runEdgeChecks(t *testing.T, g graphJSON) {
 	t.Helper()
 	for _, e := range [][2]string{
-		{"entrypoint:web", "router:whoami@file"},
+		{"entrypoint:open", "router:whoami@file"},
 		{"router:whoami@file", "service:whoami@file"}, // unqualified service name, qualified
 		{"router:api@file", "router:api-v1@file"},     // parent -> child
 	} {
@@ -643,7 +649,7 @@ func startApp(t *testing.T, traefikURL string) string {
 	// Not tied to t.Context(): the cleanup stops it with SIGTERM to exercise shutdown.
 	app := exec.CommandContext(context.Background(), binary)
 	app.Env = append(os.Environ(), "GRAEFIK_TRAEFIK_API_URL="+traefikURL, "GRAEFIK_LISTEN_ADDR="+addr,
-		"GRAEFIK_PUBLIC_ENTRYPOINTS=web")
+		"GRAEFIK_PUBLIC_ENTRYPOINTS=web,open")
 	app.Stdout, app.Stderr = &logs, &logs
 	if err := app.Start(); err != nil {
 		t.Fatalf("start app: %v", err)

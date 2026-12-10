@@ -5,7 +5,7 @@ http:
     # Unqualified middleware and service names -> qualified with @file.
     whoami:
       rule: Host(`whoami.localhost`)
-      entryPoints: [web]
+      entryPoints: [open]
       middlewares: [strip]
       service: whoami
     # Multi-layer routing: parent without service, child via parentRefs.
@@ -70,10 +70,10 @@ http:
       priority: 50
       service: whoami
 
-    # Public (web) but behind a login inside a chain: no exposure note.
+    # Public (open) but behind a login inside a chain: no exposure note.
     admin:
       rule: Host(`admin.localhost`)
-      entryPoints: [web]
+      entryPoints: [open]
       middlewares: [admin-chain]
       service: whoami
     # websecure already prepends lan-allow: it runs twice.
@@ -85,7 +85,7 @@ http:
     # Longer rule, so a higher default priority: tried before admin, no login.
     admin-health:
       rule: Host(`admin.localhost`) && Path(`/health`)
-      entryPoints: [web]
+      entryPoints: [open]
       service: whoami
     # admin's rule on another entrypoint without its login: a bypass note.
     admin-spare:
