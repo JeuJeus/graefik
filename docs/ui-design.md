@@ -1,0 +1,144 @@
+# UI design
+
+What the web UI shows and why it shows it that way. The goal: see at a
+glance which hosts are exposed and how they are protected, with the path of
+a single request as the drill-down. The graph stays the main view.
+
+How the routing is analysed (orders, findings, zones, the trace) is in
+[architecture](architecture.md); this page covers how the UI presents it.
+
+## Layout
+
+- The graph takes about two thirds of the width; a panel on its right has
+  three tabs: **Exposure**, **Lanes** and **Trace**. The graph and the panel
+  stay in step (see [Selection](#selection)).
+- On a narrow screen the panel becomes a bottom sheet below the graph that
+  a handle expands.
+- A legend above the graph names the kinds of boxes.
+
+## The graph
+
+Requests flow left to right in three columns: entrypoints, router rows,
+services.
+
+- **Entrypoints** are sorted by zone (Internet, then LAN, then unknown
+  reach), then by name. Each box shows its name and port, its zone, and its
+  own middlewares or the entrypoint it redirects to.
+- **One row per router and entrypoint.** A router on two entrypoints is two
+  rows, because its exposure can differ per entrypoint. Each entrypoint's
+  rows come in the order Traefik tries them: its plain routers first, then
+  its TLS routers. The UI does not sort by priority itself; it uses the order
+  the server computes.
+- **Child routers** sit right below their parent, indented, on each of the
+  root's entrypoints. Disabled routers come last, drawn dashed.
+- **Row labels** show what the rule matches: host and path (`any host` when
+  the rule names no host). Several hosts or paths show as the first one plus
+  a count (`a.example/api +2`). The router's name is the row's accessible
+  name; a rule graefik cannot read is labelled with the router's name.
+- **Services** sit beside the rows that use them. A service no router uses
+  is dashed and labelled "unused".
+- **Entrypoint redirects.** Traefik's generated redirect routers are not
+  drawn as rows; the redirect is a "redirects" line between the two
+  entrypoints instead: straight when the boxes are adjacent, otherwise
+  round the boxes between them, in a gutter left of the entrypoint column.
+  A redirect middleware of your own stays an ordinary row with a redirect
+  chip.
+
+### Risk border
+
+A row's border says how exposed it is, so the riskiest rows stand out:
+
+- **Red:** it serves without a login on an Internet-facing entrypoint, or
+  its login can be bypassed (the same rule without a login on another
+  entrypoint, or a router tried before it that takes its requests).
+- **Amber:** it serves without a login on an entrypoint of unknown reach,
+  or it has any other warning or error.
+- **Plain:** everything else: LAN-only without a login, behind a login, or
+  redirecting.
+
+Serving a LAN-only entrypoint without a login is not reported as a
+finding: that is a common, deliberate setup.
+
+### Middleware chips
+
+Each row shows its router's own middlewares as chips at its right end,
+coloured by role (allow-list, ban, login, redirect, other, missing) and
+named without their `@provider` suffix. When the row's way in has no login,
+a dashed "no login" chip marks the gap, red on an Internet-facing
+entrypoint. A middleware the entrypoint already runs is marked as running
+twice. The entrypoint's own middlewares stay on the entrypoint box, so rows
+stay short.
+
+## Exposure tab
+
+- **Findings** first, errors before warnings before notes. Each names the
+  node it is about; its title selects that node in the graph.
+- **Host cards**, one per host a router serves, worst first, then by name.
+  A card's level is the worst risk among its rows, so the panel agrees with
+  the graph.
+- Each card lists its **ways in**: entrypoint, zone and paths, then the
+  middlewares that run, the entrypoint's first (badged `ep`), then the
+  router's. A way is listed only where the router really has a way in on
+  that entrypoint, and never for a disabled router.
+- A child router is listed under the hosts a request can actually have when
+  it reaches it, as narrowed by its parents.
+
+## Lanes tab
+
+One list per entrypoint, in the order Traefik tries the routers (plain,
+then TLS, each route noting TLS), with priority, rule and chips. Notes say
+where the order is undefined (same priority) or rests only on the assumed
+provider precedence.
+
+## Trace tab
+
+- Pick an entrypoint, enter a URL: the server works out where that request
+  goes. The tab shows the verdict (reaches a service, 404, redirected,
+  rejected, ambiguous), the path through entrypoint, routers and their
+  middlewares to the service and its servers, and the routers that might
+  take the request instead.
+- The verdict is coloured with the risk of the last router's row on that
+  entrypoint, so it agrees with the graph and the host cards.
+- Each way in on a host card has a **Trace** button. With an exact host and
+  path it fills the form and runs the trace at once; with any host or a
+  pattern it fills in what is known (entrypoint, scheme, exact parts) and
+  leaves the URL field focused for the user to finish.
+- Only the latest trace is shown: an answer to an earlier trace, or to a
+  trace of data since refreshed, is dropped.
+- The tab shows the path taken, not every router tried.
+
+## Selection
+
+Selecting something lights its part of the graph and dims the rest, so the
+graph and the panel always show the same thing.
+
+- **Clicking a router row** selects its hosts: every way into them lights
+  up (entrypoint, parent rows, the row, its service), their host cards are
+  marked, the Exposure tab opens and scrolls to the first card. A row that
+  matches any host lights only its own path.
+- **Clicking an entrypoint** lights the paths of its rows; **clicking a
+  service** lights the paths of the rows that use it, or only the service
+  when none does. Clicking the background clears the selection, and so does
+  a refresh.
+- **Selecting in the panel** lights the graph too: a host card's name, a
+  finding's title, a Lanes route's rule, and every trace result.
+- **The view moves only for selections made in the panel**: it centres the
+  lit boxes and zooms out if they don't fit, but never zooms in. Selecting
+  in the graph never moves the view: the box is where the user is already
+  looking.
+- Selecting changes no box's own look (its border is its risk); only the
+  edges between lit boxes are highlighted.
+
+## Implementation constraints
+
+- No UI libraries: the graph is SVG built by the page's own code, with
+  wheel zoom, drag to pan and pinch to zoom; touch gestures are handled on
+  the graph only, so the rest of the page scrolls normally.
+- Layout and drawing are pure functions; only one small shell touches the
+  DOM and the network. Its state is a single value replaced as a whole on
+  each event.
+- Traefik's names and texts are untrusted: they only ever become text or
+  accessible names, never markup, ids, links, styles or CSS classes, and
+  the strict Content Security Policy forbids inline styles and scripts.
+- Every box is a keyboard-reachable button with an accessible name; the
+  tabs follow the ARIA tab pattern (arrow keys, Home, End).

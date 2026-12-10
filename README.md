@@ -93,7 +93,7 @@ golangci-lint run             # Go lint incl. gosec
 go test -tags e2e ./e2e/...   # against a real Traefik (needs Docker)
 ```
 
-Design: [architecture](docs/architecture.md).
+Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
 
 ## License
 
