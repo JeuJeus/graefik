@@ -399,6 +399,54 @@ test("tracing a way in to any host leaves the host for the user to fill in", asy
   await expect(page.locator("#trace-result .hop")).toHaveCount(0);
 });
 
+// Answers traces of slow.example only once released, any other at once.
+const holdSlowTraces = async (page: Page): Promise<(value: undefined) => void> => {
+  const { promise: released, resolve: release } = Promise.withResolvers<undefined>();
+  const other = { hops: [{ entryPoint: "web", outcome: "routed", service: "other" }] };
+  await page.route("**/api/trace?**", async (route) => {
+    const isSlow = route.request().url().includes("slow.example");
+    await (isSlow ? released : undefined);
+    await route.fulfill({ json: isSlow ? traced : other });
+  });
+  return release;
+};
+
+// Lets the page handle an answer that has arrived.
+const settle = async (page: Page): Promise<void> => {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+};
+
+test("a slower earlier trace never replaces the trace asked for after it", async ({ page }) => {
+  await openWith(page, publicApp);
+  const release = await holdSlowTraces(page);
+  await traceOn(page, "web (Internet)", "http://slow.example/");
+  await page.getByRole("tab", { name: "Exposure" }).click();
+  await page.locator("#hosts .via").getByRole("button", { name: "Trace" }).click();
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches other");
+  const slowAnswer = page.waitForResponse(/slow\.example/);
+
+  release(undefined);
+  await slowAnswer;
+  await settle(page);
+
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches other");
+});
+
+test("a trace answered after a refresh is not shown for the new data", async ({ page }) => {
+  await openWith(page, publicApp);
+  const release = await holdSlowTraces(page);
+  await traceOn(page, "web (Internet)", "http://slow.example/");
+  await refreshGraph(page);
+  const slowAnswer = page.waitForResponse(/slow\.example/);
+
+  release(undefined);
+  await slowAnswer;
+  await settle(page);
+
+  await expect(page.locator("#trace-result .hop")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Trace", exact: true })).toBeEnabled();
+});
+
 // The panel beside the graph has three views; one shows at a time.
 test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
   await openWith(page, chain);
