@@ -146,6 +146,29 @@ keeps just the hosts that need attention.
   they are. Fading is separate from selecting: both can apply at once.
 - The findings list itself is not filtered.
 
+## Keyboard
+
+One table of keys drives both the shortcuts and the help, so the help never
+lists a key that does something else.
+
+- `/` focuses the search; on the Trace tab, the URL field instead.
+- `j` and `k` select the next and previous host card shown (hidden cards
+  are skipped), as clicking its name would, and focus that name, so Enter
+  selects it again and Tab moves on to its ways. With nothing selected,
+  both start at the first card.
+- `t` traces the selected host's first way in, as its Trace button would.
+- `f` toggles findings only and `r` reloads, through their buttons, so a
+  reload already running is not started twice.
+- `1`, `2` and `3` open Exposure, Lanes and Trace; `0` fits the graph to
+  the window, `+` and `-` zoom about its middle.
+- `Esc` clears the search and the selection and leaves the field typed in.
+- `?` opens the help, a native dialog with the keys and a legend of the
+  middleware chips; while it is open the shortcuts wait, and `Esc` closes
+  only the dialog. A header button opens it too: "? Keys", or "Legend" on
+  a touch screen, where the keys are left out.
+- Keys pressed with Ctrl, Alt or Meta stay the browser's (Shift is not
+  counted: it types `?` and `+`), and in a field only `Esc` is a shortcut.
+
 ## Implementation constraints
 
 - No UI libraries: the graph is SVG built by the page's own code, with
