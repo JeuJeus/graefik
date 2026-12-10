@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type HopJSON, parseTraceJSON, verdictOf } from "./trace.ts";
+import { hopNotes, type HopJSON, parseTraceJSON, verdictOf } from "./trace.ts";
 
 const routed = {
   hops: [
@@ -63,5 +63,14 @@ test("an outcome named like a built-in property is an unknown outcome", () => {
   assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(hop({ outcome }))), [
     "Outcome: constructor",
     "Outcome: toString",
+  ]);
+});
+
+test("a hop's notes name the routers that may take the request instead", () => {
+  const notes = hopNotes(hop({ candidates: ["by-header@file"], precedenceOver: ["same@docker"] }));
+
+  assert.deepEqual(notes, [
+    "by-header@file is tried first and may take the request: its rule depends on more than the URL",
+    "same@docker may match too: it comes after only by the assumed providers.precedence",
   ]);
 });
