@@ -4,7 +4,7 @@ import { openZoneOf, reachesOn } from "./gates.ts";
 import type { GraphJSON } from "./graph.ts";
 import type { Model } from "./model.ts";
 
-/** The summary in three parts; the alarm is what the header shows in red. */
+/** The summary in three parts; the alarm is what the header shows in red, empty when there is none. */
 export type Summary = { readonly lead: string; readonly alarm: string; readonly tail: string };
 
 export const summary = ({ graph, cards }: Model): Summary => {
@@ -12,9 +12,10 @@ export const summary = ({ graph, cards }: Model): Summary => {
   const internet = reached.filter((card) => card.ways.some(isFromInternet));
   const withoutLogin = internet.filter((card) => isOpenFromInternet(graph, card));
   const unknownReach = reached.filter((card) => !internet.includes(card) && card.ways.some(isOfUnknownReach));
+  const reach = `${counted(internet.length, "host")} reachable from the internet, `;
+  const unguarded = `${String(withoutLogin.length)} without a login`;
   return {
-    lead: `${counted(internet.length, "host")} reachable from the internet, `,
-    alarm: `${String(withoutLogin.length)} without a login`,
+    ...(withoutLogin.length === 0 ? { lead: reach + unguarded, alarm: "" } : { lead: reach, alarm: unguarded }),
     tail: `${unknownReachText(unknownReach.length)}. ${counted((graph.findings ?? []).length, "finding")}.`,
   };
 };

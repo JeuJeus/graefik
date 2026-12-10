@@ -18,7 +18,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   shown where there is a keyboard), **Findings only**, **Reload**, the
   theme and the help. The status sums up the exposure: "3 hosts reachable from the
   internet, 1 without a login; 9 of unknown reach. 12 findings.", the
-  hosts without a login in red. The unknown reach (hosts not reachable
+  hosts without a login in red (in plain text when there are none). The unknown reach (hosts not reachable
   from the Internet with a way on an entrypoint of unknown zone) is named
   only when there are any; without it, a setup that configures no public
   entrypoints would read as all clear. A way that redirects before reaching

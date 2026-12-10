@@ -246,7 +246,11 @@ const load = async (page: Page, state: Ref): Promise<void> => {
 };
 
 // The alarm in strong, which the stylesheet makes red.
-const summaryParts = (said: Summary): readonly (string | Node)[] => [said.lead, textElement(document, "strong", said.alarm), said.tail];
+const summaryParts = (said: Summary): readonly (string | Node)[] => [
+  said.lead,
+  ...(said.alarm === "" ? [] : [textElement(document, "strong", said.alarm)]),
+  said.tail,
+];
 
 const show = (page: Page, state: Ref, model: Model): void => {
   const graph = model.graph;
