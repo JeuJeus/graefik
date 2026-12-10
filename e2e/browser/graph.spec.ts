@@ -272,6 +272,20 @@ test("the arrow keys move between the tabs and switch the view", async ({ page }
   await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Trace");
 });
 
+const widthOf = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.width ?? 0;
+
+// Mock-up D: the graph keeps about two thirds, the panel the rest, beside it.
+test("on a wide screen the graph takes about two thirds, the panel the rest on its right", async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await openWith(page, chain);
+
+  const [graph, panel] = [page.locator("#graph"), page.locator("#panel")];
+  const share = (await widthOf(graph)) / 1500;
+  expect(share, "graph share of the width").toBeGreaterThan(0.6);
+  expect(share, "graph share of the width").toBeLessThan(0.7);
+  expect((await panel.boundingBox())?.x ?? 0, "panel right of the graph").toBeGreaterThanOrEqual(await widthOf(graph));
+});
+
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
 // The page shows one generic message; the console says why, for debugging.
