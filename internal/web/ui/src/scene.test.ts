@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "./graph.ts";
+import { rowKey } from "./rows.ts";
 import { type Part, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 
 const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };
@@ -193,6 +194,36 @@ test("an entrypoint redirect is a labelled line between the two entrypoints", ()
     redirects.map((edge) => edge.label?.text),
     ["redirects"],
   );
+});
+
+// Keys tie what the panel selects to what the graph draws: a router is a
+// row on each of its entrypoints, and a path is lit edge by edge.
+test("each box has its own key, a router once per entrypoint, and each edge names the keys of its ends", () => {
+  const plain: NodeJSON = { ...web, id: "entrypoint:plain", name: "plain", redirectTo: "web" };
+  const secure: NodeJSON = { ...web, id: "entrypoint:secure", name: "secure" };
+  const graph: GraphJSON = {
+    nodes: [plain, secure, ...chain.nodes],
+    edges: [{ from: "entrypoint:secure", to: "router:app@docker" }, ...chain.edges],
+    routerOrders: [...(chain.routerOrders ?? []), { entryPoint: "secure", routers: ["app@docker"] }],
+  };
+  const [onPlain, onSecure, onWeb] = ["plain", "secure", "web"].map((name) => rowKey({ router: app.id, entryPoint: `entrypoint:${name}`, depth: 0 }));
+  const drawn = scene(graph);
+
+  assert.deepEqual(drawn.nodes.map((node) => node.key).toSorted(), [onSecure, onWeb, "entrypoint:plain", "entrypoint:secure", "entrypoint:web", "service:app@docker"].toSorted());
+  assert.ok(onPlain !== undefined && !drawn.nodes.some((node) => node.key === onPlain));
+  assert.deepEqual(drawn.edges.map((edge) => edge.ends).toSorted(), [
+    ["entrypoint:plain", "entrypoint:web"],
+    ["entrypoint:secure", onSecure],
+    ["entrypoint:web", onWeb],
+    [onSecure, "service:app@docker"],
+    [onWeb, "service:app@docker"],
+  ].toSorted());
+});
+
+test("a child's edge names its parent's row and its own", () => {
+  const [parentRow, childRow] = [app, child].map((node) => nodeOf(parentAndChild, node.id).key);
+
+  assert.ok(scene(parentAndChild).edges.some((edge) => edge.ends[0] === parentRow && edge.ends[1] === childRow));
 });
 
 // Entrypoints a, b, c each with a row of their own, so b sits between a and c.

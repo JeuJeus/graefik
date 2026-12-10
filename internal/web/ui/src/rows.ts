@@ -6,6 +6,9 @@ import type { GraphJSON, NodeJSON } from "./graph.ts";
 /** One router on one entrypoint; children sit depth levels below their root. */
 export type Row = { readonly router: string; readonly entryPoint: string | undefined; readonly depth: number };
 
+/** A row's key, unique among the rows: a router once per entrypoint. */
+export const rowKey = (row: Row): string => JSON.stringify([row.entryPoint, row.router]);
+
 type RowView = {
   readonly routers: ReadonlyMap<string, NodeJSON>;
   readonly children: ReadonlyMap<string, readonly string[]>;

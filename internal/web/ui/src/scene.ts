@@ -17,6 +17,8 @@ export type Scene = {
 /** A node's box, with the box's parts drawn relative to its top left. */
 export type SceneNode = {
   readonly id: string;
+  // Unique in the drawing, unlike id: a router is a row on each of its entrypoints.
+  readonly key: string;
   readonly name: string;
   readonly box: Box;
   readonly classes: readonly string[];
@@ -26,6 +28,8 @@ export type SceneNode = {
 /** An SVG path's data, its known classes, and an optional text beside it. */
 export type SceneEdge = {
   readonly path: string;
+  // The keys of the boxes it runs from and to.
+  readonly ends: readonly [string, string];
   readonly classes: readonly string[];
   readonly label?: { readonly position: Point; readonly text: string; readonly classes: readonly string[] };
 };
@@ -44,16 +48,16 @@ type Looks = (node: NodeJSON, box: Box) => Look;
 export const scene = (graph: GraphJSON): Scene => {
   const placed = columns(graph);
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  const draw = (id: string, box: Box, looks: Looks): readonly SceneNode[] => {
+  const draw = (id: string, item: Placed, looks: Looks): readonly SceneNode[] => {
     const node = byId.get(id);
-    return node === undefined ? [] : [toSceneNode(node, box, looks(node, box))];
+    return node === undefined ? [] : [toSceneNode(node, item, looks(node, item.box))];
   };
   const used = new Set(graph.edges.map((edge) => edge.to));
   return {
     nodes: [
-      ...placed.entryPoints.flatMap((item) => draw(item.id, item.box, entryPointLook)),
-      ...placed.rows.flatMap((item) => draw(item.row.router, item.box, rowLook(graph, item))),
-      ...placed.services.flatMap((item) => draw(item.id, item.box, serviceLook(used.has(item.id)))),
+      ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook)),
+      ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(graph, item))),
+      ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(used.has(item.id)))),
     ],
     edges: edgesOf(graph, placed),
     bounds: sceneBounds(graph, placed),
@@ -69,9 +73,10 @@ const sceneBounds = (graph: GraphJSON, placed: Columns): Box =>
       .map(gutterBox),
   ]);
 
-const toSceneNode = (node: NodeJSON, box: Box, look: Look): SceneNode => ({
+const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): SceneNode => ({
   id: node.id,
   name: node.name,
+  key,
   box,
   classes: [...nodeClasses(node), ...look.classes],
   parts: look.parts,
@@ -215,8 +220,8 @@ const unusedNote = (box: Box): Part => ({
 });
 
 const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
-  const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, item.box]));
-  const services = new Map(placed.services.map((item) => [item.id, item.box]));
+  const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, item]));
+  const services = new Map(placed.services.map((item) => [item.id, item]));
   const servicesOf = Map.groupBy(
     graph.edges.filter((edge) => edge.to.startsWith("service:")),
     (edge) => edge.from,
@@ -224,7 +229,7 @@ const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
   return [
     ...placed.rows.flatMap((item, i) => [
       ...incoming(item, placed.rows.slice(0, i), entryPoints),
-      ...(servicesOf.get(item.row.router) ?? []).flatMap((edge) => toService(item.box, services.get(edge.to))),
+      ...(servicesOf.get(item.row.router) ?? []).flatMap((edge) => toService(item, services.get(edge.to))),
     ]),
     ...redirectsOf(graph, placed.entryPoints).map(redirectEdge),
   ];
@@ -232,19 +237,19 @@ const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
 
 // A root row is reached from its entrypoint; a child from its parent: the
 // nearest row above it one level up.
-const incoming = (item: PlacedRow, above: readonly PlacedRow[], entryPoints: ReadonlyMap<string, Box>): readonly SceneEdge[] => {
+const incoming = (item: PlacedRow, above: readonly PlacedRow[], entryPoints: ReadonlyMap<string, Placed>): readonly SceneEdge[] => {
   if (item.row.depth > 0) {
     const parent = above.findLast((candidate) => candidate.row.depth === item.row.depth - 1);
-    return parent === undefined ? [] : [plainEdge(hanging(parent.box, item.box))];
+    return parent === undefined ? [] : [plainEdge(parent, item, hanging(parent.box, item.box))];
   }
   const entryPoint = item.row.entryPoint === undefined ? undefined : entryPoints.get(item.row.entryPoint);
-  return entryPoint === undefined ? [] : [plainEdge(curve(rightMiddle(entryPoint), leftMiddle(item.box)))];
+  return entryPoint === undefined ? [] : [plainEdge(entryPoint, item, curve(rightMiddle(entryPoint.box), leftMiddle(item.box)))];
 };
 
-const toService = (row: Box, service: Box | undefined): readonly SceneEdge[] =>
-  service === undefined ? [] : [plainEdge(curve(rightMiddle(row), leftMiddle(service)))];
+const toService = (row: Placed, service: Placed | undefined): readonly SceneEdge[] =>
+  service === undefined ? [] : [plainEdge(row, service, curve(rightMiddle(row.box), leftMiddle(service.box)))];
 
-const plainEdge = (path: string): SceneEdge => ({ path, classes: [] });
+const plainEdge = (from: Placed, to: Placed, path: string): SceneEdge => ({ path, ends: [from.id, to.id], classes: [] });
 
 // Down the parent's left margin, then across to the child.
 const hanging = (parent: Box, child: Box): string => {
@@ -261,16 +266,16 @@ const redirectLabelOffset: Point = { x: 8, y: 4 };
 // upright label, and the gutter's whole width.
 const gutter = { line: 12, label: 22, width: 30 } as const;
 
-type Redirect = { readonly from: Box; readonly to: Box; readonly around: boolean };
+type Redirect = { readonly from: Box; readonly to: Box; readonly ends: SceneEdge["ends"]; readonly around: boolean };
 
 const redirectsOf = (graph: GraphJSON, placedEntryPoints: readonly Placed[]): readonly Redirect[] => {
-  const entryPoints = new Map(placedEntryPoints.map((item) => [item.id, item.box]));
-  const boxes = [...entryPoints.values()];
+  const entryPoints = new Map(placedEntryPoints.map((item) => [item.id, item]));
+  const boxes = placedEntryPoints.map((item) => item.box);
   return graph.nodes.flatMap((node) => {
     const [from, to] = [entryPoints.get(node.id), entryPoints.get(`entrypoint:${node.redirectTo ?? ""}`)];
     return node.kind !== "entrypoint" || from === undefined || to === undefined
       ? []
-      : [{ from, to, around: hasBoxBetween(from, to, boxes) }];
+      : [{ from: from.box, to: to.box, ends: [from.id, to.id], around: hasBoxBetween(from.box, to.box, boxes) }];
   });
 };
 
@@ -281,19 +286,20 @@ const hasBoxBetween = (from: Box, to: Box, boxes: readonly Box[]): boolean => {
 
 const redirectEdge = (redirect: Redirect): SceneEdge => (redirect.around ? aroundEdge(redirect) : straightEdge(redirect));
 
-const straightEdge = ({ from, to }: Redirect): SceneEdge => {
+const straightEdge = ({ from, to, ends }: Redirect): SceneEdge => {
   const x = from.x + redirectInset;
   const [start, end] = from.y < to.y ? [from.y + from.height, to.y] : [from.y, to.y + to.height];
   const position = { x: x + redirectLabelOffset.x, y: (start + end) / 2 + redirectLabelOffset.y };
-  return { path: `M${xy({ x, y: start })} L${xy({ x, y: end })}`, classes: ["redirect"], label: { position, text: "redirects", classes: [] } };
+  return { path: `M${xy({ x, y: start })} L${xy({ x, y: end })}`, ends, classes: ["redirect"], label: { position, text: "redirects", classes: [] } };
 };
 
-const aroundEdge = ({ from, to }: Redirect): SceneEdge => {
+const aroundEdge = ({ from, to, ends }: Redirect): SceneEdge => {
   const [start, end] = [leftMiddle(from), leftMiddle(to)];
   const x = from.x - gutter.line;
   const position = { x: from.x - gutter.label, y: (start.y + end.y) / 2 };
   return {
     path: `M${xy(start)} L${xy({ x, y: start.y })} L${xy({ x, y: end.y })} L${xy(end)}`,
+    ends,
     classes: ["redirect"],
     label: { position, text: "redirects", classes: ["upright"] },
   };
