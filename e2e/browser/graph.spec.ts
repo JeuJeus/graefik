@@ -200,7 +200,7 @@ test("a clicked router keeps its look", async ({ page }) => {
 test("clicking the background hides the details", async ({ page }) => {
   await openWithRouterSelected(page);
 
-  await page.locator("#graph").click({ position: { x: 5, y: 5 } });
+  await drawing(page).click({ position: { x: 5, y: 5 } });
 
   await expect(page.locator("#details")).toBeHidden();
 });
@@ -209,7 +209,7 @@ test("the wheel zooms the drawing", async ({ page }) => {
   await openWith(page, chain);
   const before = await nodesOf(page, "router").boundingBox();
 
-  await page.locator("#graph").hover({ position: { x: 5, y: 5 } });
+  await drawing(page).hover({ position: { x: 5, y: 5 } });
   await page.mouse.wheel(0, 300);
 
   await expect.poll(async () => (await nodesOf(page, "router").boundingBox())?.width).toBeLessThan(before?.width ?? 0);
