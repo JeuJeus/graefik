@@ -11,6 +11,9 @@ middlewares into a clear visual overview.
 
 See how requests flow through a running Traefik: entrypoint → router →
 middlewares → service, read live from the Traefik API (v3, read-only).
+Beside the graph, the Exposure tab lists the findings (worst first) and every
+host with its ways in: which entrypoint reaches it, from where (Internet, LAN or
+unknown), and which middlewares guard it, or that no login does.
 
 <!-- Screenshot: add with the request-flow UI. -->
 
