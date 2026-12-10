@@ -292,6 +292,17 @@ const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: n
   return box ?? { x: 0, y: 0, width: 0, height: 0 };
 };
 
+// The boxes look alike at a glance: a key above the graph tells them apart.
+test("a legend above the graph names the kinds of boxes", async ({ page }) => {
+  await openWith(page, chain);
+
+  const legend = page.locator("#legend");
+  await expect(legend).toContainText("Entrypoint");
+  await expect(legend).toContainText("Router with its middleware gates");
+  await expect(legend).toContainText("Service");
+  expect((await boxOf(legend)).y, "above the drawing").toBeLessThan((await boxOf(drawing(page))).y);
+});
+
 // On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
 test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
