@@ -1,7 +1,7 @@
 // Pure: the /api/trace JSON, validated at the boundary, and how the Trace tab words it.
 import { isBoolean, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
 import { entryPointTitle } from "./entrypoints.ts";
-import { entryPointGate, type Gate, middlewareGate } from "./gates.ts";
+import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "./gates.ts";
 import type { GraphJSON } from "./graph.ts";
 
 /** JSON contract of GET /api/trace: one hop per entrypoint the request passes. */
@@ -109,3 +109,15 @@ const routerStep = (graph: GraphJSON, router: RouterStepJSON): Step => ({
   gates: (router.middlewares ?? []).map((name) => middlewareGate(graph, name)),
   details: [],
 });
+
+/**
+ * The risk of a routed hop, as the graph draws the row of its last router on
+ * the hop's entrypoint, so the Trace tab agrees with the graph; none when the
+ * request reaches no service.
+ */
+export const hopRisk = (graph: GraphJSON, hop: HopJSON): Risk | undefined => {
+  const last = (hop.routers ?? []).at(-1);
+  if (hop.outcome !== "routed" || last === undefined) return undefined;
+  const depth = (hop.routers ?? []).length - 1;
+  return riskOf(graph, { router: `router:${last.name}`, entryPoint: `entrypoint:${hop.entryPoint}`, depth });
+};

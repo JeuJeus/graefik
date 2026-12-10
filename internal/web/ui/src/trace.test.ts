@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON } from "./graph.ts";
-import { hopNotes, type HopJSON, parseTraceJSON, pathOf, type Step, verdictOf } from "./trace.ts";
+import { hopNotes, type HopJSON, hopRisk, parseTraceJSON, pathOf, type Step, verdictOf } from "./trace.ts";
 
 const routed = {
   hops: [
@@ -106,4 +106,30 @@ test("a hop without a service ends at its last router", () => {
   const steps = pathOf(graph, hop({ outcome: "not found", routers: [{ name: "parent@file" }] }));
 
   assert.deepEqual(outline(steps), ["web []", "parent@file []"]);
+});
+
+// websecure is public; open serves there without a login, guarded behind one.
+const exposed: GraphJSON = {
+  ...graph,
+  nodes: [
+    ...graph.nodes,
+    { id: "router:open@file", kind: "router", name: "open@file", ways: [{ entryPoint: "websecure", guard: "none" }] },
+    { id: "router:guarded@file", kind: "router", name: "guarded@file", ways: [{ entryPoint: "websecure", guard: "login" }] },
+  ],
+};
+
+test("a routed hop's risk is the graph's risk for its last router on that entrypoint", () => {
+  const routedThrough = (name: string): HopJSON =>
+    hop({ entryPoint: "websecure", routers: [{ name: "parent@file" }, { name }], service: "s" });
+
+  assert.deepEqual([hopRisk(exposed, routedThrough("open@file")), hopRisk(exposed, routedThrough("guarded@file"))], [
+    "danger",
+    undefined,
+  ]);
+});
+
+test("a hop that reaches no service has no risk", () => {
+  const stopped = hop({ entryPoint: "websecure", outcome: "rejected", routers: [{ name: "open@file" }], rejectedBy: "x" });
+
+  assert.equal(hopRisk(exposed, stopped), undefined);
 });
