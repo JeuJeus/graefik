@@ -34,7 +34,8 @@ How the routing is analysed (orders, findings, zones, the trace) is in
 - A legend above the graph names the kinds of boxes.
 - Colours come from one palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps
-  at least WCAG AA contrast (4.5:1) in both.
+  at least WCAG AA contrast (4.5:1) in both. The graph's edges, arrowheads
+  and plain box borders reach 3:1 against its background (WCAG 1.4.11).
 - The theme button in the header overrides the system: each click goes
   from "Theme: system" to "Theme: light", "Theme: dark" and back. The
   button names the theme chosen, not the one it switches to. The choice

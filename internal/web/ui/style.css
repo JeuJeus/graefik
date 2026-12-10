@@ -578,6 +578,8 @@ h2 {
   --ink: light-dark(#17202a, #e4e9ee);
   --muted: light-dark(#5a6774, #9aa7b3);
   --line: light-dark(#c8d0d7, #33404c);
+  /* The graph's lines and plain box borders: 3:1 against ground and paper (WCAG 1.4.11). */
+  --stroke: light-dark(#7a8692, #64717d);
   --danger: light-dark(#b42318, #ff8a7a);
   --danger-soft: light-dark(#fbe9e7, #3a1d1a);
   --warn: light-dark(#8a5a00, #e5b45a);
@@ -601,7 +603,7 @@ h2 {
 
 .edge {
   fill: none;
-  stroke: var(--line);
+  stroke: var(--stroke);
   stroke-width: 1.5;
 }
 
@@ -641,7 +643,7 @@ svg.has-selection .edge-label:not(.lit) {
 }
 
 #arrow path {
-  fill: var(--line);
+  fill: var(--stroke);
 }
 
 /* Each node is a box (its first child) with lines of text. */
@@ -651,7 +653,7 @@ svg.has-selection .edge-label:not(.lit) {
 
 .node > rect:first-child {
   fill: var(--paper);
-  stroke: var(--line);
+  stroke: var(--stroke);
   stroke-width: 1.5;
 }
 
