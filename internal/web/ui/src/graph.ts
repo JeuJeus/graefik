@@ -82,24 +82,6 @@ const statusClass = (node: NodeJSON): string | undefined => (node.kind === "rout
 const isKnownClass = (value: string | undefined): value is string =>
   value !== undefined && knownClasses.has(value);
 
-/** A router Traefik does not route through as configured, and why. */
-export type Problem = {
-  readonly router: string;
-  readonly status: string;
-  readonly errors: readonly string[];
-};
-
-export const problems = (graph: GraphJSON): readonly Problem[] =>
-  graph.nodes.filter(isProblemRouter).map(toProblem);
-
-const isProblemRouter = (node: NodeJSON): boolean => node.kind === "router" && node.status !== "enabled";
-
-const toProblem = (node: NodeJSON): Problem => ({
-  router: node.name,
-  status: node.status ?? "unknown",
-  errors: node.errors ?? [],
-});
-
 /** Validates untrusted JSON as the /api/graph shape; undefined if it isn't. */
 export const parseGraphJSON = (value: unknown): GraphJSON | undefined => (isGraphJSON(value) ? value : undefined);
 

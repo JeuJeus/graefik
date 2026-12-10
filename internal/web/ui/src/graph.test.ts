@@ -1,24 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseGraphJSON, problems } from "./graph.ts";
-
-test("problems lists routers that are not enabled, with Traefik's errors", () => {
-  const graph = {
-    nodes: [
-      { id: "router:ok@file", kind: "router", name: "ok@file", status: "enabled" },
-      { id: "router:broken@file", kind: "router", name: "broken@file", status: "disabled", errors: ["no service"] },
-      { id: "router:odd@file", kind: "router", name: "odd@file", status: "warning", errors: ["cycle"] },
-      { id: "service:svc@file", kind: "service", name: "svc@file" },
-    ],
-    edges: [],
-  };
-
-  assert.deepEqual(problems(graph), [
-    { router: "broken@file", status: "disabled", errors: ["no service"] },
-    { router: "odd@file", status: "warning", errors: ["cycle"] },
-  ]);
-});
+import { parseGraphJSON } from "./graph.ts";
 
 const validGraph = {
   nodes: [

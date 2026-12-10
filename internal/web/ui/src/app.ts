@@ -3,7 +3,7 @@ import { type DetailRow, type NodeDetails, nodeDetails } from "./details.ts";
 import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
 import { type FindingItem, findingItems, type Level } from "./findings.ts";
 import { entryPointGates, type Gate, gates } from "./gates.ts";
-import { type GraphJSON, parseGraphJSON, type Problem, problems } from "./graph.ts";
+import { type GraphJSON, parseGraphJSON } from "./graph.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 import { tabAfter } from "./tabs.ts";
 import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
@@ -12,7 +12,6 @@ import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomA
 type Page = {
   readonly status: HTMLElement;
   readonly refresh: HTMLButtonElement;
-  readonly problems: HTMLElement;
   readonly details: HTMLElement;
   readonly detailsTitle: HTMLElement;
   readonly detailsRows: HTMLElement;
@@ -30,7 +29,6 @@ const findPage = (document: Document): Page | undefined => {
   const candidates = {
     status: document.querySelector<HTMLElement>("#status"),
     refresh: document.querySelector<HTMLButtonElement>("#refresh"),
-    problems: document.querySelector<HTMLElement>("#problems"),
     details: document.querySelector<HTMLElement>("#details"),
     detailsTitle: document.querySelector<HTMLElement>("#details-title"),
     detailsRows: document.querySelector<HTMLElement>("#details-rows"),
@@ -139,7 +137,6 @@ const load = async (page: Page, state: Ref): Promise<void> => {
 const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   const drawn = scene(graph);
   const nodeIds = draw(page, drawn);
-  renderProblems(page.problems, problems(graph));
   renderFindings(page.findings, findingItems(graph));
   renderHosts(page.hosts, graph, exposure(graph));
   renderDetails(page, undefined); // the selected node may be gone
@@ -289,7 +286,7 @@ const pointOf = (page: Page, event: MouseEvent): Point => {
   return { x: event.clientX - area.left, y: event.clientY - area.top };
 };
 
-// Text only, like the problems: the details are Traefik's names and messages.
+// Text only: the details are Traefik's names and messages.
 const renderDetails = (page: Page, details: NodeDetails | undefined): void => {
   page.details.toggleAttribute("hidden", details === undefined);
   page.detailsTitle.textContent = details?.title ?? "";
@@ -303,18 +300,6 @@ const detailRow = (document: Document, row: DetailRow): readonly HTMLElement[] =
 ];
 
 // Traefik's names and messages are attacker-controllable: text only, never HTML.
-const renderProblems = (list: HTMLElement, items: readonly Problem[]): void => {
-  list.replaceChildren(...items.map((problem) => problemItem(list.ownerDocument, problem)));
-};
-
-const problemItem = (document: Document, problem: Problem): HTMLLIElement => {
-  const item = textElement(document, "li", `${problem.router} (${problem.status})`);
-  const errors = document.createElement("ul");
-  errors.replaceChildren(...problem.errors.map((error) => textElement(document, "li", error)));
-  item.append(errors);
-  return item;
-};
-
 const levelNames: Readonly<Record<Level, string>> = { error: "Error", warning: "Warning", note: "Note" };
 
 const renderFindings = (list: HTMLElement, items: readonly FindingItem[]): void => {
