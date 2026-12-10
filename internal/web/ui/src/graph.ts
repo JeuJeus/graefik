@@ -41,12 +41,17 @@ export type NodeJSON = {
   readonly hosts?: readonly string[];
   readonly hostPatterns?: readonly string[];
   readonly anyHost?: boolean;
+  // Child routers only: their hosts as their parents narrow them; none named
+  // and not any host means no request reaches the child.
+  readonly effectiveHosts?: HostsJSON;
   readonly paths?: readonly string[];
   readonly pathPatterns?: readonly string[];
   readonly anyPath?: boolean;
   readonly ways?: readonly WayJSON[];
   readonly entryPointRedirect?: boolean;
 };
+
+export type HostsJSON = { readonly hosts?: readonly string[]; readonly hostPatterns?: readonly string[]; readonly anyHost?: boolean };
 
 /** An entrypoint a request reaches a router's service through, and what first stops it there. */
 export type WayJSON = { readonly entryPoint: string; readonly guard: string };
@@ -130,6 +135,8 @@ const shaped =
 
 const optionalStrings = optional(listOf(isString));
 
+const isHostsJSON = shaped({ hosts: optionalStrings, hostPatterns: optionalStrings, anyHost: optional(isBoolean) });
+
 const isWayJSON = shaped({ entryPoint: isString, guard: isString });
 
 const isNodeJSON = shaped({
@@ -150,6 +157,7 @@ const isNodeJSON = shaped({
   hosts: optionalStrings,
   hostPatterns: optionalStrings,
   anyHost: optional(isBoolean),
+  effectiveHosts: optional(isHostsJSON),
   paths: optionalStrings,
   pathPatterns: optionalStrings,
   anyPath: optional(isBoolean),
