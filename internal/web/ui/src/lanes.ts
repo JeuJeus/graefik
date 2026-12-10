@@ -47,3 +47,10 @@ const rootOrders = (graph: GraphJSON, entryPoint: NodeJSON): readonly Ties[] =>
 
 const partnersOf = (name: string, ties: readonly TieJSON[]): readonly string[] =>
   ties.flatMap((tie) => (tie.first === name ? [tie.second] : tie.second === name ? [tie.first] : []));
+
+/** What a route's row says beside its rule: TLS, and the routers it ties with. */
+export const routeNotes = (route: Route): readonly string[] => [
+  ...(route.router.tls === true ? ["TLS"] : []),
+  ...route.tiedWith.map((other) => `order against ${other} undefined: same priority`),
+  ...route.precedenceWith.map((other) => `order against ${other} only by the assumed providers.precedence`),
+];

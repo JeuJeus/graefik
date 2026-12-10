@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "./graph.ts";
-import { type Lane, lanes } from "./lanes.ts";
+import { type Lane, lanes, routeNotes } from "./lanes.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
@@ -56,4 +56,17 @@ test("a route names the routers it ties with: undefined order, or only provider 
     routes.map((route) => `${route.router.name}: ${route.tiedWith.join(",")} | ${route.precedenceWith.join(",")}`),
     ["a: b | ", "b: a | ", "parent:  | ", "x:  | y", "y:  | x", "secure:  | ", "inside:  | "],
   );
+});
+
+test("a route's notes say TLS and which routers it ties with, and how", () => {
+  const notes = lanes(graph)
+    .flatMap((lane) => lane.routes)
+    .filter((route) => ["a", "x", "secure"].includes(route.router.name))
+    .map((route) => routeNotes(route));
+
+  assert.deepEqual(notes, [
+    ["order against b undefined: same priority"],
+    ["order against y only by the assumed providers.precedence"],
+    ["TLS"],
+  ]);
 });
