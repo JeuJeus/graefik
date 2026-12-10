@@ -1,4 +1,7 @@
-package graph
+// Package trace follows a request through Traefik's routing: the entrypoints
+// it passes, the routers that take it, the middlewares that rewrite, redirect
+// or reject it, and the service that answers.
+package trace
 
 import (
 	"errors"
@@ -7,13 +10,14 @@ import (
 
 	"github.com/samber/lo"
 
+	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/rule"
 )
 
 // Outcome is what happens to a traced request.
 type Outcome string
 
-// Outcomes of TraceRequest.
+// Outcomes of Request.
 const (
 	OutcomeRouted   Outcome = "routed"    // a router hands the request to its service
 	OutcomeNotFound Outcome = "not found" // no router, or no child of the parent passed last, matches: 404
@@ -66,10 +70,10 @@ type Trace struct {
 	Servers                []string
 }
 
-// TraceRequest is the path a request for rawURL takes when it arrives on the
+// Request is the path a request for rawURL takes when it arrives on the
 // given entrypoint, one Trace per entrypoint it passes. It only parses rawURL,
 // never requests it.
-func TraceRequest(routing Routing, entryPoint, rawURL string) ([]Trace, error) {
+func Request(routing graph.Routing, entryPoint, rawURL string) ([]Trace, error) {
 	if !isListed(entryPoint, routing.EntryPoints) {
 		return nil, ErrUnknownEntryPoint
 	}
@@ -77,15 +81,15 @@ func TraceRequest(routing Routing, entryPoint, rawURL string) ([]Trace, error) {
 	if err != nil {
 		return nil, err
 	}
-	return traceHops(routing, handlerKey{entryPoint: entryPoint, tls: isTLSScheme(requestURL.Scheme)}, *requestURL), nil
+	return traceHops(routing, graph.Handler{EntryPoint: entryPoint, TLS: isTLSScheme(requestURL.Scheme)}, *requestURL), nil
 }
 
 // traceHops is the trace of a request for requestURL through each entrypoint
 // it passes, starting with handler: an entrypoint redirect sends the client
 // on to its target entrypoint with the URL as it sent it (v3.8.1 redirect
 // rawURL: the request URI), where that entrypoint's request options apply.
-func traceHops(routing Routing, handler handlerKey, requestURL url.URL) []Trace {
-	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
+func traceHops(routing graph.Routing, handler graph.Handler, requestURL url.URL) []Trace {
+	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep graph.EntryPoint) string { return ep.Name })
 	var hops []Trace
 	for {
 		hops = append(hops, traceOn(routing, handler, arrivedOn(handler, requestURL, entryPoints)))
@@ -102,44 +106,38 @@ func traceHops(routing Routing, handler handlerKey, requestURL url.URL) []Trace 
 }
 
 // arrivedOn is the request for requestURL as the routers of handler see it.
-func arrivedOn(handler handlerKey, requestURL url.URL, entryPoints map[string]EntryPoint) routedRequest {
-	request := arrivedAs(requestURL, entryPoints[handler.entryPoint].Request)
-	request.TLS = handler.tls
+func arrivedOn(handler graph.Handler, requestURL url.URL, entryPoints map[string]graph.EntryPoint) routedRequest {
+	request := arrivedAs(requestURL, entryPoints[handler.EntryPoint].Request)
+	request.TLS = handler.TLS
 	return request
 }
 
 // hasPassed reports whether one of hops went through handler.
-func hasPassed(hops []Trace, handler handlerKey) bool {
+func hasPassed(hops []Trace, handler graph.Handler) bool {
 	return slices.ContainsFunc(hops, func(hop Trace) bool {
-		return hop.EntryPoint == handler.entryPoint && hop.TLS == handler.tls
+		return hop.EntryPoint == handler.EntryPoint && hop.TLS == handler.TLS
 	})
 }
 
 // entryPointRedirect is the handler hop sends the request on to, if the
 // router that took it is its entrypoint's redirect to a listed entrypoint
 // and redirected it.
-func entryPointRedirect(hop Trace, entryPoints map[string]EntryPoint) (handlerKey, bool) {
+func entryPointRedirect(hop Trace, entryPoints map[string]graph.EntryPoint) (graph.Handler, bool) {
 	from := entryPoints[hop.EntryPoint]
 	_, isTargetListed := entryPoints[from.RedirectTo]
 	isRedirect := isTargetListed && hop.Outcome == OutcomeRedirected &&
-		slices.Equal(routerNames(hop.Routers), []string{redirectRouterName(from)})
-	return handlerKey{entryPoint: from.RedirectTo, tls: isTLSScheme(from.RedirectScheme)}, isRedirect
-}
-
-// redirectRouterName is the name of the internal router Traefik creates for
-// the entrypoint's redirect (v3.8.1 pkg/provider/traefik/internal.go).
-func redirectRouterName(entryPoint EntryPoint) string {
-	return traefikNormalized(entryPoint.Name+"-to-"+entryPoint.RedirectTo) + "@internal"
+		slices.Equal(routerNames(hop.Routers), []string{graph.RedirectRouterName(from)})
+	return graph.Handler{EntryPoint: from.RedirectTo, TLS: isTLSScheme(from.RedirectScheme)}, isRedirect
 }
 
 // isListed reports whether Traefik lists an entrypoint with that name.
-func isListed(entryPoint string, listed []EntryPoint) bool {
-	return slices.ContainsFunc(listed, func(ep EntryPoint) bool { return ep.Name == entryPoint })
+func isListed(entryPoint string, listed []graph.EntryPoint) bool {
+	return slices.ContainsFunc(listed, func(ep graph.EntryPoint) bool { return ep.Name == entryPoint })
 }
 
 // triedRouter is a router the handler tries, with its verdict on the request.
 type triedRouter struct {
-	Router
+	graph.Router
 	verdict rule.Verdict
 }
 
@@ -147,9 +145,9 @@ type triedRouter struct {
 // starting with the handler's, the first router that matches takes it, unless
 // its order with another matching one is undefined; a parent router hands it
 // on to the order of its children.
-func traceOn(routing Routing, handler handlerKey, request routedRequest) Trace {
-	trace := Trace{EntryPoint: handler.entryPoint, TLS: handler.tls, Outcome: OutcomeNotFound}
-	order := handlerOrder(routing.Routers, handler)
+func traceOn(routing graph.Routing, handler graph.Handler, request routedRequest) Trace {
+	trace := Trace{EntryPoint: handler.EntryPoint, TLS: handler.TLS, Outcome: OutcomeNotFound}
+	order := graph.HandlerOrder(routing.Routers, handler)
 	for {
 		won, found := contestIn(order, routing.Routers, request.Request)
 		trace.Candidates = lo.Uniq(slices.Concat(trace.Candidates, won.candidates))
@@ -163,19 +161,19 @@ func traceOn(routing Routing, handler handlerKey, request routedRequest) Trace {
 		if trace, request, ends = throughWinner(trace, request, won, routing); ends {
 			return trace
 		}
-		order = routerOrder(handler, childrenOf(won.winner, routing.Routers, trace.Routers))
+		order = graph.RouterOrderOf(handler, childrenOf(won.winner, routing.Routers, trace.Routers))
 	}
 }
 
 // throughWinner is trace and request after the router that won and its
 // chain, and whether the trace ends there: a middleware answers, or the
 // router isn't a parent that hands the request on to its children.
-func throughWinner(trace Trace, request routedRequest, won contest, routing Routing) (Trace, routedRequest, bool) {
+func throughWinner(trace Trace, request routedRequest, won contest, routing graph.Routing) (Trace, routedRequest, bool) {
 	trace = passedThrough(trace, won, routing)
 	if escape, denied := deniedOnArrival(trace, request, routing.EntryPoints); denied {
 		return deniedBy(trace, escape), request, true
 	}
-	request, trace.RejectedBy = request.rewrittenBy(runBefore(flattened(won.winner.Middlewares, routing.Middlewares), trace.RedirectedBy), routing.Middlewares)
+	request, trace.RejectedBy = request.rewrittenBy(runBefore(graph.Flattened(won.winner.Middlewares, routing.Middlewares), trace.RedirectedBy), routing.Middlewares)
 	switch {
 	case trace.RejectedBy != "":
 		return rejected(trace), request, true
@@ -205,7 +203,7 @@ func rejected(trace Trace) Trace {
 
 // contestIn is the contest the first router of order that matches req wins;
 // without one, only its candidates.
-func contestIn(order RouterOrder, routers []Router, req rule.Request) (contest, bool) {
+func contestIn(order graph.RouterOrder, routers []graph.Router, req rule.Request) (contest, bool) {
 	tried := triedRouters(routers, order, req)
 	winner := slices.IndexFunc(tried, func(r triedRouter) bool { return r.verdict == rule.VerdictMatch })
 	if winner < 0 {
@@ -216,14 +214,14 @@ func contestIn(order RouterOrder, routers []Router, req rule.Request) (contest, 
 
 // contest is how the first matching router won against the others.
 type contest struct {
-	winner         Router
+	winner         graph.Router
 	candidates     []string // undecidable routers that may be tried before the winner
 	tied           []string // matching routers tried in undefined order with the winner
 	precedenceOver []string // possibly matching routers the winner beats only by assumed precedence
 }
 
 // contestOf is the contest won by tried[winner], the first router that matches.
-func contestOf(order RouterOrder, tried []triedRouter, winner int) contest {
+func contestOf(order graph.RouterOrder, tried []triedRouter, winner int) contest {
 	name := tried[winner].Name
 	tied := tiedWith(name, order.Ties, tried)
 	byPrecedence := tiedWith(name, order.PrecedenceTies, tried[winner+1:])
@@ -235,22 +233,17 @@ func contestOf(order RouterOrder, tried []triedRouter, winner int) contest {
 	}
 }
 
-// handlerOrder is the order in which handler tries its routers.
-func handlerOrder(routers []Router, handler handlerKey) RouterOrder {
-	return routerOrder(handler, lo.Filter(handlerRouters(routers), func(r Router, _ int) bool { return handlerOf(r) == handler }))
-}
-
 // triedRouters are the routers of order, in order, each with its verdict on req.
-func triedRouters(routers []Router, order RouterOrder, req rule.Request) []triedRouter {
-	byName := lo.KeyBy(routers, func(r Router) string { return r.Name })
+func triedRouters(routers []graph.Router, order graph.RouterOrder, req rule.Request) []triedRouter {
+	byName := lo.KeyBy(routers, func(r graph.Router) string { return r.Name })
 	return lo.Map(order.Routers, func(name string, _ int) triedRouter {
 		return triedRouter{Router: byName[name], verdict: routerVerdict(byName[name], req)}
 	})
 }
 
 // routerVerdict is whether r's rule matches req; rules we can't read are undecidable.
-func routerVerdict(r Router, req rule.Request) rule.Verdict {
-	expr, err := readRule(r)
+func routerVerdict(r graph.Router, req rule.Request) rule.Verdict {
+	expr, err := graph.ReadRule(r)
 	if err != nil {
 		return rule.VerdictUndecidable
 	}
@@ -269,10 +262,10 @@ func namesWith(tried []triedRouter, verdicts ...rule.Verdict) []string {
 }
 
 // tiedWith are the routers among tried whose order with winner is undefined.
-func tiedWith(winner string, ties []Tie, tried []triedRouter) []triedRouter {
+func tiedWith(winner string, ties []graph.Tie, tried []triedRouter) []triedRouter {
 	return lo.Filter(tried, func(r triedRouter, _ int) bool {
-		return slices.Contains(ties, Tie{First: winner, Second: r.Name}) ||
-			slices.Contains(ties, Tie{First: r.Name, Second: winner})
+		return slices.Contains(ties, graph.Tie{First: winner, Second: r.Name}) ||
+			slices.Contains(ties, graph.Tie{First: r.Name, Second: winner})
 	})
 }
 
@@ -285,21 +278,21 @@ func ambiguous(trace Trace, won contest) Trace {
 
 // passedThrough is trace continued through the router that won: its chain,
 // as far as its entrypoint prepends it, runs before the router's own.
-func passedThrough(trace Trace, won contest, routing Routing) Trace {
-	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
-	prepended := entryPointMiddlewareCount(won.winner, entryPoints)
+func passedThrough(trace Trace, won contest, routing graph.Routing) Trace {
+	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep graph.EntryPoint) string { return ep.Name })
+	prepended := graph.EntryPointMiddlewareCount(won.winner, entryPoints)
 	step := RouterStep{Name: won.winner.Name, Middlewares: slices.Clone(won.winner.Middlewares[prepended:])}
 	trace.EntryPointMiddlewares = slices.Concat(trace.EntryPointMiddlewares, won.winner.Middlewares[:prepended])
 	trace.Routers = slices.Concat(trace.Routers, []RouterStep{step})
 	trace.PrecedenceOver = slices.Concat(trace.PrecedenceOver, won.precedenceOver)
-	trace.RedirectedBy, _ = firstRedirect(flattened(won.winner.Middlewares, routing.Middlewares), routing.Middlewares)
+	trace.RedirectedBy, _ = graph.FirstRedirect(graph.Flattened(won.winner.Middlewares, routing.Middlewares), routing.Middlewares)
 	return trace
 }
 
 // endingAt is trace ending in the router that answers: a redirect in its
 // chain, or else its service.
-func endingAt(trace Trace, last Router, services []Service) Trace {
-	service, _ := lo.Find(services, func(s Service) bool { return s.Name == last.Service })
+func endingAt(trace Trace, last graph.Router, services []graph.Service) Trace {
+	service, _ := lo.Find(services, func(s graph.Service) bool { return s.Name == last.Service })
 	trace.Outcome = lo.Ternary(trace.RedirectedBy != "", OutcomeRedirected, OutcomeRouted)
 	trace.Service = last.Service
 	trace.Servers = slices.Clone(service.Servers)
@@ -309,22 +302,16 @@ func endingAt(trace Trace, last Router, services []Service) Trace {
 // childrenOf are the routers in parent's muxer that the request hasn't passed
 // yet: Traefik leaves out children with errors, even warnings
 // (buildChildRoutersMuxer), and breaks cycles of parentRefs.
-func childrenOf(parent Router, routers []Router, passed []RouterStep) []Router {
-	return lo.Filter(routers, func(r Router, _ int) bool {
-		return r.Status == StatusEnabled && slices.Contains(r.Parents, parent.Name) &&
+func childrenOf(parent graph.Router, routers []graph.Router, passed []RouterStep) []graph.Router {
+	return lo.Filter(routers, func(r graph.Router, _ int) bool {
+		return r.Status == graph.StatusEnabled && slices.Contains(r.Parents, parent.Name) &&
 			!slices.Contains(routerNames(passed), r.Name)
 	})
 }
 
 // isParent reports whether a router among routers names r as its parent.
-func isParent(r Router, routers []Router) bool {
-	return slices.ContainsFunc(routers, func(child Router) bool { return slices.Contains(child.Parents, r.Name) })
-}
-
-// firstRedirect is the first middleware of chain whose role is redirect.
-func firstRedirect(chain []string, listed []Middleware) (string, bool) {
-	first, found := firstWithRole(chain, listed, RoleRedirect)
-	return first.Name, found
+func isParent(r graph.Router, routers []graph.Router) bool {
+	return slices.ContainsFunc(routers, func(child graph.Router) bool { return slices.Contains(child.Parents, r.Name) })
 }
 
 func routerNames(steps []RouterStep) []string {

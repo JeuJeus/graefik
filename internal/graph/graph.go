@@ -249,7 +249,7 @@ func routerNode(r Router, entryPoints map[string]EntryPoint) Node {
 	return Node{
 		ID:                    routerID(r),
 		Middlewares:           slices.Clone(r.Middlewares),
-		EntryPointMiddlewares: entryPointMiddlewareCount(r, entryPoints),
+		EntryPointMiddlewares: EntryPointMiddlewareCount(r, entryPoints),
 		Status:                r.Status,
 		Errors:                slices.Clone(r.Errors),
 		Rule:                  r.Rule,
@@ -267,7 +267,7 @@ func routerNode(r Router, entryPoints map[string]EntryPoint) Node {
 func isEntryPointRedirect(r Router, entryPoints map[string]EntryPoint) bool {
 	return lo.SomeBy(r.EntryPoints, func(name string) bool {
 		entryPoint, isListed := entryPoints[name]
-		return isListed && entryPoint.RedirectTo != "" && redirectRouterName(entryPoint) == r.Name
+		return isListed && entryPoint.RedirectTo != "" && RedirectRouterName(entryPoint) == r.Name
 	})
 }
 
@@ -303,4 +303,10 @@ func serviceEdges(r Router) []Edge {
 
 func routerID(r Router) NodeID {
 	return NodeID{Kind: KindRouter, Name: r.Name}
+}
+
+// RedirectRouterName is the name of the internal router Traefik creates for
+// the entrypoint's redirect (v3.8.1 pkg/provider/traefik/internal.go).
+func RedirectRouterName(entryPoint EntryPoint) string {
+	return traefikNormalized(entryPoint.Name+"-to-"+entryPoint.RedirectTo) + "@internal"
 }

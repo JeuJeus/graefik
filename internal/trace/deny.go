@@ -1,10 +1,12 @@
-package graph
+package trace
 
 import (
 	"bytes"
 	"net/url"
 
 	"github.com/samber/lo"
+
+	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 // deniedOnArrival is the escape in request's path that trace's entrypoint
@@ -12,11 +14,11 @@ import (
 // request: Traefik checks before that router's chain runs, so before any
 // rewrite, and never again for its children (v3.8.1 pkg/server/router
 // denyEncodedPathCharacters).
-func deniedOnArrival(trace Trace, request routedRequest, entryPoints []EntryPoint) (string, bool) {
+func deniedOnArrival(trace Trace, request routedRequest, entryPoints []graph.EntryPoint) (string, bool) {
 	if len(trace.Routers) != 1 {
 		return "", false
 	}
-	arrival, _ := lo.Find(entryPoints, func(ep EntryPoint) bool { return ep.Name == trace.EntryPoint })
+	arrival, _ := lo.Find(entryPoints, func(ep graph.EntryPoint) bool { return ep.Name == trace.EntryPoint })
 	return lo.Find(escapesIn(request.url.EscapedPath()), func(escape string) bool {
 		decoded, _ := url.PathUnescape(escape)
 		return bytes.IndexByte(arrival.DeniedEncodedCharacters, decoded[0]) >= 0

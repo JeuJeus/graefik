@@ -9,6 +9,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/trace"
 )
 
 type traceResponse struct {
@@ -58,11 +59,11 @@ func traceHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.D
 // writeTrace answers with the trace, or with a fixed message for bad input
 // that never echoes the input back.
 func writeTrace(w http.ResponseWriter, r *http.Request, logger *slog.Logger, routing graph.Routing, entryPoint, rawURL string) {
-	hops, err := graph.TraceRequest(routing, entryPoint, rawURL)
+	hops, err := trace.Request(routing, entryPoint, rawURL)
 	switch {
-	case errors.Is(err, graph.ErrUnknownEntryPoint):
+	case errors.Is(err, trace.ErrUnknownEntryPoint):
 		http.Error(w, "unknown entrypoint", http.StatusBadRequest)
-	case errors.Is(err, graph.ErrInvalidURL):
+	case errors.Is(err, trace.ErrInvalidURL):
 		http.Error(w, "invalid URL", http.StatusBadRequest)
 	case err != nil:
 		logger.ErrorContext(r.Context(), "trace request", "error", err)
@@ -72,12 +73,12 @@ func writeTrace(w http.ResponseWriter, r *http.Request, logger *slog.Logger, rou
 	}
 }
 
-func toHopResponse(h graph.Trace, _ int) hopResponse {
+func toHopResponse(h trace.Trace, _ int) hopResponse {
 	return hopResponse{
 		EntryPoint: h.EntryPoint, TLS: h.TLS, Outcome: string(h.Outcome),
 		Candidates: h.Candidates, Tied: h.Tied, PrecedenceOver: h.PrecedenceOver,
 		EntryPointMiddlewares: h.EntryPointMiddlewares,
-		Routers: lo.Map(h.Routers, func(step graph.RouterStep, _ int) routerStepResponse {
+		Routers: lo.Map(h.Routers, func(step trace.RouterStep, _ int) routerStepResponse {
 			return routerStepResponse{Name: step.Name, Middlewares: step.Middlewares}
 		}),
 		RedirectedBy: h.RedirectedBy, RejectedBy: h.RejectedBy, DeniedEncodedCharacter: h.DeniedEncodedCharacter,

@@ -1,4 +1,4 @@
-package graph
+package trace
 
 import (
 	"errors"
@@ -8,15 +8,9 @@ import (
 
 	"github.com/samber/lo"
 
+	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/rule"
 )
-
-// RequestOptions are the entrypoint settings that change a request before
-// Traefik routes it (static configuration http.*, reported by the API).
-type RequestOptions struct {
-	SanitizePath          bool // Traefik's default: true
-	EncodeQuerySemicolons bool // Traefik's default: false
-}
 
 // ErrInvalidURL reports a traced URL that isn't an absolute http(s) URL with a host.
 var ErrInvalidURL = errors.New("invalid URL")
@@ -24,7 +18,7 @@ var ErrInvalidURL = errors.New("invalid URL")
 // RequestOf is the request Traefik's matchers see when a client requests
 // rawURL on an entrypoint with the given options. It only parses rawURL,
 // never requests it.
-func RequestOf(rawURL string, options RequestOptions) (rule.Request, error) {
+func RequestOf(rawURL string, options graph.RequestOptions) (rule.Request, error) {
 	routed, err := routedRequestOf(rawURL, options)
 	return routed.Request, err
 }
@@ -36,7 +30,7 @@ type routedRequest struct {
 	url url.URL
 }
 
-func routedRequestOf(rawURL string, options RequestOptions) (routedRequest, error) {
+func routedRequestOf(rawURL string, options graph.RequestOptions) (routedRequest, error) {
 	requestURL, err := parseHTTPURL(rawURL)
 	if err != nil {
 		return routedRequest{}, err
@@ -46,7 +40,7 @@ func routedRequestOf(rawURL string, options RequestOptions) (routedRequest, erro
 
 // arrivedAs is the request for requestURL as the routers of an entrypoint
 // with the given options see it.
-func arrivedAs(requestURL url.URL, options RequestOptions) routedRequest {
+func arrivedAs(requestURL url.URL, options graph.RequestOptions) routedRequest {
 	routedURL := beforeRouting(requestURL, options)
 	return routedRequest{
 		Request: rule.Request{
@@ -77,7 +71,7 @@ func parseHTTPURL(rawURL string) (*url.URL, error) {
 
 // beforeRouting is the URL after the entrypoint's path handling, in
 // Traefik's order: normalized first, then sanitized.
-func beforeRouting(requestURL url.URL, options RequestOptions) url.URL {
+func beforeRouting(requestURL url.URL, options graph.RequestOptions) url.URL {
 	normalizedURL := normalized(sent(requestURL))
 	if !options.SanitizePath {
 		return normalizedURL
@@ -87,7 +81,7 @@ func beforeRouting(requestURL url.URL, options RequestOptions) url.URL {
 
 // query are the parameters after the entrypoint's semicolon handling
 // (v3.8.1: http.AllowQuerySemicolons, or encodeQuerySemicolons when set).
-func query(rawQuery string, options RequestOptions) map[string][]string {
+func query(rawQuery string, options graph.RequestOptions) map[string][]string {
 	semicolon := lo.Ternary(options.EncodeQuerySemicolons, "%3B", "&")
 	// Invalid pairs are skipped, as by Traefik's matchers (url.URL.Query).
 	parameters, _ := url.ParseQuery(strings.ReplaceAll(rawQuery, ";", semicolon))

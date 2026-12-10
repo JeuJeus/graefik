@@ -10,7 +10,7 @@ type Paths struct {
 }
 
 // pathsOf are the paths r's rule can match; none if the rule isn't read
-// (see readRule). They combine as hosts do, so the host walk reads them.
+// (see ReadRule). They combine as hosts do, so the host walk reads them.
 func pathsOf(r Router) Paths {
 	matches := matchesOf(r, matcherPaths)
 	return Paths{Values: matches.Names, Patterns: matches.Patterns, Any: matches.Any}

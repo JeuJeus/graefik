@@ -1,4 +1,4 @@
-package graph
+package trace
 
 import (
 	"net/url"
@@ -6,13 +6,15 @@ import (
 	"strings"
 
 	"github.com/samber/lo"
+
+	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 // rewrittenBy is request after the middlewares of chain rewrote its path, in
 // chain order; the routing path follows the rewritten URL. A middleware that
 // rejects the request instead is named.
-func (request routedRequest) rewrittenBy(chain []string, listed []Middleware) (routedRequest, string) {
-	byName := lo.KeyBy(listed, func(m Middleware) string { return m.Name })
+func (request routedRequest) rewrittenBy(chain []string, listed []graph.Middleware) (routedRequest, string) {
+	byName := lo.KeyBy(listed, func(m graph.Middleware) string { return m.Name })
 	for _, name := range chain {
 		rewrittenURL, passesOn := rewritten(request.url, byName[name])
 		if !passesOn {
@@ -27,7 +29,7 @@ func (request routedRequest) rewrittenBy(chain []string, listed []Middleware) (r
 // rewritten is requestURL after m rewrote its path, as Traefik's middleware
 // of m's type does (v3.8.1 pkg/middlewares), and whether Traefik passes it
 // on: strip middlewares answer 400 for a path cleaning would change.
-func rewritten(requestURL url.URL, m Middleware) (url.URL, bool) {
+func rewritten(requestURL url.URL, m graph.Middleware) (url.URL, bool) {
 	switch m.Type {
 	case "stripprefix":
 		stripped := withoutPrefix(requestURL, listedPrefix(requestURL.Path, m.PathRewrite.Prefixes))

@@ -14,8 +14,8 @@ func duplicateFinding(n Node, listed []Middleware) (Finding, bool) {
 	if n.ID.Kind != KindRouter {
 		return Finding{}, false
 	}
-	prepended := flattened(n.Middlewares[:n.EntryPointMiddlewares], listed)
-	own := flattened(n.Middlewares[n.EntryPointMiddlewares:], listed)
+	prepended := Flattened(n.Middlewares[:n.EntryPointMiddlewares], listed)
+	own := Flattened(n.Middlewares[n.EntryPointMiddlewares:], listed)
 	twice := lo.Filter(lo.Uniq(own), func(name string, _ int) bool { return slices.Contains(prepended, name) })
 	if len(twice) == 0 {
 		return Finding{}, false

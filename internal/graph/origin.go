@@ -2,11 +2,11 @@ package graph
 
 import "slices"
 
-// entryPointMiddlewareCount is how many of r's middlewares, at the front of
+// EntryPointMiddlewareCount is how many of r's middlewares, at the front of
 // its chain, come from its entrypoint. Traefik prepends an entrypoint's
 // middlewares only to routers it split off for that one entrypoint
 // (docs/architecture.md, "Traefik API facts").
-func entryPointMiddlewareCount(r Router, entryPoints map[string]EntryPoint) int {
+func EntryPointMiddlewareCount(r Router, entryPoints map[string]EntryPoint) int {
 	if len(r.EntryPoints) != 1 {
 		return 0
 	}

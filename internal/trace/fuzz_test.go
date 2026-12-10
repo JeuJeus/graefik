@@ -1,4 +1,4 @@
-package graph_test
+package trace_test
 
 import (
 	"errors"
@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/trace"
 )
 
 // Traced URLs are untrusted: RequestOf must never panic, fail only with
@@ -21,8 +22,8 @@ func FuzzRequestOf(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, rawURL string, sanitizePath, encodeQuerySemicolons bool) {
 		options := graph.RequestOptions{SanitizePath: sanitizePath, EncodeQuerySemicolons: encodeQuerySemicolons}
-		req, err := graph.RequestOf(rawURL, options)
-		if err != nil && !errors.Is(err, graph.ErrInvalidURL) {
+		req, err := trace.RequestOf(rawURL, options)
+		if err != nil && !errors.Is(err, trace.ErrInvalidURL) {
 			t.Errorf("RequestOf(%q) error = %v, want ErrInvalidURL", rawURL, err)
 		}
 		if err == nil && !strings.HasPrefix(req.Path, "/") {

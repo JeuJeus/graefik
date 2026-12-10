@@ -69,10 +69,10 @@ func missingMiddlewares(routers []Router, listed []Middleware) []Middleware {
 	return lo.Map(unlisted, func(name string, _ int) Middleware { return Middleware{Name: name, Role: RoleMissing} })
 }
 
-// flattened is names with each chain replaced by its members, in the order
+// Flattened is names with each chain replaced by its members, in the order
 // Traefik runs them. A member naming a chain it is already inside is dropped:
 // Traefik refuses to build such a chain.
-func flattened(names []string, listed []Middleware) []string {
+func Flattened(names []string, listed []Middleware) []string {
 	byName := lo.KeyBy(listed, func(m Middleware) string { return m.Name })
 	return flattenedInside(names, byName, nil)
 }
@@ -97,4 +97,10 @@ func firstWithRole(chain []string, listed []Middleware, roles ...Role) (Middlewa
 	byName := lo.KeyBy(listed, func(m Middleware) string { return m.Name })
 	name, found := lo.Find(chain, func(name string) bool { return slices.Contains(roles, roleOf(byName[name].Type)) })
 	return byName[name], found
+}
+
+// FirstRedirect is the first middleware of chain whose role is redirect.
+func FirstRedirect(chain []string, listed []Middleware) (string, bool) {
+	first, found := firstWithRole(chain, listed, RoleRedirect)
+	return first.Name, found
 }

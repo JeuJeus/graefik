@@ -17,3 +17,10 @@ func entryPointNode(ep EntryPoint, routing Routing) Node {
 func entryPointID(name string) NodeID {
 	return NodeID{Kind: KindEntryPoint, Name: name}
 }
+
+// RequestOptions are the entrypoint settings that change a request before
+// Traefik routes it (static configuration http.*, reported by the API).
+type RequestOptions struct {
+	SanitizePath          bool // Traefik's default: true
+	EncodeQuerySemicolons bool // Traefik's default: false
+}

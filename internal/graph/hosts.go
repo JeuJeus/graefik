@@ -27,7 +27,7 @@ func (h Hosts) clone() Hosts {
 }
 
 // hostsOf are the hosts r's rule can match; none if the rule isn't read
-// (see readRule).
+// (see ReadRule).
 func hostsOf(r Router) Hosts {
 	return matchesOf(r, matcherHosts)
 }
@@ -35,7 +35,7 @@ func hostsOf(r Router) Hosts {
 // matchesOf are the values r's rule can match of one request part, each
 // matcher's read by ofMatcher (hosts or paths); none if the rule isn't read.
 func matchesOf(r Router, ofMatcher func(rule.Matcher) Hosts) Hosts {
-	expr, err := readRule(r)
+	expr, err := ReadRule(r)
 	if err != nil {
 		return Hosts{}
 	}

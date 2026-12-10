@@ -133,7 +133,7 @@ How the UI presents all this: [UI design](ui-design.md).
   unless `http.encodeQuerySemicolons` is set. The muxer then matches the path
   with every escape decoded except reserved characters (`%2F` stays). The
   host is lower-cased and loses its port. `graph.RequestOf`
-  (`internal/graph/request.go`) does these steps on a traced URL with the
+  (`internal/trace/request.go`) does these steps on a traced URL with the
   same stdlib calls and never requests the URL. The trace applies the
   options of each entrypoint the request reaches: an entrypoint redirect
   sends the client the URL as it sent it, and the target applies its own.
@@ -163,7 +163,7 @@ How the UI presents all this: [UI design](ui-design.md).
   entrypoint's routers. The parent's middlewares run first, and no matching child
   ⇒ 404. Children with errors, even warnings, are left out (v3.8.1
   `pkg/server/router/router.go` `buildChildRoutersMuxer`). The trace
-  (`internal/graph/trace.go`) follows this. `childOrders` in the JSON lists,
+  (`internal/trace/trace.go`) follows this. `childOrders` in the JSON lists,
   per parent, the order it tries its children in, with ties as in
   `routerOrders` (`internal/graph/order.go`).
 - A child is matched only after its parent, so each child router carries
@@ -224,13 +224,17 @@ How the UI presents all this: [UI design](ui-design.md).
 cmd/graefik/   main: config from env, wiring, server startup
 internal/rule/               domain: parse router rules, evaluate them on a request (pure)
 internal/graph/              domain: build graph and findings from routing data (pure, no I/O)
+internal/graph/graphtest/    routing fixtures, imported only by tests
+internal/trace/              domain: follow a request URL through the routing (pure, parses only)
 internal/traefik/            adapter: read-only Traefik API client
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
 ```
 
-Dependencies point inward: `web` and `traefik` depend on `graph`; `graph`
-depends on `rule`, the rule language, which knows nothing of routers.
+Dependencies point inward: `web` and `traefik` depend on `graph`, `web`
+also on `trace`; `trace` depends on `graph` (routing, router orders) and
+`rule`; `graph` depends on `rule`, the rule language, which knows nothing of
+routers.
 
 ## Delivery slices (each test-first)
 

@@ -1,4 +1,4 @@
-package graph_test
+package trace_test
 
 import (
 	"errors"
@@ -9,6 +9,7 @@ import (
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/graph/graphtest"
 	"github.com/JeuJeus/graefik/internal/rule"
+	"github.com/JeuJeus/graefik/internal/trace"
 )
 
 func TestRequestOf_HostIsCanonicalAndQueryDecoded(t *testing.T) {
@@ -22,7 +23,7 @@ func TestRequestOf_HostIsCanonicalAndQueryDecoded(t *testing.T) {
 
 func mustRequestOf(t *testing.T, rawURL string, options graph.RequestOptions) rule.Request {
 	t.Helper()
-	req, err := graph.RequestOf(rawURL, options)
+	req, err := trace.RequestOf(rawURL, options)
 	if err != nil {
 		t.Fatalf("RequestOf(%q): %v", rawURL, err)
 	}
@@ -106,7 +107,7 @@ func TestRequestOf_NotAnHTTPURLWithHost_IsInvalid(t *testing.T) {
 		"https://a.example/%zz", "/admin", "https:///admin", "ftp://a.example/", "javascript:alert(1)", "",
 	} {
 		t.Run(rawURL, func(t *testing.T) {
-			if _, err := graph.RequestOf(rawURL, graphtest.DefaultOptions()); !errors.Is(err, graph.ErrInvalidURL) {
+			if _, err := trace.RequestOf(rawURL, graphtest.DefaultOptions()); !errors.Is(err, trace.ErrInvalidURL) {
 				t.Errorf("RequestOf(%q) error = %v, want ErrInvalidURL", rawURL, err)
 			}
 		})

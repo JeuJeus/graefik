@@ -36,18 +36,19 @@ type Tie struct {
 	First, Second string
 }
 
-// handlerKey identifies one of the handlers Traefik builds per entrypoint.
-type handlerKey struct {
-	entryPoint string
-	tls        bool
+// Handler identifies one of the handlers Traefik builds per entrypoint: one
+// for its TLS routers, one for the others.
+type Handler struct {
+	EntryPoint string
+	TLS        bool
 }
 
 // routerOrders are the router orders of every handler the routers use.
 func routerOrders(routers []Router) []RouterOrder {
 	byHandler := lo.GroupBy(handlerRouters(routers), handlerOf)
 	handlers := slices.SortedFunc(maps.Keys(byHandler), byEntryPointThenPlainFirst)
-	return lo.Map(handlers, func(handler handlerKey, _ int) RouterOrder {
-		return routerOrder(handler, byHandler[handler])
+	return lo.Map(handlers, func(handler Handler, _ int) RouterOrder {
+		return RouterOrderOf(handler, byHandler[handler])
 	})
 }
 
@@ -74,22 +75,24 @@ func entryPointCopies(r Router, _ int) []Router {
 	})
 }
 
-func handlerOf(r Router) handlerKey {
-	return handlerKey{entryPoint: r.EntryPoints[0], tls: r.TLS}
+func handlerOf(r Router) Handler {
+	return Handler{EntryPoint: r.EntryPoints[0], TLS: r.TLS}
 }
 
-func byEntryPointThenPlainFirst(a, b handlerKey) int {
-	return cmp.Or(cmp.Compare(a.entryPoint, b.entryPoint), compareBool(a.tls, b.tls))
+func byEntryPointThenPlainFirst(a, b Handler) int {
+	return cmp.Or(cmp.Compare(a.EntryPoint, b.EntryPoint), compareBool(a.TLS, b.TLS))
 }
 
 func compareBool(a, b bool) int {
 	return cmp.Compare(lo.Ternary(a, 1, 0), lo.Ternary(b, 1, 0))
 }
 
-func routerOrder(handler handlerKey, routers []Router) RouterOrder {
+// RouterOrderOf is the order in which handler tries routers, e.g. the
+// children of a parent it passed.
+func RouterOrderOf(handler Handler, routers []Router) RouterOrder {
 	tried := triedInOrder(routers)
 	return RouterOrder{
-		EntryPoint: handler.entryPoint, TLS: handler.tls,
+		EntryPoint: handler.EntryPoint, TLS: handler.TLS,
 		Routers: tried.names, Ties: tried.ties, PrecedenceTies: tried.precedenceTies,
 	}
 }
@@ -185,4 +188,9 @@ func isVague(h Hosts) bool {
 	isUnread := len(h.Names) == 0 && len(h.Patterns) == 0 && !h.Any
 	hasWildcard := slices.ContainsFunc(h.Names, func(name string) bool { return strings.Contains(name, "*") })
 	return h.Any || len(h.Patterns) > 0 || hasWildcard || isUnread
+}
+
+// HandlerOrder is the order in which handler tries its routers.
+func HandlerOrder(routers []Router, handler Handler) RouterOrder {
+	return RouterOrderOf(handler, lo.Filter(handlerRouters(routers), func(r Router, _ int) bool { return handlerOf(r) == handler }))
 }
