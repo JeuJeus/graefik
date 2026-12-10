@@ -9,6 +9,8 @@ import type { HopJSON, TraceJSON } from "./trace.ts";
 /** The keys of the boxes lit; an edge is lit when both its ends are. The host cards marked. */
 export type Selection = { readonly lit: ReadonlySet<string>; readonly hosts: readonly string[] };
 
+const nothing: Selection = { lit: new Set(), hosts: [] };
+
 /** Every way into the hosts, as their host cards list them. */
 export const selectHosts = (graph: GraphJSON, hosts: readonly string[]): Selection => {
   const cards = exposure(graph).filter((card) => hosts.includes(card.host));
@@ -23,6 +25,7 @@ export const selectDrawn = (graph: GraphJSON, key: string): Selection => {
 
 /** A router its hosts (else all its rows); an entrypoint or service itself and the rows it serves or is used by. */
 export const selectNode = (graph: GraphJSON, id: string): Selection => {
+  if (!graph.nodes.some((node) => node.id === id)) return nothing;
   const all = rows(graph);
   if (id.startsWith("router:")) return hostsOr(graph, id, all.filter((row) => row.router === id));
   const users = all.filter((row) => row.entryPoint === id || leadsTo(graph, row.router, id));

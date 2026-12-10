@@ -118,3 +118,11 @@ test("a trace lights each hop's entrypoint, routers on it and service", () => {
     lit(["entrypoint:lan", "entrypoint:web", row("web", "parent"), row("web", "child"), "service:c"]),
   );
 });
+
+// Go may name a node the graph doesn't list: nothing lit, so nothing dimmed.
+test("a node the graph doesn't list selects nothing", () => {
+  assert.deepEqual(
+    ["service:gone", "entrypoint:gone", "router:gone"].map((id) => sorted(selectNode(graph, id))),
+    [lit([]), lit([]), lit([])],
+  );
+});
