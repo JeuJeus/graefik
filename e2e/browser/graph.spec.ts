@@ -584,6 +584,17 @@ test("the status sums up the exposure, the hosts without a login in red", async 
   expect(await page.locator("#status strong").evaluate((node) => getComputedStyle(node).color)).toBe(await dangerOf(page));
 });
 
+// The panel agrees with the graph: a note about a red row is red too, its level word included.
+test("a finding about a router drawn as a danger has a danger bar and level word", async ({ page }) => {
+  await openWith(page, { ...publicWithoutLogin, findings: [{ level: "note", node: "router:app", title: "Public router without login" }] });
+  const finding = page.locator("#findings .finding");
+  const danger = await dangerOf(page);
+
+  expect(await finding.evaluate((node) => getComputedStyle(node).borderLeftColor), "bar").toBe(danger);
+  await expect(finding.locator(".level")).toHaveText("Note");
+  expect(await finding.locator(".level").evaluate((node) => getComputedStyle(node).color), "level word").toBe(danger);
+});
+
 test("a router serving the Internet without a login is drawn as a danger", async ({ page }) => {
   await openWith(page, publicWithoutLogin);
 
