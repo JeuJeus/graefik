@@ -387,6 +387,24 @@ func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
 	}
 }
 
+// Traefik's entrypoint redirect is tried before both routers: neither serves there.
+func TestBuild_RouterBeforeALoginBehindAnEntryPointRedirect_IsNoNote(t *testing.T) {
+	protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+	protected.Middlewares = []string{"auth@file"}
+	before := orderedRouter("api@file", "Host(`shop.example`) && PathPrefix(`/api`)", 20)
+	routing := withEntryPointRedirect(graph.Routing{
+		EntryPoints: []graph.EntryPoint{{Name: "web"}, {Name: "websecure"}},
+		Routers:     []graph.Router{protected, before},
+		Middlewares: []graph.Middleware{basicAuth()},
+	}, "web", "websecure", "https")
+
+	got := mustBuildRouting(t, routing)
+
+	if found := lo.Filter(got.Findings, func(f graph.Finding, _ int) bool { return f.Check == graph.CheckBeforeLogin }); len(found) > 0 {
+		t.Errorf("Findings = %+v, want none of %s", found, graph.CheckBeforeLogin)
+	}
+}
+
 // Only the assumed default providers.precedence puts a router of another
 // provider and equal priority first; the operator may have changed it.
 func TestBuild_RouterBeforeALoginByProviderPrecedence_SaysItIsAssumed(t *testing.T) {
