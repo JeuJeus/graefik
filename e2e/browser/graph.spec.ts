@@ -283,6 +283,21 @@ test("/ focuses the search, Escape clears it and the selection", async ({ page }
   await expectNothingSelected(page);
 });
 
+test("1, 2 and 3 switch the tabs; on Trace, / focuses the URL", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const tab = (name: string): Locator => page.getByRole("tab", { name });
+
+  await page.keyboard.press("2");
+  await expect(tab("Lanes")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("3");
+  await expect(tab("Trace")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("/");
+  await expect(page.getByRole("textbox", { name: "URL" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("1");
+  await expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {

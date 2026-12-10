@@ -34,6 +34,7 @@ type Page = {
   readonly findingsOnly: HTMLButtonElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
+  readonly lanesTab: HTMLElement;
   readonly drawing: SVGSVGElement;
   readonly viewport: SVGGElement;
   readonly edges: SVGGElement;
@@ -57,6 +58,7 @@ const findPage = (document: Document): Page | undefined => {
     ...findHeader(document),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
+    lanesTab: document.querySelector<HTMLElement>("#tab-lanes"),
     drawing: document.querySelector<SVGSVGElement>("#graph svg"),
     viewport: document.querySelector<SVGGElement>("#viewport"),
     edges: document.querySelector<SVGGElement>("#edges"),
@@ -369,16 +371,28 @@ const actOnKeys = (page: Page, state: Ref): void => {
 
 const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   search: (page) => {
-    page.search.focus();
+    (isSelected(page.traceTab) ? page.traceURL : page.search).focus();
   },
   clear: (page, state) => {
     clearFilterAndSelection(page, state);
   },
+  exposure: (page) => {
+    selectTab(page, page.exposureTab);
+  },
+  lanes: (page) => {
+    selectTab(page, page.lanesTab);
+  },
+  traceTab: (page) => {
+    selectTab(page, page.traceTab);
+  },
 };
 
+const isSelected = (tab: Element): boolean => tab.getAttribute("aria-selected") === "true";
+
+// Escape leaves the field typed into, so the next key is a shortcut again.
 const clearFilterAndSelection = (page: Page, state: Ref): void => {
   page.search.value = "";
-  page.search.blur();
+  leaveField(page.drawing.ownerDocument);
   applyFilter(page, state, { ...state.current.filter, term: "" });
   light(page, state, noSelection);
 };
@@ -389,7 +403,13 @@ const pressOf = (event: KeyboardEvent): Press => ({
   typing: isField(event.target),
 });
 
-const isField = (target: EventTarget | null): boolean =>
+const leaveField = (document: Document): void => {
+  const focused = document.activeElement;
+  if (!isField(focused)) return;
+  focused.blur();
+};
+
+const isField = (target: EventTarget | null): target is HTMLElement =>
   target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
 
 const showFirstCard = (page: Page, state: Ref, selection: Selection): void => {
