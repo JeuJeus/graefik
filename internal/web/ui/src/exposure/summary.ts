@@ -1,8 +1,8 @@
 // Pure: the header's one-line summary of what is exposed.
 import type { HostCard, Way } from "./exposure.ts";
-import { openZoneOf, reachesOn } from "./gates.ts";
-import type { GraphJSON } from "./graph.ts";
-import type { Model } from "./model.ts";
+import { openZoneOf, reachesOn } from "../model/gates.ts";
+import type { GraphJSON } from "../model/graph.ts";
+import type { Model } from "../model/model.ts";
 
 /** The summary in three parts; the alarm is what the header shows in red, empty when there is none. */
 export type Summary = { readonly lead: string; readonly alarm: string; readonly tail: string };

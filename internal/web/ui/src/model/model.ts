@@ -1,6 +1,6 @@
 // Pure: what the views derive from a graph, worked out once per graph shown,
 // so a keystroke or a click doesn't walk the routers again.
-import { exposure, type HostCard } from "./exposure.ts";
+import { exposure, type HostCard } from "../exposure/exposure.ts";
 import type { GraphJSON } from "./graph.ts";
 import { type Row, rows } from "./rows.ts";
 

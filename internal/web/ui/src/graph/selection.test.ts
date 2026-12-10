@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { GraphJSON, NodeJSON } from "./graph.ts";
-import { rowKey } from "./rows.ts";
+import type { GraphJSON, NodeJSON } from "../model/graph.ts";
+import { rowKey } from "../model/rows.ts";
 import { edgeKey, hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
-import { modelOf } from "./model.ts";
+import { modelOf } from "../model/model.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 

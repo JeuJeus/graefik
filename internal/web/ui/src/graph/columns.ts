@@ -1,8 +1,8 @@
 // Pure: the graph's three columns: entrypoints, router rows, services. Rows
 // stack in the middle; entrypoints and services sit next to the rows they
 // connect to, spread apart where they would overlap.
-import type { GraphJSON, NodeJSON } from "./graph.ts";
-import { type Row, rowKey, rows } from "./rows.ts";
+import type { GraphJSON, NodeJSON } from "../model/graph.ts";
+import { type Row, rowKey, rows } from "../model/rows.ts";
 import type { Box } from "./viewport.ts";
 
 // A row's id is its rowKey; an entrypoint's or service's, its node id.

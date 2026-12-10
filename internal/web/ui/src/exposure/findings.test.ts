@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { findingGroups, findingItems, findingTone } from "./findings.ts";
-import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
-import { modelOf } from "./model.ts";
+import type { FindingJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
+import { modelOf } from "../model/model.ts";
 
 const graphWith = (findings: readonly FindingJSON[]): GraphJSON => ({
   nodes: [{ id: "router:app@file", kind: "router", name: "app@file" }],

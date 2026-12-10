@@ -2,10 +2,10 @@
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
-import { type Gate, gates, riskOf } from "./gates.ts";
-import { type GraphJSON, nodeClasses, type NodeJSON } from "./graph.ts";
-import { entryPointTitle, zoneText } from "./entrypoints.ts";
-import { hostChoices, pathChoices } from "./matches.ts";
+import { type Gate, gates, riskOf } from "../model/gates.ts";
+import { type GraphJSON, nodeClasses, type NodeJSON } from "../model/graph.ts";
+import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
+import { hostChoices, pathChoices } from "../trace/matches.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {

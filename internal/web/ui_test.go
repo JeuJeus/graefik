@@ -16,9 +16,9 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 		wantContentType string
 	}{
 		"index page":   {path: "/", wantContentType: "text/html; charset=utf-8"},
-		"app script":   {path: "/ui/dist/app.js", wantContentType: "text/javascript; charset=utf-8"},
-		"graph module": {path: "/ui/dist/graph.js", wantContentType: "text/javascript; charset=utf-8"},
-		"scene module": {path: "/ui/dist/scene.js", wantContentType: "text/javascript; charset=utf-8"},
+		"app script":   {path: "/ui/dist/shell/app.js", wantContentType: "text/javascript; charset=utf-8"},
+		"graph module": {path: "/ui/dist/model/graph.js", wantContentType: "text/javascript; charset=utf-8"},
+		"scene module": {path: "/ui/dist/graph/scene.js", wantContentType: "text/javascript; charset=utf-8"},
 		"stylesheet":   {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
 		"favicon":      {path: "/ui/favicon.svg", wantContentType: "image/svg+xml"},
 	}
@@ -54,7 +54,7 @@ func TestUI_IndexPageShowsNameAndFavicon(t *testing.T) {
 
 func TestUI_NoDirectoryListingsOrSources(t *testing.T) {
 	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
-	for _, path := range []string{"/ui/", "/ui/dist/", "/ui/src/graph.ts", "/ui/src/graph.test.ts"} {
+	for _, path := range []string{"/ui/", "/ui/dist/", "/ui/src/model/graph.ts", "/ui/src/model/graph.test.ts"} {
 		t.Run(path, func(t *testing.T) {
 			if rec := get(t, handler, path); rec.Code != http.StatusNotFound {
 				t.Errorf("status = %d, want %d", rec.Code, http.StatusNotFound)

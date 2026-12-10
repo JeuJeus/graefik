@@ -8,8 +8,8 @@ import tseslint from "typescript-eslint";
 
 const uiSources = "internal/web/ui/src/**/*.ts";
 const unitTests = "internal/web/ui/src/**/*.test.ts";
-const shell = "internal/web/ui/src/app.ts"; // DOM and network access live only here
-const themeScript = "internal/web/ui/src/stored-theme.ts"; // and in this head script, for the theme
+const shell = "internal/web/ui/src/shell/app.ts"; // DOM and network access live only here
+const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
 const browserTests = "e2e/browser/**/*.ts";
 const playwrightConfig = "playwright.config.ts";
 

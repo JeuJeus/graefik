@@ -1,8 +1,8 @@
 // Pure: the Lanes tab: per entrypoint, its routers in the order Traefik
 // tries them (the graph's column: plain, then TLS, children under their
 // parent), each with the routers it ties with.
-import type { GraphJSON, NodeJSON, TieJSON } from "./graph.ts";
-import { type Row, rows } from "./rows.ts";
+import type { GraphJSON, NodeJSON, TieJSON } from "../model/graph.ts";
+import { type Row, rows } from "../model/rows.ts";
 
 /** A router on a lane, with the routers whose order against it Traefik leaves undefined or decides only by provider precedence. */
 export type Route = {

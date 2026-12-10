@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { GraphJSON, NodeJSON } from "./graph.ts";
-import { rowKey } from "./rows.ts";
+import type { GraphJSON, NodeJSON } from "../model/graph.ts";
+import { rowKey } from "../model/rows.ts";
 import { type Part, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 
 const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };

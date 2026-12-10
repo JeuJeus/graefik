@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { FindingJSON, GraphJSON, NodeJSON, WayJSON } from "./graph.ts";
+import type { FindingJSON, GraphJSON, NodeJSON, WayJSON } from "../model/graph.ts";
 import { summary } from "./summary.ts";
-import { modelOf } from "./model.ts";
+import { modelOf } from "../model/model.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 

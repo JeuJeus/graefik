@@ -1,17 +1,17 @@
 // The imperative shell of the UI: DOM and network access live only here.
-import { type HostCard, type Way, wayText } from "./exposure.ts";
-import { fadedKeys, type Filter, hiddenNote, type Kept, kept } from "./filter.ts";
-import { type FindingGroup, findingGroups, type FindingItem, findingItems, type Level, type Tone } from "./findings.ts";
-import { entryPointTitle, zoneText } from "./entrypoints.ts";
-import { entryPointGates, type Gate, gates } from "./gates.ts";
-import { type GraphJSON, parseGraphJSON } from "./graph.ts";
+import { type HostCard, type Way, wayText } from "../exposure/exposure.ts";
+import { fadedKeys, type Filter, hiddenNote, type Kept, kept } from "../graph/filter.ts";
+import { type FindingGroup, findingGroups, type FindingItem, findingItems, type Level, type Tone } from "../exposure/findings.ts";
+import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
+import { entryPointGates, type Gate, gates } from "../model/gates.ts";
+import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
 import { type Action, actionFor, keyLabel, type Press, shortcuts } from "./keys.ts";
-import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
-import { type Model, modelOf } from "./model.ts";
-import type { Row } from "./rows.ts";
-import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
-import { edgeKey, hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
-import { type Summary, summary } from "./summary.ts";
+import { type Lane, lanes, type Route, routeNotes } from "../lanes/lanes.ts";
+import { type Model, modelOf } from "../model/model.ts";
+import type { Row } from "../model/rows.ts";
+import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "../graph/scene.ts";
+import { edgeKey, hostAfter, noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "../graph/selection.ts";
+import { type Summary, summary } from "../exposure/summary.ts";
 import { tabAfter } from "./tabs.ts";
 import { type Theme, themeAfter, themeLabel, themeOf } from "./theme.ts";
 import {
@@ -26,8 +26,8 @@ import {
   type TraceRequest,
   traceRequestOf,
   verdictOf,
-} from "./trace.ts";
-import { boundsOf, fit, focus, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
+} from "../trace/trace.ts";
+import { boundsOf, fit, focus, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "../graph/viewport.ts";
 
 /** The page elements the UI works with. */
 type Page = {

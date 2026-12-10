@@ -1,9 +1,9 @@
 // Pure: what a selection lights in the graph (drawn boxes by key) and which
 // host cards it marks, so the graph and the panel show the same thing.
-import { anyHost } from "./matches.ts";
-import type { Model } from "./model.ts";
-import { type Row, rowKey } from "./rows.ts";
-import type { HopJSON, TraceJSON } from "./trace.ts";
+import { anyHost } from "../trace/matches.ts";
+import type { Model } from "../model/model.ts";
+import { type Row, rowKey } from "../model/rows.ts";
+import type { HopJSON, TraceJSON } from "../trace/trace.ts";
 
 /** The keys of the boxes lit, the edges lit (by edgeKey) and the host cards marked. */
 export type Selection = { readonly lit: ReadonlySet<string>; readonly edges: ReadonlySet<string>; readonly hosts: readonly string[] };

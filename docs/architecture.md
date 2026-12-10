@@ -231,6 +231,13 @@ internal/web/                adapter: HTTP handlers, JSON API, security headers,
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
 ```
 
+The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
+to its module: `model/` holds what the panes share (the graph JSON and its
+checks, rows, gates, entrypoint texts), `graph/`, `exposure/`, `lanes/` and
+`trace/` one pane each, and `shell/` the page code with DOM and network
+access plus the pure keys, tabs and theme it uses. `dist/` mirrors these
+folders.
+
 Dependencies point inward: `web` and `traefik` depend on `graph`, `web`
 also on `trace`; `trace` depends on `graph` (routing, router orders) and
 `rule`; `graph` depends on `rule`, the rule language, which knows nothing of

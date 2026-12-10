@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
-import type { GraphJSON } from "../../internal/web/ui/src/graph.ts";
+import type { GraphJSON } from "../../internal/web/ui/src/model/graph.ts";
 
 // A load has finished well: Reload is back and the status is neither empty,
 // loading nor the failure, whatever summary it shows.
@@ -1272,7 +1272,7 @@ test("a chosen theme applies before the app runs", async ({ page }) => {
   await openLoaded(page);
   await chooseTheme(page, "Theme: light");
   await chooseTheme(page, "Theme: dark");
-  await page.route("**/ui/dist/app.js", (route) => route.abort());
+  await page.route("**/ui/dist/shell/app.js", (route) => route.abort());
 
   await page.reload();
 

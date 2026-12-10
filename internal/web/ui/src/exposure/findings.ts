@@ -1,7 +1,7 @@
 // Pure: the Exposure tab's findings list, most serious first.
-import type { FindingJSON, GraphJSON } from "./graph.ts";
-import { riskOf } from "./gates.ts";
-import type { Model } from "./model.ts";
+import type { FindingJSON, GraphJSON } from "../model/graph.ts";
+import { riskOf } from "../model/gates.ts";
+import type { Model } from "../model/model.ts";
 
 export type Level = "error" | "warning" | "note";
 

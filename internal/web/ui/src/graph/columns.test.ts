@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { EdgeJSON, GraphJSON, NodeJSON } from "./graph.ts";
+import type { EdgeJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
 import { type Columns, columns } from "./columns.ts";
 import type { Box } from "./viewport.ts";
 

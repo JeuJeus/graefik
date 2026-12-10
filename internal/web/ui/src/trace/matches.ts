@@ -1,5 +1,5 @@
 // Pure: the hosts and paths a router's rule matches, as the UI names them.
-import type { HostsJSON, NodeJSON } from "./graph.ts";
+import type { HostsJSON, NodeJSON } from "../model/graph.ts";
 
 /** How the UI names the hosts of a rule that matches any. */
 export const anyHost = "any host";

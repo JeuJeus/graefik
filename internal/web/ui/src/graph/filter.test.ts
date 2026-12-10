@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fadedKeys, hiddenNote, kept } from "./filter.ts";
-import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";
-import { rowKey } from "./rows.ts";
-import { modelOf } from "./model.ts";
+import type { FindingJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
+import { rowKey } from "../model/rows.ts";
+import { modelOf } from "../model/model.ts";
 
 const router = (name: string, fields: Partial<NodeJSON>): NodeJSON => ({
   id: `router:${name}`,

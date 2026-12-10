@@ -1,9 +1,9 @@
 // Pure: the /api/trace JSON, validated at the boundary, and how the Trace tab words it.
-import { isBoolean, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
-import { entryPointTitle } from "./entrypoints.ts";
-import type { Way } from "./exposure.ts";
-import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "./gates.ts";
-import type { GraphJSON, NodeJSON } from "./graph.ts";
+import { isBoolean, isString, listOf, optional, optionalStrings, shaped } from "../model/checks.ts";
+import { entryPointTitle } from "../model/entrypoints.ts";
+import type { Way } from "../exposure/exposure.ts";
+import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "../model/gates.ts";
+import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 
 /** JSON contract of GET /api/trace: one hop per entrypoint the request passes. */
 export type TraceJSON = { readonly hops: readonly HopJSON[] };
