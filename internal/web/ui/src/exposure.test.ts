@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { exposure, type HostCard, wayText } from "./exposure.ts";
-import type { GraphJSON, NodeJSON } from "./graph.ts";
+import type { GraphJSON, HostsJSON, NodeJSON } from "./graph.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
@@ -77,6 +77,22 @@ test("a router without a way in on its entrypoint exposes no host there", () => 
   const app = router("app", { hosts: ["a.example"], ways: [{ entryPoint: "web", guard: "none" }] });
 
   assert.deepEqual(exposure(graphOf([[app, "lan"]])), []);
+});
+
+// Traefik matches a child only after its parent: Go narrows the hosts.
+const parentWithChild = (effectiveHosts: HostsJSON): GraphJSON => {
+  const parent = router("parent", { hosts: ["p.example"], ways: [{ entryPoint: "lan", guard: "none" }] });
+  const child = router("child", { hosts: ["c.example"], effectiveHosts, ways: [{ entryPoint: "lan", guard: "none" }] });
+  const graph = graphOf([[parent, "lan"]]);
+  return { ...graph, nodes: [...graph.nodes, child], edges: [...graph.edges, { from: parent.id, to: child.id }] };
+};
+
+test("a child router is listed under the hosts its parents let through", () => {
+  assert.deepEqual(outline(exposure(parentWithChild({ hosts: ["p.example"] }))), ["p.example [-]: lan, lan"]);
+});
+
+test("a child no request reaches is listed under no host", () => {
+  assert.deepEqual(outline(exposure(parentWithChild({}))), ["p.example [-]: lan"]);
 });
 
 test("a way in reads as the entrypoint's zone, name and port, then the paths", () => {

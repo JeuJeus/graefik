@@ -3,7 +3,7 @@
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { type Risk, riskOf } from "./gates.ts";
 import type { GraphJSON, NodeJSON } from "./graph.ts";
-import { hostChoices, pathChoices } from "./matches.ts";
+import { pathChoices, reachedHostChoices } from "./matches.ts";
 import { type Row, rows } from "./rows.ts";
 
 /** One way into a host: a router row, its entrypoint and the paths it matches. */
@@ -25,7 +25,7 @@ const listingsOf = (byId: ReadonlyMap<string, NodeJSON>, row: Row): readonly Lis
   const router = byId.get(row.router);
   if (router === undefined || !servesFrom(router, row)) return [];
   const way: Way = { row, entryPoint: byId.get(row.entryPoint ?? ""), paths: pathChoices(router).filter(isNamed) };
-  return hostChoices(router).map((host) => ({ host, way }));
+  return reachedHostChoices(router).map((host) => ({ host, way }));
 };
 
 // Go decides the ways in (any guard: a redirect is a way in too); a disabled
