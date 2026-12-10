@@ -227,6 +227,24 @@ test("dragging the background pans the drawing", async ({ page }) => {
   expect((await centreXOf(nodesOf(page, "router"))) - before).toBeCloseTo(100, 0);
 });
 
+// A router serving the Internet without a login is the main risk: its row says
+// so in its border and with a gap chip.
+const publicWithoutLogin = {
+  ...chain,
+  nodes: chain.nodes.map((node) => {
+    if (node.kind === "entrypoint") return { ...node, zone: "public" };
+    return node.kind === "router" ? { ...node, ways: [{ entryPoint: "web", guard: "none" }] } : node;
+  }),
+};
+
+test("a router serving the Internet without a login is drawn as a danger", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  const router = nodesOf(page, "router");
+  await expect(router).toHaveClass(/\brisk-danger\b/);
+  await expect(router).toContainText("no login");
+});
+
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
 // The page shows one generic message; the console says why, for debugging.
