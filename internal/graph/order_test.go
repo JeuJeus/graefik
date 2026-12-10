@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph/graphtest"
 )
 
 func TestBuild_RoutersOnOneEntryPoint_AreOrderedByPriorityHighestFirst(t *testing.T) {
 	routing := graph.Routing{Routers: []graph.Router{
-		orderedRouter("low@file", "Host(`a.example`)", 10),
-		orderedRouter("high@file", "Host(`b.example`)", 30),
-		orderedRouter("middle@file", "Host(`c.example`)", 20),
+		graphtest.OrderedRouter("low@file", "Host(`a.example`)", 10),
+		graphtest.OrderedRouter("high@file", "Host(`b.example`)", 30),
+		graphtest.OrderedRouter("middle@file", "Host(`c.example`)", 20),
 	}}
 
 	got := mustBuildRouting(t, routing)
@@ -25,11 +26,11 @@ func TestBuild_RoutersOnOneEntryPoint_AreOrderedByPriorityHighestFirst(t *testin
 // Traefik builds one handler per entrypoint for TLS routers and one for the
 // rest, so the two never compete for a request.
 func TestBuild_TLSAndPlainRoutersOnOneEntryPoint_AreOrderedSeparately(t *testing.T) {
-	secure := orderedRouter("secure@file", "Host(`a.example`)", 30)
+	secure := graphtest.OrderedRouter("secure@file", "Host(`a.example`)", 30)
 	secure.TLS = true
 	routing := graph.Routing{Routers: []graph.Router{
 		secure,
-		orderedRouter("plain@file", "Host(`a.example`)", 10),
+		graphtest.OrderedRouter("plain@file", "Host(`a.example`)", 10),
 	}}
 
 	got := mustBuildRouting(t, routing)
@@ -41,7 +42,7 @@ func TestBuild_TLSAndPlainRoutersOnOneEntryPoint_AreOrderedSeparately(t *testing
 }
 
 func TestBuild_RouterOnSeveralEntryPoints_IsInTheOrderOfEach(t *testing.T) {
-	shared := orderedRouter("shared@file", "Host(`a.example`)", 10)
+	shared := graphtest.OrderedRouter("shared@file", "Host(`a.example`)", 10)
 	shared.EntryPoints = []string{"websecure", "public"}
 
 	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{shared}})
@@ -54,9 +55,9 @@ func TestBuild_RouterOnSeveralEntryPoints_IsInTheOrderOfEach(t *testing.T) {
 
 // Traefik never adds a disabled router to an entrypoint's handler.
 func TestBuild_DisabledRouter_IsInNoOrder(t *testing.T) {
-	disabled := orderedRouter("broken@file", "Host(`a.example`)", 30)
+	disabled := graphtest.OrderedRouter("broken@file", "Host(`a.example`)", 30)
 	disabled.Status = graph.StatusDisabled
-	routing := graph.Routing{Routers: []graph.Router{disabled, orderedRouter("app@file", "Host(`b.example`)", 10)}}
+	routing := graph.Routing{Routers: []graph.Router{disabled, graphtest.OrderedRouter("app@file", "Host(`b.example`)", 10)}}
 
 	got := mustBuildRouting(t, routing)
 
@@ -65,9 +66,9 @@ func TestBuild_DisabledRouter_IsInNoOrder(t *testing.T) {
 
 // Child routers compete inside their parent's handler, not the entrypoint's.
 func TestBuild_ChildRouter_IsNotInItsEntryPointsOrder(t *testing.T) {
-	parent := orderedRouter("parent@file", "Host(`a.example`)", 10)
+	parent := graphtest.OrderedRouter("parent@file", "Host(`a.example`)", 10)
 	parent.Service = ""
-	child := orderedRouter("child@file", "PathPrefix(`/api`)", 30)
+	child := graphtest.OrderedRouter("child@file", "PathPrefix(`/api`)", 30)
 	child.Parents = []string{"parent@file"}
 
 	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{parent, child}})
@@ -79,7 +80,7 @@ func TestBuild_ChildRouter_IsNotInItsEntryPointsOrder(t *testing.T) {
 // entrypoint's, and leaves out every child with errors: disabled ones and
 // those Traefik only warned about (router.go, buildChildRoutersMuxer).
 func TestBuild_ChildRouters_AreOrderedInsideTheirParentByPriority(t *testing.T) {
-	parent := orderedRouter("parent@file", "Host(`a.example`)", 10)
+	parent := graphtest.OrderedRouter("parent@file", "Host(`a.example`)", 10)
 	parent.Service = ""
 	low, high, disabled, warned := childOf("low@file", 10), childOf("high@file", 30),
 		childOf("disabled@file", 40), childOf("warned@file", 50)
@@ -96,12 +97,12 @@ func TestBuild_ChildRouters_AreOrderedInsideTheirParentByPriority(t *testing.T) 
 // Traefik's default providers.precedence lists docker before file; providers
 // it doesn't list, like internal, come last.
 func TestBuild_EqualPriorityFromDifferentProviders_IsOrderedByProviderPrecedence(t *testing.T) {
-	fromDocker := orderedRouter("z@docker", "Host(`a.example`)", 17)
+	fromDocker := graphtest.OrderedRouter("z@docker", "Host(`a.example`)", 17)
 	fromDocker.Provider = "docker"
-	fromInternal := orderedRouter("a@internal", "Host(`a.example`)", 17)
+	fromInternal := graphtest.OrderedRouter("a@internal", "Host(`a.example`)", 17)
 	fromInternal.Provider = "internal"
 	routing := graph.Routing{Routers: []graph.Router{
-		fromInternal, orderedRouter("m@file", "Host(`a.example`)", 17), fromDocker,
+		fromInternal, graphtest.OrderedRouter("m@file", "Host(`a.example`)", 17), fromDocker,
 	}}
 
 	got := mustBuildRouting(t, routing)
@@ -120,12 +121,12 @@ func TestBuild_EqualPriorityFromDifferentProviders_IsOrderedByProviderPrecedence
 // Provider precedence decides these, but only by the assumed default, so the
 // pairs are listed apart from the undefined ones.
 func TestBuild_EqualPriorityFromDifferentProvidersOnTheSameHost_IsDecidedByPrecedence(t *testing.T) {
-	fromDocker := orderedRouter("app@docker", "Host(`a.example`) && Path(`/x`)", 30)
+	fromDocker := graphtest.OrderedRouter("app@docker", "Host(`a.example`) && Path(`/x`)", 30)
 	fromDocker.Provider = "docker"
 	routing := graph.Routing{Routers: []graph.Router{
 		fromDocker,
-		orderedRouter("app@file", "Host(`a.example`) && Path(`/y`)", 30),
-		orderedRouter("other@file", "Host(`b.example`) && Path(`/y`)", 30),
+		graphtest.OrderedRouter("app@file", "Host(`a.example`) && Path(`/y`)", 30),
+		graphtest.OrderedRouter("other@file", "Host(`b.example`) && Path(`/y`)", 30),
 	}}
 
 	got := mustBuildRouting(t, routing)
@@ -140,9 +141,9 @@ func TestBuild_EqualPriorityFromDifferentProvidersOnTheSameHost_IsDecidedByPrece
 // Providers the precedence doesn't list share the last place: their order is
 // as undefined as within one provider.
 func TestBuild_EqualPriorityFromTwoUnlistedProviders_IsATie(t *testing.T) {
-	fromInternal := orderedRouter("a@internal", "Host(`a.example`)", 30)
+	fromInternal := graphtest.OrderedRouter("a@internal", "Host(`a.example`)", 30)
 	fromInternal.Provider = "internal"
-	fromPlugin := orderedRouter("b@myplugin", "Host(`a.example`)", 30)
+	fromPlugin := graphtest.OrderedRouter("b@myplugin", "Host(`a.example`)", 30)
 	fromPlugin.Provider = "myplugin"
 
 	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{fromPlugin, fromInternal}})
@@ -157,8 +158,8 @@ func TestBuild_EqualPriorityFromTwoUnlistedProviders_IsATie(t *testing.T) {
 // Traefik's own order is undefined here; by name keeps the graph stable.
 func TestBuild_EqualPriorityAndProvider_IsOrderedByName(t *testing.T) {
 	routing := graph.Routing{Routers: []graph.Router{
-		orderedRouter("b@file", "Host(`b.example`)", 17),
-		orderedRouter("a@file", "Host(`a.example`)", 17),
+		graphtest.OrderedRouter("b@file", "Host(`b.example`)", 17),
+		graphtest.OrderedRouter("a@file", "Host(`a.example`)", 17),
 	}}
 
 	got := mustBuildRouting(t, routing)
@@ -170,9 +171,9 @@ func TestBuild_EqualPriorityAndProvider_IsOrderedByName(t *testing.T) {
 // routers that can match the same request really compete.
 func TestBuild_EqualPriorityAndProviderOnTheSameHost_AreATie(t *testing.T) {
 	routing := graph.Routing{Routers: []graph.Router{
-		orderedRouter("api@file", "Host(`a.example`) && Path(`/x`)", 30),
-		orderedRouter("web@file", "Host(`a.example`) && Path(`/y`)", 30),
-		orderedRouter("other@file", "Host(`b.example`) && Path(`/y`)", 30),
+		graphtest.OrderedRouter("api@file", "Host(`a.example`) && Path(`/x`)", 30),
+		graphtest.OrderedRouter("web@file", "Host(`a.example`) && Path(`/y`)", 30),
+		graphtest.OrderedRouter("other@file", "Host(`b.example`) && Path(`/y`)", 30),
 	}}
 
 	got := mustBuildRouting(t, routing)
@@ -187,16 +188,16 @@ func TestBuild_EqualPriorityAndProviderOnTheSameHost_AreATie(t *testing.T) {
 // Overlap is not worked out for patterns and wildcards: flagging a tie that
 // can't happen is safer than hiding one that can.
 func TestBuild_EqualPriorityWhereHostsMayOverlap_IsATie(t *testing.T) {
-	unreadable := orderedRouter("other@file", "PathPrefix(`/`)", 50)
+	unreadable := graphtest.OrderedRouter("other@file", "PathPrefix(`/`)", 50)
 	unreadable.RuleSyntax = "v2"
 	for name, other := range map[string]graph.Router{
-		"any host":      orderedRouter("other@file", "PathPrefix(`/`)", 50),
-		"host pattern":  orderedRouter("other@file", "HostRegexp(`^b\\..+$`)", 50),
-		"wildcard host": orderedRouter("other@file", "Host(`*.example`)", 50),
+		"any host":      graphtest.OrderedRouter("other@file", "PathPrefix(`/`)", 50),
+		"host pattern":  graphtest.OrderedRouter("other@file", "HostRegexp(`^b\\..+$`)", 50),
+		"wildcard host": graphtest.OrderedRouter("other@file", "Host(`*.example`)", 50),
 		"unread rule":   unreadable,
 	} {
 		t.Run(name, func(t *testing.T) {
-			routing := graph.Routing{Routers: []graph.Router{orderedRouter("app@file", "Host(`a.example`)", 50), other}}
+			routing := graph.Routing{Routers: []graph.Router{graphtest.OrderedRouter("app@file", "Host(`a.example`)", 50), other}}
 
 			got := mustBuildRouting(t, routing)
 
@@ -206,14 +207,6 @@ func TestBuild_EqualPriorityWhereHostsMayOverlap_IsATie(t *testing.T) {
 				Ties:       []graph.Tie{{First: "app@file", Second: "other@file"}},
 			}})
 		})
-	}
-}
-
-// orderedRouter is an enabled file router on entrypoint web without TLS.
-func orderedRouter(name, rule string, priority int64) graph.Router {
-	return graph.Router{
-		Name: name, Provider: "file", EntryPoints: []string{"web"}, Service: "app@file",
-		Status: graph.StatusEnabled, Rule: rule, Priority: priority,
 	}
 }
 
@@ -232,7 +225,7 @@ func equalRouterOrder(a, b graph.RouterOrder) bool {
 
 // childOf is a child of parent@file.
 func childOf(name string, priority int64) graph.Router {
-	child := orderedRouter(name, "PathPrefix(`/"+name+"`)", priority)
+	child := graphtest.OrderedRouter(name, "PathPrefix(`/"+name+"`)", priority)
 	child.EntryPoints, child.Parents = nil, []string{"parent@file"}
 	return child
 }

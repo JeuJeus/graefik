@@ -7,15 +7,12 @@ import (
 	"testing"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph/graphtest"
 	"github.com/JeuJeus/graefik/internal/rule"
 )
 
-// defaultOptions are Traefik's entrypoint defaults: sanitizePath on,
-// encodeQuerySemicolons off.
-func defaultOptions() graph.RequestOptions { return graph.RequestOptions{SanitizePath: true} }
-
 func TestRequestOf_HostIsCanonicalAndQueryDecoded(t *testing.T) {
-	got := mustRequestOf(t, "https://App.Example:8443/api?lang=en&lang=de&q=a%20b", defaultOptions())
+	got := mustRequestOf(t, "https://App.Example:8443/api?lang=en&lang=de&q=a%20b", graphtest.DefaultOptions())
 
 	assertRequest(t, got, rule.Request{
 		Host: "app.example", Path: "/api",
@@ -51,7 +48,7 @@ func TestRequestOf_RoutingPath(t *testing.T) {
 		{"fragment, never sent by clients", "https://a.example/a#/admin", "/a"},
 	} {
 		t.Run(test.desc, func(t *testing.T) {
-			if got := mustRequestOf(t, test.url, defaultOptions()).Path; got != test.want {
+			if got := mustRequestOf(t, test.url, graphtest.DefaultOptions()).Path; got != test.want {
 				t.Errorf("path = %q, want %q", got, test.want)
 			}
 		})
@@ -70,7 +67,7 @@ func TestRequestOf_SanitizedPath(t *testing.T) {
 		{"trailing slash kept", "https://a.example/admin/", "/admin/"},
 	} {
 		t.Run(test.desc, func(t *testing.T) {
-			if got := mustRequestOf(t, test.url, defaultOptions()).Path; got != test.want {
+			if got := mustRequestOf(t, test.url, graphtest.DefaultOptions()).Path; got != test.want {
 				t.Errorf("path = %q, want %q", got, test.want)
 			}
 		})
@@ -93,7 +90,7 @@ func TestRequestOf_QuerySemicolons(t *testing.T) {
 		options graph.RequestOptions
 		want    map[string][]string
 	}{
-		{"separate parameters by default", defaultOptions(), map[string][]string{"a": {"1"}, "b": {"2"}}},
+		{"separate parameters by default", graphtest.DefaultOptions(), map[string][]string{"a": {"1"}, "b": {"2"}}},
 		{"part of the value when encoded", graph.RequestOptions{SanitizePath: true, EncodeQuerySemicolons: true}, map[string][]string{"a": {"1;b=2"}}},
 	} {
 		t.Run(test.desc, func(t *testing.T) {
@@ -109,7 +106,7 @@ func TestRequestOf_NotAnHTTPURLWithHost_IsInvalid(t *testing.T) {
 		"https://a.example/%zz", "/admin", "https:///admin", "ftp://a.example/", "javascript:alert(1)", "",
 	} {
 		t.Run(rawURL, func(t *testing.T) {
-			if _, err := graph.RequestOf(rawURL, defaultOptions()); !errors.Is(err, graph.ErrInvalidURL) {
+			if _, err := graph.RequestOf(rawURL, graphtest.DefaultOptions()); !errors.Is(err, graph.ErrInvalidURL) {
 				t.Errorf("RequestOf(%q) error = %v, want ErrInvalidURL", rawURL, err)
 			}
 		})

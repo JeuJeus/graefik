@@ -7,6 +7,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph/graphtest"
 )
 
 // Each entrypoint a request reaches the router's service through, with what
@@ -44,7 +45,7 @@ func TestBuild_RouterWays_OnAnEntryPointThatRedirectsFirst_AreRedirected(t *test
 		Name: "app@file", EntryPoints: []string{"web", "websecure"}, Service: "app@file",
 		Status: graph.StatusEnabled, Rule: "Host(`app.example`)",
 	}
-	routing := withEntryPointRedirect(tracedRouting(app), "web", "websecure", "https")
+	routing := graphtest.WithEntryPointRedirect(graphtest.TracedRouting(app), "web", "websecure", "https")
 
 	got := findNode(t, mustBuildRouting(t, routing), routerNodeID("app@file")).Ways
 
@@ -61,7 +62,7 @@ func TestBuild_RouterWays_TriedBeforeALoweredRedirect_StayServed(t *testing.T) {
 		Name: "app@file", EntryPoints: []string{"web"}, Service: "app@file",
 		Status: graph.StatusEnabled, Rule: "Host(`app.example`)", Priority: 10,
 	}
-	routing := withEntryPointRedirect(tracedRouting(app), "web", "websecure", "https")
+	routing := graphtest.WithEntryPointRedirect(graphtest.TracedRouting(app), "web", "websecure", "https")
 	routing.Routers = lo.Map(routing.Routers, func(r graph.Router, _ int) graph.Router {
 		if r.Provider == "internal" {
 			r.Priority = 1

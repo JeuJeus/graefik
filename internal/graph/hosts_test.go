@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph/graphtest"
 )
 
 func TestBuild_RouterWithHostRule_ListsTheHostLowerCased(t *testing.T) {
@@ -77,7 +78,7 @@ func TestBuild_ChildRouter_HasItsParentsHostsNarrowedByItsOwn(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			parent := orderedRouter("parent@file", test.parentRule, 10)
+			parent := graphtest.OrderedRouter("parent@file", test.parentRule, 10)
 			parent.Service = ""
 			child := childOf("child@file", 10)
 			child.Rule = test.childRule
@@ -91,11 +92,11 @@ func TestBuild_ChildRouter_HasItsParentsHostsNarrowedByItsOwn(t *testing.T) {
 
 // Through each parent a request may reach the child; a grandchild narrows its parent's effective hosts.
 func TestBuild_NestedChildRouters_HaveTheHostsOfEveryWayDown(t *testing.T) {
-	p, q := orderedRouter("p@file", "Host(`p.example`) || Host(`a.example`)", 10), orderedRouter("q@file", "Host(`q.example`)", 10)
+	p, q := graphtest.OrderedRouter("p@file", "Host(`p.example`) || Host(`a.example`)", 10), graphtest.OrderedRouter("q@file", "Host(`q.example`)", 10)
 	p.Service, q.Service = "", ""
-	middle := orderedRouter("middle@file", "PathPrefix(`/api`)", 10)
+	middle := graphtest.OrderedRouter("middle@file", "PathPrefix(`/api`)", 10)
 	middle.EntryPoints, middle.Parents, middle.Service = nil, []string{"p@file", "q@file"}, ""
-	leaf := orderedRouter("leaf@file", "Host(`a.example`) || Host(`q.example`)", 10)
+	leaf := graphtest.OrderedRouter("leaf@file", "Host(`a.example`) || Host(`q.example`)", 10)
 	leaf.EntryPoints, leaf.Parents = nil, []string{"middle@file"}
 
 	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{leaf, middle, q, p}})
@@ -106,7 +107,7 @@ func TestBuild_NestedChildRouters_HaveTheHostsOfEveryWayDown(t *testing.T) {
 
 // Traefik disables routers in a loop of parents; nothing narrows their hosts.
 func TestBuild_RoutersInALoopOfParents_KeepTheirOwnHosts(t *testing.T) {
-	a, b := orderedRouter("a@file", "Host(`a.example`)", 10), orderedRouter("b@file", "Host(`b.example`)", 10)
+	a, b := graphtest.OrderedRouter("a@file", "Host(`a.example`)", 10), graphtest.OrderedRouter("b@file", "Host(`b.example`)", 10)
 	a.EntryPoints, a.Parents = nil, []string{"b@file"}
 	b.EntryPoints, b.Parents = nil, []string{"a@file"}
 
@@ -117,7 +118,7 @@ func TestBuild_RoutersInALoopOfParents_KeepTheirOwnHosts(t *testing.T) {
 }
 
 func TestBuild_RootRouter_HasNoEffectiveHostsOfItsOwn(t *testing.T) {
-	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{orderedRouter("a@file", "Host(`a.example`)", 10)}})
+	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{graphtest.OrderedRouter("a@file", "Host(`a.example`)", 10)}})
 
 	if n := findNode(t, got, graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}); n.EffectiveHosts != nil {
 		t.Errorf("EffectiveHosts = %+v, want none: a root router's hosts are its own", *n.EffectiveHosts)

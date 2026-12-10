@@ -10,6 +10,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/graph/graphtest"
 )
 
 func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
@@ -60,7 +61,7 @@ func TestBuild_RouterStatus_IsAFinding(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := orderedRouter("app@file", "Host(`a.example`)", 10)
+			router := graphtest.OrderedRouter("app@file", "Host(`a.example`)", 10)
 			router.Status, router.Errors = tt.status, tt.errors
 
 			got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{router}})
@@ -112,7 +113,7 @@ func TestBuild_PublicChildRouterOfUnknownStatus_IsLeftOut(t *testing.T) {
 // Router findings are about routers; a service's status is not one of them.
 func TestBuild_DisabledService_IsNoRouterFinding(t *testing.T) {
 	routing := graph.Routing{
-		Routers:  []graph.Router{orderedRouter("app@file", "Host(`a.example`)", 10)},
+		Routers:  []graph.Router{graphtest.OrderedRouter("app@file", "Host(`a.example`)", 10)},
 		Services: []graph.Service{{Name: "app@file", Status: graph.StatusDisabled}},
 	}
 
@@ -156,7 +157,7 @@ func TestBuild_PublicRouterWithoutLogin_IsANote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := orderedRouter("app@file", "Host(`a.example`)", 10)
+			router := graphtest.OrderedRouter("app@file", "Host(`a.example`)", 10)
 			router.Middlewares = tt.middlewares
 			routing := publicRouting(router)
 			routing.Middlewares = tt.listed
@@ -173,7 +174,7 @@ func TestBuild_PublicRouterWithoutLogin_IsANote(t *testing.T) {
 
 // A router left out serves nothing, so its exposure doesn't matter.
 func TestBuild_DisabledPublicRouter_IsOnlyAStatusFinding(t *testing.T) {
-	router := orderedRouter("app@file", "Host(`a.example`)", 10)
+	router := graphtest.OrderedRouter("app@file", "Host(`a.example`)", 10)
 	router.Status = graph.StatusDisabled
 
 	got := mustBuildRouting(t, publicRouting(router))
@@ -325,9 +326,9 @@ func TestBuild_SameRuleWithLoginOnAnotherEntryPointOnly_IsANote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			plain := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+			plain := graphtest.OrderedRouter("shop@file", "Host(`shop.example`)", 10)
 			plain.Middlewares = tt.plainAuth
-			secure := orderedRouter("websecure-shop@file", "Host(`shop.example`)", 10)
+			secure := graphtest.OrderedRouter("websecure-shop@file", "Host(`shop.example`)", 10)
 			secure.EntryPoints, secure.Middlewares = []string{"websecure"}, tt.secureAuth
 			routing := graph.Routing{
 				Routers:     []graph.Router{plain, secure},
@@ -365,9 +366,9 @@ func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+			protected := graphtest.OrderedRouter("shop@file", "Host(`shop.example`)", 10)
 			protected.Middlewares = []string{"auth@file"}
-			before := orderedRouter("api@file", tt.rule, tt.priority)
+			before := graphtest.OrderedRouter("api@file", tt.rule, tt.priority)
 			before.Middlewares = tt.middlewares
 			routing := graph.Routing{
 				Routers:     []graph.Router{protected, before},
@@ -389,10 +390,10 @@ func TestBuild_RouterBeforeALoginProtectedOneOfItsHost_IsANote(t *testing.T) {
 
 // Traefik's entrypoint redirect is tried before both routers: neither serves there.
 func TestBuild_RouterBeforeALoginBehindAnEntryPointRedirect_IsNoNote(t *testing.T) {
-	protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+	protected := graphtest.OrderedRouter("shop@file", "Host(`shop.example`)", 10)
 	protected.Middlewares = []string{"auth@file"}
-	before := orderedRouter("api@file", "Host(`shop.example`) && PathPrefix(`/api`)", 20)
-	routing := withEntryPointRedirect(graph.Routing{
+	before := graphtest.OrderedRouter("api@file", "Host(`shop.example`) && PathPrefix(`/api`)", 20)
+	routing := graphtest.WithEntryPointRedirect(graph.Routing{
 		EntryPoints: []graph.EntryPoint{{Name: "web"}, {Name: "websecure"}},
 		Routers:     []graph.Router{protected, before},
 		Middlewares: []graph.Middleware{basicAuth()},
@@ -408,9 +409,9 @@ func TestBuild_RouterBeforeALoginBehindAnEntryPointRedirect_IsNoNote(t *testing.
 // Only the assumed default providers.precedence puts a router of another
 // provider and equal priority first; the operator may have changed it.
 func TestBuild_RouterBeforeALoginByProviderPrecedence_SaysItIsAssumed(t *testing.T) {
-	protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+	protected := graphtest.OrderedRouter("shop@file", "Host(`shop.example`)", 10)
 	protected.Middlewares = []string{"auth@file"}
-	before := orderedRouter("api@docker", "Host(`shop.example`) && PathPrefix(`/api`)", 10)
+	before := graphtest.OrderedRouter("api@docker", "Host(`shop.example`) && PathPrefix(`/api`)", 10)
 	before.Provider = "docker"
 	routing := graph.Routing{Routers: []graph.Router{protected, before}, Middlewares: []graph.Middleware{basicAuth()}}
 
@@ -429,9 +430,9 @@ func TestBuild_RouterBeforeALoginByProviderPrecedence_SaysItIsAssumed(t *testing
 // Traefik leaves the order of equal priorities from one provider undefined;
 // only graefik's tie-break by name puts api before shop.
 func TestBuild_RouterBeforeALoginByTieBreak_SaysTheOrderIsUndefined(t *testing.T) {
-	protected := orderedRouter("shop@file", "Host(`shop.example`)", 10)
+	protected := graphtest.OrderedRouter("shop@file", "Host(`shop.example`)", 10)
 	protected.Middlewares = []string{"auth@file"}
-	before := orderedRouter("api@file", "Host(`shop.example`) && PathPrefix(`/api`)", 10)
+	before := graphtest.OrderedRouter("api@file", "Host(`shop.example`) && PathPrefix(`/api`)", 10)
 	routing := graph.Routing{Routers: []graph.Router{protected, before}, Middlewares: []graph.Middleware{basicAuth()}}
 
 	got := mustBuildRouting(t, routing)
@@ -460,7 +461,7 @@ func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testin
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := orderedRouter("app@file", "Host(`a.example`)", 10)
+			router := graphtest.OrderedRouter("app@file", "Host(`a.example`)", 10)
 			router.Middlewares = slices.Concat([]string{"strip@file"}, tt.own)
 			routing := graph.Routing{
 				Routers:     []graph.Router{router},
@@ -489,7 +490,7 @@ func TestBuild_MiddlewareOfTheEntryPointRepeatedByTheRouter_IsAWarning(t *testin
 // Traefik's own services can't be removed, so they're left out.
 func TestBuild_ServiceNoRouterUses_IsANote(t *testing.T) {
 	routing := graph.Routing{
-		Routers:  []graph.Router{orderedRouter("app@file", "Host(`a.example`)", 10)},
+		Routers:  []graph.Router{graphtest.OrderedRouter("app@file", "Host(`a.example`)", 10)},
 		Services: []graph.Service{{Name: "app@file"}, {Name: "unused@file"}, {Name: "api@internal"}},
 	}
 
@@ -521,7 +522,7 @@ func TestBuild_UnknownZoneEntryPointServingWithoutLogin_IsANote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := orderedRouter("app@file", "Host(`a.example`)", 10)
+			router := graphtest.OrderedRouter("app@file", "Host(`a.example`)", 10)
 			router.Middlewares = tt.middlewares
 			routing := graph.Routing{
 				Routers: []graph.Router{router}, EntryPoints: []graph.EntryPoint{tt.entryPoint}, PublicEntryPoints: tt.public,
@@ -544,7 +545,7 @@ func TestBuild_UnknownZoneEntryPointServingWithoutLogin_IsANote(t *testing.T) {
 
 // A caller that edits a finding's hosts must not change the router node's.
 func TestBuild_FindingHosts_AreNotTheNodes(t *testing.T) {
-	router := orderedRouter("app@file", "Host(`a.example`) || HostRegexp(`^b`)", 10)
+	router := graphtest.OrderedRouter("app@file", "Host(`a.example`) || HostRegexp(`^b`)", 10)
 	router.Status = graph.StatusDisabled
 	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{router}})
 
