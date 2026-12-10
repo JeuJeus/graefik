@@ -24,10 +24,19 @@ header {
 header h1 {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0 auto 0 0;
   font-size: 15px;
   font-weight: 650;
+}
+
+/* The logo is decoration, so the stylesheet draws it: the page then has no
+   images at all, and any image in it would be injected markup. */
+header h1::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: url("favicon.svg") center / contain no-repeat;
 }
 
 /* The status takes the room left and wraps within it, so the controls stay
@@ -44,7 +53,7 @@ header h1 {
 }
 
 .search {
-  flex: 0 1 16rem;
+  flex: 0 1 14rem;
   min-width: 8rem;
   display: flex;
   align-items: center;

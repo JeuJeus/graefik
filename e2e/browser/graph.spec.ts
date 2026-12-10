@@ -1293,6 +1293,15 @@ const linesOf = (element: Locator): Promise<number> =>
 const topsOf = (elements: Locator): Promise<readonly number[]> =>
   elements.evaluateAll((all) => all.map((element) => Math.round(element.getBoundingClientRect().top)));
 
+// The logo is drawn by the stylesheet, not an <img>: the page has no images,
+// so any image would be injected markup (see the test on Traefik names).
+test("the header shows the logo before the title", async ({ page }) => {
+  await openLoaded(page);
+
+  const logo = await page.locator("h1").evaluate((title) => getComputedStyle(title, "::before").backgroundImage);
+  expect(logo).toContain("/ui/favicon.svg");
+});
+
 // On a phone the theme button names only the theme, so the buttons fit one line.
 test("on a phone the header's buttons share one line, the theme button naming only the theme", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
