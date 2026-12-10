@@ -210,7 +210,9 @@ func TestBuild_ChildRouter_IsJudgedThroughItsParents(t *testing.T) {
 
 			got := mustBuildRouting(t, routing)
 
-			want := lo.Ternary(tt.wantChildWithoutLogin, []graph.Finding{publicWithoutLogin("api-v1@file", graph.Hosts{Any: true})}, nil)
+			// The child is reached only through its parent: the parent's host.
+			reached := graph.Hosts{Names: []string{"a.example"}}
+			want := lo.Ternary(tt.wantChildWithoutLogin, []graph.Finding{publicWithoutLogin("api-v1@file", reached)}, nil)
 			if !slices.EqualFunc(got.Findings, want, equalFinding) {
 				t.Errorf("Findings = %+v, want %+v", got.Findings, want)
 			}
