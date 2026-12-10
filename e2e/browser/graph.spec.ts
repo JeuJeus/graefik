@@ -504,6 +504,19 @@ test("dragging the background pans the drawing", async ({ page }) => {
   expect((await centreXOf(nodesOf(page, "router"))) - before).toBeCloseTo(100, 0);
 });
 
+// A press whose release the drawing never sees (a context menu takes it):
+// moving the mouse afterwards without a button is no drag.
+test("moving the mouse with no button held after a lost release doesn't pan", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await centreXOf(nodesOf(page, "router"));
+
+  await drawing(page).dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true, clientX: 5, clientY: 300, buttons: 1 });
+  await page.mouse.move(5, 300);
+  await page.mouse.move(105, 300, { steps: 5 });
+
+  expect((await centreXOf(nodesOf(page, "router"))) - before).toBeCloseTo(0, 0);
+});
+
 // A router serving the Internet without a login is the main risk: its row says
 // so in its border and with a gap chip.
 const publicWithoutLogin = {
