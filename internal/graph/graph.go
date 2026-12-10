@@ -91,6 +91,7 @@ type Graph struct {
 	Edges        []Edge
 	Middlewares  []Middleware
 	RouterOrders []RouterOrder // per entrypoint and TLS, ordered by entrypoint then non-TLS first
+	ChildOrders  []ChildOrder  // per parent router, by parent name
 	Findings     []Finding     // in the order of the nodes they concern
 }
 
@@ -165,6 +166,7 @@ func Build(routing Routing) (Graph, error) {
 		Edges:        edges,
 		Middlewares:  listed,
 		RouterOrders: orders,
+		ChildOrders:  childOrders(routers),
 		Findings:     findings(routingNodes, view),
 	}, nil
 }

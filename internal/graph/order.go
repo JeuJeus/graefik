@@ -22,6 +22,15 @@ type RouterOrder struct {
 	PrecedenceTies []Tie
 }
 
+// ChildOrder is the order in which a parent router tries its children,
+// once the parent's rule matched; ties as in RouterOrder.
+type ChildOrder struct {
+	Parent         string
+	Routers        []string
+	Ties           []Tie
+	PrecedenceTies []Tie
+}
+
 // Tie is two routers of equal priority that may match the same request.
 type Tie struct {
 	First, Second string
@@ -78,16 +87,52 @@ func compareBool(a, b bool) int {
 }
 
 func routerOrder(handler handlerKey, routers []Router) RouterOrder {
+	tried := triedInOrder(routers)
+	return RouterOrder{
+		EntryPoint: handler.entryPoint, TLS: handler.tls,
+		Routers: tried.names, Ties: tried.ties, PrecedenceTies: tried.precedenceTies,
+	}
+}
+
+// childOrders are, per parent, the children Traefik adds to the parent's
+// muxer: only those without errors (router.go, buildChildRoutersMuxer).
+func childOrders(routers []Router) []ChildOrder {
+	byParent := lo.GroupBy(lo.FlatMap(routers, parentCopies), func(r Router) string { return r.Parents[0] })
+	return lo.Map(slices.Sorted(maps.Keys(byParent)), func(parent string, _ int) ChildOrder {
+		tried := triedInOrder(byParent[parent])
+		return ChildOrder{Parent: parent, Routers: tried.names, Ties: tried.ties, PrecedenceTies: tried.precedenceTies}
+	})
+}
+
+// parentCopies is child r once per parent, each with just that parent; none
+// if Traefik leaves r out of its parents' muxers.
+func parentCopies(r Router, _ int) []Router {
+	if r.Status != StatusEnabled {
+		return nil
+	}
+	return lo.Map(r.Parents, func(parent string, _ int) Router {
+		copied := r
+		copied.Parents = []string{parent}
+		return copied
+	})
+}
+
+// order is routers as one handler tries them, with the pairs whose order
+// Traefik leaves undefined and those only provider precedence decides.
+type order struct {
+	names                []string
+	ties, precedenceTies []Tie
+}
+
+func triedInOrder(routers []Router) order {
 	sorted := slices.SortedFunc(slices.Values(routers), byPriorityThenName)
 	undefined, byPrecedence := lo.FilterReject(competingPairs(sorted), func(p routerPair, _ int) bool {
 		return providerRank(p.first.Provider) == providerRank(p.second.Provider)
 	})
-	return RouterOrder{
-		EntryPoint:     handler.entryPoint,
-		TLS:            handler.tls,
-		Routers:        lo.Map(sorted, func(r Router, _ int) string { return r.Name }),
-		Ties:           lo.Map(undefined, toTie),
-		PrecedenceTies: lo.Map(byPrecedence, toTie),
+	return order{
+		names:          lo.Map(sorted, func(r Router, _ int) string { return r.Name }),
+		ties:           lo.Map(undefined, toTie),
+		precedenceTies: lo.Map(byPrecedence, toTie),
 	}
 }
 

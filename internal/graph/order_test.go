@@ -75,6 +75,24 @@ func TestBuild_ChildRouter_IsNotInItsEntryPointsOrder(t *testing.T) {
 	assertRouterOrders(t, got, []graph.RouterOrder{{EntryPoint: "web", Routers: []string{"parent@file"}}})
 }
 
+// Traefik builds one muxer per parent for its children, sorted like an
+// entrypoint's, and leaves out every child with errors: disabled ones and
+// those Traefik only warned about (router.go, buildChildRoutersMuxer).
+func TestBuild_ChildRouters_AreOrderedInsideTheirParentByPriority(t *testing.T) {
+	parent := orderedRouter("parent@file", "Host(`a.example`)", 10)
+	parent.Service = ""
+	low, high, disabled, warned := childOf("low@file", 10), childOf("high@file", 30),
+		childOf("disabled@file", 40), childOf("warned@file", 50)
+	disabled.Status, warned.Status = graph.StatusDisabled, graph.StatusWarning
+
+	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{parent, low, high, disabled, warned}})
+
+	want := []graph.ChildOrder{{Parent: "parent@file", Routers: []string{"high@file", "low@file"}}}
+	if !slices.EqualFunc(got.ChildOrders, want, equalChildOrder) {
+		t.Errorf("ChildOrders = %+v, want %+v", got.ChildOrders, want)
+	}
+}
+
 // Traefik's default providers.precedence lists docker before file; providers
 // it doesn't list, like internal, come last.
 func TestBuild_EqualPriorityFromDifferentProviders_IsOrderedByProviderPrecedence(t *testing.T) {
@@ -209,5 +227,17 @@ func assertRouterOrders(t *testing.T, g graph.Graph, want []graph.RouterOrder) {
 func equalRouterOrder(a, b graph.RouterOrder) bool {
 	return a.EntryPoint == b.EntryPoint && a.TLS == b.TLS &&
 		slices.Equal(a.Routers, b.Routers) && slices.Equal(a.Ties, b.Ties) &&
+		slices.Equal(a.PrecedenceTies, b.PrecedenceTies)
+}
+
+// childOf is a child of parent@file.
+func childOf(name string, priority int64) graph.Router {
+	child := orderedRouter(name, "PathPrefix(`/"+name+"`)", priority)
+	child.EntryPoints, child.Parents = nil, []string{"parent@file"}
+	return child
+}
+
+func equalChildOrder(a, b graph.ChildOrder) bool {
+	return a.Parent == b.Parent && slices.Equal(a.Routers, b.Routers) && slices.Equal(a.Ties, b.Ties) &&
 		slices.Equal(a.PrecedenceTies, b.PrecedenceTies)
 }
