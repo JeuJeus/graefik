@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { exposure, type HostCard } from "./exposure.ts";
+import type { GraphJSON, NodeJSON } from "./graph.ts";
+
+const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
+
+const router = (name: string, fields: Partial<NodeJSON>): NodeJSON => ({
+  id: `router:${name}`,
+  kind: "router",
+  name,
+  status: "enabled",
+  ...fields,
+});
+
+// Routers reached from their entrypoints, in that order.
+const graphOf = (routers: readonly (readonly [NodeJSON, string])[]): GraphJSON => ({
+  nodes: [entrypoint("web", "public"), entrypoint("lan", "lan"), ...routers.map(([node]) => node)],
+  edges: routers.map(([node, on]) => ({ from: `entrypoint:${on}`, to: node.id })),
+});
+
+// Host, its risk, and each way in as "entrypoint paths".
+const outline = (cards: readonly HostCard[]): readonly string[] =>
+  cards.map(
+    (card) =>
+      `${card.host} [${card.risk ?? "-"}]: ${card.ways.map((way) => [way.entryPoint?.name ?? "?", ...way.paths].join(" ")).join(", ")}`,
+  );
+
+test("a router is listed under each host it matches, with the way in and its paths", () => {
+  const app = router("app", { hosts: ["b.example", "a.example"], paths: ["/api"], ways: [{ entryPoint: "lan", guard: "none" }] });
+
+  assert.deepEqual(outline(exposure(graphOf([[app, "lan"]]))), ["a.example [-]: lan /api", "b.example [-]: lan /api"]);
+});
+
+test("a router without a host is listed under any host, without a path when it names none", () => {
+  const app = router("app", { ways: [{ entryPoint: "lan", guard: "none" }] });
+
+  assert.deepEqual(outline(exposure(graphOf([[app, "lan"]]))), ["any host [-]: lan"]);
+});
+
+test("hosts come worst first, by the risk the graph shows, then by name", () => {
+  const routers = [
+    [router("plain", { hosts: ["a.example"], ways: [{ entryPoint: "lan", guard: "none" }] }), "lan"],
+    [router("open", { hosts: ["z.example"], ways: [{ entryPoint: "web", guard: "none" }] }), "web"],
+    [router("guarded", { hosts: ["m.example"], ways: [{ entryPoint: "web", guard: "login" }] }), "web"],
+  ] as const;
+
+  assert.deepEqual(
+    exposure(graphOf(routers)).map((card) => `${card.host} ${card.risk ?? "-"}`),
+    ["z.example danger", "a.example -", "m.example -"],
+  );
+});
+
+test("one host reached several ways lists each, its risk the worst of them", () => {
+  const routers = [
+    [router("inside", { hosts: ["a.example"], ways: [{ entryPoint: "lan", guard: "none" }] }), "lan"],
+    [router("outside", { hosts: ["a.example"], paths: ["/x"], ways: [{ entryPoint: "web", guard: "none" }] }), "web"],
+  ] as const;
+
+  assert.deepEqual(outline(exposure(graphOf(routers))), ["a.example [danger]: web /x, lan"]);
+});
+
+// Traefik's own redirect router is drawn as the entrypoint's redirect, and a
+// disabled router serves nothing: the findings list them, not the hosts.
+test("Traefik's entrypoint redirect routers and disabled routers expose no host", () => {
+  const routers = [
+    [router("redirect", { entryPointRedirect: true, ways: [{ entryPoint: "web", guard: "redirect" }] }), "web"],
+    [router("broken", { status: "disabled", hosts: ["broken.example"] }), "web"],
+  ] as const;
+
+  assert.deepEqual(exposure(graphOf(routers)), []);
+});
+
+// Open gap: a child's effective host is its parent's too; it lists only its own for now.
+test("a child router is listed under its own hosts only", () => {
+  const parent = router("parent", { hosts: ["p.example"], ways: [{ entryPoint: "lan", guard: "none" }] });
+  const child = router("child", { hosts: ["c.example"], ways: [{ entryPoint: "lan", guard: "none" }] });
+  const graph = graphOf([[parent, "lan"]]);
+
+  const hosts = exposure({ ...graph, nodes: [...graph.nodes, child], edges: [...graph.edges, { from: parent.id, to: child.id }] }).map(
+    (card) => card.host,
+  );
+
+  assert.deepEqual(hosts, ["c.example", "p.example"]);
+});
