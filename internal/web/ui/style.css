@@ -60,7 +60,8 @@ header h1 {
   outline: 2px solid var(--focus);
 }
 
-header button {
+header button,
+#help-close {
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -123,6 +124,14 @@ kbd {
 @media (hover: none) {
   .keys-only { display: none; }
   .touch-only { display: inline; }
+}
+
+/* The help in the palette, its Close button as the header's. */
+#help-dialog {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 #help-dialog h3 {

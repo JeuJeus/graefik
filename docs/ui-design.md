@@ -191,8 +191,9 @@ lists a key that does something else.
 - `1`, `2` and `3` open Exposure, Lanes and Trace; `0` fits the graph to
   the window, `+` and `-` zoom about its middle.
 - `Esc` clears the search and the selection and leaves the field typed in.
-- `?` opens the help, a native dialog with the keys and a legend of the
-  middleware chips; while it is open the shortcuts wait, and `Esc` closes
+- `?` opens the help, a native dialog in the page's palette with the
+  keys and a legend of the middleware chips; while it is open the
+  shortcuts wait, and `Esc` closes
   only the dialog. A header button opens it too: "? Keys", or "Legend" on
   a touch screen, where the keys are left out.
 - `3` opens Trace without focusing its URL field (`/` does that there),
