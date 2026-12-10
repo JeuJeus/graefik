@@ -1303,6 +1303,25 @@ test("on a phone the header's buttons share one line, the theme button naming on
   expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
 });
 
+const middlesOf = (elements: Locator): Promise<readonly number[]> =>
+  elements.evaluateAll((all) =>
+    all.map((element) => {
+      const box = element.getBoundingClientRect();
+      return Math.round(box.top + box.height / 2);
+    }),
+  );
+
+// On a desktop the header is one bar: title, status, search and buttons side by side.
+[1100, 1400].forEach((width) => {
+  test(`at ${String(width)}px the header keeps everything on one line`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openLoaded(page);
+
+    const middles = await middlesOf(page.locator("header > :visible"));
+    expect(Math.max(...middles) - Math.min(...middles), `vertical middles ${middles.join(" ")}`).toBeLessThanOrEqual(2);
+  });
+});
+
 // Between phone and desktop the header wraps as a whole rather than squeezing
 // its parts: no button breaks its label, the status keeps to two lines.
 [800, 1024].forEach((width) => {
