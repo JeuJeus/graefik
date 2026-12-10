@@ -71,11 +71,19 @@ test("a row that serves without a login shows the gap, in danger on a public ent
   );
 });
 
-// A redirect or login guards the way; a router without a way here serves nothing.
-test("a row guarded on its entrypoint, or without a way in there, shows no gap", () => {
+// A redirect guards the way; a router without a way here serves nothing.
+test("a row redirected before its router, or without a way in there, shows no gap", () => {
   const router = app({ ways: [{ entryPoint: "web", guard: "redirect" }] });
 
-  assert.deepEqual([gates(graphWith(router), rowOn("web")), gates(graphWith(router), rowOn("lan"))], [[], []]);
+  assert.deepEqual([labelsAndClasses(graphWith(router), rowOn("web")), gates(graphWith(router), rowOn("lan"))], [["redirected [role-redirect]"], []]);
+});
+
+// The entrypoint's redirect shows nowhere else on the row; a redirect middleware already does.
+test("a row redirected by its own middleware shows only that middleware", () => {
+  const router = app({ middlewares: ["to-https@file"], ways: [{ entryPoint: "web", guard: "redirect" }] });
+  const graph = graphWith(router, { middlewares: [{ name: "to-https@file", type: "redirectscheme", role: "redirect" }] });
+
+  assert.deepEqual(labelsAndClasses(graph, rowOn("web")), ["to-https [role-redirect]"]);
 });
 
 const finding = (check: string, level: string): NonNullable<GraphJSON["findings"]>[number] => ({
