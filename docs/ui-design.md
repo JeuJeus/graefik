@@ -37,7 +37,8 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   from "Theme: system" to "Theme: light", "Theme: dark" and back. The
   button names the theme chosen, not the one it switches to. The choice
   is kept in the browser, and applied before the page is first drawn, so
-  a reload never flashes the system's theme first.
+  a reload never flashes the system's theme first. A browser that refuses
+  the page its storage still switches the theme, for that visit only.
 
 ## The graph
 
