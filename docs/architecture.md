@@ -199,7 +199,13 @@ How the UI presents all this: [UI design](ui-design.md).
   bypassed. A way in that redirects first serves nothing and isn't compared.
   Each router with a service lists its `ways` in the JSON: per entrypoint
   that reaches it (through its parents for a child), the `guard` that first
-  stops a request there, `none`, `login` or `redirect`.
+  stops a request there, `none`, `login` or `redirect`. On an entrypoint
+  whose redirect router comes before the root router in that entrypoint's
+  order, the guard is `redirect`: that router matches every host, so no
+  request reaches the root router there (with the default priority
+  `MaxInt64-1` that is every user router; a lowered
+  `redirections.entryPoint.priority` lets higher ones serve). Such a way is
+  no exposure, and the "tried before a login" note skips it.
   A serving root router without a login that an entrypoint tries before a
   router with a login for a host name they share is a note as well: the first
   match wins, so its requests skip that login (`internal/graph/priority.go`).

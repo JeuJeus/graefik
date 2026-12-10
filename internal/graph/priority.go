@@ -22,10 +22,11 @@ func priorityBypassFinding(n Node, view exposureView) (Finding, bool) {
 }
 
 // skippedLogins name, as "router on entrypoint", each router with a login
-// that order tries after n for a host name they share.
+// that order tries after n for a host name they share; none where the
+// entrypoint's redirect is tried before n, since n serves nothing there.
 func skippedLogins(n Node, order RouterOrder, view exposureView) []string {
 	at := slices.Index(order.Routers, n.ID.Name)
-	if at < 0 {
+	if at < 0 || isRedirectedBefore(n.ID, order.EntryPoint, []RouterOrder{order}, view.byID) {
 		return nil
 	}
 	later := lo.Map(order.Routers[at+1:], func(name string, _ int) Node { return view.byID[NodeID{Kind: KindRouter, Name: name}] })
