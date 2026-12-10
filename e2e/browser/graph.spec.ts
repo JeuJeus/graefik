@@ -1065,6 +1065,27 @@ test("a light theme stays light on a dark system", async ({ page }) => {
   expect(await isDark(page)).toBe(false);
 });
 
+// A browser may refuse the page its storage: the theme still changes, only it isn't kept.
+test("with storage refused the theme button still works, without errors", async ({ page }) => {
+  // Settles when the page throws, or with undefined once it closes without having thrown.
+  const thrown = page.waitForEvent("pageerror").then(
+    (error) => error.message,
+    () => undefined,
+  );
+  await page.addInitScript({ content: refusedStorage });
+  await openLoaded(page);
+
+  await themeButton(page).click();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.close();
+  expect(await thrown).toBeUndefined();
+});
+
+const refusedStorage = `Object.defineProperty(window, "localStorage", {
+  get() { throw new DOMException("storage refused", "SecurityError"); },
+});`;
+
 test("d chooses the next theme, as its button does", async ({ page }) => {
   await openLoaded(page);
 
