@@ -7,7 +7,7 @@ import { type GraphJSON, parseGraphJSON } from "./graph.ts";
 import { type Lane, lanes, type Route, routeNotes } from "./lanes.ts";
 import type { Row } from "./rows.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
-import { selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { noSelection, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 import { tabAfter } from "./tabs.ts";
 import {
   hopNotes,
@@ -108,8 +108,6 @@ type State = {
 type Ref = { current: State };
 
 const noGraph: GraphJSON = { nodes: [], edges: [] };
-
-const noSelection: Selection = { lit: new Set(), hosts: [] };
 
 const initialState: State = {
   graph: noGraph,
