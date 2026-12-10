@@ -610,6 +610,19 @@ test("tracing a host card's way in runs the trace of its URL on its entrypoint",
   await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
 });
 
+test("t traces the selected host's first way in", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await row(page, "other").click();
+  const asked = page.waitForRequest("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await page.keyboard.press("t");
+
+  const query = new URL((await asked).url()).searchParams;
+  expect([query.get("entrypoint"), query.get("url")]).toEqual(["web", "http://other.example/"]);
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+});
+
 test("tracing a way in to any host leaves the host for the user to fill in", async ({ page }) => {
   await openWith(page, publicWithoutLogin);
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));

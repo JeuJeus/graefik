@@ -402,6 +402,9 @@ const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
   previous: (page, state) => {
     stepHost(page, state, -1);
   },
+  trace: (page, state) => {
+    traceSelectedHost(page, state);
+  },
   fit: (page, state) => {
     setView(page, state, fit(state.current.drawn.bounds, sizeOf(page.drawing)));
   },
@@ -423,6 +426,15 @@ const stepHost = (page: Page, state: Ref, step: number): void => {
   selectTab(page, page.exposureTab);
   lightAndFocus(page, state, selectHosts(state.current.graph, [host]));
   name.focus();
+};
+
+// As its card's first Trace button would.
+const traceSelectedHost = (page: Page, state: Ref): void => {
+  const host = state.current.selection.hosts[0];
+  const card = [...state.current.hostCards].find(([, name]) => name === host)?.[0];
+  const request = [...state.current.traceRequests].find(([button]) => card?.contains(button) === true)?.[1];
+  if (request === undefined) return;
+  fillTrace(page, state, request);
 };
 
 // One press zooms about as much as a few wheel notches.
