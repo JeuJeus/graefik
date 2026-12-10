@@ -508,6 +508,34 @@ test("a finding selects its node in the graph", async ({ page }) => {
   await expectSelected(page, "other", "app");
 });
 
+// Both hosts serve the Internet without a login: one kind of finding, twice.
+const withTwoOfAKind = {
+  ...twoHosts,
+  findings: ["app", "other"].map((name) => ({ level: "note", node: `router:${name}`, title: "Public router without login", detail: "public entrypoints: web" })),
+};
+
+test("findings of one kind are one line with their count, opening to a button per node", async ({ page }) => {
+  await openWith(page, withTwoOfAKind);
+  const group = page.locator("#findings .finding");
+
+  await expect(group).toHaveCount(1);
+  await expect(group.locator("summary")).toHaveText("Note Public router without login · 2");
+  await group.locator("summary").click();
+  await expect(group.getByRole("button")).toHaveText(["app", "other"]);
+
+  await group.getByRole("button", { name: "other" }).click();
+
+  await expectSelected(page, "other", "app");
+});
+
+// The hosts are what the tab is for; the findings explain them.
+test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
+  await openWith(page, withFinding);
+  const topOf = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.y ?? 0;
+
+  expect(await topOf(page.locator("#hosts")), "hosts above findings").toBeLessThan(await topOf(page.locator("#findings")));
+});
+
 test("a Lanes route selects its row in the graph", async ({ page }) => {
   await openWith(page, twoHosts);
   await page.getByRole("tab", { name: "Lanes" }).click();
