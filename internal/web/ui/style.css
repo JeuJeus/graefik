@@ -22,7 +22,7 @@ header {
 }
 
 header h1 {
-  margin-right: auto;
+  margin: 0 auto 0 0;
   font-size: 15px;
   font-weight: 650;
 }
@@ -158,11 +158,6 @@ kbd {
   padding: 0;
   display: grid;
   gap: 6px;
-}
-
-h1 {
-  font-size: 1.1rem;
-  margin: 0;
 }
 
 /* The graph keeps about two thirds, the panel the rest. */
@@ -506,6 +501,7 @@ h2 {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--ground);
 }
 
 #graph svg {
@@ -580,10 +576,6 @@ h2 {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-}
-
-#graph {
-  background: var(--ground);
 }
 
 .edge {
@@ -664,12 +656,8 @@ svg.has-selection .edge-label:not(.lit) {
 .node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
 .node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
-.node.zone-public > rect:first-child { stroke: var(--ink); }
-.node.zone-lan > rect:first-child { stroke: var(--ink); }
 .node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: 5 3; }
 .node.zone-unknown text { fill: var(--ink); }
-.node.router > rect:first-child { fill: var(--paper); }
-.node.service > rect:first-child { fill: var(--paper); }
 .node.warning > rect:first-child { stroke: var(--warn); stroke-width: 2; }
 .node.disabled > rect:first-child { fill: var(--ground); stroke-dasharray: 4 3; }
 .node.disabled text { fill: var(--muted); }
