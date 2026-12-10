@@ -26,8 +26,10 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   nothing, so it counts toward neither.
 - The header doesn't name the Traefik host: the page would have to be told
   the API's address, which it doesn't need otherwise.
-- Where the header doesn't fit one line it wraps as a whole; no button
-  breaks its label. On a phone the title, the status, the search and the
+- On a desktop (from about 1100px wide) the header is one line: its
+  controls are set at 14px beside the 13px status, the status wraps within
+  the room left, and the search narrows down to 8rem. Where it doesn't fit
+  one line it wraps as a whole; no button breaks its label. On a phone the title, the status, the search and the
   buttons each get a line; to fit the buttons on theirs (from 390px wide,
   narrower they wrap) they sit a little closer, and the theme button shows
   only the theme ("Dark"), its accessible name still "Theme: dark".

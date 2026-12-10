@@ -27,7 +27,10 @@ header h1 {
   font-weight: 650;
 }
 
+/* The status takes the room left and wraps within it, so the controls stay
+   on the title's line on a desktop. */
 #status {
+  flex: 1 1 14rem;
   margin: 0;
   font-size: 13px;
   color: var(--muted);
@@ -38,6 +41,8 @@ header h1 {
 }
 
 .search {
+  flex: 0 1 16rem;
+  min-width: 8rem;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -48,7 +53,8 @@ header h1 {
 }
 
 .search input {
-  width: 16rem;
+  width: 100%;
+  min-width: 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -70,6 +76,12 @@ header button,
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* The controls a size below the page text, beside the 13px status. */
+header button,
+.search input {
+  font-size: 14px;
 }
 
 header button[aria-pressed="true"] {
@@ -97,6 +109,15 @@ kbd {
 
   header button {
     padding: 4px 6px;
+  }
+
+  header button,
+  .search input {
+    font-size: inherit;
+  }
+
+  #status {
+    flex: initial;
   }
 
   .wide-only {
