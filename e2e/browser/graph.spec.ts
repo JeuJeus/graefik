@@ -300,6 +300,34 @@ test("selecting a row the search drops says its host is hidden, until the search
   await expect(note).toBeHidden();
 });
 
+// Enough hosts that the panel scrolls, other.example's card among the first.
+const manyHosts = {
+  nodes: [
+    ...twoHosts.nodes,
+    ...Array.from({ length: 30 }, (_, i) => ({
+      id: `router:z${String(i)}`,
+      kind: "router",
+      name: `z${String(i)}`,
+      status: "enabled",
+      hosts: [`z${String(i)}.example`],
+      ways: [{ entryPoint: "web", guard: "none" }],
+    })),
+  ],
+  edges: [...twoHosts.edges, ...Array.from({ length: 30 }, (_, i) => ({ from: "entrypoint:web", to: `router:z${String(i)}` }))],
+};
+
+test("the note on a hidden host comes into view, wherever the panel was scrolled", async ({ page }) => {
+  await openWith(page, manyHosts);
+  await search(page).fill("z");
+  await hostCard(page, "z29.example").scrollIntoViewIfNeeded();
+  const note = page.locator("#pane-exposure").getByRole("status");
+
+  await row(page, "other").click();
+
+  await expect(note).toHaveText("Hidden by the search or Findings only: other.example");
+  await expect(note).toBeInViewport();
+});
+
 // Both apply at once: a row the search drops fades further than one merely not selected.
 test("a row the search drops stays faded beyond the selection's dimming", async ({ page }) => {
   await openWithAppSelected(page);
