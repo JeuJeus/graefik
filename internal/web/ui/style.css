@@ -663,8 +663,12 @@ svg.has-selection .edge-label:not(.lit) {
 .node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
 .node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
+.node.zone-public > rect:first-child { stroke: var(--ink); }
+.node.zone-lan > rect:first-child { stroke: var(--ink); }
 .node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: 5 3; }
 .node.zone-unknown text { fill: var(--ink); }
+.node.router > rect:first-child { fill: var(--paper); }
+.node.service > rect:first-child { fill: var(--paper); }
 .node.warning > rect:first-child { stroke: var(--warn); stroke-width: 2; }
 .node.disabled > rect:first-child { fill: var(--ground); stroke-dasharray: 4 3; }
 .node.disabled text { fill: var(--muted); }
