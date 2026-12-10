@@ -245,6 +245,36 @@ test("a router serving the Internet without a login is drawn as a danger", async
   await expect(router).toContainText("no login");
 });
 
+// Findings come with Traefik's reasons; the "<b>bold</b>" middleware name
+// (e2e/dynamic.yaml) must arrive as literal text.
+test("the Exposure tab lists findings, Traefik's errors as text", async ({ page }) => {
+  await openLoaded(page);
+
+  const findings = page.locator("#findings");
+  await expect(findings).toContainText("broken@file");
+  await expect(findings).toContainText('middleware "<b>bold</b>@file" does not exist');
+  await expect(findings.locator("b")).toHaveCount(0);
+});
+
+// The entrypoint's own middleware runs first: a chip badged ep, before the router's.
+const publicWithEntryPointMiddleware = {
+  ...publicWithoutLogin,
+  nodes: publicWithoutLogin.nodes.map((node) =>
+    node.kind === "router" ? { ...node, middlewares: ["headers@file"], entryPointMiddlewares: 1 } : node,
+  ),
+};
+
+test("the Exposure tab lists each host with its risk, its ways in and their gates", async ({ page }) => {
+  await openWith(page, publicWithEntryPointMiddleware);
+
+  const card = page.locator("#hosts .host-card");
+  await expect(card).toHaveClass(/\brisk-danger\b/);
+  await expect(card).toContainText("any host");
+  await expect(card).toContainText("Internet, web");
+  await expect(card.locator(".chip.ep")).toContainText("headers");
+  await expect(card.locator(".chip.gap")).toContainText("no login");
+});
+
 // The panel beside the graph has three views; one shows at a time.
 test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
   await openWith(page, chain);

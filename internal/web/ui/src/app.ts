@@ -1,5 +1,8 @@
 // The imperative shell of the UI: DOM and network access live only here.
 import { type DetailRow, type NodeDetails, nodeDetails } from "./details.ts";
+import { exposure, type HostCard, type Way, wayText } from "./exposure.ts";
+import { type FindingItem, findingItems, type Level } from "./findings.ts";
+import { entryPointGates, type Gate, gates } from "./gates.ts";
 import { type GraphJSON, parseGraphJSON, type Problem, problems } from "./graph.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 import { tabAfter } from "./tabs.ts";
@@ -19,6 +22,8 @@ type Page = {
   readonly nodes: SVGGElement;
   readonly tabs: HTMLElement;
   readonly sheetHandle: HTMLButtonElement;
+  readonly findings: HTMLElement;
+  readonly hosts: HTMLElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
@@ -35,6 +40,8 @@ const findPage = (document: Document): Page | undefined => {
     nodes: document.querySelector<SVGGElement>("#nodes"),
     tabs: document.querySelector<HTMLElement>("#panel [role=tablist]"),
     sheetHandle: document.querySelector<HTMLButtonElement>("#panel .sheet-handle"),
+    findings: document.querySelector<HTMLElement>("#findings"),
+    hosts: document.querySelector<HTMLElement>("#hosts"),
   };
   return isComplete(candidates) ? candidates : undefined;
 };
@@ -133,6 +140,8 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   const drawn = scene(graph);
   const nodeIds = draw(page, drawn);
   renderProblems(page.problems, problems(graph));
+  renderFindings(page.findings, findingItems(graph));
+  renderHosts(page.hosts, graph, exposure(graph));
   renderDetails(page, undefined); // the selected node may be gone
   state.current = { ...state.current, graph, nodeIds };
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
@@ -304,6 +313,69 @@ const problemItem = (document: Document, problem: Problem): HTMLLIElement => {
   errors.replaceChildren(...problem.errors.map((error) => textElement(document, "li", error)));
   item.append(errors);
   return item;
+};
+
+const levelNames: Readonly<Record<Level, string>> = { error: "Error", warning: "Warning", note: "Note" };
+
+const renderFindings = (list: HTMLElement, items: readonly FindingItem[]): void => {
+  list.replaceChildren(...items.map((item) => findingElement(list.ownerDocument, item)));
+};
+
+const findingElement = (document: Document, item: FindingItem): HTMLElement =>
+  classed(
+    parentElement(document, "li", [
+      textElement(document, "strong", `${item.level === undefined ? "" : levelNames[item.level]} ${item.title}`.trim()),
+      textElement(document, "code", item.subject),
+      textElement(document, "p", item.detail),
+    ]),
+    ["finding", ...(item.level === undefined ? [] : [`level-${item.level}`])],
+  );
+
+const renderHosts = (container: HTMLElement, graph: GraphJSON, cards: readonly HostCard[]): void => {
+  container.replaceChildren(...cards.map((card) => hostElement(container.ownerDocument, graph, card)));
+};
+
+const hostElement = (document: Document, graph: GraphJSON, card: HostCard): HTMLElement =>
+  classed(
+    parentElement(document, "section", [
+      textElement(document, "h3", card.host),
+      ...card.ways.map((way) => wayElement(document, graph, way)),
+    ]),
+    ["host-card", ...(card.risk === undefined ? [] : [`risk-${card.risk}`])],
+  );
+
+// Its entrypoint and paths, then its gates: the entrypoint's first, then the router's.
+const wayElement = (document: Document, graph: GraphJSON, way: Way): HTMLElement => {
+  const chips = [...entryPointGates(graph, way.row), ...gates(graph, way.row)].map((gate) => chipElement(document, gate));
+  return classed(
+    parentElement(document, "div", [textElement(document, "span", wayText(way)), classed(parentElement(document, "span", chips), ["chips"])]),
+    ["via"],
+  );
+};
+
+const chipElement = (document: Document, gate: Gate): HTMLElement =>
+  classed(
+    parentElement(document, "span", [
+      document.createTextNode(gate.label),
+      ...(gate.classes.includes("ep") ? [textElement(document, "small", "ep")] : []),
+    ]),
+    ["chip", ...gate.classes],
+  );
+
+const parentElement = <K extends keyof HTMLElementTagNameMap>(
+  document: Document,
+  tag: K,
+  children: readonly Node[],
+): HTMLElementTagNameMap[K] => {
+  const element = document.createElement(tag);
+  element.replaceChildren(...children);
+  return element;
+};
+
+// Classes only from known values (gates, risks, levels), never Traefik's strings.
+const classed = <E extends Element>(element: E, classes: readonly string[]): E => {
+  element.setAttribute("class", classes.join(" "));
+  return element;
 };
 
 const textElement = <K extends keyof HTMLElementTagNameMap>(
