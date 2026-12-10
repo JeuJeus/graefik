@@ -72,9 +72,13 @@ type Node struct {
 	Rule                  string     // routers only; untrusted text from Traefik
 	RuleError             string     // routers only; why Rule cannot be parsed, empty if it can
 	Hosts                 Hosts      // routers only; empty if the rule cannot be parsed
-	Paths                 Paths      // routers only; empty if the rule cannot be parsed
-	Priority              int64      // routers only; the effective priority Traefik reports
-	TLS                   bool       // routers only
+	// EffectiveHosts are, for child routers only, the hosts a request can
+	// have when it reaches the router through its parents (see
+	// effectiveHosts); nil for root routers, whose hosts are their own.
+	EffectiveHosts *Hosts
+	Paths          Paths // routers only; empty if the rule cannot be parsed
+	Priority       int64 // routers only; the effective priority Traefik reports
+	TLS            bool  // routers only
 	// EntryPointRedirect marks the router Traefik generates for an
 	// entrypoint's redirect (see EntryPoint.RedirectTo).
 	EntryPointRedirect bool
@@ -157,7 +161,7 @@ func Build(routing Routing) (Graph, error) {
 	routers := routing.Routers
 	known := lo.SliceToMap(routers, func(r Router) (string, bool) { return r.Name, true })
 	edges := lo.FlatMap(routers, func(r Router, _ int) []Edge { return routerEdges(r, known) })
-	routingNodes := nodes(routers, edges, routing)
+	routingNodes := withEffectiveHosts(nodes(routers, edges, routing), parentsOf(edges))
 	listed := middlewares(routing)
 	orders := routerOrders(routers)
 	view := newExposureView(routingNodes, edges, listed, orders)

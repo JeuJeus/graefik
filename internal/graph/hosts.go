@@ -97,3 +97,70 @@ func both(left, right Hosts) Hosts {
 		return hosts
 	}
 }
+
+// withEffectiveHosts are nodes, each child router with its effective hosts.
+// A router in a loop of parents, which Traefik disables, keeps its own.
+func withEffectiveHosts(nodes []Node, parents map[NodeID][]NodeID) []Node {
+	own := lo.SliceToMap(nodes, func(n Node) (NodeID, Hosts) { return n.ID, n.Hosts })
+	effective := effectiveHosts(own, parents)
+	return lo.Map(nodes, func(n Node, _ int) Node {
+		if len(parents[n.ID]) == 0 {
+			return n
+		}
+		hosts, resolved := effective[n.ID]
+		reached := lo.Ternary(resolved, hosts, n.Hosts).clone()
+		n.EffectiveHosts = &reached
+		return n
+	})
+}
+
+// effectiveHosts are, per router, the hosts a request can have when it
+// reaches the router: a root's own, a child's its parents' narrowed by its
+// own (Traefik matches a child only after its parent). Resolved in passes,
+// parents before children, without recursion; loops stay unresolved.
+func effectiveHosts(own map[NodeID]Hosts, parents map[NodeID][]NodeID) map[NodeID]Hosts {
+	effective := lo.PickBy(own, func(id NodeID, _ Hosts) bool { return len(parents[id]) == 0 })
+	for progress := true; progress; {
+		progress = false
+		for child, childParents := range parents {
+			if _, done := effective[child]; done || !allIn(childParents, effective) {
+				continue
+			}
+			effective[child] = throughParents(own[child], childParents, effective)
+			progress = true
+		}
+	}
+	return effective
+}
+
+func allIn(ids []NodeID, resolved map[NodeID]Hosts) bool {
+	return lo.EveryBy(ids, func(id NodeID) bool { _, ok := resolved[id]; return ok })
+}
+
+// throughParents are the hosts of every way down to a child: one per parent.
+func throughParents(child Hosts, childParents []NodeID, effective map[NodeID]Hosts) Hosts {
+	return lo.Reduce(childParents, func(union Hosts, parent NodeID, _ int) Hosts {
+		return either(union, narrowed(child, effective[parent]))
+	}, Hosts{})
+}
+
+// narrowed are the hosts a child's rule lets through of those its parent
+// passed. Exact names meet; where either side has patterns or wildcards,
+// the child's own names stand in (an approximation: they aren't compared).
+func narrowed(child, parent Hosts) Hosts {
+	switch {
+	case child.Any || namesNone(child):
+		return parent.clone()
+	case parent.Any || namesNone(parent):
+		return child.clone()
+	case isVague(child) || isVague(parent):
+		return child.clone()
+	default:
+		return Hosts{Names: lo.Filter(child.Names, func(name string, _ int) bool { return slices.Contains(parent.Names, name) })}
+	}
+}
+
+// namesNone reports whether h names no host: its rule matches any or wasn't read.
+func namesNone(h Hosts) bool {
+	return len(h.Names) == 0 && len(h.Patterns) == 0
+}
