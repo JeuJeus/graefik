@@ -1,5 +1,8 @@
 // Pure: the /api/trace JSON, validated at the boundary, and how the Trace tab words it.
 import { isBoolean, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
+import { entryPointTitle } from "./entrypoints.ts";
+import { entryPointGate, type Gate, middlewareGate } from "./gates.ts";
+import type { GraphJSON } from "./graph.ts";
 
 /** JSON contract of GET /api/trace: one hop per entrypoint the request passes. */
 export type TraceJSON = { readonly hops: readonly HopJSON[] };
@@ -80,3 +83,29 @@ export const hopNotes = (hop: HopJSON): readonly string[] => [
     (name) => `${name} may match too: it comes after only by the assumed providers.precedence`,
   ),
 ];
+
+/** A box on the path a request takes: its name, the middlewares it runs, and more about it. */
+export type Step = { readonly label: string; readonly gates: readonly Gate[]; readonly details: readonly string[] };
+
+/** The path the request takes on this hop: entrypoint, routers outermost first, then the service. */
+export const pathOf = (graph: GraphJSON, hop: HopJSON): readonly Step[] => [
+  entryPointStep(graph, hop),
+  ...(hop.routers ?? []).map((router) => routerStep(graph, router)),
+  ...(hop.service === undefined ? [] : [{ label: hop.service, gates: [], details: hop.servers ?? [] }]),
+];
+
+const entryPointStep = (graph: GraphJSON, hop: HopJSON): Step => {
+  const node = graph.nodes.find((each) => each.kind === "entrypoint" && each.name === hop.entryPoint);
+  const title = node === undefined ? hop.entryPoint : entryPointTitle(node);
+  return {
+    label: hop.tls === true ? `${title} (TLS)` : title,
+    gates: (hop.entryPointMiddlewares ?? []).map((name) => entryPointGate(graph, name)),
+    details: [],
+  };
+};
+
+const routerStep = (graph: GraphJSON, router: RouterStepJSON): Step => ({
+  label: router.name,
+  gates: (router.middlewares ?? []).map((name) => middlewareGate(graph, name)),
+  details: [],
+});

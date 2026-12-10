@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hopNotes, type HopJSON, parseTraceJSON, verdictOf } from "./trace.ts";
+import type { GraphJSON } from "./graph.ts";
+import { hopNotes, type HopJSON, parseTraceJSON, pathOf, type Step, verdictOf } from "./trace.ts";
 
 const routed = {
   hops: [
@@ -73,4 +74,36 @@ test("a hop's notes name the routers that may take the request instead", () => {
     "by-header@file is tried first and may take the request: its rule depends on more than the URL",
     "same@docker may match too: it comes after only by the assumed providers.precedence",
   ]);
+});
+
+const graph: GraphJSON = {
+  nodes: [{ id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", address: ":443", zone: "public" }],
+  edges: [],
+  middlewares: [
+    { name: "lan-allow@file", type: "IPAllowList", role: "allow" },
+    { name: "auth@file", type: "ForwardAuth", role: "login" },
+  ],
+};
+
+// Each step as "label [chips] details".
+const outline = (steps: readonly Step[]): readonly string[] =>
+  steps.map((step) =>
+    [step.label, `[${step.gates.map((gate) => `${gate.label}:${gate.classes.join(".")}`).join(" ")}]`, ...step.details].join(" "),
+  );
+
+test("a hop's path runs from its entrypoint through its routers to the service and its servers", () => {
+  const [traced] = routed.hops;
+
+  assert.deepEqual(outline(pathOf(graph, traced ?? hop({}))), [
+    "websecure :443 (TLS) [lan-allow:role-allow.ep]",
+    "api@file []",
+    "api-v1@file [auth:role-login]",
+    "whoami@file [] http://10.0.0.2:80",
+  ]);
+});
+
+test("a hop without a service ends at its last router", () => {
+  const steps = pathOf(graph, hop({ outcome: "not found", routers: [{ name: "parent@file" }] }));
+
+  assert.deepEqual(outline(steps), ["web []", "parent@file []"]);
 });
