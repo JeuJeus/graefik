@@ -315,25 +315,32 @@ kbd {
   gap: 4px;
 }
 
+/* A gate's colours by its role, or by the gap where a login is missing:
+   the chips (HTML) and the graph's pills (SVG) take them. */
+.role-allow { --gate-stroke: var(--ok); }
+.role-ban { --gate-fill: var(--ok-soft); --gate-stroke: var(--ok); }
+.role-login { --gate-fill: var(--ok); --gate-stroke: var(--ok); }
+.role-redirect { --gate-fill: var(--note-soft); --gate-stroke: var(--note); }
+.role-missing { --gate-fill: var(--warn-soft); --gate-stroke: var(--warn); }
+.twice { --gate-stroke: var(--warn); }
+.gap { --gate-fill: transparent; }
+.gap-danger { --gate-fill: var(--danger-soft); --gate-stroke: var(--danger); }
+
 /* Gates as on the graph's rows, as HTML. */
 .chip {
   padding: 0 5px;
-  border: 1.2px solid var(--muted);
+  border: 1.2px solid var(--gate-stroke, var(--muted));
   border-radius: 2px;
-  background: var(--paper);
+  background: var(--gate-fill, var(--paper));
   color: var(--muted);
   font-size: 10.5px;
 }
 
-.chip.role-allow { border-color: var(--ok); }
-.chip.role-ban { background: var(--ok-soft); border-color: var(--ok); }
-.chip.role-login { background: var(--ok); border-color: var(--ok); color: var(--paper); font-weight: 650; }
-.chip.role-redirect { background: var(--note-soft); border-color: var(--note); }
+.chip.role-login { color: var(--paper); font-weight: 650; }
 .chip.role-other { border-style: dashed; }
-.chip.role-missing { background: var(--warn-soft); border-color: var(--warn); }
-.chip.twice { border-color: var(--warn); border-width: 2.5px; }
-.chip.gap { background: transparent; border-style: dashed; }
-.chip.gap-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); font-weight: 650; }
+.chip.twice { border-width: 2.5px; }
+.chip.gap { border-style: dashed; }
+.chip.gap-danger { color: var(--danger); font-weight: 650; }
 
 /* Lanes: per entrypoint, its routers as Traefik tries them. */
 .lane h3 {
@@ -669,16 +676,10 @@ svg.has-selection .edge-label:not(.lit) {
 .node.unused > rect:first-child { stroke-dasharray: 4 3; }
 
 /* Gates: a middleware by role, or the gap where a login is missing. */
-.node .pill { stroke-width: 1.2; fill: var(--paper); stroke: var(--muted); }
-.node .pill.role-allow { stroke: var(--ok); }
-.node .pill.role-ban { fill: var(--ok-soft); stroke: var(--ok); }
-.node .pill.role-login { fill: var(--ok); stroke: var(--ok); }
-.node .pill.role-redirect { fill: var(--note-soft); stroke: var(--note); }
+.node .pill { stroke-width: 1.2; fill: var(--gate-fill, var(--paper)); stroke: var(--gate-stroke, var(--muted)); }
 .node .pill.role-other { stroke-dasharray: 2 2; }
-.node .pill.role-missing { fill: var(--warn-soft); stroke: var(--warn); }
-.node .pill.twice { stroke: var(--warn); stroke-width: 2.5; }
-.node .pill.gap { fill: transparent; stroke-dasharray: 3 2; }
-.node .pill.gap-danger { fill: var(--danger-soft); stroke: var(--danger); }
+.node .pill.twice { stroke-width: 2.5; }
+.node .pill.gap { stroke-dasharray: 3 2; }
 .node text.pill-text { font: 10px system-ui, sans-serif; fill: var(--muted); }
 .node .pill.role-login + text.pill-text { fill: var(--paper); font-weight: 650; }
 .node .pill.gap-danger + text.pill-text { fill: var(--danger); font-weight: 650; }
