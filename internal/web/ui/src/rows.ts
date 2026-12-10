@@ -1,4 +1,4 @@
-// Pure: the router rows of the graph, column by column as mock-up D draws
+// Pure: the router rows of the graph, column by column as the graph draws
 // them: each entrypoint's routers in the order Traefik tries them, children
 // right below their parent.
 import type { GraphJSON, NodeJSON } from "./graph.ts";

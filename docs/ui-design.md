@@ -28,7 +28,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   breaks its label. On a phone the title, the status, the search and the
   buttons each get a line.
 - A legend above the graph names the kinds of boxes.
-- Colours are the mock-up's palette, light or dark as the system is; the
+- Colours come from one palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps
   at least WCAG AA contrast (4.5:1) in both.
 
@@ -187,9 +187,9 @@ lists a key that does something else.
   middleware chips; while it is open the shortcuts wait, and `Esc` closes
   only the dialog. A header button opens it too: "? Keys", or "Legend" on
   a touch screen, where the keys are left out.
-- Unlike the mock-up, `3` opens Trace without focusing its URL field
-  (`/` does that there), and Enter is not a global key: `j` and `k`
-  focus the card's name, where Enter works as on any button.
+- `3` opens Trace without focusing its URL field (`/` does that there),
+  and Enter is not a global key: `j` and `k` focus the card's name, where
+  Enter works as on any button.
 - Keys pressed with Ctrl, Alt or Meta stay the browser's (Shift is not
   counted: it types `?` and `+`), and in a field only `Esc` is a shortcut.
 

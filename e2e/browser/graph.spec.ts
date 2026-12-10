@@ -807,7 +807,7 @@ test("the arrow keys move between the tabs and switch the view", async ({ page }
 
 const widthOf = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.width ?? 0;
 
-// Mock-up D: the graph keeps about two thirds, the panel the rest, beside it.
+// The graph keeps about two thirds, the panel the rest, beside it.
 test("on a wide screen the graph takes about two thirds, the panel the rest on its right", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 900 });
   await openWith(page, chain);
@@ -955,7 +955,7 @@ const illegible = async (texts: readonly Locator[]): Promise<readonly string[]> 
   });
 });
 
-// Mock-up D's bar: the title, what was loaded, then the controls.
+// The header bar: the title, what was loaded, then the controls.
 test("the header reads title, status, search with its key, Findings only, Reload, help", async ({ page }) => {
   await openLoaded(page);
 

@@ -10,7 +10,7 @@ body {
   font-family: system-ui, sans-serif;
 }
 
-/* Mock-up D's bar: the title pushes the status and the controls right. */
+/* The header bar: the title pushes the status and the controls right. */
 header {
   display: flex;
   flex-wrap: wrap;
@@ -141,7 +141,7 @@ h1 {
   margin: 0;
 }
 
-/* Mock-up D: the graph keeps about two thirds, the panel the rest. */
+/* The graph keeps about two thirds, the panel the rest. */
 #layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(22rem, 34%);
@@ -528,7 +528,7 @@ h2 {
   border-radius: 6px;
 }
 
-/* Mock-up D's palette; dark when the system is, native controls included. */
+/* The palette; dark when the system is, native controls included. */
 :root {
   color-scheme: light dark;
   --ground: #e8ecef;

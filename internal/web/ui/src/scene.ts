@@ -1,4 +1,4 @@
-// Pure: what the SVG shows for a graph, drawn as mock-up D: entrypoint boxes,
+// Pure: what the SVG shows for a graph: entrypoint boxes,
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";

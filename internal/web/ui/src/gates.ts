@@ -1,4 +1,4 @@
-// Pure: what guards a router row, as mock-up D shows it: the router's own
+// Pure: what guards a router row, as its chips show it: the router's own
 // middlewares by role, the gap where a login is missing, and the row's risk.
 // Exposure is decided in Go (ways, findings); this only reads it.
 import type { FindingJSON, GraphJSON, NodeJSON } from "./graph.ts";

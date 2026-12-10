@@ -1,4 +1,4 @@
-// Pure: mock-up D's three columns: entrypoints, router rows, services. Rows
+// Pure: the graph's three columns: entrypoints, router rows, services. Rows
 // stack in the middle; entrypoints and services sit next to the rows they
 // connect to, spread apart where they would overlap.
 import type { GraphJSON, NodeJSON } from "./graph.ts";
