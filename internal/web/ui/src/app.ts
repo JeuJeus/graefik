@@ -451,14 +451,13 @@ const actOnKeys = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.addEventListener("keydown", (event) => {
     if (page.help.open) return; // the dialog has the keys; Escape closes it
     const action = actionFor(pressOf(event));
-    const run = action === undefined ? undefined : keyActions[action];
-    if (run === undefined) return;
+    if (action === undefined) return;
     event.preventDefault(); // "/" would open the browser's quick find
-    run(page, state);
+    keyActions[action](page, state);
   });
 };
 
-const keyActions: Readonly<Partial<Record<Action, KeyAction>>> = {
+const keyActions: Readonly<Record<Action, KeyAction>> = {
   search: (page) => {
     (isSelected(page.traceTab) ? page.traceURL : page.search).focus();
   },
@@ -707,16 +706,16 @@ const hostElement = (document: Document, graph: GraphJSON, card: HostCard): Draw
 // router's), then a button to trace it if it can be.
 const wayElement = (document: Document, graph: GraphJSON, listed: { readonly host: string; readonly way: Way }): readonly [HTMLElement, TraceButtons] => {
   const request = traceRequestOf(graph, listed.host, listed.way);
-  const button = request === undefined ? undefined : traceButton(document, listed.host, request);
+  const traced: TraceButtons = request === undefined ? [] : [[traceButton(document, listed.host, request), request]];
   const element = classed(
     parentElement(document, "div", [
       textElement(document, "span", wayText(listed.way)),
       chipsElement(document, graph, listed.way.row),
-      ...(button === undefined ? [] : [button]),
+      ...traced.map(([button]) => button),
     ]),
     ["via"],
   );
-  return [element, button === undefined || request === undefined ? [] : [[button, request]]];
+  return [element, traced];
 };
 
 const traceButton = (document: Document, host: string, request: TraceRequest): HTMLElement => {
