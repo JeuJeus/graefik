@@ -438,8 +438,17 @@ const themeOnClick = (page: Page): void => {
   page.theme.addEventListener("click", () => {
     const theme = themeAfter(themeOf(root.getAttribute("data-theme")));
     showTheme(page, theme);
-    localStorage.setItem(themeStorageKey, theme); // after showing it: storage may be refused
+    keepTheme(theme); // after showing it: storage may be refused
   });
+};
+
+// Refused storage only means the theme lasts this visit.
+const keepTheme = (theme: Theme): void => {
+  try {
+    localStorage.setItem(themeStorageKey, theme);
+  } catch {
+    return;
+  }
 };
 
 const themeStorageKey = "graefik-theme"; // as in stored-theme.ts
