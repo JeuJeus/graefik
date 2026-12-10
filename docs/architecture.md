@@ -155,7 +155,19 @@ middlewares → services (→ servers), read live from a running Traefik instanc
   entrypoint's routers. The parent's middlewares run first, and no matching child
   ⇒ 404. Children with errors, even warnings, are left out (v3.8.1
   `pkg/server/router/router.go` `buildChildRoutersMuxer`). The trace
-  (`internal/graph/trace.go`) follows this.
+  (`internal/graph/trace.go`) follows this. `childOrders` in the JSON lists,
+  per parent, the order it tries its children in, with ties as in
+  `routerOrders` (`internal/graph/order.go`).
+- A child is matched only after its parent, so each child router carries
+  `effectiveHosts`: its parents' hosts narrowed by its own. Exact names meet;
+  a child naming no host takes its parents', a parent naming none passes the
+  child's; where either side has a `HostRegexp` or wildcard, the child's own
+  names stand in (an approximation: patterns aren't compared). Through
+  several parents they add up (`internal/graph/hosts.go`). Findings about a
+  child name these hosts. Empty `effectiveHosts` mean no request reaches the
+  child: a warning when its own hosts never meet its parents'.
+- A router's `priority` is sent as decimal text: JSON numbers lose precision
+  near MaxInt64, where Traefik's internal routers sit.
 - Router status and errors are kept in the graph (decision: show broken routes).
   `findings` in the JSON lists what an operator should look at, each naming
   its `node` (and `router` for router findings) and the `check` that found
