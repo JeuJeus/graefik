@@ -1,6 +1,6 @@
 // Pure: the header's one-line summary of what is exposed.
 import type { HostCard, Way } from "./exposure.ts";
-import { openZoneOf } from "./gates.ts";
+import { openZoneOf, reachesOn } from "./gates.ts";
 import type { GraphJSON } from "./graph.ts";
 import type { Model } from "./model.ts";
 
@@ -8,9 +8,10 @@ import type { Model } from "./model.ts";
 export type Summary = { readonly lead: string; readonly alarm: string; readonly tail: string };
 
 export const summary = ({ graph, cards }: Model): Summary => {
-  const internet = cards.filter((card) => card.ways.some(isFromInternet));
+  const reached = cards.map((card) => ({ ...card, ways: card.ways.filter((way) => reachesOn(graph, way.row)) }));
+  const internet = reached.filter((card) => card.ways.some(isFromInternet));
   const withoutLogin = internet.filter((card) => isOpenFromInternet(graph, card));
-  const unknownReach = cards.filter((card) => !internet.includes(card) && card.ways.some(isOfUnknownReach));
+  const unknownReach = reached.filter((card) => !internet.includes(card) && card.ways.some(isOfUnknownReach));
   return {
     lead: `${counted(internet.length, "host")} reachable from the internet, `,
     alarm: `${String(withoutLogin.length)} without a login`,

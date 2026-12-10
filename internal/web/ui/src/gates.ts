@@ -69,6 +69,12 @@ const servesOpenlyOn = (router: NodeJSON, row: Row): boolean => waysOn(router, r
 export const waysOn = (router: NodeJSON, row: Row): readonly WayJSON[] =>
   (router.ways ?? []).filter((way) => `entrypoint:${way.entryPoint}` === row.entryPoint);
 
+/** Whether a request on the row's entrypoint reaches the router, not redirected before it. */
+export const reachesOn = (graph: GraphJSON, row: Row): boolean => {
+  const router = routerOf(graph, row);
+  return router !== undefined && waysOn(router, row).some((way) => way.guard !== "redirect");
+};
+
 const zoneOf = (graph: GraphJSON, row: Row): string =>
   graph.nodes.find((node) => node.id === row.entryPoint)?.zone ?? "unknown";
 

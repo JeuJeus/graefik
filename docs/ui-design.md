@@ -21,7 +21,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   hosts without a login in red. The unknown reach (hosts not reachable
   from the Internet with a way on an entrypoint of unknown zone) is named
   only when there are any; without it, a setup that configures no public
-  entrypoints would read as all clear.
+  entrypoints would read as all clear. A way that redirects before reaching
+  the router (an entrypoint redirect, or a redirect middleware) serves
+  nothing, so it counts toward neither.
 - The header doesn't name the Traefik host: the page would have to be told
   the API's address, which it doesn't need otherwise.
 - Where the header doesn't fit one line it wraps as a whole; no button
