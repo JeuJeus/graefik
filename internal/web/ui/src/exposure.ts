@@ -28,8 +28,10 @@ const listingsOf = (byId: ReadonlyMap<string, NodeJSON>, row: Row): readonly Lis
   return hostChoices(router).map((host) => ({ host, way }));
 };
 
-// A disabled router serves nothing; a row no entrypoint reaches has no way in.
-const servesFrom = (router: NodeJSON, row: Row): boolean => router.status !== "disabled" && row.entryPoint !== undefined;
+// Go decides the ways in (any guard: a redirect is a way in too); a disabled
+// router serves nothing, whatever ways its edges give it.
+const servesFrom = (router: NodeJSON, row: Row): boolean =>
+  router.status !== "disabled" && (router.ways ?? []).some((way) => `entrypoint:${way.entryPoint}` === row.entryPoint);
 
 const isNamed = (path: string): boolean => path !== "";
 

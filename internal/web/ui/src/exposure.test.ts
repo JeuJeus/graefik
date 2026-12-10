@@ -72,6 +72,13 @@ test("Traefik's entrypoint redirect routers and disabled routers expose no host"
   assert.deepEqual(exposure(graphOf(routers)), []);
 });
 
+// Go decides the ways in; a router without one on its row's entrypoint serves nothing there.
+test("a router without a way in on its entrypoint exposes no host there", () => {
+  const app = router("app", { hosts: ["a.example"], ways: [{ entryPoint: "web", guard: "none" }] });
+
+  assert.deepEqual(exposure(graphOf([[app, "lan"]])), []);
+});
+
 // Open gap: a child's effective host is its parent's too; it lists only its own for now.
 test("a child router is listed under its own hosts only", () => {
   const parent = router("parent", { hosts: ["p.example"], ways: [{ entryPoint: "lan", guard: "none" }] });
