@@ -84,7 +84,7 @@ func TestBuild_ChildRouterWithWarnings_IsAnError(t *testing.T) {
 	got := mustBuildRouting(t, graph.Routing{Routers: []graph.Router{parent, child}})
 
 	want := []graph.Finding{{
-		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Any: true},
+		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Names: []string{"a.example"}},
 		Check: graph.CheckStatus, Title: "Child router left out by its parent", Detail: "some warning",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -101,7 +101,7 @@ func TestBuild_PublicChildRouterOfUnknownStatus_IsLeftOut(t *testing.T) {
 	got := mustBuildRouting(t, publicRouting(parent, child))
 
 	want := []graph.Finding{{
-		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Any: true},
+		Level: graph.LevelError, Router: "api-v1@file", Node: routerNode("api-v1@file"), Hosts: graph.Hosts{Names: []string{"a.example"}},
 		Check: graph.CheckStatus, Title: "Child router left out by its parent",
 	}}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
@@ -252,7 +252,7 @@ func TestBuild_StackOfParentDiamonds_IsJudgedInTime(t *testing.T) {
 
 	got := buildWithin(t, 10*time.Second, publicRouting(routers...))
 
-	want := []graph.Finding{publicWithoutLogin(bottom, graph.Hosts{Any: true})}
+	want := []graph.Finding{publicWithoutLogin(bottom, graph.Hosts{Names: []string{"a.example"}})}
 	if !slices.EqualFunc(got.Findings, want, equalFinding) {
 		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
 	}
@@ -530,6 +530,10 @@ func routerNode(name string) graph.NodeID {
 	return graph.NodeID{Kind: graph.KindRouter, Name: name}
 }
 
+// equalFinding compares findings; hosts as sets of values, where no list and
+// an empty one are the same.
 func equalFinding(a, b graph.Finding) bool {
-	return reflect.DeepEqual(a, b)
+	aHosts, bHosts := a.Hosts, b.Hosts
+	a.Hosts, b.Hosts = graph.Hosts{}, graph.Hosts{}
+	return reflect.DeepEqual(a, b) && hostsEqual(aHosts, bHosts)
 }
