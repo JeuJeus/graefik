@@ -2,6 +2,7 @@
 import { type DetailRow, type NodeDetails, nodeDetails } from "./details.ts";
 import { type GraphJSON, parseGraphJSON, type Problem, problems } from "./graph.ts";
 import { type Part, type Scene, scene, type SceneEdge, type SceneNode } from "./scene.ts";
+import { tabAfter } from "./tabs.ts";
 import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
 
 /** The page elements the UI works with. */
@@ -69,7 +70,7 @@ const mount = (page: Page): Promise<void> => {
   selectOnClickOrKey(page, state);
   zoomOnWheel(page, state);
   panAndPinchOnPointers(page, state);
-  switchTabsOnClick(page);
+  switchTabsOnClickOrKey(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });
@@ -77,12 +78,24 @@ const mount = (page: Page): Promise<void> => {
 };
 
 // Tabs and panes are the page's own (index.html), never Traefik's.
-const switchTabsOnClick = (page: Page): void => {
+const switchTabsOnClickOrKey = (page: Page): void => {
   page.tabs.addEventListener("click", (event) => {
     const chosen = event.target instanceof Element ? event.target.closest("[role=tab]") : null;
     if (chosen === null) return;
     selectTab(page, chosen);
   });
+  page.tabs.addEventListener("keydown", (event) => {
+    const next = tabMovedTo([...page.tabs.querySelectorAll<HTMLElement>("[role=tab]")], event);
+    if (next === undefined) return;
+    event.preventDefault(); // Home and End would scroll the page
+    selectTab(page, next);
+    next.focus();
+  });
+};
+
+const tabMovedTo = (tabs: readonly HTMLElement[], event: KeyboardEvent): HTMLElement | undefined => {
+  const index = tabAfter(tabs.length, tabs.findIndex((tab) => tab === event.target), event.key);
+  return index === undefined ? undefined : tabs[index];
 };
 
 // One tab selected and reachable with Tab, its pane the only one shown.

@@ -260,6 +260,18 @@ test("the panel opens on Exposure and a tab switches to its view", async ({ page
   await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Lanes");
 });
 
+test("the arrow keys move between the tabs and switch the view", async ({ page }) => {
+  await openWith(page, chain);
+
+  await page.getByRole("tab", { name: "Exposure" }).focus();
+  await page.keyboard.press("ArrowLeft");
+
+  const trace = page.getByRole("tab", { name: "Trace" });
+  await expect(trace).toBeFocused();
+  await expect(trace).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Trace");
+});
+
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
 // The page shows one generic message; the console says why, for debugging.
