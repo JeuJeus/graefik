@@ -240,6 +240,17 @@ test("the search hides the cards of the hosts it doesn't match and fades their r
   expect(await opacityOf(nodesOf(page, "entrypoint")), "entrypoint kept").toBe(1);
 });
 
+// A refresh draws new rows and cards: the search still typed must still apply.
+test("a refresh keeps the search's filtering", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("app");
+
+  await refreshGraph(page);
+
+  await expect(hostCard(page, "other.example")).toBeHidden();
+  await expect.poll(() => opacityOf(row(page, "other")), "row faded").toBeLessThan(1);
+});
+
 type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 const areaOf = async (element: Locator): Promise<Area> => {
