@@ -130,43 +130,59 @@ test("requests flow left to right: entrypoint, then router, then service", async
   expect(service - router, "service right of the router").toBeGreaterThan(50);
 });
 
-// The router's middleware "<b>bold</b>" must arrive as literal text.
-const chainWithMiddlewares = {
-  ...chain,
-  nodes: chain.nodes.map((node) =>
-    node.kind === "router" ? { ...node, middlewares: ["strip@file", "<b>bold</b>@file"] } : node,
-  ),
+// Two hosts on one public entrypoint: selecting one leaves the other dimmed.
+const twoHosts = {
+  nodes: [
+    { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" },
+    ...["app", "other"].flatMap((name) => [
+      { id: `router:${name}`, kind: "router", name, status: "enabled", hosts: [`${name}.example`], ways: [{ entryPoint: "web", guard: "none" }] },
+      { id: `service:${name}`, kind: "service", name },
+    ]),
+  ],
+  edges: ["app", "other"].flatMap((name) => [
+    { from: "entrypoint:web", to: `router:${name}` },
+    { from: `router:${name}`, to: `service:${name}` },
+  ]),
 };
 
-// Details visible, ready for a test of what hides them.
-const openWithRouterSelected = async (page: Page): Promise<void> => {
-  await openWith(page, chain);
-  await nodesOf(page, "router").click();
-  await expect(page.locator("#details")).toBeVisible();
+const row = (page: Page, name: string): Locator => nodesOf(page, "router").filter({ hasText: `${name}.example` });
+
+const hostCard = (page: Page, host: string): Locator => page.locator("#hosts .host-card").filter({ hasText: host });
+
+const expectSelected = async (page: Page, name: string, other: string): Promise<void> => {
+  await expect(row(page, name)).toHaveClass(/\blit\b/);
+  await expect(nodesOf(page, "entrypoint")).toHaveClass(/\blit\b/);
+  await expect(row(page, other)).not.toHaveClass(/\blit\b/);
+  expect(Number(await row(page, other).evaluate((node) => getComputedStyle(node).opacity)), "the rest dimmed").toBeLessThan(1);
 };
 
-test("clicking a router shows its details, Traefik's names as text", async ({ page }) => {
-  await openWith(page, chainWithMiddlewares);
+// Selected for good, ready for a test of what clears it.
+const openWithAppSelected = async (page: Page): Promise<void> => {
+  await openWith(page, twoHosts);
+  await row(page, "app").click();
+  await expectSelected(page, "app", "other");
+};
 
-  await nodesOf(page, "router").click();
+test("clicking a router lights the ways into its host and marks the host's card on Exposure", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await page.getByRole("tab", { name: "Lanes" }).click();
 
-  const details = page.locator("#details");
-  await expect(details).toBeVisible();
-  await expect(details).toContainText("app");
-  await expect(details).toContainText("enabled");
-  await expect(details).toContainText("strip@file");
-  await expect(details).toContainText("<b>bold</b>@file");
-  await expect(details.locator("b")).toHaveCount(0);
+  await row(page, "app").click();
+
+  await expectSelected(page, "app", "other");
+  await expect(page.getByRole("tab", { name: "Exposure" })).toHaveAttribute("aria-selected", "true");
+  await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
+  await expect(hostCard(page, "other.example")).not.toHaveAttribute("aria-current", "true");
 });
 
-// Nodes are buttons: reachable with Tab, and Enter shows their details too.
+// Nodes are buttons: reachable with Tab, and Enter selects them too.
 test("a router is selected with the keyboard as well", async ({ page }) => {
-  await openWith(page, chain);
+  await openWith(page, twoHosts);
 
-  await nodesOf(page, "router").focus();
+  await row(page, "app").focus();
   await page.keyboard.press("Enter");
 
-  await expect(page.locator("#details")).toContainText("enabled");
+  await expectSelected(page, "app", "other");
 });
 
 const lookOf = (node: Locator): Promise<string> =>
@@ -186,12 +202,80 @@ test("a clicked router keeps its look", async ({ page }) => {
   expect(await lookOf(router), "router repainted").toBe(before);
 });
 
-test("clicking the background hides the details", async ({ page }) => {
-  await openWithRouterSelected(page);
+const expectNothingSelected = async (page: Page): Promise<void> => {
+  await expect(page.locator("#graph .lit")).toHaveCount(0);
+  await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(0);
+};
+
+test("clicking the background clears the selection", async ({ page }) => {
+  await openWithAppSelected(page);
 
   await drawing(page).click({ position: { x: 5, y: 5 } });
 
-  await expect(page.locator("#details")).toBeHidden();
+  await expectNothingSelected(page);
+});
+
+test("a host card's name selects its ways in the graph", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await hostCard(page, "app.example").getByRole("button", { name: "app.example", exact: true }).click();
+
+  await expectSelected(page, "app", "other");
+  await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
+});
+
+type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+
+const areaOf = async (element: Locator): Promise<Area> => {
+  const box = await element.boundingBox();
+  expect(box, "not drawn").not.toBeNull();
+  return box ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+
+// Zooms in at the top left corner, then drags that corner to the bottom right.
+const zoomAndDragOff = async (page: Page, area: Area): Promise<void> => {
+  await drawing(page).hover({ position: { x: 10, y: 10 } });
+  await page.mouse.wheel(0, -600);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width - 10, area.y + area.height - 10, { steps: 5 });
+  await page.mouse.up();
+};
+
+const isInside = (box: Area, area: Area): boolean => box.x >= area.x && box.x + box.width <= area.x + area.width;
+
+// Zoomed in and dragged off: the selection must come into view.
+test("selecting in the panel brings the lit boxes into view", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const area = await areaOf(drawing(page));
+  await zoomAndDragOff(page, area);
+  expect(isInside(await areaOf(row(page, "other")), area), "dragged off").toBe(false);
+
+  await hostCard(page, "other.example").getByRole("button", { name: "other.example", exact: true }).click();
+
+  expect(isInside(await areaOf(row(page, "other")), area), "row inside the drawing").toBe(true);
+});
+
+const withFinding = {
+  ...twoHosts,
+  findings: [{ level: "note", node: "router:other", title: "Public without login" }],
+};
+
+test("a finding selects its node in the graph", async ({ page }) => {
+  await openWith(page, withFinding);
+
+  await page.locator("#findings .finding").getByRole("button").click();
+
+  await expectSelected(page, "other", "app");
+});
+
+test("a Lanes route selects its row in the graph", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  await page.locator("#pane-lanes .route").filter({ hasText: "other" }).getByRole("button").click();
+
+  await expectSelected(page, "other", "app");
+  await expect(page.getByRole("tab", { name: "Lanes" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("the wheel zooms the drawing", async ({ page }) => {
@@ -352,6 +436,18 @@ test("a URL Go rejects shows why, not the trace of before", async ({ page }) => 
 
   await expect(page.locator("#trace-status")).toHaveText("Not traced: the URL or the entrypoint is not valid");
   await expect(page.locator("#trace-result .hop")).toHaveCount(0);
+});
+
+test("a trace lights the path it takes in the graph", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const toApp = { hops: [{ entryPoint: "web", outcome: "routed", routers: [{ name: "app" }], service: "app" }] };
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: toApp }));
+
+  await traceOn(page, "web (Internet)", "http://app.example/");
+
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
+  await expectSelected(page, "app", "other");
+  await expect(nodesOf(page, "service").filter({ hasText: "app" })).toHaveClass(/\blit\b/);
 });
 
 // e2e/dynamic.yaml: api on websecure passes /api/v1 on to its child api-v1.
@@ -563,13 +659,13 @@ test("a failed refresh clears the graph, the findings and the hosts", async ({ p
   await expect(nodesOf(page), "graph still drawn").toHaveCount(0);
 });
 
-// The selected node may be gone after a reload: its details must not stay.
-test("a refresh hides the details", async ({ page }) => {
-  await openWithRouterSelected(page);
+// The selected boxes may be gone after a reload: the selection must not stay.
+test("a refresh clears the selection", async ({ page }) => {
+  await openWithAppSelected(page);
 
   await page.route("**/api/graph", answer502);
   await page.locator("#refresh").click();
 
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
-  await expect(page.locator("#details")).toBeHidden();
+  await expectNothingSelected(page);
 });
