@@ -25,13 +25,22 @@
         <g id="viewport"><g id="edges"></g><g id="nodes"></g></g>
       </svg>
     </main>
-    <aside>
-      <section id="details" hidden>
-        <h2 id="details-title"></h2>
-        <dl id="details-rows"></dl>
-      </section>
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
+    <aside id="panel" aria-label="Details">
+      <div role="tablist" aria-label="Views">
+        <button type="button" role="tab" id="tab-exposure" aria-selected="true" aria-controls="pane-exposure">Exposure</button>
+        <button type="button" role="tab" id="tab-lanes" aria-selected="false" aria-controls="pane-lanes" tabindex="-1">Lanes</button>
+        <button type="button" role="tab" id="tab-trace" aria-selected="false" aria-controls="pane-trace" tabindex="-1">Trace</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-exposure" aria-labelledby="tab-exposure">
+        <section id="details" hidden>
+          <h2 id="details-title"></h2>
+          <dl id="details-rows"></dl>
+        </section>
+        <h2>Problems</h2>
+        <ul id="problems"></ul>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-lanes" aria-labelledby="tab-lanes" hidden></div>
+      <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden></div>
     </aside>
   </div>
 </body>

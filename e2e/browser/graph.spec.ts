@@ -245,6 +245,21 @@ test("a router serving the Internet without a login is drawn as a danger", async
   await expect(router).toContainText("no login");
 });
 
+// The panel beside the graph has three views; one shows at a time.
+test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
+  await openWith(page, chain);
+  const tab = (name: string): Locator => page.getByRole("tab", { name });
+
+  await expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Exposure");
+
+  await tab("Lanes").click();
+
+  await expect(tab("Lanes")).toHaveAttribute("aria-selected", "true");
+  await expect(tab("Exposure")).toHaveAttribute("aria-selected", "false");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Lanes");
+});
+
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
 // The page shows one generic message; the console says why, for debugging.

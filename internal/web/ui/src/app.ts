@@ -16,6 +16,7 @@ type Page = {
   readonly viewport: SVGGElement;
   readonly edges: SVGGElement;
   readonly nodes: SVGGElement;
+  readonly tabs: HTMLElement;
 };
 
 const findPage = (document: Document): Page | undefined => {
@@ -30,6 +31,7 @@ const findPage = (document: Document): Page | undefined => {
     viewport: document.querySelector<SVGGElement>("#viewport"),
     edges: document.querySelector<SVGGElement>("#edges"),
     nodes: document.querySelector<SVGGElement>("#nodes"),
+    tabs: document.querySelector<HTMLElement>("#panel [role=tablist]"),
   };
   return isComplete(candidates) ? candidates : undefined;
 };
@@ -67,10 +69,31 @@ const mount = (page: Page): Promise<void> => {
   selectOnClickOrKey(page, state);
   zoomOnWheel(page, state);
   panAndPinchOnPointers(page, state);
+  switchTabsOnClick(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });
   return load(page, state);
+};
+
+// Tabs and panes are the page's own (index.html), never Traefik's.
+const switchTabsOnClick = (page: Page): void => {
+  page.tabs.addEventListener("click", (event) => {
+    const chosen = event.target instanceof Element ? event.target.closest("[role=tab]") : null;
+    if (chosen === null) return;
+    selectTab(page, chosen);
+  });
+};
+
+// One tab selected and reachable with Tab, its pane the only one shown.
+const selectTab = (page: Page, chosen: Element): void => {
+  page.tabs.querySelectorAll("[role=tab]").forEach((tab) => {
+    const isChosen = tab === chosen;
+    tab.setAttribute("aria-selected", String(isChosen));
+    tab.setAttribute("tabindex", isChosen ? "0" : "-1");
+    const pane = page.tabs.ownerDocument.getElementById(tab.getAttribute("aria-controls") ?? "");
+    pane?.toggleAttribute("hidden", !isChosen);
+  });
 };
 
 // One load at a time (refresh disabled while loading), so a slower earlier
