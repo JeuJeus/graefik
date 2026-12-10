@@ -1,4 +1,4 @@
-# Graefik
+# <img src="internal/web/ui/favicon.svg" width="40" height="40" alt=""> Graefik
 
 [![ci](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml)
 [![security](https://github.com/JeuJeus/graefik/actions/workflows/security.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/security.yml)

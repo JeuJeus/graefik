@@ -14,7 +14,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   stay in step (see [Selection](#selection)).
 - On a narrow screen the panel becomes a bottom sheet below the graph that
   a handle expands.
-- A header bar: the title, then the status, the search (with its `/` key
+- A header bar: the logo and the title, then the status, the search (with its `/` key
   shown where there is a keyboard), **Findings only**, **Reload**, the
   theme and the help. The status sums up the exposure: "3 hosts reachable from the
   internet, 1 without a login; 9 of unknown reach. 12 findings.", the

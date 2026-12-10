@@ -36,15 +36,15 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 	}
 }
 
-func TestUI_IndexPageShowsNameAndFavicon(t *testing.T) {
+func TestUI_IndexPageShowsNameLogoAndFavicon(t *testing.T) {
 	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
 
 	body := get(t, handler, "/").Body.String()
 
 	for name, want := range map[string]string{
-		"title":        "<title>Graefik</title>",
-		"heading":      "<h1>Graefik</h1>",
-		"favicon link": `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`,
+		"title":             "<title>Graefik</title>",
+		"heading with logo": `<h1><img class="logo" src="/ui/favicon.svg" alt="" width="24" height="24">Graefik</h1>`,
+		"favicon link":      `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("index page has no %s: %s", name, want)
