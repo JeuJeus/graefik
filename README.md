@@ -19,7 +19,8 @@ with priority and rule, and notes where that order is undefined.
 The Trace tab shows where a URL arriving on an entrypoint goes: the verdict
 (reaches a service, 404, redirected, rejected), the path through entrypoint,
 routers and their middlewares to the service, and routers that might take the
-request instead.
+request instead. Each way in on a host card has a Trace button that fills
+the form (and runs it when the host and path are exact).
 
 <!-- Screenshot: add with the request-flow UI. -->
 

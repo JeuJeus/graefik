@@ -18,6 +18,8 @@ import {
   type Step,
   traceFailureText,
   type TraceJSON,
+  type TraceRequest,
+  traceRequestOf,
   verdictOf,
 } from "./trace.ts";
 import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "./viewport.ts";
@@ -38,6 +40,7 @@ type Page = {
   readonly findings: HTMLElement;
   readonly hosts: HTMLElement;
   readonly lanes: HTMLElement;
+  readonly traceTab: HTMLElement;
   readonly traceForm: HTMLFormElement;
   readonly traceEntryPoint: HTMLSelectElement;
   readonly traceURL: HTMLInputElement;
@@ -68,6 +71,7 @@ const findPage = (document: Document): Page | undefined => {
 };
 
 const findTracePane = (document: Document) => ({
+  traceTab: document.querySelector<HTMLElement>("#tab-trace"),
   traceForm: document.querySelector<HTMLFormElement>("#trace-form"),
   traceEntryPoint: document.querySelector<HTMLSelectElement>("#trace-entrypoint"),
   traceURL: document.querySelector<HTMLInputElement>("#trace-url"),
@@ -86,6 +90,8 @@ type State = {
   readonly nodeIds: ReadonlyMap<Element, string>;
   // The trace form's entrypoints by option index: names never become option values.
   readonly entryPoints: readonly string[];
+  // A host card's trace button → the request it traces.
+  readonly traceRequests: ReadonlyMap<Element, TraceRequest>;
   readonly view: Viewport;
   readonly pointers: ReadonlyMap<number, Point>;
   readonly pressedAt: Point | undefined;
@@ -101,6 +107,7 @@ const initialState: State = {
   graph: noGraph,
   nodeIds: new Map(),
   entryPoints: [],
+  traceRequests: new Map(),
   view: { x: 0, y: 0, scale: 1 },
   pointers: new Map(),
   pressedAt: undefined,
@@ -114,6 +121,7 @@ const mount = (page: Page): Promise<void> => {
   panAndPinchOnPointers(page, state);
   switchTabsOnClickOrKey(page);
   traceOnSubmit(page, state);
+  traceWayOnClick(page, state);
   page.sheetHandle.addEventListener("click", () => {
     toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
   });
@@ -174,12 +182,13 @@ const show = (page: Page, state: Ref, graph: GraphJSON): void => {
   const drawn = scene(graph);
   const nodeIds = draw(page, drawn);
   renderFindings(page.findings, findingItems(graph));
-  renderHosts(page.hosts, graph, exposure(graph));
+  const traceRequests = renderHosts(page.hosts, graph, exposure(graph));
   renderLanes(page.lanes, graph, lanes(graph));
   renderDetails(page, undefined); // the selected node may be gone
   renderTrace(page, graph, undefined); // a trace of old data must not pass for current
   page.traceStatus.textContent = "";
-  state.current = { ...state.current, graph, nodeIds, entryPoints: renderEntryPoints(page, state, graph) };
+  const entryPoints = renderEntryPoints(page, state, graph);
+  state.current = { ...state.current, graph, nodeIds, entryPoints, traceRequests };
   setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
 };
 
@@ -355,24 +364,67 @@ const findingElement = (document: Document, item: FindingItem): HTMLElement =>
     ["finding", ...(item.level === undefined ? [] : [`level-${item.level}`])],
   );
 
-const renderHosts = (container: HTMLElement, graph: GraphJSON, cards: readonly HostCard[]): void => {
-  container.replaceChildren(...cards.map((card) => hostElement(container.ownerDocument, graph, card)));
+// Each drawn trace button with the request it traces.
+type TraceButtons = readonly (readonly [Element, TraceRequest])[];
+
+const renderHosts = (container: HTMLElement, graph: GraphJSON, cards: readonly HostCard[]): ReadonlyMap<Element, TraceRequest> => {
+  const drawn = cards.map((card) => hostElement(container.ownerDocument, graph, card));
+  container.replaceChildren(...drawn.map(([element]) => element));
+  return new Map(drawn.flatMap(([, buttons]) => buttons));
 };
 
-const hostElement = (document: Document, graph: GraphJSON, card: HostCard): HTMLElement =>
-  classed(
-    parentElement(document, "section", [
-      textElement(document, "h3", card.host),
-      ...card.ways.map((way) => wayElement(document, graph, way)),
-    ]),
+const hostElement = (document: Document, graph: GraphJSON, card: HostCard): readonly [HTMLElement, TraceButtons] => {
+  const ways = card.ways.map((way) => wayElement(document, graph, { host: card.host, way }));
+  const element = classed(
+    parentElement(document, "section", [textElement(document, "h3", card.host), ...ways.map(([way]) => way)]),
     ["host-card", ...(card.risk === undefined ? [] : [`risk-${card.risk}`])],
   );
+  return [element, ways.flatMap(([, buttons]) => buttons)];
+};
 
-// Its entrypoint and paths, then its gates: the entrypoint's first, then the router's.
-const wayElement = (document: Document, graph: GraphJSON, way: Way): HTMLElement =>
-  classed(parentElement(document, "div", [textElement(document, "span", wayText(way)), chipsElement(document, graph, way.row)]), [
-    "via",
-  ]);
+// Its entrypoint and paths, then its gates (the entrypoint's first, then the
+// router's), then a button to trace it if it can be.
+const wayElement = (document: Document, graph: GraphJSON, listed: { readonly host: string; readonly way: Way }): readonly [HTMLElement, TraceButtons] => {
+  const request = traceRequestOf(graph, listed.host, listed.way);
+  const button = request === undefined ? undefined : traceButton(document, listed.host, request);
+  const element = classed(
+    parentElement(document, "div", [
+      textElement(document, "span", wayText(listed.way)),
+      chipsElement(document, graph, listed.way.row),
+      ...(button === undefined ? [] : [button]),
+    ]),
+    ["via"],
+  );
+  return [element, button === undefined || request === undefined ? [] : [[button, request]]];
+};
+
+const traceButton = (document: Document, host: string, request: TraceRequest): HTMLElement => {
+  const button = textElement(document, "button", "Trace");
+  button.setAttribute("type", "button");
+  button.setAttribute("aria-label", `Trace ${host} on ${request.entryPoint}`);
+  return button;
+};
+
+const traceWayOnClick = (page: Page, state: Ref): void => {
+  page.hosts.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("button") : null;
+    const request = button === null ? undefined : state.current.traceRequests.get(button);
+    if (request === undefined) return;
+    fillTrace(page, state, request);
+  });
+};
+
+// Fills the trace form; runs it when the URL is exact, else leaves it for the user to finish.
+const fillTrace = (page: Page, state: Ref, request: TraceRequest): void => {
+  selectTab(page, page.traceTab);
+  page.traceEntryPoint.selectedIndex = state.current.entryPoints.indexOf(request.entryPoint);
+  page.traceURL.value = request.url;
+  if (request.complete) {
+    trace(page, state);
+    return;
+  }
+  page.traceURL.focus();
+};
 
 const chipsElement = (document: Document, graph: GraphJSON, row: Row): HTMLElement =>
   chipList(document, [...entryPointGates(graph, row), ...gates(graph, row)]);

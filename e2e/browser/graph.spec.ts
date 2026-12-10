@@ -367,6 +367,38 @@ test("a trace against the real Traefik follows a parent router to its child", as
   await expect(hop.locator(".step")).toHaveText([/websecure/, /^api@file/, /^api-v1@file/, /^whoami@file/]);
 });
 
+// A host card's way in traces its host: run at once when the URL is exact.
+const publicApp = {
+  ...publicWithoutLogin,
+  nodes: publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, hosts: ["app.example"] } : node)),
+};
+
+test("tracing a host card's way in runs the trace of its URL on its entrypoint", async ({ page }) => {
+  await openWith(page, publicApp);
+  const asked = page.waitForRequest("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await page.locator("#hosts .via").getByRole("button", { name: "Trace" }).click();
+
+  const query = new URL((await asked).url()).searchParams;
+  expect([query.get("entrypoint"), query.get("url")]).toEqual(["web", "http://app.example/"]);
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
+});
+
+test("tracing a way in to any host leaves the host for the user to fill in", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await page.locator("#hosts .via").getByRole("button", { name: "Trace" }).click();
+
+  await expect(page.getByLabel("URL")).toBeFocused();
+  await expect(page.getByLabel("URL")).toHaveValue("http:///");
+  // A trace says "Tracing…" at once, before the URL field could get the focus.
+  await expect(page.locator("#trace-status")).toHaveText("");
+  await expect(page.locator("#trace-result .hop")).toHaveCount(0);
+});
+
 // The panel beside the graph has three views; one shows at a time.
 test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
   await openWith(page, chain);

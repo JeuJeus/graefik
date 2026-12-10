@@ -59,14 +59,15 @@ export default defineConfig(
     },
   },
   {
-    // The shell writes text and the button state to the DOM, and keeps its
-    // state between events in one ref box (`.current`), which only ever gets
-    // new immutable values; every other mutation stays forbidden.
+    // The shell writes text, the button state and the trace form's fields to
+    // the DOM, and keeps its state between events in one ref box (`.current`),
+    // which only ever gets new immutable values; every other mutation stays
+    // forbidden.
     files: [shell],
     rules: {
       "functional/immutable-data": [
         "error",
-        { ignoreAccessorPattern: ["**.textContent", "**.disabled", "**.current"] },
+        { ignoreAccessorPattern: ["**.textContent", "**.disabled", "**.value", "**.selectedIndex", "**.current"] },
       ],
     },
   },
