@@ -1131,6 +1131,9 @@ const graphicContrastOf = (element: Locator, property: "stroke" | "fill"): Promi
     return (lighter + 0.05) / (darker + 0.05);
   }, property);
 
+const belowThreeToOne = (ratios: Readonly<Record<string, number>>): readonly (readonly [string, number])[] =>
+  Object.entries(ratios).filter(([, ratio]) => ratio < 3);
+
 (["light", "dark"] as const).forEach((colorScheme) => {
   test.describe(`on a ${colorScheme} system`, () => {
     test.use({ colorScheme });
@@ -1145,7 +1148,7 @@ const graphicContrastOf = (element: Locator, property: "stroke" | "fill"): Promi
         service: await graphicContrastOf(nodesOf(page, "service").locator("rect").first(), "stroke"),
       };
 
-      expect(Object.entries(ratios).filter(([, ratio]) => ratio < 3)).toEqual([]);
+      expect(belowThreeToOne(ratios)).toEqual([]);
     });
   });
 });
