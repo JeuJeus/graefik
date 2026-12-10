@@ -34,7 +34,13 @@ type graphJSON struct {
 	Edges        []edgeJSON        `json:"edges"`
 	Middlewares  []middlewareJSON  `json:"middlewares"`
 	RouterOrders []routerOrderJSON `json:"routerOrders"`
+	ChildOrders  []childOrderJSON  `json:"childOrders"`
 	Findings     []findingJSON     `json:"findings"`
+}
+
+type childOrderJSON struct {
+	Parent  string   `json:"parent"`
+	Routers []string `json:"routers"`
 }
 
 type findingJSON struct {
@@ -122,6 +128,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("routers list their ways in and what guards each", checkRouterWays(routingGraph))
 	t.Run("the router of an entrypoint redirect is marked", checkEntryPointRedirectMarked(routingGraph))
 	t.Run("entrypoints order routers by priority and flag ties", checkRouterOrders(routingGraph))
+	t.Run("parents order their children", checkChildOrders(routingGraph))
 	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
 	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
 	t.Run("entrypoints have zones: configured, inferred, unknown", checkZones(routingGraph))
@@ -362,6 +369,18 @@ func checkRouterOrders(g graphJSON) func(*testing.T) {
 		checkWebRouterOrder(t, routerOrder(t, g, "web", false))
 		checkWebsecureRouterOrders(t, routerOrder(t, g, "websecure", false), routerOrder(t, g, "websecure", true))
 		checkBounceRouterOrder(t, routerOrder(t, g, "bounce", false))
+	}
+}
+
+// e2e/dynamic.yaml: api@file is the parent of api-v1@file.
+func checkChildOrders(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		want := []childOrderJSON{{Parent: "api@file", Routers: []string{"api-v1@file"}}}
+		if !slices.EqualFunc(g.ChildOrders, want, func(a, b childOrderJSON) bool {
+			return a.Parent == b.Parent && slices.Equal(a.Routers, b.Routers)
+		}) {
+			t.Errorf("childOrders = %+v, want %+v", g.ChildOrders, want)
+		}
 	}
 }
 
