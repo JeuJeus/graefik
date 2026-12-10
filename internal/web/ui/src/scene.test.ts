@@ -33,7 +33,7 @@ const nodeOf = (graph: GraphJSON, id: string): SceneNode => {
 const texts = (node: SceneNode): readonly string[] => node.parts.flatMap((part: Part) => part.text ?? []);
 
 test("entrypoints, router rows and services are drawn left to right, named for assistive technology", () => {
-  const nodes = scene(chain).nodes.map(({ id, name, position }) => ({ id, name, x: position.x }));
+  const nodes = scene(chain).nodes.map(({ id, name, box }) => ({ id, name, x: box.x }));
 
   assert.deepEqual(
     nodes.map(({ id, name }) => ({ id, name })),
@@ -144,11 +144,7 @@ const endsOf = (path: string): readonly number[] => {
 
 type Sides = { readonly left: number; readonly right: number; readonly middle: number };
 
-const sidesOf = (node: SceneNode): Sides => {
-  const box = node.parts[0]?.attributes ?? {};
-  const [width, height] = [Number(box.width), Number(box.height)];
-  return { left: node.position.x, right: node.position.x + width, middle: node.position.y + height / 2 };
-};
+const sidesOf = ({ box }: SceneNode): Sides => ({ left: box.x, right: box.x + box.width, middle: box.y + box.height / 2 });
 
 test("edges run from an entrypoint's right side to a row's left side, and from the row to its service", () => {
   const [entryPoint, row, service] = [web, app, appService].map((node) => sidesOf(nodeOf(chain, node.id)));

@@ -219,7 +219,7 @@ const draw = (page: Page, drawn: Scene): ReadonlyMap<Element, string> => {
 const nodeElement = (document: Document, node: SceneNode): SVGElement => {
   const element = svgElement(document, "g", {
     class: ["node", ...node.classes].join(" "),
-    transform: `translate(${String(node.position.x)} ${String(node.position.y)})`,
+    transform: `translate(${String(node.box.x)} ${String(node.box.y)})`,
     tabindex: "0",
     role: "button",
     "aria-label": node.name,

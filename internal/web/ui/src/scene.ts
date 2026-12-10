@@ -14,11 +14,11 @@ export type Scene = {
   readonly bounds: Box;
 };
 
-/** A node's box at position (its top left), with the box's parts drawn relative to it. */
+/** A node's box, with the box's parts drawn relative to its top left. */
 export type SceneNode = {
   readonly id: string;
   readonly name: string;
-  readonly position: Point;
+  readonly box: Box;
   readonly classes: readonly string[];
   readonly parts: readonly Part[];
 };
@@ -72,7 +72,7 @@ const sceneBounds = (graph: GraphJSON, placed: Columns): Box =>
 const toSceneNode = (node: NodeJSON, box: Box, look: Look): SceneNode => ({
   id: node.id,
   name: node.name,
-  position: { x: box.x, y: box.y },
+  box,
   classes: [...nodeClasses(node), ...look.classes],
   parts: look.parts,
 });
