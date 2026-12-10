@@ -13,6 +13,7 @@ body {
 /* Mock-up D's bar: the title pushes the status and the controls right. */
 header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
@@ -66,6 +67,7 @@ header button {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -86,7 +88,6 @@ kbd {
 /* Phones: title and status, then the search, then the buttons, each a line. */
 @media (pointer: coarse), (max-width: 640px) {
   header {
-    flex-wrap: wrap;
     padding: 8px 12px;
   }
 

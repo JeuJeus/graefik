@@ -14,17 +14,19 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   stay in step (see [Selection](#selection)).
 - On a narrow screen the panel becomes a bottom sheet below the graph that
   a handle expands.
-- A header bar as in the mock-up: the title, then the status, the search
-  (with its `/` key shown where there is a keyboard), **Findings only**,
-  **Reload** and the help. Unlike the mock-up it doesn't name the Traefik
-  host: the page would have to be told the API's address, which it
-  doesn't need otherwise. The status sums up the exposure: "3 hosts
-  reachable from the internet, 1 without a login; 9 of unknown reach. 12
-  findings.", the hosts without a login in red. The unknown reach (hosts
-  not reachable from the Internet with a way on an entrypoint of unknown
-  zone) is named only when there are any; without it, a setup that
-  configures no public entrypoints would read as all clear. On a phone the title and status share a line,
-  the search gets the next, the buttons the one after.
+- A header bar: the title, then the status, the search (with its `/` key
+  shown where there is a keyboard), **Findings only**, **Reload** and the
+  help. The status sums up the exposure: "3 hosts reachable from the
+  internet, 1 without a login; 9 of unknown reach. 12 findings.", the
+  hosts without a login in red. The unknown reach (hosts not reachable
+  from the Internet with a way on an entrypoint of unknown zone) is named
+  only when there are any; without it, a setup that configures no public
+  entrypoints would read as all clear.
+- The header doesn't name the Traefik host: the page would have to be told
+  the API's address, which it doesn't need otherwise.
+- Where the header doesn't fit one line it wraps as a whole; no button
+  breaks its label. On a phone the title, the status, the search and the
+  buttons each get a line.
 - A legend above the graph names the kinds of boxes.
 - Colours are the mock-up's palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps

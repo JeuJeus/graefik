@@ -964,3 +964,27 @@ test("the header reads title, status, search with its key, Findings only, Reload
   expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "Findings only", "Reload", "? Keys"]);
   await expect(page.getByRole("button", { name: "Reload" })).toHaveAttribute("aria-keyshortcuts", "r");
 });
+
+const heightsOf = (elements: Locator): Promise<readonly number[]> =>
+  elements.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().height));
+
+// The lines an element's text is laid out on, by the tops of its text boxes.
+const linesOf = (element: Locator): Promise<number> =>
+  element.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+  });
+
+// Between phone and desktop the header wraps as a whole rather than squeezing
+// its parts: no button breaks its label, the status keeps to two lines.
+[800, 1024].forEach((width) => {
+  test(`at ${String(width)}px the header wraps without breaking a label`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openLoaded(page);
+
+    expect(new Set(await heightsOf(page.locator("header button:visible"))).size, "buttons of one height").toBe(1);
+    expect(await linesOf(page.locator("#status")), "status lines").toBeLessThanOrEqual(2);
+    expect(await page.locator("header").evaluate((node) => node.scrollWidth <= node.clientWidth), "nothing runs off").toBe(true);
+  });
+});
