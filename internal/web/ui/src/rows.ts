@@ -7,7 +7,7 @@ import type { GraphJSON, NodeJSON } from "./graph.ts";
 export type Row = { readonly router: string; readonly entryPoint: string | undefined; readonly depth: number };
 
 /** A row's key, unique among the rows: a router once per entrypoint. */
-export const rowKey = (row: Row): string => JSON.stringify([row.entryPoint, row.router]);
+export const rowKey = (row: Pick<Row, "router" | "entryPoint">): string => JSON.stringify([row.entryPoint, row.router]);
 
 type RowView = {
   readonly routers: ReadonlyMap<string, NodeJSON>;

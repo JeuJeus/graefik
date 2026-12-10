@@ -1,9 +1,12 @@
 // Pure: the hosts and paths a router's rule matches, as the UI names them.
 import type { HostsJSON, NodeJSON } from "./graph.ts";
 
-/** The hosts the rule names, plus "any host" when it matches any; only "any host" when it names none. */
+/** How the UI names the hosts of a rule that matches any. */
+export const anyHost = "any host";
+
+/** The hosts the rule names, plus anyHost when it matches any; only anyHost when it names none. */
 export const hostChoices = (node: NodeJSON): readonly string[] =>
-  choices([...(node.hosts ?? []), ...(node.hostPatterns ?? [])], node.anyHost ?? false, "any host");
+  choices([...(node.hosts ?? []), ...(node.hostPatterns ?? [])], node.anyHost ?? false, anyHost);
 
 /**
  * The hosts a request can have when it reaches the router: a child's as its

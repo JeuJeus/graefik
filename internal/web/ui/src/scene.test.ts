@@ -206,7 +206,7 @@ test("each box has its own key, a router once per entrypoint, and each edge name
     edges: [{ from: "entrypoint:secure", to: "router:app@docker" }, ...chain.edges],
     routerOrders: [...(chain.routerOrders ?? []), { entryPoint: "secure", routers: ["app@docker"] }],
   };
-  const [onPlain, onSecure, onWeb] = ["plain", "secure", "web"].map((name) => rowKey({ router: app.id, entryPoint: `entrypoint:${name}`, depth: 0 }));
+  const [onPlain, onSecure, onWeb] = ["plain", "secure", "web"].map((name) => rowKey({ router: app.id, entryPoint: `entrypoint:${name}` }));
   const drawn = scene(graph);
 
   assert.deepEqual(drawn.nodes.map((node) => node.key).toSorted(), [onSecure, onWeb, "entrypoint:plain", "entrypoint:secure", "entrypoint:web", "service:app@docker"].toSorted());
