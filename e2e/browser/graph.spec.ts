@@ -1079,6 +1079,19 @@ const linesOf = (element: Locator): Promise<number> =>
     return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
   });
 
+const topsOf = (elements: Locator): Promise<readonly number[]> =>
+  elements.evaluateAll((all) => all.map((element) => Math.round(element.getBoundingClientRect().top)));
+
+// On a phone the theme button names only the theme, so the buttons fit one line.
+test("on a phone the header's buttons share one line, the theme button naming only the theme", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLoaded(page);
+
+  await expect(themeButton(page)).toHaveAccessibleName("Theme: system");
+  expect(await themeButton(page).innerText()).toBe("System");
+  expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
+});
+
 // Between phone and desktop the header wraps as a whole rather than squeezing
 // its parts: no button breaks its label, the status keeps to two lines.
 [800, 1024].forEach((width) => {

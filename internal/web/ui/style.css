@@ -85,10 +85,25 @@ kbd {
   font: 600 12px/1 var(--mono);
 }
 
-/* Phones: title and status, then the search, then the buttons, each a line. */
+/* Phones: title and status, then the search, then the buttons, each a line;
+   the buttons a little closer and the theme button naming only the theme,
+   so they fit one. */
 @media (pointer: coarse), (max-width: 640px) {
   header {
     padding: 8px 12px;
+    column-gap: 8px;
+  }
+
+  header button {
+    padding: 4px 8px;
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  #theme-name {
+    text-transform: capitalize;
   }
 
   .search {

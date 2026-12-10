@@ -35,6 +35,7 @@ type Page = {
   readonly search: HTMLInputElement;
   readonly findingsOnly: HTMLButtonElement;
   readonly theme: HTMLButtonElement;
+  readonly themeName: HTMLElement;
   readonly helpButton: HTMLButtonElement;
   readonly help: HTMLDialogElement;
   readonly helpKeys: HTMLElement;
@@ -87,6 +88,7 @@ const findHeader = (document: Document) => ({
   search: document.querySelector<HTMLInputElement>("#search"),
   findingsOnly: document.querySelector<HTMLButtonElement>("#findings-only"),
   theme: document.querySelector<HTMLButtonElement>("#theme"),
+  themeName: document.querySelector<HTMLElement>("#theme-name"),
 });
 
 const findHelp = (document: Document) => ({
@@ -438,7 +440,8 @@ const themeStorageKey = "graefik-theme"; // as in stored-theme.ts
 
 const showTheme = (page: Page, theme: Theme): void => {
   page.theme.ownerDocument.documentElement.setAttribute("data-theme", theme);
-  page.theme.textContent = themeLabel(theme);
+  page.theme.setAttribute("aria-label", themeLabel(theme)); // phones show only the name
+  page.themeName.textContent = theme;
 };
 
 // What each shortcut does; the table and the help are in keys.ts.
