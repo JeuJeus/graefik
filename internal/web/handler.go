@@ -125,7 +125,9 @@ type graphResponse struct {
 	Middlewares []middlewareResponse `json:"middlewares,omitempty"`
 	// RouterOrders lists, per entrypoint and TLS, the order routers are tried in.
 	RouterOrders []routerOrderResponse `json:"routerOrders,omitempty"`
-	Findings     []findingResponse     `json:"findings,omitempty"`
+	// ChildOrders lists, per parent router, the order its children are tried in.
+	ChildOrders []childOrderResponse `json:"childOrders,omitempty"`
+	Findings    []findingResponse    `json:"findings,omitempty"`
 }
 
 type nodeResponse struct {
@@ -185,6 +187,13 @@ type routerOrderResponse struct {
 	PrecedenceTies []tieResponse `json:"precedenceTies,omitempty"`
 }
 
+type childOrderResponse struct {
+	Parent         string        `json:"parent"`
+	Routers        []string      `json:"routers"`
+	Ties           []tieResponse `json:"ties,omitempty"`
+	PrecedenceTies []tieResponse `json:"precedenceTies,omitempty"`
+}
+
 type tieResponse struct {
 	First  string `json:"first"`
 	Second string `json:"second"`
@@ -214,6 +223,9 @@ func toResponse(routingGraph graph.Graph) graphResponse {
 		}),
 		RouterOrders: lo.Map(routingGraph.RouterOrders, func(o graph.RouterOrder, _ int) routerOrderResponse {
 			return toRouterOrderResponse(o)
+		}),
+		ChildOrders: lo.Map(routingGraph.ChildOrders, func(o graph.ChildOrder, _ int) childOrderResponse {
+			return toChildOrderResponse(o)
 		}),
 		Findings: lo.Map(routingGraph.Findings, func(f graph.Finding, _ int) findingResponse { return toFindingResponse(f) }),
 	}
@@ -269,6 +281,15 @@ func toRouterOrderResponse(o graph.RouterOrder) routerOrderResponse {
 	return routerOrderResponse{
 		EntryPoint:     o.EntryPoint,
 		TLS:            o.TLS,
+		Routers:        o.Routers,
+		Ties:           lo.Map(o.Ties, toTieResponse),
+		PrecedenceTies: lo.Map(o.PrecedenceTies, toTieResponse),
+	}
+}
+
+func toChildOrderResponse(o graph.ChildOrder) childOrderResponse {
+	return childOrderResponse{
+		Parent:         o.Parent,
 		Routers:        o.Routers,
 		Ties:           lo.Map(o.Ties, toTieResponse),
 		PrecedenceTies: lo.Map(o.PrecedenceTies, toTieResponse),

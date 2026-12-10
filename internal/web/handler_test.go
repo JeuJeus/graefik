@@ -229,6 +229,21 @@ func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
 	}
 }
 
+func TestGetGraph_ChildOrders_AreListedPerParent(t *testing.T) {
+	g := graph.Graph{ChildOrders: []graph.ChildOrder{{
+		Parent: "parent@file", Routers: []string{"a@file", "b@file"},
+		Ties: []graph.Tie{{First: "a@file", Second: "b@file"}},
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"childOrders":[` +
+		`{"parent":"parent@file","routers":["a@file","b@file"],"ties":[{"first":"a@file","second":"b@file"}]}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // A finding names the node it concerns; only router findings name a router.
 func TestGetGraph_Findings_NameTheirNode(t *testing.T) {
 	g := graph.Graph{Findings: []graph.Finding{
