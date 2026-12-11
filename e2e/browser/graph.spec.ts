@@ -679,7 +679,7 @@ test("the Exposure tab lists findings, Traefik's errors as text", async ({ page 
   await openLoaded(page);
 
   const findings = page.locator("#findings");
-  await expect(findings).toContainText("broken@file");
+  await expect(findings).toContainText("hell@file");
   await expect(findings).toContainText('middleware "<b>bold</b>@file" does not exist');
   await expect(findings.locator("b")).toHaveCount(0);
 });
@@ -805,7 +805,7 @@ test("a trace lights the path it takes in the graph", async ({ page }) => {
   await expect(nodesOf(page, "service").filter({ hasText: "app" })).toHaveClass(/\blit\b/);
 });
 
-// e2e/dynamic.yaml: api on websecure passes /api/v1 on to its child api-v1.
+// e2e/dynamic.yaml: timeline on websecure passes /api/v1 on to its child timeline-1955.
 test("a trace against the real Traefik follows a parent router to its child", async ({ page }) => {
   await openLoaded(page);
   await page.getByRole("tab", { name: "Trace" }).click();
@@ -814,8 +814,8 @@ test("a trace against the real Traefik follows a parent router to its child", as
   await traceOn(page, websecure ?? "", "http://lonepine.localhost/api/v1/users");
 
   const hop = page.locator("#trace-result .hop");
-  await expect(hop.locator(".verdict")).toHaveText("Reaches whoami@file");
-  await expect(hop.locator(".step")).toHaveText([/websecure/, /^api@file/, /^api-v1@file/, /^whoami@file/]);
+  await expect(hop.locator(".verdict")).toHaveText("Reaches delorean@file");
+  await expect(hop.locator(".step")).toHaveText([/websecure/, /^timeline@file/, /^timeline-1955@file/, /^delorean@file/]);
 });
 
 // A host card's way in traces its host: run at once when the URL is exact.

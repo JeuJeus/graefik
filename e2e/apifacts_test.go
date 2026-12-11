@@ -154,8 +154,8 @@ func checkEntryPointEncodedCharacters(api rawAPI) func(*testing.T) {
 func checkSplitRouters(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
 		for name, using := range map[string][]string{
-			"websecure-shop@file": {"websecure"}, // copy for the entrypoint with a model
-			"shop@file":           {"web"},       // the rest stays on the unsplit router
+			"websecure-twinpines@file": {"websecure"}, // copy for the entrypoint with a model
+			"twinpines@file":           {"web"},       // the rest stays on the unsplit router
 		} {
 			if got := find(t, api.routers, name, routerName).Using; !slices.Equal(got, using) {
 				t.Errorf("%s using = %v, want %v", name, got, using)
@@ -169,7 +169,7 @@ func checkSplitRouters(api rawAPI) func(*testing.T) {
 func checkPrependedMiddlewares(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
 		want := []string{"lan-allow@file", "secure-headers@file", "strip@file"}
-		if got := find(t, api.routers, "websecure-shop@file", routerName).Middlewares; !slices.Equal(got, want) {
+		if got := find(t, api.routers, "websecure-twinpines@file", routerName).Middlewares; !slices.Equal(got, want) {
 			t.Errorf("middlewares = %v, want %v", got, want)
 		}
 	}
@@ -177,15 +177,15 @@ func checkPrependedMiddlewares(api rawAPI) func(*testing.T) {
 
 func checkChildRouterMiddlewares(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
-		if got := find(t, api.routers, "api-v1@file", routerName).Middlewares; len(got) != 0 {
-			t.Errorf("api-v1 middlewares = %v, want none (its parent api@file has them)", got)
+		if got := find(t, api.routers, "timeline-1955@file", routerName).Middlewares; len(got) != 0 {
+			t.Errorf("timeline-1955 middlewares = %v, want none (its parent timeline@file has them)", got)
 		}
 	}
 }
 
 func checkDefaultPriority(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
-		r := find(t, api.routers, "whoami@file", routerName)
+		r := find(t, api.routers, "delorean@file", routerName)
 		if r.Priority != int64(len(r.Rule)) {
 			t.Errorf("priority = %d, want len(%q) = %d", r.Priority, r.Rule, len(r.Rule))
 		}
@@ -194,7 +194,7 @@ func checkDefaultPriority(api rawAPI) func(*testing.T) {
 
 func checkExplicitPriority(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
-		if got := find(t, api.routers, "shop-admin@file", routerName).Priority; got != 1985 {
+		if got := find(t, api.routers, "twinpines-admin@file", routerName).Priority; got != 1985 {
 			t.Errorf("priority = %d, want 1985", got)
 		}
 	}
@@ -256,7 +256,7 @@ func checkPathReplacements(t *testing.T, api rawAPI) {
 
 func checkUnusedService(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
-		if got := find(t, api.services, "unused@file", serviceName).UsedBy; len(got) != 0 {
+		if got := find(t, api.services, "hoverboard@file", serviceName).UsedBy; len(got) != 0 {
 			t.Errorf("usedBy = %v, want none", got)
 		}
 	}
