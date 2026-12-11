@@ -9,6 +9,10 @@ Graefik combines the German word Grafik ('graphic' or 'chart') with Traefik,
 and that's what it does: it turns your Traefik routers, services and
 middlewares into a clear visual overview.
 
+> **Note:** Graefik is an personal and independent project. It is not affiliated with,
+> endorsed by or sponsored by Traefik Labs or any other company. Product names
+> and trademarks belong to their respective owners.
+
 ![Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first](res/img/screenshots/desktop-darkmode-exposure.png)
 
 See how requests flow through a running Traefik: entrypoint → router →
