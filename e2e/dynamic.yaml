@@ -4,7 +4,7 @@ http:
   routers:
     # Unqualified middleware and service names -> qualified with @file.
     whoami:
-      rule: Host(`whoami.localhost`)
+      rule: Host(`delorean.localhost`)
       entryPoints: [open]
       middlewares: [strip]
       service: whoami
@@ -18,20 +18,20 @@ http:
       service: whoami
     # References a missing service -> Traefik disables it with an error.
     broken:
-      rule: Host(`broken.localhost`)
+      rule: Host(`hell.localhost`)
       entryPoints: [web]
       service: does-not-exist
 
     # Two entrypoints, only websecure has a model (its middlewares): Traefik
     # splits it into websecure-shop (entrypoint middlewares prepended) and shop.
     shop:
-      rule: Host(`shop.localhost`)
+      rule: Host(`twinpines.localhost`)
       entryPoints: [web, websecure]
       middlewares: [strip]
       service: whoami
     # Explicit priority, reported as given; TLS. One entrypoint: not renamed.
     shop-admin:
-      rule: Host(`shop.localhost`) && PathPrefix(`/admin`)
+      rule: Host(`twinpines.localhost`) && PathPrefix(`/admin`)
       entryPoints: [websecure]
       priority: 1985
       tls: {}
@@ -39,62 +39,62 @@ http:
 
     # Plain (non-TLS) twin of shop-admin: competes in websecure's non-TLS order only.
     shop-admin-plain:
-      rule: Host(`shop.localhost`) && PathPrefix(`/admin`)
+      rule: Host(`twinpines.localhost`) && PathPrefix(`/admin`)
       entryPoints: [websecure]
       priority: 1985
       service: whoami
     # Same rule length (default priority) and provider: Traefik's order between
     # them is undefined. tie-a/tie-b share a host (a tie), distinct-a/-b don't.
     tie-a:
-      rule: Host(`tie.localhost`) && Path(`/a`)
+      rule: Host(`biff.localhost`) && Path(`/a`)
       entryPoints: [web]
       service: whoami
     tie-b:
-      rule: Host(`tie.localhost`) && Path(`/b`)
+      rule: Host(`biff.localhost`) && Path(`/b`)
       entryPoints: [web]
       service: whoami
     distinct-a:
-      rule: Host(`one.localhost`) && Path(`/x`)
+      rule: Host(`marty.localhost`) && Path(`/x`)
       entryPoints: [web]
       service: whoami
     distinct-b:
-      rule: Host(`two.localhost`) && Path(`/x`)
+      rule: Host(`doc.localhost`) && Path(`/x`)
       entryPoints: [web]
       service: whoami
     # Same priority as bounce's entrypoint redirect (an internal router): the
     # default providers.precedence puts file first, so precedence decides.
     # (Traefik caps user priorities at MaxInt64-1000, below the API/dashboard.)
     bounce-app:
-      rule: Host(`bounce.localhost`)
+      rule: Host(`hillvalley.localhost`)
       entryPoints: [bounce]
       priority: 50
       service: whoami
 
     # Public (open) but behind a login inside a chain: no exposure note.
     admin:
-      rule: Host(`admin.localhost`)
+      rule: Host(`clocktower.localhost`)
       entryPoints: [open]
       middlewares: [admin-chain]
       service: whoami
     # websecure already prepends lan-allow: it runs twice.
     twice:
-      rule: Host(`twice.localhost`)
+      rule: Host(`gigawatt.localhost`)
       entryPoints: [websecure]
       middlewares: [lan-allow]
       service: whoami
     # Longer rule, so a higher default priority: tried before admin, no login.
     admin-health:
-      rule: Host(`admin.localhost`) && Path(`/health`)
+      rule: Host(`clocktower.localhost`) && Path(`/health`)
       entryPoints: [open]
       service: whoami
     # admin's rule on another entrypoint without its login: a bypass note.
     admin-spare:
-      rule: Host(`admin.localhost`)
+      rule: Host(`clocktower.localhost`)
       entryPoints: [spare]
       service: whoami
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
     "<img src=x onerror=alert(1)>":
-      rule: Host(`xss.localhost`)
+      rule: Host(`cacodemon.localhost`)
       entryPoints: [web]
       middlewares: ["<b>bold</b>"]
       service: whoami

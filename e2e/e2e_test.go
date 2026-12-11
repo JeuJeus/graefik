@@ -216,9 +216,9 @@ func checkStatusFindings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
 		broken := byRouter["broken@file"]
-		if len(broken) != 1 || broken[0].Level != "error" || !slices.Equal(broken[0].Hosts, []string{"broken.localhost"}) ||
+		if len(broken) != 1 || broken[0].Level != "error" || !slices.Equal(broken[0].Hosts, []string{"hell.localhost"}) ||
 			broken[0].Detail == "" {
-			t.Errorf("findings of broken@file = %+v, want one error for broken.localhost with a detail", broken)
+			t.Errorf("findings of broken@file = %+v, want one error for hell.localhost with a detail", broken)
 		}
 		statusFindings := lo.Reject(byRouter["whoami@file"], func(f findingJSON, _ int) bool { return f.Level == "note" })
 		if len(statusFindings) != 0 {
@@ -276,7 +276,7 @@ func noteText(f findingJSON, _ int) string {
 func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		n := node(t, g, "router:shop-admin@file")
-		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != "1985" || !n.TLS {
+		if n.Rule != "Host(`twinpines.localhost`) && PathPrefix(`/admin`)" || n.Priority != "1985" || !n.TLS {
 			t.Errorf("router = %+v, want its rule, priority 1985 and TLS", n)
 		}
 	}
@@ -298,8 +298,8 @@ func checkRulesParse(g graphJSON) func(*testing.T) {
 
 func checkRouterHosts(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
-		if admin := node(t, g, "router:shop-admin@file"); !slices.Equal(admin.Hosts, []string{"shop.localhost"}) || admin.AnyHost {
-			t.Errorf("shop-admin = %+v, want host shop.localhost only", admin)
+		if admin := node(t, g, "router:shop-admin@file"); !slices.Equal(admin.Hosts, []string{"twinpines.localhost"}) || admin.AnyHost {
+			t.Errorf("shop-admin = %+v, want host twinpines.localhost only", admin)
 		}
 		if api := node(t, g, "router:api@file"); len(api.Hosts) != 0 || !api.AnyHost {
 			t.Errorf("api = %+v, want any host (PathPrefix only)", api)
@@ -806,21 +806,21 @@ func tracedRouters(traced traceJSON) [][]string {
 }
 
 // bounce's entrypoint redirect ties with bounce-app at priority 50: for
-// bounce.localhost the file provider wins by the default precedence; other
+// hillvalley.localhost the file provider wins by the default precedence; other
 // hosts follow the redirect to websecure. The child api-v1 is reached through
 // its parent api.
 func checkTraces(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		byPrecedence := traceURL(t, appURL, "bounce", "http://bounce.localhost/")
+		byPrecedence := traceURL(t, appURL, "bounce", "http://hillvalley.localhost/")
 		if len(byPrecedence.Hops) != 1 || byPrecedence.Hops[0].Outcome != "routed" ||
 			!slices.Equal(byPrecedence.Hops[0].PrecedenceOver, []string{"bounce-to-websecure@internal"}) {
-			t.Errorf("bounce.localhost on bounce = %+v, want routed to bounce-app over the redirect by precedence", byPrecedence)
+			t.Errorf("hillvalley.localhost on bounce = %+v, want routed to bounce-app over the redirect by precedence", byPrecedence)
 		}
-		if redirected := traceURL(t, appURL, "bounce", "http://other.localhost/"); len(redirected.Hops) != 2 ||
+		if redirected := traceURL(t, appURL, "bounce", "http://oldwest.localhost/"); len(redirected.Hops) != 2 ||
 			redirected.Hops[0].Outcome != "redirected" || redirected.Hops[1].EntryPoint != "websecure" {
-			t.Errorf("other.localhost on bounce = %+v, want redirected on to websecure", redirected)
+			t.Errorf("oldwest.localhost on bounce = %+v, want redirected on to websecure", redirected)
 		}
-		if child := traceURL(t, appURL, "websecure", "http://any.localhost/api/v1/users"); !slices.EqualFunc(tracedRouters(child),
+		if child := traceURL(t, appURL, "websecure", "http://lonepine.localhost/api/v1/users"); !slices.EqualFunc(tracedRouters(child),
 			[][]string{{"api@file", "api-v1@file"}}, slices.Equal[[]string]) {
 			t.Errorf("/api/v1 on websecure passes %v, want [[api@file api-v1@file]]", tracedRouters(child))
 		}

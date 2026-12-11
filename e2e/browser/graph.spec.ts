@@ -811,7 +811,7 @@ test("a trace against the real Traefik follows a parent router to its child", as
   await page.getByRole("tab", { name: "Trace" }).click();
   const websecure = await page.getByLabel("Entrypoint").locator("option", { hasText: "websecure" }).textContent();
 
-  await traceOn(page, websecure ?? "", "http://any.localhost/api/v1/users");
+  await traceOn(page, websecure ?? "", "http://lonepine.localhost/api/v1/users");
 
   const hop = page.locator("#trace-result .hop");
   await expect(hop.locator(".verdict")).toHaveText("Reaches whoami@file");
