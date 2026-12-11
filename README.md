@@ -112,8 +112,8 @@ Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
 ### Tablet and phone
 
 <p>
-  <img src="res/img/screenshots/tablet-darkmode.png" width="68%" alt="Graefik on a tablet: the graph beside the Lanes tab">
-  <img src="res/img/screenshots/mobile-darkmode.png" width="26%" alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
+  <img src="res/img/screenshots/tablet-darkmode.png" width="74%" alt="Graefik on a tablet: the graph beside the Lanes tab">
+  <img src="res/img/screenshots/mobile-darkmode.png" width="22.4%" alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
 </p>
 
 ## License
