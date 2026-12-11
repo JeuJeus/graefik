@@ -9,6 +9,8 @@ Graefik combines the German word Grafik ('graphic' or 'chart') with Traefik,
 and that's what it does: it turns your Traefik routers, services and
 middlewares into a clear visual overview.
 
+![Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first](res/img/screenshots/desktop-darkmode-exposure.png)
+
 See how requests flow through a running Traefik: entrypoint → router →
 middlewares → service, read live from the Traefik API (v3, read-only).
 Beside the graph, the Exposure tab lists every host, worst first, with its ways
@@ -29,7 +31,20 @@ only" keeps the hosts the graph flags red or amber; press `?` for the keyboard
 shortcuts. The page is light or dark as the system is, or as chosen with the
 theme button in the header.
 
-<!-- Screenshot: add with the request-flow UI. -->
+### Lanes, in light mode
+
+![The Lanes tab: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares](res/img/screenshots/desktop-lightmode-lanes.png)
+
+### Keys and legend
+
+![The help dialog over the Trace tab, listing the keyboard shortcuts and what each middleware chip means](res/img/screenshots/desktop-lightmode-trace-shortcuts.png)
+
+### Tablet and phone
+
+<p>
+  <img src="res/img/screenshots/tablet-darkmode.png" width="68%" alt="Graefik on a tablet: the graph beside the Lanes tab">
+  <img src="res/img/screenshots/mobile-darkmode.png" width="26%" alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
+</p>
 
 ## Quick start
 
