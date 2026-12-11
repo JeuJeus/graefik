@@ -459,6 +459,7 @@ func checkMiddlewareRoles(g graphJSON) func(*testing.T) {
 		roles := lo.SliceToMap(g.Middlewares, func(m middlewareJSON) (string, string) { return m.Name, m.Role })
 		for name, want := range map[string]string{
 			"lan-allow@file":      "allow",
+			"crowdsec@file":       "ban", // a plugin, recognised by its key
 			"admin-auth@file":     "login",
 			"secure-headers@file": "other",
 			"<b>bold</b>@file":    "missing", // referenced by a router, not defined

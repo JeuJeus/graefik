@@ -35,6 +35,7 @@ http:
       entryPoints: [websecure]
       priority: 1985
       tls: {}
+      middlewares: [admin-auth]
       service: delorean
 
     # Plain (non-TLS) twin of twinpines-admin: competes in websecure's non-TLS order only.
@@ -80,7 +81,7 @@ http:
     gigawatt:
       rule: Host(`gigawatt.localhost`)
       entryPoints: [websecure]
-      middlewares: [lan-allow]
+      middlewares: [lan-allow, crowdsec]
       service: delorean
     # Longer rule, so a higher default priority: tried before clocktower, no login.
     clocktower-health:
@@ -130,6 +131,10 @@ http:
         frameDeny: true
         customRequestHeaders:
           X-Flux-Capacitor: e2e-secret-marker # must never reach our JSON (field allowlist)
+    # Ban list: the plugin key is what marks it (see compose.yaml).
+    crowdsec:
+      plugin:
+        crowdsec: {}
     admin-chain:
       chain:
         middlewares: [admin-auth]

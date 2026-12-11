@@ -19,8 +19,10 @@ services:
       - --entrypoints.bounce.http.redirections.entrypoint.to=websecure
       - --entrypoints.bounce.http.redirections.entrypoint.priority=50
       - --providers.file.filename=/etc/traefik/dynamic.yaml
+      - --experimental.localPlugins.crowdsec.moduleName=github.com/e2e/crowdsec # a stand-in: no download
     volumes:
       - ./dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+      - ./plugins-local:/plugins-local:ro
     ports:
       - "127.0.0.1::8080" # random free host port, see `docker compose port`
     read_only: true

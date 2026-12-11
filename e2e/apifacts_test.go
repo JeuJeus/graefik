@@ -93,6 +93,7 @@ func runAPIFactChecks(traefikURL string) func(*testing.T) {
 		t.Run("explicit priority is reported", checkExplicitPriority(api))
 		t.Run("entrypoint redirect is an internal router", checkRedirectRouter(api))
 		t.Run("middleware type is reported lower-case", checkMiddlewareTypes(api))
+		t.Run("plugin middleware reports its plugin key as type", checkPluginType(api))
 		t.Run("unused service is listed without users", checkUnusedService(api))
 		t.Run("path rewrite config is reported", checkPathRewrites(api))
 		t.Run("chain members are reported as configured", checkChainMembers(api))
@@ -213,6 +214,16 @@ func checkRedirectRouter(api rawAPI) func(*testing.T) {
 		}
 		if !routersEqual(r, want) {
 			t.Errorf("router = %+v, want %+v", r, want)
+		}
+	}
+}
+
+// The user chooses the key in the static config, so the graph can only
+// recognise a plugin (CrowdSec) by it.
+func checkPluginType(api rawAPI) func(*testing.T) {
+	return func(t *testing.T) {
+		if got := find(t, api.middlewares, "crowdsec@file", middlewareName).Type; got != "crowdsec" {
+			t.Errorf("crowdsec type = %q, want the plugin key crowdsec", got)
 		}
 	}
 }
