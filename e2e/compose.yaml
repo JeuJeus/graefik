@@ -10,7 +10,7 @@ services:
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
       - --entrypoints.websecure.http.middlewares=lan-allow@file,secure-headers # unqualified: Traefik qualifies it with each router's provider
-      - --entrypoints.open.address=:1955 # public without a redirect: where the protection findings are tested
+      - --entrypoints.open.address=:666 # public without a redirect: where the protection findings are tested
       - --entrypoints.spare.address=:1985 # no routers: an open port without routes
       - --entrypoints.spare.http.sanitizePath=false # request options off their defaults, for apifacts
       - --entrypoints.spare.http.encodeQuerySemicolons=true

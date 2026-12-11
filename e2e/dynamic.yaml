@@ -106,17 +106,17 @@ http:
     # Path rewrites: a parent's rewrite changes the path its children see.
     strip-regex:
       stripPrefixRegex:
-        regex: ["^/v[0-9]+"]
+        regex: ["^/e[0-9]m[0-9]+"]
     replace:
       replacePath:
-        path: /replaced
+        path: /iddqd
     replace-regex:
       replacePathRegex:
         regex: "^/1955/(.*)"
         replacement: /1985/$1
     add-prefix:
       addPrefix:
-        prefix: /added
+        prefix: /640x480
     # A chain's members run in its place; the API lists them as configured.
     strip-chain:
       chain:

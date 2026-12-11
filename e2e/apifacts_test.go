@@ -234,8 +234,8 @@ func checkPathRewrites(api rawAPI) func(*testing.T) {
 		if !slices.Equal(strip.Prefixes, []string{"/strip"}) {
 			t.Errorf("stripPrefix = %+v, want prefixes [/strip]", strip)
 		}
-		if got := find(t, api.middlewares, "strip-regex@file", middlewareName).StripPrefixRegex.Regex; !slices.Equal(got, []string{"^/v[0-9]+"}) {
-			t.Errorf("stripPrefixRegex.regex = %v, want [^/v[0-9]+]", got)
+		if got := find(t, api.middlewares, "strip-regex@file", middlewareName).StripPrefixRegex.Regex; !slices.Equal(got, []string{"^/e[0-9]m[0-9]+"}) {
+			t.Errorf("stripPrefixRegex.regex = %v, want [^/e[0-9]m[0-9]+]", got)
 		}
 		checkPathReplacements(t, api)
 	}
@@ -243,14 +243,14 @@ func checkPathRewrites(api rawAPI) func(*testing.T) {
 
 func checkPathReplacements(t *testing.T, api rawAPI) {
 	t.Helper()
-	if got := find(t, api.middlewares, "replace@file", middlewareName).ReplacePath.Path; got != "/replaced" {
-		t.Errorf("replacePath.path = %q, want /replaced", got)
+	if got := find(t, api.middlewares, "replace@file", middlewareName).ReplacePath.Path; got != "/iddqd" {
+		t.Errorf("replacePath.path = %q, want /iddqd", got)
 	}
 	if got := find(t, api.middlewares, "replace-regex@file", middlewareName).ReplacePathRegex; got.Regex != "^/1955/(.*)" || got.Replacement != "/1985/$1" {
 		t.Errorf("replacePathRegex = %+v, want ^/1955/(.*) -> /1985/$1", got)
 	}
-	if got := find(t, api.middlewares, "add-prefix@file", middlewareName).AddPrefix.Prefix; got != "/added" {
-		t.Errorf("addPrefix.prefix = %q, want /added", got)
+	if got := find(t, api.middlewares, "add-prefix@file", middlewareName).AddPrefix.Prefix; got != "/640x480" {
+		t.Errorf("addPrefix.prefix = %q, want /640x480", got)
 	}
 }
 
