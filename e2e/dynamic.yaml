@@ -33,7 +33,7 @@ http:
     shop-admin:
       rule: Host(`shop.localhost`) && PathPrefix(`/admin`)
       entryPoints: [websecure]
-      priority: 1000
+      priority: 1985
       tls: {}
       service: whoami
 
@@ -41,7 +41,7 @@ http:
     shop-admin-plain:
       rule: Host(`shop.localhost`) && PathPrefix(`/admin`)
       entryPoints: [websecure]
-      priority: 1000
+      priority: 1985
       service: whoami
     # Same rule length (default priority) and provider: Traefik's order between
     # them is undefined. tie-a/tie-b share a host (a tie), distinct-a/-b don't.
@@ -112,8 +112,8 @@ http:
         path: /replaced
     replace-regex:
       replacePathRegex:
-        regex: "^/old/(.*)"
-        replacement: /new/$1
+        regex: "^/1955/(.*)"
+        replacement: /1985/$1
     add-prefix:
       addPrefix:
         prefix: /added
@@ -129,7 +129,7 @@ http:
       headers:
         frameDeny: true
         customRequestHeaders:
-          X-Api-Token: e2e-secret-marker # must never reach our JSON (field allowlist)
+          X-Flux-Capacitor: e2e-secret-marker # must never reach our JSON (field allowlist)
     admin-chain:
       chain:
         middlewares: [admin-auth]
@@ -137,7 +137,7 @@ http:
     admin-auth:
       basicAuth:
         realm: e2e-secret-marker
-        users: ["admin:e2e-secret-marker"]
+        users: ["mcfly:e2e-secret-marker"]
 
   services:
     whoami:
@@ -148,4 +148,4 @@ http:
     unused:
       loadBalancer:
         servers:
-          - url: http://user:e2e-secret-marker@127.0.0.1:9
+          - url: http://emmett:e2e-secret-marker@127.0.0.1:9

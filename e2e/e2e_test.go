@@ -276,8 +276,8 @@ func noteText(f findingJSON, _ int) string {
 func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		n := node(t, g, "router:shop-admin@file")
-		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != "1000" || !n.TLS {
-			t.Errorf("router = %+v, want its rule, priority 1000 and TLS", n)
+		if n.Rule != "Host(`shop.localhost`) && PathPrefix(`/admin`)" || n.Priority != "1985" || !n.TLS {
+			t.Errorf("router = %+v, want its rule, priority 1985 and TLS", n)
 		}
 	}
 }
@@ -429,8 +429,8 @@ func checkEntryPoints(g graphJSON) func(*testing.T) {
 		if web := node(t, g, "entrypoint:web"); web.Address != ":80" || web.RedirectTo != "websecure" {
 			t.Errorf("web = %+v, want address :80, redirect to websecure", web)
 		}
-		if spare := node(t, g, "entrypoint:spare"); spare.Address != ":8000" {
-			t.Errorf("spare = %+v, want an entrypoint node with address :8000 although no router uses it", spare)
+		if spare := node(t, g, "entrypoint:spare"); spare.Address != ":1985" {
+			t.Errorf("spare = %+v, want an entrypoint node with address :1985 although no router uses it", spare)
 		}
 		websecure := node(t, g, "entrypoint:websecure")
 		if want := []string{"lan-allow@file", "secure-headers"}; !slices.Equal(websecure.Middlewares, want) {

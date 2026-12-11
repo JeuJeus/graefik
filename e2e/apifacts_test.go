@@ -194,8 +194,8 @@ func checkDefaultPriority(api rawAPI) func(*testing.T) {
 
 func checkExplicitPriority(api rawAPI) func(*testing.T) {
 	return func(t *testing.T) {
-		if got := find(t, api.routers, "shop-admin@file", routerName).Priority; got != 1000 {
-			t.Errorf("priority = %d, want 1000", got)
+		if got := find(t, api.routers, "shop-admin@file", routerName).Priority; got != 1985 {
+			t.Errorf("priority = %d, want 1985", got)
 		}
 	}
 }
@@ -246,8 +246,8 @@ func checkPathReplacements(t *testing.T, api rawAPI) {
 	if got := find(t, api.middlewares, "replace@file", middlewareName).ReplacePath.Path; got != "/replaced" {
 		t.Errorf("replacePath.path = %q, want /replaced", got)
 	}
-	if got := find(t, api.middlewares, "replace-regex@file", middlewareName).ReplacePathRegex; got.Regex != "^/old/(.*)" || got.Replacement != "/new/$1" {
-		t.Errorf("replacePathRegex = %+v, want ^/old/(.*) -> /new/$1", got)
+	if got := find(t, api.middlewares, "replace-regex@file", middlewareName).ReplacePathRegex; got.Regex != "^/1955/(.*)" || got.Replacement != "/1985/$1" {
+		t.Errorf("replacePathRegex = %+v, want ^/1955/(.*) -> /1985/$1", got)
 	}
 	if got := find(t, api.middlewares, "add-prefix@file", middlewareName).AddPrefix.Prefix; got != "/added" {
 		t.Errorf("addPrefix.prefix = %q, want /added", got)
