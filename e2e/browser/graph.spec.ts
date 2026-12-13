@@ -1438,3 +1438,9 @@ test("a pill's text fits inside the pill", async ({ page }) => {
 
   expect(overflows).toEqual([]);
 });
+
+test("the Trace button of a way in to any host is named so", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  await expect(page.locator("#hosts .via").getByRole("button", { name: "Trace any host on web" })).toHaveCount(1);
+});
