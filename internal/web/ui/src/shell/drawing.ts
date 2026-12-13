@@ -91,6 +91,7 @@ export const light = (page: Page, state: Ref, selection: Selection): void => {
   page.drawing.classList.toggle("has-selection", selection.lit.size > 0);
   state.current.nodeKeys.forEach((key, element) => {
     element.classList.toggle("lit", selection.lit.has(key));
+    element.setAttribute("aria-pressed", String(selection.lit.has(key)));
   });
   state.current.edgeEnds.forEach((ends, element) => {
     element.classList.toggle("lit", selection.edges.has(edgeKey(...ends)));

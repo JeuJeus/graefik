@@ -239,6 +239,16 @@ test("selecting a host lights only the edges its ways run along, not the redirec
   await expect(page.locator("#edges .edge.redirect")).not.toHaveClass(/\blit\b/);
 });
 
+test("a lit box says it is pressed, the others that they are not", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await row(page, "app").first().click();
+
+  await expect(page.locator("#nodes .node.lit")).not.toHaveCount(0);
+  await expect(page.locator("#nodes .node:not(.lit)[aria-pressed=\"false\"]")).not.toHaveCount(0);
+  await expect(page.locator("#nodes .node.lit:not([aria-pressed=\"true\"])")).toHaveCount(0);
+});
+
 const expectNothingSelected = async (page: Page): Promise<void> => {
   await expect(page.locator("#graph .lit")).toHaveCount(0);
   await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(0);
