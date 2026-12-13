@@ -126,9 +126,10 @@ const entryPointLines: readonly Line[] = [
 ];
 
 const entryPointLook: Looks = (node, box) => ({
+  label: [entryPointTitle(node), zoneText(node), fullMiddlewaresOf(node)].join(", "),
   parts: [
     frame(box, boxCornerRadius),
-    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node)].flatMap((content, i) => {
+    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node, box)].flatMap((content, i) => {
       const line = entryPointLines[i];
       return line === undefined ? [] : [text(line, content, box)];
     }),
@@ -136,10 +137,27 @@ const entryPointLook: Looks = (node, box) => ({
   classes: [],
 });
 
-const middlewaresOf = (node: NodeJSON): string => {
-  if (node.redirectTo !== undefined && node.redirectTo !== "") return `redirect to ${node.redirectTo}`;
+const middlewaresOf = (node: NodeJSON, box: Box): string => {
+  const names = node.middlewares ?? [];
+  const characters = Math.floor((box.width - 2 * 8) / characterWidths.sub);
+  return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node) : namesWithin(names, characters);
+};
+
+const isRedirecting = (node: NodeJSON): boolean => node.redirectTo !== undefined && node.redirectTo !== "";
+
+const fullMiddlewaresOf = (node: NodeJSON): string => {
+  if (isRedirecting(node)) return `redirect to ${node.redirectTo ?? ""}`;
   const names = node.middlewares ?? [];
   return names.length === 0 ? "no middlewares" : names.join(", ");
+};
+
+// As many whole names as leave room for ", +N" counting the others.
+const namesWithin = (names: readonly string[], characters: number): string => {
+  const all = names.join(", ");
+  if (all.length <= characters) return all;
+  const shown = names.map((_, count) => names.slice(0, count + 1)).filter((some) => `${some.join(", ")}, +${String(names.length - some.length)}`.length <= characters);
+  const kept = shown.at(-1) ?? [];
+  return kept.length === 0 ? fitted(all, characters * characterWidths.sub, characterWidths.sub) : `${kept.join(", ")}, +${String(names.length - kept.length)}`;
 };
 
 const rowLine: Line = { x: 8, baseline: 17, font: "name" };

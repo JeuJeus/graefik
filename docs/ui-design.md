@@ -104,7 +104,8 @@ stay short.
 A row keeps at least 150px for its label. When its chips would take more, the
 last ones stay (a row's login, or the lack of one, comes last) and a "+N"
 pill in front counts the others; the host card on the Exposure tab and the
-box's accessible name list them all.
+box's accessible name list them all. An entrypoint box likewise names as
+many whole middlewares as fit, then ", +N"; its accessible name lists them all.
 
 ## Exposure tab
 

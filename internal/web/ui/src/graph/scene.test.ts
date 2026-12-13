@@ -350,3 +350,17 @@ test("gates that do not fit leave the label its room: the last ones stay, a +N p
   const firstPill = row.parts.find((part) => (part.attributes.class ?? "").startsWith("pill "));
   assert.ok(Number(firstPill?.attributes.x) >= 150, "the label keeps at least 150px");
 });
+
+test("an entrypoint box whose middlewares do not fit names the first ones and counts the rest", () => {
+  const busy: NodeJSON = { id: "entrypoint:busy", kind: "entrypoint", name: "busy", zone: "public", middlewares: ["allow@file", "auth@file", "headers@file", "compress@file"] };
+
+  const [, , middlewares = ""] = texts(nodeOf({ nodes: [busy], edges: [] }, busy.id));
+
+  assert.equal(middlewares, "allow@file, +3");
+});
+
+test("an entrypoint box is named by everything it shows, its middlewares in full", () => {
+  const busy: NodeJSON = { id: "entrypoint:busy", kind: "entrypoint", name: "busy", address: ":80", zone: "public", middlewares: ["allow@file", "auth@file", "headers@file", "compress@file"] };
+
+  assert.equal(nodeOf({ nodes: [busy], edges: [] }, busy.id).label, "busy :80, Internet, allow@file, auth@file, headers@file, compress@file");
+});
