@@ -1,7 +1,7 @@
 // Pure: what guards a router row, as its chips show it: the router's own
 // middlewares by role, the gap where a login is missing, and the row's risk.
 // Exposure is decided in Go (ways, findings); this only reads it.
-import type { FindingJSON, GraphJSON, NodeJSON, WayJSON } from "./graph.ts";
+import { type FindingJSON, type GraphJSON, nodeById, type NodeJSON, type WayJSON } from "./graph.ts";
 import type { Row } from "./rows.ts";
 
 /** A chip on a row: a middleware by role, or the gap where a login is missing. */
@@ -39,7 +39,7 @@ const ownGates = (graph: GraphJSON, router: NodeJSON): readonly Gate[] => {
 export const entryPointGates = (graph: GraphJSON, row: Row): readonly Gate[] =>
   prependedOf(routerOf(graph, row)).map((name) => entryPointGate(graph, name));
 
-const routerOf = (graph: GraphJSON, row: Row): NodeJSON | undefined => graph.nodes.find((node) => node.id === row.router);
+const routerOf = (graph: GraphJSON, row: Row): NodeJSON | undefined => nodeById(graph, row.router);
 
 /** A middleware as a chip: its name without the provider, classed by its role. */
 export const middlewareGate = (graph: GraphJSON, name: string): Gate => ({

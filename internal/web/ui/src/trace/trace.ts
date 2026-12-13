@@ -2,7 +2,7 @@
 import { entryPointTitle } from "../model/entrypoints.ts";
 import type { Way } from "../model/exposure.ts";
 import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "../model/gates.ts";
-import { type GraphJSON, nameOfNode, type NodeJSON } from "../model/graph.ts";
+import { type GraphJSON, nameOfNode, nodeById, type NodeJSON } from "../model/graph.ts";
 import type { HopJSON, RouterStepJSON } from "../model/trace-json.ts";
 
 // Each outcome Go reports, in words; Traefik's names only as text. Maps,
@@ -54,7 +54,7 @@ export const pathOf = (graph: GraphJSON, hop: HopJSON): readonly Step[] => [
 ];
 
 const entryPointStep = (graph: GraphJSON, hop: HopJSON): Step => {
-  const node = graph.nodes.find((each) => each.id === hop.entryPoint);
+  const node = nodeById(graph, hop.entryPoint);
   const title = node === undefined ? hop.entryPoint : entryPointTitle(node);
   return {
     label: hop.tls === true ? `${title} (TLS)` : title,
@@ -83,7 +83,7 @@ export const hopRisk = (graph: GraphJSON, hop: HopJSON): Risk | undefined => {
 
 /** How the Trace tab colours a hop: its risk when routed; otherwise a note for a request stopped on purpose and a warning for faulty routing. */
 export const hopTone = (graph: GraphJSON, hop: HopJSON): Risk | "note" | undefined =>
-  hop.outcome === "routed" ? hopRisk(graph, hop) : (unroutedTones.get(hop.outcome) ?? undefined);
+  hop.outcome === "routed" ? hopRisk(graph, hop) : unroutedTones.get(hop.outcome);
 
 const unroutedTones: ReadonlyMap<string, Risk | "note"> = new Map([
   ["rejected", "note"],
@@ -113,7 +113,7 @@ export type TraceRequest = { readonly entryPoint: string; readonly url: string; 
  * rule matches only by pattern stays empty for the user to fill in.
  */
 export const traceRequestOf = (graph: GraphJSON, host: string, way: Way): TraceRequest | undefined => {
-  const router = graph.nodes.find((node) => node.id === way.row.router);
+  const router = nodeById(graph, way.row.router);
   if (way.entryPoint === undefined || router === undefined) return undefined;
   const [exactHost, exactPath] = [exactHostOf(router, host), exactPathOf(router, way.paths)];
   return {
