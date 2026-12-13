@@ -256,7 +256,13 @@ internal/trace/              domain: follow a request URL through the routing (p
 internal/traefik/            adapter: read-only Traefik API client
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
+website/                     project website (plain HTML/CSS, no build step), deployed to GitHub Pages
 ```
+
+The website takes its screenshots from `res/img/screenshots/` and the UI's
+favicon when the `pages` workflow deploys it, so git holds each image once;
+`website/page_test.go` checks that those files exist, that images have alt
+text and that the CSP still allows the theme toggle's inline script by its hash.
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their

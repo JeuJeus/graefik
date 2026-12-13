@@ -1,0 +1,54 @@
+# Deploys the project website (website/) to GitHub Pages. The screenshots and
+# the favicon are copied in from the repository here, so git holds them once.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - website/**
+      - res/img/screenshots/**
+      - internal/web/ui/favicon.svg
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a running one finishes rather than leaving the
+# site half replaced.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/img
+          cp website/index.html website/style.css _site/
+          cp res/img/screenshots/*.png _site/img/
+          cp internal/web/ui/favicon.svg _site/
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish the artifact to Pages
+      id-token: write # prove to Pages that this run deploys it (OIDC)
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
