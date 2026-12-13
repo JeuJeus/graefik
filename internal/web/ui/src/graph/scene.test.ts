@@ -134,6 +134,16 @@ test("an entrypoint box shows its name and port, its zone and its middlewares or
   );
 });
 
+// The three lines sit one even step apart.
+test("an entrypoint box's three lines are evenly spaced", () => {
+  const entryPoint = nodeOf({ nodes: [web], edges: [] }, web.id);
+
+  const baselines = entryPoint.parts.filter((part) => part.tag === "text").map((part) => Number(part.attributes.y));
+  const [first = 0, second = 0, third = 0] = baselines;
+
+  assert.deepEqual([second - first, third - second], [13, 13]);
+});
+
 test("a service box shows its name", () => {
   assert.deepEqual(texts(nodeOf(chain, "service:app@docker")), ["app@docker"]);
 });

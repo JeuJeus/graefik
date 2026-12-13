@@ -120,8 +120,8 @@ const boxCornerRadius = 3;
 const serviceCornerRadius = 10;
 
 const entryPointLines: readonly Line[] = [
-  { x: 8, baseline: 15, font: "name" },
-  { x: 8, baseline: 28, font: "sub" },
+  { x: 8, baseline: 14, font: "name" },
+  { x: 8, baseline: 27, font: "sub" },
   { x: 8, baseline: 40, font: "sub" },
 ];
 
