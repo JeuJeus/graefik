@@ -121,6 +121,14 @@ Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
   <img src="res/img/screenshots/mobile-darkmode.png" width="22.4%" alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
 </p>
 
+## Contributing
+
+Every change starts as an [issue](https://github.com/JeuJeus/graefik/issues/new/choose)
+(a feature or a bug, each with its template), and is delivered by one pull
+request that closes it. Labels plan the work (`next`, `later`) and name the
+area (`area:ui`, `area:graph`, `area:api`, `area:ci`). Release notes are grouped
+by the pull requests' labels.
+
 ## License
 
 [GNU Affero General Public License v3.0](LICENSE) or (at your option) any
