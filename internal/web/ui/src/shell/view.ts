@@ -1,7 +1,7 @@
 // Pan and zoom of the graph: wheel, pointers and the view they set.
-import { follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "../graph/viewport.ts";
+import { fit, follow, type Point, transformOf, type Viewport, wheelFactor, zoomAt } from "../graph/viewport.ts";
 import type { Page } from "./page.ts";
-import type { Ref } from "./state.ts";
+import type { Ref, State } from "./state.ts";
 
 // Measured like the pointers (pointOf), so fit and gestures share one box.
 export const sizeOf = (element: Element): { readonly width: number; readonly height: number } => {
@@ -13,6 +13,23 @@ export const setView = (page: Page, state: Ref, view: Viewport): void => {
   state.current = { ...state.current, view };
   page.viewport.setAttribute("transform", transformOf(view));
 };
+
+// The whole graph in the window; remembered, so a resize can tell whether the user has moved it since.
+export const fitToWindow = (page: Page, state: Ref): void => {
+  const fitted = fit(state.current.drawn.bounds, sizeOf(page.drawing));
+  setView(page, state, fitted);
+  state.current = { ...state.current, fitted };
+};
+
+export const refitOnResize = (page: Page, state: Ref): void => {
+  page.drawing.ownerDocument.defaultView?.addEventListener("resize", () => {
+    if (!isUntouched(state.current)) return;
+    fitToWindow(page, state);
+  });
+};
+
+const isUntouched = ({ view, fitted }: State): boolean =>
+  view.x === fitted?.x && view.y === fitted.y && view.scale === fitted.scale;
 
 // One press zooms about as much as a few wheel notches.
 export const keyZoomFactor = 1.25;

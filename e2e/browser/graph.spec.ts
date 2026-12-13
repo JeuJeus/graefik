@@ -1403,3 +1403,25 @@ test("what a selection or the filter fades stays at least 45% opaque", async ({ 
 
   expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
 });
+
+// The graph fills the window; a window that changes size gets it fitted again, unless the user moved the view.
+test("resizing the window fits an untouched graph again", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await nodesOf(page, "router").boundingBox();
+
+  await page.setViewportSize({ width: 700, height: 500 });
+
+  await expect.poll(async () => (await nodesOf(page, "router").boundingBox())?.width).not.toBe(before?.width);
+});
+
+test("resizing the window leaves a view the user zoomed alone", async ({ page }) => {
+  await openWith(page, chain);
+  await drawing(page).hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, 300);
+  const zoomed = await page.locator("#viewport").getAttribute("transform");
+
+  await page.setViewportSize({ width: 700, height: 500 });
+  await page.waitForTimeout(300);
+
+  expect(await page.locator("#viewport").getAttribute("transform")).toBe(zoomed);
+});

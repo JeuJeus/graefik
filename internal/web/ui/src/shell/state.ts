@@ -30,6 +30,8 @@ export type State = {
   // What is lit and marked, for the keys that step from it.
   readonly selection: Selection;
   readonly view: Viewport;
+  // The view the last fit set: while the view is still it, the user hasn't moved it.
+  readonly fitted: Viewport | undefined;
   readonly pointers: ReadonlyMap<number, Point>;
   readonly pressedAt: Point | undefined;
   readonly dragged: boolean;
@@ -54,6 +56,7 @@ export const initialState: State = {
   shown: { hosts: new Set(), rows: new Set() },
   selection: noSelection,
   view: { x: 0, y: 0, scale: 1 },
+  fitted: undefined,
   pointers: new Map(),
   pressedAt: undefined,
   dragged: false,

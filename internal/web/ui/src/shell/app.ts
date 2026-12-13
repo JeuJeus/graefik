@@ -4,7 +4,6 @@ import { findingItems } from "../exposure/findings.ts";
 import { type Summary, summary } from "../exposure/summary.ts";
 import { scene } from "../graph/scene.ts";
 import { noSelection } from "../graph/selection.ts";
-import { fit } from "../graph/viewport.ts";
 import { lanes } from "../lanes/lanes.ts";
 import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
 import { type Model, modelOf } from "../model/model.ts";
@@ -18,13 +17,14 @@ import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
 import { actOnKeys } from "./shortcuts.ts";
 import { initialState, noGraph, type PanelElements, type Ref } from "./state.ts";
 import { renderEntryPoints, renderTrace, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
-import { panAndPinchOnPointers, setView, sizeOf, zoomOnWheel } from "./view.ts";
+import { fitToWindow, panAndPinchOnPointers, refitOnResize, zoomOnWheel } from "./view.ts";
 
 const mount = (page: Page): Promise<void> => {
   const state: Ref = { current: initialState };
   selectOnClickOrKey(page, state);
   selectOnPanelPick(page, state);
   zoomOnWheel(page, state);
+  refitOnResize(page, state);
   panAndPinchOnPointers(page, state);
   switchTabsOnClickOrKey(page);
   traceOnSubmit(page, state);
@@ -72,7 +72,7 @@ const show = (page: Page, state: Ref, model: Model): void => {
   state.current = { ...state.current, model, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
   light(page, state, noSelection); // the selected boxes may be gone
   applyFilter(page, state, state.current.filter); // the cards and rows are new
-  setView(page, state, fit(drawn.bounds, sizeOf(page.drawing)));
+  fitToWindow(page, state);
 };
 
 const renderPanel = (page: Page, model: Model): PanelElements => {

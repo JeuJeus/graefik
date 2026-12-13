@@ -1,13 +1,12 @@
 // What the keyboard shortcuts do.
 import { hostAfter, noSelection, selectHosts } from "../graph/selection.ts";
-import { fit } from "../graph/viewport.ts";
 import { applyFilter, light, lightAndFocus } from "./drawing.ts";
 import { type Action, actionFor, type Press } from "./keys.ts";
 import type { Page } from "./page.ts";
 import { isSelected, selectTab } from "./panes.ts";
 import type { Ref } from "./state.ts";
 import { traceSelectedHost } from "./trace-pane.ts";
-import { keyZoomFactor, setView, sizeOf, zoomAtMiddle } from "./view.ts";
+import { fitToWindow, keyZoomFactor, zoomAtMiddle } from "./view.ts";
 
 // What each shortcut does; the table and the help are in keys.ts.
 type KeyAction = (page: Page, state: Ref) => void;
@@ -61,7 +60,7 @@ const keyActions: Readonly<Record<Action, KeyAction>> = {
     traceSelectedHost(page, state);
   },
   fit: (page, state) => {
-    setView(page, state, fit(state.current.drawn.bounds, sizeOf(page.drawing)));
+    fitToWindow(page, state);
   },
   zoomIn: (page, state) => {
     zoomAtMiddle(page, state, keyZoomFactor);

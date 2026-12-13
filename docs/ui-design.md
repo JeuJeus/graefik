@@ -218,7 +218,9 @@ a keyboard and mouse.
   reload already running is not started twice; `d` chooses the next
   theme, as the theme button does.
 - `1`, `2` and `3` open Exposure, Lanes and Trace; `0` fits the graph to
-  the window, `+` and `-` zoom about its middle.
+  the window, `+` and `-` zoom about its middle. A window that changes size
+  fits the graph again, unless the user has panned, zoomed or focused since
+  the last fit.
 - `Esc` clears the search and the selection and leaves the field typed in.
 - `?` opens the help, a native dialog in the page's palette with the
   keys and a legend of the middleware chips; while it is open the
