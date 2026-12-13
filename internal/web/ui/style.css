@@ -104,6 +104,11 @@ header button[aria-pressed="true"] {
   color: var(--paper);
 }
 
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 kbd {
   padding: 2px 5px;
   border: 1px solid var(--line);
@@ -667,6 +672,11 @@ svg.has-selection .edge-label:not(.lit) {
 #nodes .node.filtered-out,
 #edges .filtered-out {
   opacity: 0.15;
+}
+
+/* A box the keyboard reached is never faded, whatever fades it. */
+#nodes .node:focus-visible {
+  opacity: 1;
 }
 
 .edge.lit {
