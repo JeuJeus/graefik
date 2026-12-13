@@ -741,7 +741,9 @@ const traced = {
   ],
 };
 
-const routeTrace = (page: Page): Promise<void> => page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+const routeTrace = async (page: Page): Promise<void> => {
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+};
 
 const traceOn = async (page: Page, entryPoint: string, url: string): Promise<void> => {
   await page.getByRole("tab", { name: "Trace" }).click();
