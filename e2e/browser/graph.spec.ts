@@ -775,6 +775,7 @@ test("the Trace tab shows the verdict and the path taken, Traefik's names as tex
   const hop = page.locator("#trace-result .hop");
   await expect(hop.locator(".verdict")).toHaveText("Reaches app");
   await expect(hop.locator(".step")).toHaveText([/web/, /<b>app<\/b>/, /app.*http:\/\/10\.0\.0\.2:80/]);
+  await expect(page.locator("#trace-status")).toHaveText("Reaches app.");
   await expect(hop.locator(".chip.ep")).toContainText("<i>headers</i>");
   await expect(hop).toContainText("by-header@file is tried first");
   await expect(hop.locator("b, i")).toHaveCount(0);

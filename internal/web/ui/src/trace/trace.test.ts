@@ -11,6 +11,7 @@ import {
   type Step,
   traceFailureText,
   traceRequestOf,
+  traceSummary,
   verdictOf,
 } from "./trace.ts";
 
@@ -191,4 +192,10 @@ test("a way with no known entrypoint can't be traced", () => {
   const { graph: withRouter, way } = wayTo({ hosts: ["app.example"] });
 
   assert.equal(traceRequestOf(withRouter, "app.example", { ...way, entryPoint: undefined }), undefined);
+});
+
+test("the trace's summary for assistive technology is its hops' verdicts, one after another", () => {
+  const hops = [hop({ outcome: "redirected", redirectedBy: "to-https@file" }), hop({ outcome: "routed", service: "whoami@file" })];
+
+  assert.equal(traceSummary(hops), "Redirected by to-https@file. Reaches whoami@file.");
 });

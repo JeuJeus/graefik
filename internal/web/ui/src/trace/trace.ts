@@ -28,6 +28,9 @@ const verdicts: ReadonlyMap<string, (hop: HopJSON) => string> = new Map([
 export const verdictOf = (hop: HopJSON): string =>
   verdicts.get(hop.outcome)?.(hop) ?? fixedVerdicts.get(hop.outcome) ?? `Outcome: ${hop.outcome}`;
 
+/** The hops' verdicts in one line: what the status announces when a trace has run. */
+export const traceSummary = (hops: readonly HopJSON[]): string => hops.map((hop) => `${verdictOf(hop)}.`).join(" ");
+
 /** The routers that may take the request instead of the one the trace follows. */
 export const hopNotes = (hop: HopJSON): readonly string[] => [
   ...(hop.candidates ?? []).map((name) => `${name} is tried first and may take the request: its rule depends on more than the URL`),

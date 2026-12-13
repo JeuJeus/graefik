@@ -9,6 +9,7 @@ import {
   pathOf,
   type Step,
   traceFailureText,
+  traceSummary,
   type TraceRequest,
   verdictOf,
 } from "../trace/trace.ts";
@@ -84,7 +85,7 @@ const trace = async (page: Page, state: Ref): Promise<void> => {
   page.traceButton.disabled = false;
   const failure = typeof traced === "string";
   renderTrace(page, state.current.model.graph, failure ? undefined : traced);
-  page.traceStatus.textContent = failure ? traced : "";
+  page.traceStatus.textContent = failure ? traced : traceSummary(traced.hops);
   lightAndFocus(page, state, failure ? noSelection : selectTrace(traced));
 };
 
