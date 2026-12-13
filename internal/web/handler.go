@@ -255,6 +255,12 @@ func toNodeResponse(n graph.Node, _ int) nodeResponse {
 	}
 }
 
+func routerID(name string) string {
+	return graph.NodeID{Kind: graph.KindRouter, Name: name}.String()
+}
+
+func routerIDAt(name string, _ int) string { return routerID(name) }
+
 // entryPointID is the node id of the named entrypoint, so the UI never builds
 // ids itself; empty stays empty.
 func entryPointID(name string) string {
@@ -295,7 +301,7 @@ func toRouterOrderResponse(o graph.RouterOrder, _ int) routerOrderResponse {
 	return routerOrderResponse{
 		EntryPoint:     entryPointID(o.EntryPoint),
 		TLS:            o.TLS,
-		Routers:        o.Routers,
+		Routers:        lo.Map(o.Routers, routerIDAt),
 		Ties:           lo.Map(o.Ties, toTieResponse),
 		PrecedenceTies: lo.Map(o.PrecedenceTies, toTieResponse),
 	}
@@ -303,15 +309,15 @@ func toRouterOrderResponse(o graph.RouterOrder, _ int) routerOrderResponse {
 
 func toChildOrderResponse(o graph.ChildOrder, _ int) childOrderResponse {
 	return childOrderResponse{
-		Parent:         o.Parent,
-		Routers:        o.Routers,
+		Parent:         routerID(o.Parent),
+		Routers:        lo.Map(o.Routers, routerIDAt),
 		Ties:           lo.Map(o.Ties, toTieResponse),
 		PrecedenceTies: lo.Map(o.PrecedenceTies, toTieResponse),
 	}
 }
 
 func toTieResponse(t graph.Tie, _ int) tieResponse {
-	return tieResponse{First: t.First, Second: t.Second}
+	return tieResponse{First: routerID(t.First), Second: routerID(t.Second)}
 }
 
 func toFindingResponse(f graph.Finding, _ int) findingResponse {

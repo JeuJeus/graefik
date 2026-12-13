@@ -380,7 +380,7 @@ func checkRouterOrders(g graphJSON) func(*testing.T) {
 // e2e/dynamic.yaml: timeline@file is the parent of timeline-1955@file.
 func checkChildOrders(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
-		want := []childOrderJSON{{Parent: "timeline@file", Routers: []string{"timeline-1955@file"}}}
+		want := []childOrderJSON{{Parent: "router:timeline@file", Routers: []string{"router:timeline-1955@file"}}}
 		if !slices.EqualFunc(g.ChildOrders, want, func(a, b childOrderJSON) bool {
 			return a.Parent == b.Parent && slices.Equal(a.Routers, b.Routers)
 		}) {
@@ -393,7 +393,7 @@ func checkChildOrders(g graphJSON) func(*testing.T) {
 // provider precedes internal, so precedence decides the pair.
 func checkBounceRouterOrder(t *testing.T, bounce routerOrderJSON) {
 	t.Helper()
-	want := []tieJSON{{First: "hillvalley@file", Second: "bounce-to-websecure@internal"}}
+	want := []tieJSON{{First: "router:hillvalley@file", Second: "router:bounce-to-websecure@internal"}}
 	if !slices.Equal(bounce.PrecedenceTies, want) || len(bounce.Ties) > 0 {
 		t.Errorf("bounce precedence ties = %v, ties = %v, want precedence ties %v and no ties",
 			bounce.PrecedenceTies, bounce.Ties, want)
@@ -402,13 +402,13 @@ func checkBounceRouterOrder(t *testing.T, bounce routerOrderJSON) {
 
 func checkWebRouterOrder(t *testing.T, web routerOrderJSON) {
 	t.Helper()
-	if len(web.Routers) == 0 || web.Routers[0] != "web-to-websecure@internal" {
+	if len(web.Routers) == 0 || web.Routers[0] != "router:web-to-websecure@internal" {
 		t.Errorf("web order = %v, want the entrypoint redirect (priority MaxInt64-1) first", web.Routers)
 	}
-	if slices.Contains(web.Routers, "hell@file") {
+	if slices.Contains(web.Routers, "router:hell@file") {
 		t.Errorf("web order = %v, want disabled hell@file left out", web.Routers)
 	}
-	if want := []tieJSON{{First: "biff-a@file", Second: "biff-b@file"}}; !slices.Equal(web.Ties, want) {
+	if want := []tieJSON{{First: "router:biff-a@file", Second: "router:biff-b@file"}}; !slices.Equal(web.Ties, want) {
 		t.Errorf("web ties = %v, want %v (marty/doc have other hosts)", web.Ties, want)
 	}
 }
@@ -416,10 +416,10 @@ func checkWebRouterOrder(t *testing.T, web routerOrderJSON) {
 // Traefik builds separate TLS and non-TLS handlers; child routers sit in their parent's.
 func checkWebsecureRouterOrders(t *testing.T, plain, tls routerOrderJSON) {
 	t.Helper()
-	if !slices.Equal(tls.Routers, []string{"twinpines-admin@file"}) {
+	if !slices.Equal(tls.Routers, []string{"router:twinpines-admin@file"}) {
 		t.Errorf("websecure TLS order = %v, want only twinpines-admin@file", tls.Routers)
 	}
-	if slices.Contains(plain.Routers, "timeline-1955@file") || !slices.Contains(plain.Routers, "twinpines-admin-plain@file") {
+	if slices.Contains(plain.Routers, "router:timeline-1955@file") || !slices.Contains(plain.Routers, "router:twinpines-admin-plain@file") {
 		t.Errorf("websecure order = %v, want twinpines-admin-plain@file and no child router", plain.Routers)
 	}
 }

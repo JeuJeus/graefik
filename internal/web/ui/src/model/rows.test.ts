@@ -31,10 +31,10 @@ test("rows go by entrypoint, public before LAN before unknown, each in its plain
     ),
     edges: [...onEntryPoint("public", ["a", "b"]), ...onEntryPoint("lan", ["c"]), ...onEntryPoint("metrics", ["d"])],
     routerOrders: [
-      { entryPoint: "entrypoint:lan", routers: ["c"] },
-      { entryPoint: "entrypoint:metrics", routers: ["d"] },
-      { entryPoint: "entrypoint:public", tls: true, routers: ["a"] },
-      { entryPoint: "entrypoint:public", routers: ["b"] },
+      { entryPoint: "entrypoint:lan", routers: ["router:c"] },
+      { entryPoint: "entrypoint:metrics", routers: ["router:d"] },
+      { entryPoint: "entrypoint:public", tls: true, routers: ["router:a"] },
+      { entryPoint: "entrypoint:public", routers: ["router:b"] },
     ],
   };
 
@@ -46,7 +46,7 @@ test("the router Traefik generates for an entrypoint redirect gets no row", () =
   const graph: GraphJSON = {
     nodes: [entrypoint("web", "public"), router("web-to-websecure@internal", { entryPointRedirect: true }), router("a")],
     edges: onEntryPoint("web", ["web-to-websecure@internal", "a"]),
-    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["web-to-websecure@internal", "a"] }],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:web-to-websecure@internal", "router:a"] }],
   };
 
   assert.deepEqual(rows(graph), [row("a", "web")]);
@@ -57,8 +57,8 @@ test("a child's row follows its parent's on each of the parent's entrypoints, on
     nodes: [entrypoint("web", "public"), entrypoint("lan", "lan"), router("parent"), router("child"), router("other")],
     edges: [...onEntryPoint("web", ["parent", "other"]), ...onEntryPoint("lan", ["parent"]), edge("router:parent", "router:child")],
     routerOrders: [
-      { entryPoint: "entrypoint:web", routers: ["parent", "other"] },
-      { entryPoint: "entrypoint:lan", routers: ["parent"] },
+      { entryPoint: "entrypoint:web", routers: ["router:parent", "router:other"] },
+      { entryPoint: "entrypoint:lan", routers: ["router:parent"] },
     ],
   };
 
@@ -77,8 +77,8 @@ test("a parent's children follow it in the order the parent tries them, left-out
   const graph: GraphJSON = {
     nodes: [entrypoint("web", "public"), router("parent"), router("low"), router("broken", { status: "disabled" }), router("high")],
     edges: [...onEntryPoint("web", ["parent"]), ...["low", "broken", "high"].map((name) => edge("router:parent", `router:${name}`))],
-    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["parent"] }],
-    childOrders: [{ parent: "parent", routers: ["high", "low"] }],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:parent"] }],
+    childOrders: [{ parent: "router:parent", routers: ["router:high", "router:low"] }],
   };
 
   assert.deepEqual(rows(graph), [row("parent", "web"), row("high", "web", 1), row("low", "web", 1), row("broken", "web", 1)]);
@@ -89,7 +89,7 @@ test("routers an entrypoint's orders leave out come last in its column", () => {
   const graph: GraphJSON = {
     nodes: [entrypoint("web", "public"), router("broken", { status: "disabled" }), router("a")],
     edges: onEntryPoint("web", ["broken", "a"]),
-    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["a"] }],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:a"] }],
   };
 
   assert.deepEqual(rows(graph), [row("a", "web"), row("broken", "web")]);
@@ -101,7 +101,7 @@ test("routers in a loop of parents get a row each, after the entrypoints' rows",
   const graph: GraphJSON = {
     nodes: [entrypoint("web", "public"), router("a"), router("x"), router("y")],
     edges: [...onEntryPoint("web", ["a"]), edge("router:x", "router:y"), edge("router:y", "router:x")],
-    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["a"] }],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:a"] }],
   };
 
   assert.deepEqual(rows(graph), [row("a", "web"), row("x", undefined), row("y", undefined, 1)]);
@@ -118,7 +118,7 @@ test("a deep diamond of parents gives each router one row per column", () => {
   const graph: GraphJSON = {
     nodes: [entrypoint("web", "public"), ...levels.flat().map((name) => router(name))],
     edges: [...onEntryPoint("web", levels[0] ?? []), ...parentEdges],
-    routerOrders: [{ entryPoint: "entrypoint:web", routers: [...(levels[0] ?? [])] }],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: (levels[0] ?? []).map((name) => `router:${name}`) }],
   };
 
   assert.equal(rows(graph).length, 80);

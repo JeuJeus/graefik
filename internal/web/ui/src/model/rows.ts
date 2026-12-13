@@ -39,7 +39,7 @@ const rowView = (graph: GraphJSON): RowView => {
     children: targetsBy(graph, (from, to) => from.startsWith("router:") && to.startsWith("router:")),
     onEntryPoint: targetsBy(graph, (from, to) => from.startsWith("entrypoint:") && to.startsWith("router:")),
     tried: new Map(
-      (graph.childOrders ?? []).map((order) => [`router:${order.parent}`, order.routers.map((name) => `router:${name}`)]),
+      (graph.childOrders ?? []).map((order) => [order.parent, order.routers]),
     ),
     graph,
   };
@@ -84,7 +84,7 @@ const rootsOf = (view: RowView, entryPoint: NodeJSON): readonly string[] => {
 const orderedRouters = (view: RowView, entryPointId: string, tls: boolean): readonly string[] =>
   (view.graph.routerOrders ?? [])
     .filter((order) => order.entryPoint === entryPointId && (order.tls ?? false) === tls)
-    .flatMap((order) => order.routers.map((name) => `router:${name}`));
+    .flatMap((order) => order.routers);
 
 const isRowRouter = (view: RowView, id: string): boolean => {
   const node = view.routers.get(id);

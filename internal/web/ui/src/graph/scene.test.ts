@@ -22,7 +22,7 @@ const chain: GraphJSON = {
     { from: "entrypoint:web", to: "router:app@docker" },
     { from: "router:app@docker", to: "service:app@docker" },
   ],
-  routerOrders: [{ entryPoint: "entrypoint:web", routers: ["app@docker"] }],
+  routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:app@docker"] }],
 };
 
 const nodeOf = (graph: GraphJSON, id: string): SceneNode => {
@@ -214,7 +214,7 @@ test("each box has its own key, a router once per entrypoint, and each edge name
   const graph: GraphJSON = {
     nodes: [plain, secure, ...chain.nodes],
     edges: [{ from: "entrypoint:secure", to: "router:app@docker" }, ...chain.edges],
-    routerOrders: [...(chain.routerOrders ?? []), { entryPoint: "entrypoint:secure", routers: ["app@docker"] }],
+    routerOrders: [...(chain.routerOrders ?? []), { entryPoint: "entrypoint:secure", routers: ["router:app@docker"] }],
   };
   const [onPlain, onSecure, onWeb] = ["plain", "secure", "web"].map((name) => rowKey({ router: app.id, entryPoint: `entrypoint:${name}` }));
   const drawn = scene(graph);

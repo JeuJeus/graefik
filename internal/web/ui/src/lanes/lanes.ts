@@ -40,16 +40,18 @@ const routeOf = (graph: GraphJSON, entryPoint: NodeJSON, { row, router }: Placed
   return {
     row,
     router,
-    tiedWith: partnersOf(router.name, orders.flatMap((order) => order.ties ?? [])),
-    precedenceWith: partnersOf(router.name, orders.flatMap((order) => order.precedenceTies ?? [])),
+    tiedWith: partnersOf(router.id, orders.flatMap((order) => order.ties ?? [])).map(nameOf(graph)),
+    precedenceWith: partnersOf(router.id, orders.flatMap((order) => order.precedenceTies ?? [])).map(nameOf(graph)),
   };
 };
 
 const rootOrders = (graph: GraphJSON, entryPoint: NodeJSON): readonly Ties[] =>
   (graph.routerOrders ?? []).filter((order) => order.entryPoint === entryPoint.id);
 
-const partnersOf = (name: string, ties: readonly TieJSON[]): readonly string[] =>
-  ties.flatMap((tie) => (tie.first === name ? [tie.second] : tie.second === name ? [tie.first] : []));
+const nameOf = (graph: GraphJSON) => (id: string): string => graph.nodes.find((node) => node.id === id)?.name ?? id;
+
+const partnersOf = (id: string, ties: readonly TieJSON[]): readonly string[] =>
+  ties.flatMap((tie) => (tie.first === id ? [tie.second] : tie.second === id ? [tie.first] : []));
 
 /** What a route's row says beside its rule: TLS, and the routers it ties with. */
 export const routeNotes = (route: Route): readonly string[] => [

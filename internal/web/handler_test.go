@@ -221,8 +221,8 @@ func TestGetGraph_PrecedenceTies_AreListedApartFromTies(t *testing.T) {
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	want := `{"nodes":[],"edges":[],"routerOrders":[` +
-		`{"entryPoint":"entrypoint:web","routers":["app@docker","app@file"],` +
-		`"precedenceTies":[{"first":"app@docker","second":"app@file"}]}]}` + "\n"
+		`{"entryPoint":"entrypoint:web","routers":["router:app@docker","router:app@file"],` +
+		`"precedenceTies":[{"first":"router:app@docker","second":"router:app@file"}]}]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}
@@ -240,8 +240,8 @@ func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	want := `{"nodes":[],"edges":[],"routerOrders":[` +
-		`{"entryPoint":"entrypoint:web","routers":["plain@file"]},` +
-		`{"entryPoint":"entrypoint:web","tls":true,"routers":["api@file","app@file"],"ties":[{"first":"api@file","second":"app@file"}]}]}` + "\n"
+		`{"entryPoint":"entrypoint:web","routers":["router:plain@file"]},` +
+		`{"entryPoint":"entrypoint:web","tls":true,"routers":["router:api@file","router:app@file"],"ties":[{"first":"router:api@file","second":"router:app@file"}]}]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}
@@ -256,7 +256,7 @@ func TestGetGraph_ChildOrders_AreListedPerParent(t *testing.T) {
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	want := `{"nodes":[],"edges":[],"childOrders":[` +
-		`{"parent":"parent@file","routers":["a@file","b@file"],"ties":[{"first":"a@file","second":"b@file"}]}]}` + "\n"
+		`{"parent":"router:parent@file","routers":["router:a@file","router:b@file"],"ties":[{"first":"router:a@file","second":"router:b@file"}]}]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}

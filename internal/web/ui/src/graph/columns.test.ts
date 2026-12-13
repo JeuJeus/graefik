@@ -26,7 +26,7 @@ const graph: GraphJSON = {
     edge("router:a1", "service:app"),
     edge("router:b", "service:app"),
   ],
-  routerOrders: [{ entryPoint: "entrypoint:web", routers: ["a", "b"] }],
+  routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:a", "router:b"] }],
 };
 
 const boxOf = (placed: Columns, id: string): Box => {

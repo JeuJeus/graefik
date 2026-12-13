@@ -33,11 +33,11 @@ const graph: GraphJSON = {
     { from: "router:parent", to: "router:y" },
   ],
   routerOrders: [
-    { entryPoint: "entrypoint:lan", routers: ["inside"] },
-    { entryPoint: "entrypoint:web", routers: ["a", "b", "parent"], ties: [{ first: "a", second: "b" }] },
-    { entryPoint: "entrypoint:web", tls: true, routers: ["secure"] },
+    { entryPoint: "entrypoint:lan", routers: ["router:inside"] },
+    { entryPoint: "entrypoint:web", routers: ["router:a", "router:b", "router:parent"], ties: [{ first: "router:a", second: "router:b" }] },
+    { entryPoint: "entrypoint:web", tls: true, routers: ["router:secure"] },
   ],
-  childOrders: [{ parent: "parent", routers: ["x", "y"], precedenceTies: [{ first: "x", second: "y" }] }],
+  childOrders: [{ parent: "router:parent", routers: ["router:x", "router:y"], precedenceTies: [{ first: "router:x", second: "router:y" }] }],
 };
 
 // Entrypoint, then each router as "name/depth".
