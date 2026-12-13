@@ -1109,6 +1109,7 @@ const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
   page.locator("#help-title"),
   page.locator("#help-dialog dd").first(),
   page.locator("#help-dialog kbd").first(),
+  page.locator("#help-dialog .chip.role-redirect"),
   page.locator("#help-close"),
 ];
 
@@ -1386,6 +1387,28 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
       await openWith(page, withSecondaryText);
 
       expect(await illegible(secondaryText(page))).toEqual([]);
+    });
+  });
+});
+
+// The trace's verdict, steps and notes, and the legend.
+const traceAndLegendText = (page: Page): readonly Locator[] =>
+  ["#legend span", "#trace-result .hop .verdict", "#trace-result .step small", "#trace-result .hop > small"].map((selector) =>
+    page.locator(selector).first(),
+  );
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`trace and legend text on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, chain);
+      await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+      await traceOn(page, "web (Unknown reach)", "http://app.example/");
+      await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
+
+      expect(await illegible(traceAndLegendText(page))).toEqual([]);
     });
   });
 });
