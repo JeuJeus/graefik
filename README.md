@@ -96,7 +96,8 @@ on localhost only, or put it behind authentication. The image is distroless,
 runs as non-root and works with a read-only filesystem and no capabilities.
 Each image comes with an SBOM and signed build provenance
 (`gh attestation verify oci://ghcr.io/jeujeus/graefik:<version> --owner jeujeus`).
-See the [threat model](docs/threat-model.md).
+See the [threat model](docs/threat-model.md). Report vulnerabilities privately,
+not as a public issue: see the [security policy](SECURITY.md).
 
 ## Development
 
