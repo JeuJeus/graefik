@@ -148,7 +148,7 @@ const rowLook =
   (graph: GraphJSON, item: PlacedRow): Looks =>
   (node, box) => {
     const rowGates = gates(graph, item.row);
-    const pills = pillParts(rowGates, box);
+    const pills = pillParts(withinRoom(rowGates, box), box);
     const risk = riskOf(graph, item.row);
     const labelRoom: Box = { ...box, width: box.width - pills.width };
     return {
@@ -161,6 +161,20 @@ const rowLook =
 
 // Pills line up right to left from the row's right end.
 const pill = { height: 14, gap: 4, margin: 4, padding: 5, characterWidth: 5.4, baseline: 10.5, maxCharacters: 18 } as const;
+
+// The label keeps this much of the row; gates that would take it are counted in a "+N" pill.
+const labelMinimum = 150;
+
+// The last gates that fit, behind a pill counting the earlier ones: a row's own gates, its login or the lack of one, come last.
+const withinRoom = (rowGates: readonly Gate[], box: Box): readonly Gate[] => {
+  const room = box.width - pill.margin - labelMinimum;
+  const widthOf = (some: readonly Gate[]): number => some.reduce((sum, gate) => sum + sizedPill(gate).width + pill.gap, 0);
+  if (widthOf(rowGates) <= room) return rowGates;
+  const kept = rowGates.map((_, dropped) => rowGates.slice(dropped + 1)).find((tail) => widthOf([moreGate(rowGates.length - tail.length), ...tail]) <= room) ?? [];
+  return [moreGate(rowGates.length - kept.length), ...kept];
+};
+
+const moreGate = (count: number): Gate => ({ label: `+${String(count)}`, classes: ["more"] });
 
 type SizedPill = { readonly gate: Gate; readonly label: string; readonly width: number };
 

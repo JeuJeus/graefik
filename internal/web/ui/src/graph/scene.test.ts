@@ -328,3 +328,25 @@ test("a router row is named by what it shows, its id and gates; the router's nam
   assert.equal(row.label, "app.example/api");
   assert.equal(row.description, "app@docker");
 });
+
+const crowded: GraphJSON = {
+  ...guarded,
+  nodes: [
+    web,
+    { ...app, middlewares: ["alpha@file", "bravo@file", "charlie@file", "delta@file", "echo@file", "foxtrot@file"], ways: [{ entryPoint: "web", guard: "none" }] },
+    appService,
+  ],
+  middlewares: ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].map((name) => ({ name: `${name}@file`, type: "headers", role: "other" })),
+};
+
+test("gates that do not fit leave the label its room: the last ones stay, a +N pill counts the others", () => {
+  const row = nodeOf(crowded, app.id);
+  const [label = "", ...pillTexts] = texts(row);
+
+  assert.equal(label, "app.example/api");
+  assert.match(pillTexts[0] ?? "", /^\+\d+$/);
+  assert.equal(pillTexts.at(-1), "no login");
+  assert.ok(pillTexts.length < 7, `${String(pillTexts.length)} pills`);
+  const firstPill = row.parts.find((part) => (part.attributes.class ?? "").startsWith("pill "));
+  assert.ok(Number(firstPill?.attributes.x) >= 150, "the label keeps at least 150px");
+});

@@ -101,6 +101,11 @@ card: it serves nothing there. A middleware the entrypoint already runs is
 marked as running twice. The entrypoint's own middlewares stay on the entrypoint box, so rows
 stay short.
 
+A row keeps at least 150px for its label. When its chips would take more, the
+last ones stay (a row's login, or the lack of one, comes last) and a "+N"
+pill in front counts the others; the host card on the Exposure tab and the
+box's accessible name list them all.
+
 ## Exposure tab
 
 - **Host cards**, one per host a router serves, worst first, then by name.
