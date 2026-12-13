@@ -1,0 +1,90 @@
+// The page elements the shell works with, found once.
+
+/** The page elements the UI works with. */
+export type Page = {
+  readonly status: HTMLElement;
+  readonly refresh: HTMLButtonElement;
+  readonly search: HTMLInputElement;
+  readonly findingsOnly: HTMLButtonElement;
+  readonly theme: HTMLButtonElement;
+  readonly themeName: HTMLElement;
+  readonly helpButton: HTMLButtonElement;
+  readonly help: HTMLDialogElement;
+  readonly helpKeys: HTMLElement;
+  readonly helpClose: HTMLButtonElement;
+  readonly panel: HTMLElement;
+  readonly exposureTab: HTMLElement;
+  readonly lanesTab: HTMLElement;
+  readonly drawing: SVGSVGElement;
+  readonly viewport: SVGGElement;
+  readonly edges: SVGGElement;
+  readonly nodes: SVGGElement;
+  readonly tabs: HTMLElement;
+  readonly sheetHandle: HTMLButtonElement;
+  readonly findings: HTMLElement;
+  readonly hosts: HTMLElement;
+  readonly hiddenNote: HTMLElement;
+  readonly lanes: HTMLElement;
+  readonly traceTab: HTMLElement;
+  readonly traceForm: HTMLFormElement;
+  readonly traceEntryPoint: HTMLSelectElement;
+  readonly traceURL: HTMLInputElement;
+  readonly traceButton: HTMLButtonElement;
+  readonly traceStatus: HTMLElement;
+  readonly traceResult: HTMLElement;
+};
+
+export const findPage = (document: Document): Page | undefined => {
+  const candidates = {
+    ...findHeader(document),
+    ...findHelp(document),
+    panel: document.querySelector<HTMLElement>("#panel"),
+    exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
+    lanesTab: document.querySelector<HTMLElement>("#tab-lanes"),
+    drawing: document.querySelector<SVGSVGElement>("#graph svg"),
+    viewport: document.querySelector<SVGGElement>("#viewport"),
+    edges: document.querySelector<SVGGElement>("#edges"),
+    nodes: document.querySelector<SVGGElement>("#nodes"),
+    tabs: document.querySelector<HTMLElement>("#panel [role=tablist]"),
+    sheetHandle: document.querySelector<HTMLButtonElement>("#panel .sheet-handle"),
+    ...findExposurePane(document),
+    lanes: document.querySelector<HTMLElement>("#pane-lanes"),
+    ...findTracePane(document),
+  };
+  return isComplete(candidates) ? candidates : undefined;
+};
+
+const findHeader = (document: Document) => ({
+  status: document.querySelector<HTMLElement>("#status"),
+  refresh: document.querySelector<HTMLButtonElement>("#refresh"),
+  search: document.querySelector<HTMLInputElement>("#search"),
+  findingsOnly: document.querySelector<HTMLButtonElement>("#findings-only"),
+  theme: document.querySelector<HTMLButtonElement>("#theme"),
+  themeName: document.querySelector<HTMLElement>("#theme-name"),
+});
+
+const findHelp = (document: Document) => ({
+  helpButton: document.querySelector<HTMLButtonElement>("#help"),
+  help: document.querySelector<HTMLDialogElement>("#help-dialog"),
+  helpKeys: document.querySelector<HTMLElement>("#help-keys"),
+  helpClose: document.querySelector<HTMLButtonElement>("#help-close"),
+});
+
+const findExposurePane = (document: Document) => ({
+  findings: document.querySelector<HTMLElement>("#findings"),
+  hosts: document.querySelector<HTMLElement>("#hosts"),
+  hiddenNote: document.querySelector<HTMLElement>("#hidden-note"),
+});
+
+const findTracePane = (document: Document) => ({
+  traceTab: document.querySelector<HTMLElement>("#tab-trace"),
+  traceForm: document.querySelector<HTMLFormElement>("#trace-form"),
+  traceEntryPoint: document.querySelector<HTMLSelectElement>("#trace-entrypoint"),
+  traceURL: document.querySelector<HTMLInputElement>("#trace-url"),
+  traceButton: document.querySelector<HTMLButtonElement>("#trace-form button"),
+  traceStatus: document.querySelector<HTMLElement>("#trace-status"),
+  traceResult: document.querySelector<HTMLElement>("#trace-result"),
+});
+
+const isComplete = (candidates: { readonly [K in keyof Page]: Page[K] | null }): candidates is Page =>
+  Object.values(candidates).every((element) => element !== null);

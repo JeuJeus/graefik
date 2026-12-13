@@ -10,18 +10,17 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 )
 
-// pageSize is the routers per page we ask for (Traefik's default is 100): fewer,
+// pageSize is the items per page we ask for (Traefik's default is 100): fewer,
 // larger pages mean fewer sequential round trips.
 const pageSize = 1000
 
-// maxPages bounds pagination (up to 100,000 routers), so a misbehaving server
+// maxPages bounds pagination (up to 100,000 items per list), so a misbehaving server
 // cannot keep us fetching forever.
 const maxPages = 100
 
@@ -90,33 +89,50 @@ func parseBaseURL(raw string) (*url.URL, error) {
 
 // Routers returns all HTTP routers Traefik knows about, following pagination.
 func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
-	var fetched []apiRouter
+	return fetchAs(ctx, c, "api/http/routers", "routers", toRouter)
+}
+
+// fetchAs is every item of a paginated Traefik list, each converted.
+func fetchAs[T named, U any](ctx context.Context, c *Client, path, what string, convert func(T) U) ([]U, error) {
+	items, err := fetchAll[T](ctx, c, path, what)
+	if err != nil {
+		return nil, err
+	}
+	return lo.Map(items, func(item T, _ int) U { return convert(item) }), nil
+}
+
+// named is an item of a paginated Traefik list; names are unique per list.
+type named interface{ name() string }
+
+// fetchAll reads every page of the list at path; what names the list in errors.
+func fetchAll[T named](ctx context.Context, c *Client, path, what string) ([]T, error) {
+	var fetched []T
 	for page := 1; page <= maxPages; page++ {
-		routers, hasNext, err := c.fetchPage(ctx, page)
+		items, hasNext, err := fetchPage[T](ctx, c, path, page)
 		if err != nil {
-			return nil, fmt.Errorf("fetch routers page %d: %w", page, err)
+			return nil, fmt.Errorf("fetch %s page %d: %w", what, page, err)
 		}
-		fetched = append(fetched, routers...)
+		fetched = append(fetched, items...)
 		if !hasNext {
-			return toRouters(newestPerName(fetched)), nil
+			return newestPerName(fetched), nil
 		}
 	}
-	return nil, fmt.Errorf("fetch routers: more than %d pages: %w", maxPages, ErrTooManyPages)
+	return nil, fmt.Errorf("fetch %s: more than %d pages: %w", what, maxPages, ErrTooManyPages)
 }
 
-// newestPerName keeps one router per name: Traefik's config may change between
-// pages and repeat a router, and the later page holds the newer copy. Routers
+// newestPerName keeps one item per name: Traefik's config may change between
+// pages and repeat an item, and the later page holds the newer copy. Items
 // stay in the order their names first appeared.
-func newestPerName(routers []apiRouter) []apiRouter {
-	newest := lo.KeyBy(routers, func(r apiRouter) string { return r.Name })
-	names := lo.Uniq(lo.Map(routers, func(r apiRouter, _ int) string { return r.Name }))
-	return lo.Map(names, func(name string, _ int) apiRouter { return newest[name] })
+func newestPerName[T named](items []T) []T {
+	newest := lo.KeyBy(items, T.name)
+	names := lo.Uniq(lo.Map(items, func(item T, _ int) string { return item.name() }))
+	return lo.Map(names, func(name string, _ int) T { return newest[name] })
 }
 
-// fetchPage reads one page of routers. hasNext is true only if Traefik names
-// the following page, so a misbehaving server cannot send us backwards.
-func (c *Client) fetchPage(ctx context.Context, page int) (routers []apiRouter, hasNext bool, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.pageURL(page), nil)
+// fetchPage reads one page of the list at path. hasNext is true only if
+// Traefik names the following page, so a misbehaving server cannot send us backwards.
+func fetchPage[T any](ctx context.Context, c *Client, path string, page int) (items []T, hasNext bool, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.pageURL(path, page), nil)
 	if err != nil {
 		return nil, false, fmt.Errorf("build request: %w", err)
 	}
@@ -129,15 +145,15 @@ func (c *Client) fetchPage(ctx context.Context, page int) (routers []apiRouter, 
 		return nil, false, fmt.Errorf("unexpected HTTP status %d", resp.StatusCode)
 	}
 
-	routers, err = decodePage(http.MaxBytesReader(nil, resp.Body, maxPageBytes))
+	items, err = decodePage[T](http.MaxBytesReader(nil, resp.Body, maxPageBytes))
 	if err != nil {
 		return nil, false, err
 	}
-	return routers, isNextPage(resp.Header, page), nil
+	return items, isNextPage(resp.Header, page), nil
 }
 
-func (c *Client) pageURL(page int) string {
-	endpoint := c.baseURL.JoinPath("api/http/routers")
+func (c *Client) pageURL(path string, page int) string {
+	endpoint := c.baseURL.JoinPath(path)
 	endpoint.RawQuery = url.Values{
 		"page":     {strconv.Itoa(page)},
 		"per_page": {strconv.Itoa(pageSize)},
@@ -153,16 +169,16 @@ var errTrailingData = errors.New("unexpected trailing data")
 
 // decodePage decodes one JSON array and requires that nothing but whitespace
 // follows it. Reading up to EOF also lets the connection be reused.
-func decodePage(body io.Reader) ([]apiRouter, error) {
+func decodePage[T any](body io.Reader) ([]T, error) {
 	decoder := json.NewDecoder(body)
-	var routers []apiRouter
-	if err := decoder.Decode(&routers); err != nil {
+	var items []T
+	if err := decoder.Decode(&items); err != nil {
 		return nil, decodeError(err)
 	}
 	if err := requireEndOfInput(decoder); err != nil {
 		return nil, decodeError(err)
 	}
-	return routers, nil
+	return items, nil
 }
 
 func requireEndOfInput(decoder *json.Decoder) error {
@@ -186,29 +202,36 @@ func decodeError(err error) error {
 
 // apiRouter is the subset of Traefik's router representation we use.
 type apiRouter struct {
-	Name        string   `json:"name"`
-	Provider    string   `json:"provider"`
-	Using       []string `json:"using"` // effective entrypoints, defaults applied
-	Middlewares []string `json:"middlewares"`
-	Service     string   `json:"service"`
-	ParentRefs  []string `json:"parentRefs"` // already qualified by Traefik
-	Status      string   `json:"status"`
-	Errors      []string `json:"error"`
+	Name        string    `json:"name"`
+	Provider    string    `json:"provider"`
+	Using       []string  `json:"using"` // effective entrypoints, defaults applied
+	Middlewares []string  `json:"middlewares"`
+	Service     string    `json:"service"`
+	ParentRefs  []string  `json:"parentRefs"` // already qualified by Traefik
+	Status      string    `json:"status"`
+	Errors      []string  `json:"error"`
+	Rule        string    `json:"rule"`
+	RuleSyntax  string    `json:"ruleSyntax"` // set when a router or the core default asks for one
+	Priority    int64     `json:"priority"`
+	TLS         *struct{} `json:"tls"` // only whether it is set; its options aren't needed
 }
 
-func toRouters(routers []apiRouter) []graph.Router {
-	return lo.Map(routers, func(r apiRouter, _ int) graph.Router { return toRouter(r) })
-}
+func (r apiRouter) name() string { return r.Name }
 
 func toRouter(r apiRouter) graph.Router {
 	return graph.Router{
 		Name:        r.Name,
+		Provider:    r.Provider,
 		EntryPoints: r.Using,
-		Middlewares: qualifiedNames(r.Middlewares, r.Provider),
-		Service:     qualifiedName(r.Service, r.Provider),
+		Middlewares: graph.QualifiedNames(r.Middlewares, r.Provider),
+		Service:     graph.QualifiedName(r.Service, r.Provider),
 		Parents:     r.ParentRefs,
 		Status:      toStatus(r.Status),
 		Errors:      r.Errors,
+		Rule:        r.Rule,
+		RuleSyntax:  r.RuleSyntax,
+		Priority:    r.Priority,
+		TLS:         r.TLS != nil,
 	}
 }
 
@@ -220,18 +243,4 @@ func toStatus(status string) graph.Status {
 	default:
 		return graph.StatusUnknown
 	}
-}
-
-func qualifiedNames(names []string, provider string) []string {
-	return lo.Map(names, func(name string, _ int) string { return qualifiedName(name, provider) })
-}
-
-// qualifiedName mirrors Traefik's GetQualifiedName: names without "@provider"
-// belong to the referencing router's provider. An empty name (a router without
-// service) stays empty.
-func qualifiedName(name, provider string) string {
-	if name == "" || strings.Contains(name, "@") {
-		return name
-	}
-	return name + "@" + provider
 }

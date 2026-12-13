@@ -1,0 +1,113 @@
+// The imperative shell of the UI: DOM and network access live only in the
+// shell modules. This one loads the graph and wires the page up.
+import { findingItems } from "../exposure/findings.ts";
+import { type Summary, summary } from "../exposure/summary.ts";
+import { scene } from "../graph/scene.ts";
+import { noSelection } from "../graph/selection.ts";
+import { lanes } from "../lanes/lanes.ts";
+import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
+import { type Model, modelOf } from "../model/model.ts";
+import { textElement } from "./dom.ts";
+import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
+import { renderFindings, renderHosts } from "./exposure-pane.ts";
+import { filterOnInput, helpOnClick, themeOnClick } from "./header.ts";
+import { renderLanes } from "./lanes-pane.ts";
+import { findPage, type Page } from "./page.ts";
+import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
+import { actOnKeys } from "./shortcuts.ts";
+import { initialState, noGraph, type PanelElements, type Ref } from "./state.ts";
+import { renderEntryPoints, renderTrace, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
+import { fitToWindow, panAndPinchOnPointers, refitOnResize, zoomOnWheel } from "./view.ts";
+
+const bindGraph = (page: Page, state: Ref): void => {
+  selectOnClickOrKey(page, state);
+  revealOnFocus(page, state);
+  zoomOnWheel(page, state);
+  refitOnResize(page, state);
+  panAndPinchOnPointers(page, state);
+};
+
+const mount = (page: Page): Promise<void> => {
+  const state: Ref = { current: initialState };
+  bindGraph(page, state);
+  selectOnPanelPick(page, state);
+  switchTabsOnClickOrKey(page);
+  traceOnSubmit(page, state);
+  traceWayOnClick(page, state);
+  filterOnInput(page, state);
+  actOnKeys(page, state);
+  helpOnClick(page);
+  themeOnClick(page);
+  expandSheetOnClick(page);
+  page.refresh.addEventListener("click", () => {
+    load(page, state);
+  });
+  return load(page, state);
+};
+
+// One load at a time (refresh disabled while loading), so a slower earlier
+// response cannot overwrite a newer one.
+const load = async (page: Page, state: Ref): Promise<void> => {
+  page.status.textContent = "Loading…"; // set synchronously, before the first await
+  page.refresh.disabled = true;
+  const graph = await fetchGraph("/api/graph").catch(reportFailure);
+  page.refresh.disabled = false;
+  const model = graph === undefined ? noGraph : modelOf(graph);
+  show(page, state, model); // old data must not pass for current
+  page.status.replaceChildren(...(graph === undefined ? ["Routing data unavailable"] : summaryParts(summary(model))));
+};
+
+// The alarm in strong, which the stylesheet makes red.
+const summaryParts = (said: Summary): readonly (string | Node)[] => [
+  said.lead,
+  ...(said.alarm === "" ? [] : [textElement(document, "strong", said.alarm)]),
+  said.tail,
+];
+
+const show = (page: Page, state: Ref, model: Model): void => {
+  const graph = model.graph;
+  const drawn = scene(graph);
+  const drawnElements = draw(page, drawn);
+  const panel = renderPanel(page, model);
+  renderTrace(page, graph, undefined); // a trace of old data must not pass for current
+  page.traceStatus.textContent = "";
+  page.traceButton.disabled = false; // a trace still on its way is dropped
+  const entryPoints = renderEntryPoints(page, state, graph);
+  const traceRun = state.current.traceRun + 1;
+  state.current = { ...state.current, model, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
+  light(page, state, noSelection); // the selected boxes may be gone
+  applyFilter(page, state, state.current.filter); // the cards and rows are new
+  fitToWindow(page, state);
+};
+
+const renderPanel = (page: Page, model: Model): PanelElements => {
+  const { graph, cards } = model;
+  const findingPicks = renderFindings(page.findings, model, findingItems(graph));
+  const hosts = renderHosts(page.hosts, graph, cards);
+  const lanePicks = renderLanes(page.lanes, graph, lanes(graph));
+  return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };
+};
+
+// fetchGraph rejects with the reason on any failure: network, HTTP status, or
+// JSON that is invalid or not of the expected shape.
+const fetchGraph = (url: string): Promise<GraphJSON> =>
+  fetch(url)
+    .then(okResponse)
+    .then((response) => response.json())
+    .then(expectedShape);
+
+const okResponse = (response: Response): Response | Promise<never> =>
+  response.ok ? response : Promise.reject(new Error(`HTTP ${String(response.status)}`));
+
+const expectedShape = (json: unknown): GraphJSON | Promise<never> =>
+  parseGraphJSON(json) ?? Promise.reject(new Error("unexpected shape of the graph JSON"));
+
+// The page shows one generic message; the console says why, for debugging.
+const reportFailure = (reason: unknown): undefined => {
+  console.warn(`Routing data unavailable: ${String(reason)}`);
+  return undefined;
+};
+
+const start = (page: Page | undefined): Promise<void> => (page === undefined ? Promise.resolve() : mount(page));
+
+start(findPage(document));

@@ -1,0 +1,66 @@
+// The header: search and findings only, help and theme.
+import { parentElement, textElement } from "./dom.ts";
+import { applyFilter } from "./drawing.ts";
+import { keyLabel, shortcuts } from "./keys.ts";
+import type { Page } from "./page.ts";
+import type { Ref } from "./state.ts";
+import { type Theme, themeAfter, themeLabel, themeOf } from "./theme.ts";
+
+export const filterOnInput = (page: Page, state: Ref): void => {
+  page.search.addEventListener("input", () => {
+    applyFilter(page, state, { ...state.current.filter, term: page.search.value });
+  });
+  page.findingsOnly.addEventListener("click", () => {
+    const findingsOnly = !state.current.filter.findingsOnly;
+    page.findingsOnly.setAttribute("aria-pressed", String(findingsOnly));
+    applyFilter(page, state, { ...state.current.filter, findingsOnly });
+  });
+};
+
+// The help lists the keys from the same table they work from.
+export const helpOnClick = (page: Page): void => {
+  const document = page.helpKeys.ownerDocument;
+  page.helpKeys.replaceChildren(
+    ...shortcuts.flatMap((shortcut) => [
+      parentElement(document, "dt", [textElement(document, "kbd", keyLabel(shortcut.key))]),
+      textElement(document, "dd", shortcut.description),
+    ]),
+  );
+  page.helpButton.addEventListener("click", () => {
+    page.help.showModal();
+  });
+  page.helpClose.addEventListener("click", () => {
+    page.help.close();
+  });
+};
+
+const currentTheme = (root: HTMLElement): Theme => themeOf(root.getAttribute("data-theme"));
+
+// The theme is the root's data-theme, which the style sheet follows and
+// stored-theme.ts sets from storage before the page is drawn.
+export const themeOnClick = (page: Page): void => {
+  const root = page.theme.ownerDocument.documentElement;
+  showTheme(page, currentTheme(root));
+  page.theme.addEventListener("click", () => {
+    const theme = themeAfter(currentTheme(root));
+    showTheme(page, theme);
+    keepTheme(theme); // after showing it: storage may be refused
+  });
+};
+
+// Refused storage only means the theme lasts this visit.
+const keepTheme = (theme: Theme): void => {
+  try {
+    localStorage.setItem(themeStorageKey, theme);
+  } catch {
+    return;
+  }
+};
+
+const themeStorageKey = "graefik-theme"; // as in stored-theme.ts
+
+const showTheme = (page: Page, theme: Theme): void => {
+  page.theme.ownerDocument.documentElement.setAttribute("data-theme", theme);
+  page.theme.setAttribute("aria-label", themeLabel(theme)); // phones show only the name
+  page.themeName.textContent = theme;
+};

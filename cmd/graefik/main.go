@@ -43,7 +43,7 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	if err != nil {
 		return err
 	}
-	handler := web.NewHandler(newGraphSource(client), logger, web.Options{
+	handler := web.NewHandler(newSource(client, cfg.PublicEntryPoints), logger, web.Options{
 		FetchTimeout: graphFetchTimeout,
 		AllowedHosts: cfg.AllowedHosts,
 	})
@@ -54,15 +54,38 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	return serve(ctx, newServer(ctx, handler, logger), listener)
 }
 
-// newGraphSource fetches all routers from Traefik and builds the graph from them.
-func newGraphSource(client *traefik.Client) web.GraphSource {
-	return func(ctx context.Context) (graph.Graph, error) {
-		routers, err := client.Routers(ctx)
+// newSource fetches the routing data from Traefik and builds the graph from
+// it, with the entrypoints the operator declared public.
+func newSource(client *traefik.Client, publicEntryPoints []string) web.Source {
+	return func(ctx context.Context) (web.Snapshot, error) {
+		routing, err := fetchRouting(ctx, client)
 		if err != nil {
-			return graph.Graph{}, err
+			return web.Snapshot{}, err
 		}
-		return graph.Build(routers)
+		routing.PublicEntryPoints = publicEntryPoints
+		routingGraph, err := graph.Build(routing)
+		return web.Snapshot{Routing: routing, Graph: routingGraph}, err
 	}
+}
+
+func fetchRouting(ctx context.Context, client *traefik.Client) (graph.Routing, error) {
+	routers, routersErr := client.Routers(ctx)
+	if routersErr != nil {
+		return graph.Routing{}, routersErr
+	}
+	entryPoints, entryPointsErr := client.EntryPoints(ctx)
+	if entryPointsErr != nil {
+		return graph.Routing{}, entryPointsErr
+	}
+	middlewares, middlewaresErr := client.Middlewares(ctx)
+	if middlewaresErr != nil {
+		return graph.Routing{}, middlewaresErr
+	}
+	services, servicesErr := client.Services(ctx)
+	if servicesErr != nil {
+		return graph.Routing{}, servicesErr
+	}
+	return graph.Routing{Routers: routers, EntryPoints: entryPoints, Middlewares: middlewares, Services: services}, nil
 }
 
 func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *http.Server {

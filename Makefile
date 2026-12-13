@@ -1,7 +1,7 @@
 # The browser files Go embeds are generated from package-lock.json, not committed.
 .PHONY: ui build test demo
 
-ui: ## install browser deps (install scripts disabled), vendor them, compile TypeScript
+ui: ## install the npm tooling (install scripts disabled), compile TypeScript
 	npm ci
 	npm run ui
 

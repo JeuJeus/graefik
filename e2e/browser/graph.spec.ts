@@ -1,23 +1,29 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
-import type { GraphJSON } from "../../internal/web/ui/src/graph.ts";
-import { nodeColours } from "../../internal/web/ui/src/style.ts";
+import type { GraphJSON } from "../../internal/web/ui/src/model/graph.ts";
+
+// A load has finished well: Reload is back and the status is neither empty,
+// loading nor the failure, whatever summary it shows.
+const expectLoaded = async (page: Page): Promise<void> => {
+  await expect(page.locator("#refresh")).toBeEnabled();
+  await expect(page.locator("#status")).not.toHaveText(/^(|Loading…|Routing data unavailable)$/);
+};
 
 const openLoaded = async (page: Page): Promise<void> => {
   await page.goto("/");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await expectLoaded(page);
 };
 
 const refreshGraph = async (page: Page): Promise<void> => {
   await page.locator("#refresh").click();
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await expectLoaded(page);
 };
 
 test("loads and draws the routing graph", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.locator("#status")).toHaveText(/^Loaded \d+ nodes, \d+ edges$/);
-  await expect(page.locator("#graph canvas").first()).toBeVisible();
+  await expect(page.locator("#status")).toHaveText(/^\d+ hosts? reachable from the internet, \d+ without a login(; \d+ of unknown reach)?\. \d+ findings?\.$/);
+  await expect(nodesOf(page).first()).toBeVisible();
 });
 
 // The strict CSP (no inline scripts/styles, same origin only) must not break
@@ -40,17 +46,6 @@ test("renders HTML in Traefik names as text, never as markup", async ({ page }) 
 
   await expect(page.locator("img")).toHaveCount(0);
   await expect(page.locator("b")).toHaveCount(0);
-});
-
-// Broken routes are what the tool is for: list them with Traefik's reasons.
-// The "<b>bold</b>" middleware name must arrive as literal text.
-test("lists routers that are not enabled, with Traefik's errors as text", async ({ page }) => {
-  await page.goto("/");
-
-  const problemList = page.locator("#problems");
-  await expect(problemList).toContainText("broken@file");
-  await expect(problemList).toContainText('middleware "<b>bold</b>@file" does not exist');
-  await expect(problemList.locator("b")).toHaveCount(0);
 });
 
 test("refresh button loads the graph again", async ({ page }) => {
@@ -76,12 +71,11 @@ test("refresh is disabled while a load is running", async ({ page }) => {
   await expect(page.locator("#refresh")).toBeDisabled();
   release.resolve(undefined);
 
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
-  await expect(page.locator("#refresh")).toBeEnabled();
+  await expectLoaded(page);
 });
 
 // Feedback while fetching. The click sets it synchronously, so a refresh test
-// waiting for "Loaded" waits for the new load, not the old text.
+// waiting for the load waits for the new one, not the old text.
 test("shows Loading… while the graph is fetched", async ({ page }) => {
   await page.route("**/api/graph", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -91,23 +85,22 @@ test("shows Loading… while the graph is fetched", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.locator("#status")).toHaveText("Loading…");
-  await expect(page.locator("#status")).toHaveText(/^Loaded/);
+  await expectLoaded(page);
 });
 
 // Same data, deterministic layout: a refresh must not move, grow or shrink anything.
 test("refresh with unchanged data keeps the drawing identical", async ({ page }) => {
   await openLoaded(page);
-  const before = await settledScreenshot(page.locator("#graph"));
+  const before = await drawing(page).innerHTML();
 
   await refreshGraph(page);
-  const after = await settledScreenshot(page.locator("#graph"));
 
-  await test.info().attach("before refresh", { body: before, contentType: "image/png" });
-  await test.info().attach("after refresh", { body: after, contentType: "image/png" });
-  // Anti-aliased node edges vary by up to ~1.5% between draws; the layout bug
-  // this guards against drops the overlap to ~0.4.
-  expect(await nodeAreaOverlap(page, before, after), "nodes moved or resized after refresh").toBeGreaterThan(0.95);
+  expect(await drawing(page).innerHTML(), "drawing changed after refresh").toBe(before);
 });
+
+const drawing = (page: Page): Locator => page.locator("#graph svg");
+
+const nodesOf = (page: Page, kind = "node"): Locator => page.locator(`#graph g.${kind}`);
 
 const chain = {
   nodes: [
@@ -126,151 +119,933 @@ const openWith = async (page: Page, graph: GraphJSON): Promise<void> => {
   await openLoaded(page);
 };
 
-type Rgb = readonly [number, number, number];
-
-const rgbOf = (hex: string): Rgb => [channel(hex, 1), channel(hex, 3), channel(hex, 5)];
-
-const channel = (hex: string, start: number): number => Number.parseInt(hex.slice(start, start + 2), 16);
-
-const entrypointBlue = rgbOf(nodeColours.entrypoint);
-const routerGreen = rgbOf(nodeColours.enabled);
-const servicePurple = rgbOf(nodeColours.service);
+const centreXOf = async (node: Locator): Promise<number> => {
+  const box = await node.boundingBox();
+  expect(box, "node not drawn").not.toBeNull();
+  return (box?.x ?? 0) + (box?.width ?? 0) / 2;
+};
 
 test("requests flow left to right: entrypoint, then router, then service", async ({ page }) => {
   await openWith(page, chain);
 
-  const screenshot = await settledScreenshot(page.locator("#graph"));
   const [entrypoint = 0, router = 0, service = 0] = await Promise.all(
-    [entrypointBlue, routerGreen, servicePurple].map(async (colour) => (await centreOf(page, screenshot, colour)).x),
+    ["entrypoint", "router", "service"].map((kind) => centreXOf(nodesOf(page, kind))),
   );
 
   expect(router - entrypoint, "router right of the entrypoint").toBeGreaterThan(50);
   expect(service - router, "service right of the router").toBeGreaterThan(50);
 });
 
-// The router's middleware "<b>bold</b>" must arrive as literal text.
-const chainWithMiddlewares = {
+// Two hosts on one public entrypoint: selecting one leaves the other dimmed.
+const twoHosts = {
+  nodes: [
+    { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" },
+    ...["app", "other"].flatMap((name) => [
+      { id: `router:${name}`, kind: "router", name, status: "enabled", hosts: [`${name}.example`], ways: [{ entryPoint: "entrypoint:web", guard: "none" }] },
+      { id: `service:${name}`, kind: "service", name },
+    ]),
+  ],
+  edges: ["app", "other"].flatMap((name) => [
+    { from: "entrypoint:web", to: `router:${name}` },
+    { from: `router:${name}`, to: `service:${name}` },
+  ]),
+};
+
+const row = (page: Page, name: string): Locator => nodesOf(page, "router").filter({ hasText: `${name}.example` });
+
+const hostCard = (page: Page, host: string): Locator => page.locator("#hosts .host-card").filter({ hasText: host });
+
+const expectSelected = async (page: Page, name: string, other: string): Promise<void> => {
+  await expect(row(page, name)).toHaveClass(/\blit\b/);
+  await expect(nodesOf(page, "entrypoint")).toHaveClass(/\blit\b/);
+  await expect(row(page, other)).not.toHaveClass(/\blit\b/);
+  expect(Number(await row(page, other).evaluate((node) => getComputedStyle(node).opacity)), "the rest dimmed").toBeLessThan(1);
+};
+
+// Selected for good, ready for a test of what clears it.
+const openWithAppSelected = async (page: Page): Promise<void> => {
+  await openWith(page, twoHosts);
+  await row(page, "app").click();
+  await expectSelected(page, "app", "other");
+};
+
+test("clicking a router lights the ways into its host and marks the host's card on Exposure", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  await row(page, "app").click();
+
+  await expectSelected(page, "app", "other");
+  await expect(page.getByRole("tab", { name: "Exposure" })).toHaveAttribute("aria-selected", "true");
+  await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
+  await expect(hostCard(page, "other.example")).not.toHaveAttribute("aria-current", "true");
+});
+
+// Nodes are buttons: reachable with Tab, and Enter selects them too.
+test("a router is selected with the keyboard as well", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await row(page, "app").focus();
+  await page.keyboard.press("Enter");
+
+  await expectSelected(page, "app", "other");
+});
+
+const lookOf = (node: Locator): Promise<string> =>
+  node.locator(":first-child").evaluate((box) => {
+    const style = getComputedStyle(box);
+    return `${style.fill} ${style.stroke} ${style.strokeDasharray}`;
+  });
+
+// A router's border shows its state: selecting it must not repaint it.
+test("a clicked router keeps its look", async ({ page }) => {
+  await openWith(page, chain);
+  const router = nodesOf(page, "router");
+  const before = await lookOf(router);
+
+  await router.click();
+
+  expect(await lookOf(router), "router repainted").toBe(before);
+});
+
+// web redirects to websecure, and app is served on both: two ways, neither redirected.
+const appOnBoth = {
+  nodes: [
+    { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public", redirectTo: "entrypoint:websecure" },
+    { id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", zone: "public" },
+    {
+      id: "router:app",
+      kind: "router",
+      name: "app",
+      status: "enabled",
+      hosts: ["app.example"],
+      ways: ["web", "websecure"].map((name) => ({ entryPoint: `entrypoint:${name}`, guard: "none" })),
+    },
+    { id: "service:app", kind: "service", name: "app" },
+  ],
+  edges: [
+    { from: "entrypoint:web", to: "router:app" },
+    { from: "entrypoint:websecure", to: "router:app" },
+    { from: "router:app", to: "service:app" },
+  ],
+};
+
+test("selecting a host lights only the edges its ways run along, not the redirect between its entrypoints", async ({ page }) => {
+  await openWith(page, appOnBoth);
+
+  await row(page, "app").first().click();
+
+  await expect(page.locator("#edges .edge.lit")).toHaveCount(4);
+  await expect(page.locator("#edges .edge.redirect")).not.toHaveClass(/\blit\b/);
+});
+
+test("a lit box says it is pressed, the others that they are not", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await row(page, "app").first().click();
+
+  await expect(page.locator("#nodes .node.lit")).not.toHaveCount(0);
+  await expect(page.locator("#nodes .node:not(.lit)[aria-pressed=\"false\"]")).not.toHaveCount(0);
+  await expect(page.locator("#nodes .node.lit:not([aria-pressed=\"true\"])")).toHaveCount(0);
+});
+
+const expectNothingSelected = async (page: Page): Promise<void> => {
+  await expect(page.locator("#graph .lit")).toHaveCount(0);
+  await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(0);
+};
+
+test("clicking the background clears the selection", async ({ page }) => {
+  await openWithAppSelected(page);
+
+  await drawing(page).click({ position: { x: 5, y: 5 } });
+
+  await expectNothingSelected(page);
+});
+
+test("a host card's name selects its ways in the graph", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await hostCard(page, "app.example").getByRole("button", { name: "app.example", exact: true }).click();
+
+  await expectSelected(page, "app", "other");
+  await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
+});
+
+const opacityOf = (element: Locator): Promise<number> => element.evaluate((node) => Number(getComputedStyle(node).opacity));
+
+const search = (page: Page): Locator => page.getByRole("searchbox", { name: "Filter hosts" });
+
+test("the search hides the cards of the hosts it doesn't match and fades their rows", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await search(page).fill("APP");
+
+  await expect(hostCard(page, "app.example")).toBeVisible();
+  await expect(hostCard(page, "other.example")).toBeHidden();
+  await expect.poll(() => opacityOf(row(page, "other")), "row faded").toBeLessThan(1);
+  expect(await opacityOf(row(page, "app")), "row kept").toBe(1);
+  expect(await opacityOf(nodesOf(page, "entrypoint")), "entrypoint kept").toBe(1);
+});
+
+// An edge into a row the search drops leads nowhere kept: it fades with the row.
+test("the search fades the edges into and out of the rows it drops", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const edges = page.locator("#edges .edge");
+
+  await search(page).fill("app");
+
+  await expect.poll(async () => (await Promise.all((await edges.all()).map(opacityOf))).toSorted(), "other's two edges faded").toEqual([0.45, 0.45, 1, 1]);
+});
+
+// A faded row still selects, but its card is hidden: the panel says why instead of showing nothing.
+test("selecting a row the search drops says its host is hidden, until the search keeps it", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("app");
+  const note = page.locator("#pane-exposure").getByRole("status");
+
+  await row(page, "other").click();
+
+  await expect(note).toHaveText("Hidden by the search or Findings only: other.example");
+  await search(page).fill("");
+  await expect(note).toBeHidden();
+});
+
+// Enough hosts that the panel scrolls, other.example's card among the first.
+const manyHosts = {
+  nodes: [
+    ...twoHosts.nodes,
+    ...Array.from({ length: 30 }, (_, i) => ({
+      id: `router:z${String(i)}`,
+      kind: "router",
+      name: `z${String(i)}`,
+      status: "enabled",
+      hosts: [`z${String(i)}.example`],
+      ways: [{ entryPoint: "entrypoint:web", guard: "none" }],
+    })),
+  ],
+  edges: [...twoHosts.edges, ...Array.from({ length: 30 }, (_, i) => ({ from: "entrypoint:web", to: `router:z${String(i)}` }))],
+};
+
+test("the note on a hidden host comes into view, wherever the panel was scrolled", async ({ page }) => {
+  await openWith(page, manyHosts);
+  await search(page).fill("z");
+  await hostCard(page, "z29.example").scrollIntoViewIfNeeded();
+  const note = page.locator("#pane-exposure").getByRole("status");
+
+  await row(page, "other").click();
+
+  await expect(note).toHaveText("Hidden by the search or Findings only: other.example");
+  await expect(note).toBeInViewport();
+});
+
+// A refresh draws new rows and cards: the search still typed must still apply.
+test("a refresh keeps the search's filtering", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("app");
+
+  await refreshGraph(page);
+
+  await expect(hostCard(page, "other.example")).toBeHidden();
+  await expect.poll(() => opacityOf(row(page, "other")), "row faded").toBeLessThan(1);
+});
+
+// app has a warning; other is behind a login, so nothing flags it.
+const withWarning = {
+  ...twoHosts,
+  nodes: twoHosts.nodes.map((node) => (node.id === "router:other" ? { ...node, ways: [{ entryPoint: "entrypoint:web", guard: "login" }] } : node)),
+  findings: [{ level: "warning", node: "router:app", title: "Tried before a login" }],
+};
+
+test("findings only keeps the hosts with an error or a warning, and toggles back", async ({ page }) => {
+  await openWith(page, withWarning);
+  const toggle = page.getByRole("button", { name: "Findings only" });
+
+  await toggle.click();
+
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(hostCard(page, "app.example")).toBeVisible();
+  await expect(hostCard(page, "other.example")).toBeHidden();
+
+  await toggle.click();
+
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(hostCard(page, "other.example")).toBeVisible();
+});
+
+test("/ focuses the search, Escape clears it and the selection", async ({ page }) => {
+  await openWithAppSelected(page);
+
+  await page.keyboard.press("/");
+  await page.keyboard.type("other");
+  await expect(search(page)).toHaveValue("other");
+  await page.keyboard.press("Escape");
+
+  await expect(search(page)).toHaveValue("");
+  await expect(search(page)).not.toBeFocused();
+  await expect(hostCard(page, "app.example")).toBeVisible();
+  await expectNothingSelected(page);
+});
+
+test("1, 2 and 3 switch the tabs; on Trace, / focuses the URL", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const tab = (name: string): Locator => page.getByRole("tab", { name });
+
+  await page.keyboard.press("2");
+  await expect(tab("Lanes")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("3");
+  await expect(tab("Trace")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("/");
+  await expect(page.getByRole("textbox", { name: "URL" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("1");
+  await expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
+});
+
+test("the header controls name their keys for assistive technology", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await expect(search(page)).toHaveAttribute("aria-keyshortcuts", "/");
+  await expect(page.getByRole("button", { name: "Findings only" })).toHaveAttribute("aria-keyshortcuts", "f");
+  await expect(page.locator("#refresh")).toHaveAttribute("aria-keyshortcuts", "r");
+  await expect(themeButton(page)).toHaveAttribute("aria-keyshortcuts", "d");
+});
+
+test("f toggles findings only and r reloads, as their buttons do", async ({ page }) => {
+  await openWith(page, withWarning);
+
+  await page.keyboard.press("f");
+  await expect(page.getByRole("button", { name: "Findings only" })).toHaveAttribute("aria-pressed", "true");
+  await expect(hostCard(page, "other.example")).toBeHidden();
+
+  const reload = page.waitForRequest("**/api/graph", { timeout: 5000 });
+  await page.keyboard.press("r");
+  await reload;
+});
+
+const hostName = (page: Page, host: string): Locator => hostCard(page, host).getByRole("button", { name: host, exact: true });
+
+test("j and k select the next and previous host shown, focusing its card", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await page.keyboard.press("j");
+  await expect(hostName(page, "app.example")).toBeFocused();
+  await expectSelected(page, "app", "other");
+  await page.keyboard.press("j");
+  await expect(hostCard(page, "other.example")).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("k");
+  await expect(hostName(page, "app.example")).toBeFocused();
+  await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
+});
+
+test("j skips the hosts the search hides", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("other");
+  await search(page).blur();
+
+  await page.keyboard.press("j");
+
+  await expect(hostName(page, "other.example")).toBeFocused();
+});
+
+test("? opens the help with the keys; Escape closes only the help, keys wait while it is open", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("app");
+  await search(page).blur();
+  const help = page.getByRole("dialog", { name: "Keys and legend" });
+
+  await page.keyboard.press("?");
+
+  await expect(help).toBeVisible();
+  await expect(help).toContainText("Next host");
+  await page.keyboard.press("j");
+  await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(search(page)).toHaveValue("app");
+});
+
+test("the help button opens the help, its Close button closes it", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const help = page.getByRole("dialog", { name: "Keys and legend" });
+
+  await page.getByRole("button", { name: "Keys" }).click();
+  await expect(help).toBeVisible();
+  await help.getByRole("button", { name: "Close" }).click();
+
+  await expect(help).toBeHidden();
+});
+
+type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+
+const areaOf = async (element: Locator): Promise<Area> => {
+  const box = await element.boundingBox();
+  expect(box, "not drawn").not.toBeNull();
+  return box ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+
+// Zooms in at the top left corner, then drags that corner to the bottom right.
+const zoomAndDragOff = async (page: Page, area: Area): Promise<void> => {
+  await drawing(page).hover({ position: { x: 10, y: 10 } });
+  await page.mouse.wheel(0, -600);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width - 10, area.y + area.height - 10, { steps: 5 });
+  await page.mouse.up();
+};
+
+const isInside = (box: Area, area: Area): boolean => box.x >= area.x && box.x + box.width <= area.x + area.width;
+
+test("+ and - zoom about the middle, 0 fits the graph again", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const widthOf = async (node: Locator): Promise<number> => (await areaOf(node)).width;
+  const app = row(page, "app");
+  const fitted = await widthOf(app);
+
+  // A graph this small fits at the largest scale: out first, then in.
+  await page.keyboard.press("-");
+  await page.keyboard.press("-");
+  const zoomedOut = await widthOf(app);
+  expect(zoomedOut, "zoomed out").toBeLessThan(fitted);
+  await page.keyboard.press("+");
+  expect(await widthOf(app), "zoomed in").toBeGreaterThan(zoomedOut);
+  await page.keyboard.press("0");
+  expect(await widthOf(app), "fitted").toBeCloseTo(fitted, 1);
+});
+
+// Zoomed in and dragged off: the selection must come into view.
+test("selecting in the panel brings the lit boxes into view", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const area = await areaOf(drawing(page));
+  await zoomAndDragOff(page, area);
+  expect(isInside(await areaOf(row(page, "other")), area), "dragged off").toBe(false);
+
+  await hostCard(page, "other.example").getByRole("button", { name: "other.example", exact: true }).click();
+
+  expect(isInside(await areaOf(row(page, "other")), area), "row inside the drawing").toBe(true);
+});
+
+const withFinding = {
+  ...twoHosts,
+  findings: [{ level: "note", node: "router:other", title: "Public without login" }],
+};
+
+test("a finding selects its node in the graph", async ({ page }) => {
+  await openWith(page, withFinding);
+
+  await page.locator("#findings .finding").getByRole("button").click();
+
+  await expectSelected(page, "other", "app");
+});
+
+// Both hosts serve the Internet without a login: one kind of finding, twice.
+const withTwoOfAKind = {
+  ...twoHosts,
+  findings: ["app", "other"].map((name) => ({ level: "note", node: `router:${name}`, title: "Public router without login", detail: "public entrypoints: web" })),
+};
+
+test("findings of one kind are one line with their count, opening to a button per node", async ({ page }) => {
+  await openWith(page, withTwoOfAKind);
+  const group = page.locator("#findings .finding");
+
+  await expect(group).toHaveCount(1);
+  await expect(group.locator("summary")).toHaveText("Note Public router without login · 2");
+  await group.locator("summary").click();
+  await expect(group.getByRole("button")).toHaveText(["app", "other"]);
+
+  await group.getByRole("button", { name: "other" }).click();
+
+  await expectSelected(page, "other", "app");
+});
+
+// The hosts are what the tab is for; the findings explain them.
+test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
+  await openWith(page, withFinding);
+  const topOf = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.y ?? 0;
+
+  expect(await topOf(page.locator("#hosts")), "hosts above findings").toBeLessThan(await topOf(page.locator("#findings")));
+});
+
+test("a Lanes route selects its row in the graph", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  await page.locator("#pane-lanes .route").filter({ hasText: "other" }).getByRole("button").click();
+
+  await expectSelected(page, "other", "app");
+  await expect(page.getByRole("tab", { name: "Lanes" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("the wheel zooms the drawing", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await nodesOf(page, "router").boundingBox();
+
+  await drawing(page).hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, 300);
+
+  await expect.poll(async () => (await nodesOf(page, "router").boundingBox())?.width).toBeLessThan(before?.width ?? 0);
+});
+
+test("dragging the background pans the drawing", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await centreXOf(nodesOf(page, "router"));
+
+  await page.mouse.move(5, 300);
+  await page.mouse.down();
+  await page.mouse.move(105, 300, { steps: 5 });
+  await page.mouse.up();
+
+  expect((await centreXOf(nodesOf(page, "router"))) - before).toBeCloseTo(100, 0);
+});
+
+// A press whose release the drawing never sees (a context menu takes it):
+// moving the mouse afterwards without a button is no drag.
+test("moving the mouse with no button held after a lost release doesn't pan", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await centreXOf(nodesOf(page, "router"));
+
+  await drawing(page).dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true, clientX: 5, clientY: 300, buttons: 1 });
+  await page.mouse.move(5, 300);
+  await page.mouse.move(105, 300, { steps: 5 });
+
+  expect((await centreXOf(nodesOf(page, "router"))) - before).toBeCloseTo(0, 0);
+});
+
+// A router serving the Internet without a login is the main risk: its row says
+// so in its border and with a gap chip.
+const publicWithoutLogin = {
   ...chain,
-  nodes: chain.nodes.map((node) =>
-    node.kind === "router" ? { ...node, middlewares: ["strip@file", "<b>bold</b>@file"] } : node,
+  nodes: chain.nodes.map((node) => {
+    if (node.kind === "entrypoint") return { ...node, zone: "public" };
+    return node.kind === "router" ? { ...node, ways: [{ entryPoint: "entrypoint:web", guard: "none" }] } : node;
+  }),
+};
+
+// A palette colour as the browser computes it.
+const paletteColourOf = (page: Page, name: string): Promise<string> =>
+  page.evaluate((variable) => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.setProperty("color", `var(${variable})`);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, name);
+
+const dangerOf = (page: Page): Promise<string> => paletteColourOf(page, "--danger");
+
+// The header says what matters first: how many hosts the Internet reaches, the ones without a login in red.
+test("the status sums up the exposure, the hosts without a login in red", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  await expect(page.locator("#status")).toHaveText("1 host reachable from the internet, 1 without a login. 0 findings.");
+  await expect(page.locator("#status strong")).toHaveText("1 without a login");
+  expect(await page.locator("#status strong").evaluate((node) => getComputedStyle(node).color)).toBe(await dangerOf(page));
+});
+
+// The panel agrees with the graph: a note about a red row is red too, its level word included.
+test("a finding about a router drawn as a danger has a danger bar and level word", async ({ page }) => {
+  await openWith(page, { ...publicWithoutLogin, findings: [{ level: "note", node: "router:app", title: "Public router without login" }] });
+  const finding = page.locator("#findings .finding");
+  const danger = await dangerOf(page);
+
+  expect(await finding.evaluate((node) => getComputedStyle(node).borderLeftColor), "bar").toBe(danger);
+  await expect(finding.locator(".level")).toHaveText("Note");
+  expect(await finding.locator(".level").evaluate((node) => getComputedStyle(node).color), "level word").toBe(danger);
+});
+
+test("a router serving the Internet without a login is drawn as a danger", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  const router = nodesOf(page, "router");
+  await expect(router).toHaveClass(/\brisk-danger\b/);
+  await expect(router).toContainText("no login");
+});
+
+// The focus ring outranks the border a box's kind or risk gives it.
+test("a focused entrypoint or risky router shows the focus ring", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+  const focusColour = await paletteColourOf(page, "--focus");
+
+  expect(await focusedStrokeOf(nodesOf(page, "entrypoint")), "entrypoint").toBe(focusColour);
+  expect(await focusedStrokeOf(nodesOf(page, "router")), "router").toBe(focusColour);
+});
+
+const focusedStrokeOf = async (node: Locator): Promise<string> => {
+  await node.focus();
+  return node.locator(":first-child").evaluate((box) => getComputedStyle(box).stroke);
+};
+
+// Findings come with Traefik's reasons; the "<b>bold</b>" middleware name
+// (e2e/dynamic.yaml) must arrive as literal text.
+test("the Exposure tab lists findings, Traefik's errors as text", async ({ page }) => {
+  await openLoaded(page);
+
+  const findings = page.locator("#findings");
+  await expect(findings).toContainText("hell@file");
+  await expect(findings).toContainText('middleware "<b>bold</b>@file" does not exist');
+  await expect(findings.locator("b")).toHaveCount(0);
+});
+
+// The entrypoint's own middleware runs first: a chip badged ep, before the router's.
+const publicWithEntryPointMiddleware = {
+  ...publicWithoutLogin,
+  nodes: publicWithoutLogin.nodes.map((node) =>
+    node.kind === "router" ? { ...node, middlewares: ["headers@file"], entryPointMiddlewares: 1 } : node,
   ),
 };
 
-const clickRouter = async (page: Page): Promise<void> => {
-  const graph = page.locator("#graph");
-  await graph.click({ position: await centreOf(page, await settledScreenshot(graph), routerGreen) });
-};
+test("the Exposure tab lists each host with its risk, its ways in and their gates", async ({ page }) => {
+  await openWith(page, publicWithEntryPointMiddleware);
 
-// Details visible, ready for a test of what hides them.
-const openWithRouterSelected = async (page: Page): Promise<void> => {
-  await openWith(page, chain);
-  await clickRouter(page);
-  await expect(page.locator("#details")).toBeVisible();
-};
-
-test("clicking a router shows its details, Traefik's names as text", async ({ page }) => {
-  await openWith(page, chainWithMiddlewares);
-
-  await clickRouter(page);
-
-  const details = page.locator("#details");
-  await expect(details).toBeVisible();
-  await expect(details).toContainText("app");
-  await expect(details).toContainText("enabled");
-  await expect(details).toContainText("strip@file");
-  await expect(details).toContainText("<b>bold</b>@file");
-  await expect(details.locator("b")).toHaveCount(0);
+  const card = page.locator("#hosts .host-card");
+  await expect(card).toHaveClass(/\brisk-danger\b/);
+  await expect(card).toContainText("any host");
+  await expect(card).toContainText("Internet, web");
+  await expect(card.locator(".chip.ep")).toContainText("headers");
+  await expect(card.locator(".chip.gap")).toContainText("no login");
 });
 
-// Status is shown by colour: selecting a router must not repaint it.
-test("a clicked router keeps its status colour", async ({ page }) => {
-  await openWith(page, chain);
-  const graph = page.locator("#graph");
-  const before = await centreOf(page, await settledScreenshot(graph), routerGreen);
-
-  await clickRouter(page);
-
-  const after = await centreOf(page, await settledScreenshot(graph), routerGreen);
-  expect(after.x, "router no longer green").toBeCloseTo(before.x, 0);
-});
-
-test("clicking the background hides the details", async ({ page }) => {
-  await openWithRouterSelected(page);
-
-  await page.locator("#graph").click({ position: { x: 5, y: 5 } });
-
-  await expect(page.locator("#details")).toBeHidden();
-});
-
-// Centre of the pixels in exactly this colour (a node's fill).
-// Screenshot pixels are CSS pixels at Desktop Chrome's device scale factor of 1.
-const centreOf = async (page: Page, screenshot: Buffer, colour: Rgb): Promise<{ x: number; y: number }> => {
-  const { width, indexes } = await pixelsIn(page, screenshot, colour);
-  expect(indexes.length, `no pixels in rgb(${colour.join(", ")})`).toBeGreaterThan(0);
-  return { x: mean(indexes.map((i) => i % width)), y: mean(indexes.map((i) => Math.floor(i / width))) };
+// Lanes: each entrypoint's routers as Traefik tries them, with priority and rule as text.
+const chainWithRule = {
+  ...chain,
+  nodes: chain.nodes.map((node) =>
+    node.kind === "router" ? { ...node, rule: "Host(`<b>app</b>.example`)", priority: "1000", tls: true } : node,
+  ),
 };
 
-const mean = (values: readonly number[]): number => values.reduce((sum, v) => sum + v, 0) / values.length;
+test("the Lanes tab lists each entrypoint's routers with priority, rule and notes", async ({ page }) => {
+  await openWith(page, chainWithRule);
 
-// Share of node-coloured pixels the two screenshots have in common
-// (intersection over union). Compares node positions and sizes only: label
-// text is grey/black and may be anti-aliased differently between draws.
-const nodeAreaOverlap = async (page: Page, first: Buffer, second: Buffer): Promise<number> => {
-  const [inFirst, inSecond] = await Promise.all([nodePixelSet(page, first), nodePixelSet(page, second)]);
-  const inBoth = [...inFirst].filter((i) => inSecond.has(i)).length;
-  const inEither = inFirst.size + inSecond.size - inBoth;
-  return inEither === 0 ? 0 : inBoth / inEither;
-};
+  await page.getByRole("tab", { name: "Lanes" }).click();
 
-const nodePixelCount = async (page: Page, screenshot: Buffer): Promise<number> =>
-  (await nodePixelSet(page, screenshot)).size;
+  const lane = page.locator("#pane-lanes .lane");
+  await expect(lane.locator("h3")).toContainText("web");
+  const route = lane.locator(".route");
+  await expect(route.locator(".priority")).toHaveText("Priority 1000");
+  await expect(route).toContainText("1000");
+  await expect(route).toContainText("Host(`<b>app</b>.example`)");
+  await expect(route).toContainText("TLS");
+  await expect(route.locator("b")).toHaveCount(0);
+});
 
-const nodePixelSet = async (page: Page, screenshot: Buffer): Promise<ReadonlySet<number>> =>
-  new Set((await pixelsIn(page, screenshot, "any node colour")).indexes);
+test("a Lanes entry that redirects says where first, and disabled routers sit under their own heading", async ({ page }) => {
+  await openWith(page, {
+    nodes: [
+      { id: "entrypoint:plain", kind: "entrypoint", name: "plain", redirectTo: "entrypoint:web" },
+      ...chain.nodes,
+      { id: "router:off", kind: "router", name: "off", status: "disabled" },
+    ],
+    edges: [...chain.edges, { from: "entrypoint:web", to: "router:off" }],
+  });
 
-// One exact colour (a node's fill), or any node colour: saturated, unlike the
-// grey/black labels, edges and background.
-type PixelColour = Rgb | "any node colour";
+  await page.getByRole("tab", { name: "Lanes" }).click();
 
-// The indexes of the pixels in this colour. Decoded in the browser, which has
-// the PNG codec, so only the matches come back instead of one value per pixel.
-const pixelsIn = (
-  page: Page,
-  screenshot: Buffer,
-  colour: PixelColour,
-): Promise<{ width: number; indexes: readonly number[] }> =>
-  page.evaluate(
-    async ([base64, wanted]) => {
-      const decode = async (png: string): Promise<{ width: number; pixels: Uint8ClampedArray }> => {
-        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))]));
-        const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
-        context?.drawImage(image, 0, 0);
-        const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? new Uint8ClampedArray();
-        return { width: image.width, pixels };
-      };
-      const isWanted = (rgb: Uint8ClampedArray): boolean =>
-        wanted === "any node colour"
-          ? Math.max(...rgb) - Math.min(...rgb) > 60
-          : rgb.every((value, channel) => value === wanted[channel]);
-      const { width, pixels } = await decode(base64);
-      const pixelIndexes = Array.from({ length: pixels.length / 4 }, (_, i) => i);
-      return { width, indexes: pixelIndexes.filter((i) => isWanted(pixels.subarray(i * 4, i * 4 + 3))) };
+  const lanes = page.locator("#pane-lanes .lane");
+  await expect(lanes.filter({ hasText: "plain" }).locator(".redirect")).toHaveText("Redirects everything to web");
+  await expect(lanes.filter({ hasText: "web" }).locator(".route, .disabled-heading")).toHaveText([/app/, "Disabled", /off/]);
+});
+
+// Trace: where a URL arriving on an entrypoint goes, as /api/trace says.
+const traced = {
+  hops: [
+    {
+      entryPoint: "entrypoint:web",
+      outcome: "routed",
+      entryPointMiddlewares: ["<i>headers</i>@file"],
+      routers: [{ router: "router:<b>app</b>", middlewares: ["strip@file"] }],
+      service: "service:app",
+      servers: ["http://10.0.0.2:80"],
+      candidates: ["router:by-header@file"],
     },
-    [screenshot.toString("base64"), colour] as const,
-  );
-
-// Cytoscape draws in animation frames (and labels may wait for fonts): only a
-// screenshot that equals the next one shows the finished drawing.
-const settledScreenshot = async (locator: Locator): Promise<Buffer> => {
-  const settled = Promise.withResolvers<Buffer>();
-  await expect(async () => {
-    const first = await locator.screenshot();
-    const second = await locator.screenshot();
-    expect(first.equals(second)).toBe(true);
-    settled.resolve(second);
-  }).toPass({ timeout: 10_000 });
-  return settled.promise;
+  ],
 };
+
+const routeTrace = async (page: Page): Promise<void> => {
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+};
+
+const traceOn = async (page: Page, entryPoint: string, url: string): Promise<void> => {
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByLabel("Entrypoint").selectOption({ label: entryPoint });
+  await page.getByLabel("URL").fill(url);
+  await page.getByRole("button", { name: "Trace", exact: true }).click();
+};
+
+test("the Trace tab offers the graph's entrypoints", async ({ page }) => {
+  await openWith(page, { ...chain, nodes: [...chain.nodes, { id: "entrypoint:lan", kind: "entrypoint", name: "lan" }] });
+
+  await page.getByRole("tab", { name: "Trace" }).click();
+
+  await expect(page.getByLabel("Entrypoint").locator("option")).toHaveText([/lan/, /web/]);
+});
+
+test("a trace that finds no router is shown as a warning, one stopped on purpose as a note", async ({ page }) => {
+  await openWith(page, chain);
+  const answer = async (outcome: string): Promise<void> => {
+    await page.route("**/api/trace?**", (route) => route.fulfill({ json: { hops: [{ entryPoint: "entrypoint:web", outcome, rejectedBy: "x" }] } }));
+  };
+
+  await answer("not found");
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
+  await expect(page.locator("#trace-result .hop")).toHaveClass(/tone-warn/);
+
+  await answer("rejected");
+  await page.getByRole("button", { name: "Trace", exact: true }).click();
+  await expect(page.locator("#trace-result .hop")).toHaveClass(/tone-note/);
+});
+
+test("the Trace tab asks Go where the URL goes on the chosen entrypoint", async ({ page }) => {
+  await openWith(page, chain);
+  const asked = page.waitForRequest("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await traceOn(page, "web · Unknown reach", "http://app.example/a b");
+
+  const query = new URL((await asked).url()).searchParams;
+  expect([query.get("entrypoint"), query.get("url")]).toEqual(["web", "http://app.example/a b"]);
+});
+
+test("the Trace tab shows the verdict and the path taken, Traefik's names as text", async ({ page }) => {
+  await openWith(page, chain);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
+
+  const hop = page.locator("#trace-result .hop");
+  await expect(hop.locator(".verdict")).toHaveText("Reaches app");
+  await expect(hop.locator(".step")).toHaveText([/web/, /<b>app<\/b>/, /app.*http:\/\/10\.0\.0\.2:80/]);
+  await expect(page.locator("#trace-status")).toHaveText("Reaches app.");
+  await expect(hop.locator(".chip.ep")).toContainText("<i>headers</i>");
+  await expect(hop).toContainText("by-header@file is tried first");
+  await expect(hop.locator("b, i")).toHaveCount(0);
+});
+
+test("a URL Go rejects shows why, not the trace of before", async ({ page }) => {
+  await openWith(page, chain);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
+  await page.unroute("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ status: 400, body: "invalid URL" }));
+
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
+
+  await expect(page.locator("#trace-status")).toHaveText("Not traced: the URL or the entrypoint is not valid");
+  await expect(page.locator("#trace-result .hop")).toHaveCount(0);
+});
+
+test("a trace lights the path it takes in the graph", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const toApp = { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: "router:app" }], service: "service:app" }] };
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: toApp }));
+
+  await traceOn(page, "web · Internet", "http://app.example/");
+
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
+  await expectSelected(page, "app", "other");
+  await expect(nodesOf(page, "service").filter({ hasText: "app" })).toHaveClass(/\blit\b/);
+});
+
+// e2e/dynamic.yaml: timeline on websecure passes /api/v1 on to its child timeline-1955.
+test("a trace against the real Traefik follows a parent router to its child", async ({ page }) => {
+  await openLoaded(page);
+  await page.getByRole("tab", { name: "Trace" }).click();
+  const websecure = await page.getByLabel("Entrypoint").locator("option", { hasText: "websecure" }).textContent();
+
+  await traceOn(page, websecure ?? "", "http://lonepine.localhost/api/v1/users");
+
+  const hop = page.locator("#trace-result .hop");
+  await expect(hop.locator(".verdict")).toHaveText("Reaches delorean@file");
+  await expect(hop.locator(".step")).toHaveText([/websecure/, /^timeline@file/, /^timeline-1955@file/, /^delorean@file/]);
+});
+
+// A host card's way in traces its host: run at once when the URL is exact.
+const publicApp = {
+  ...publicWithoutLogin,
+  nodes: [
+    ...publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, hosts: ["app.example"] } : node)),
+    { id: "service:other", kind: "service", name: "other" },
+  ],
+};
+
+test("tracing a host card's way in runs the trace of its URL on its entrypoint", async ({ page }) => {
+  await openWith(page, publicApp);
+  const asked = page.waitForRequest("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await page.locator("#hosts .via").getByRole("button", { name: "Trace" }).click();
+
+  const query = new URL((await asked).url()).searchParams;
+  expect([query.get("entrypoint"), query.get("url")]).toEqual(["web", "http://app.example/"]);
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
+});
+
+test("t traces the selected host's first way in", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await row(page, "other").click();
+  const asked = page.waitForRequest("**/api/trace?**");
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await page.keyboard.press("t");
+
+  const query = new URL((await asked).url()).searchParams;
+  expect([query.get("entrypoint"), query.get("url")]).toEqual(["web", "http://other.example/"]);
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("tracing a way in to any host leaves the host for the user to fill in", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await page.locator("#hosts .via").getByRole("button", { name: "Trace" }).click();
+
+  await expect(page.getByLabel("URL")).toBeFocused();
+  await expect(page.getByLabel("URL")).toHaveValue("http:///");
+  // A trace says "Tracing…" at once, before the URL field could get the focus.
+  await expect(page.locator("#trace-status")).toHaveText("");
+  await expect(page.locator("#trace-result .hop")).toHaveCount(0);
+});
+
+// Answers traces of slow.example only once released, any other at once.
+const holdSlowTraces = async (page: Page): Promise<(value: undefined) => void> => {
+  const { promise: released, resolve: release } = Promise.withResolvers<undefined>();
+  const other = { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", service: "service:other" }] };
+  await page.route("**/api/trace?**", async (route) => {
+    const isSlow = route.request().url().includes("slow.example");
+    await (isSlow ? released : undefined);
+    await route.fulfill({ json: isSlow ? traced : other });
+  });
+  return release;
+};
+
+// Lets the page handle an answer that has arrived.
+const settle = async (page: Page): Promise<void> => {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+};
+
+test("a slower earlier trace never replaces the trace asked for after it", async ({ page }) => {
+  await openWith(page, publicApp);
+  const release = await holdSlowTraces(page);
+  await traceOn(page, "web · Internet", "http://slow.example/");
+  await page.getByRole("tab", { name: "Exposure" }).click();
+  await page.locator("#hosts .via").getByRole("button", { name: "Trace" }).click();
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches other");
+  const slowAnswer = page.waitForResponse(/slow\.example/);
+
+  release(undefined);
+  await slowAnswer;
+  await settle(page);
+
+  await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches other");
+});
+
+test("a trace answered after a refresh is not shown for the new data", async ({ page }) => {
+  await openWith(page, publicApp);
+  const release = await holdSlowTraces(page);
+  await traceOn(page, "web · Internet", "http://slow.example/");
+  await refreshGraph(page);
+  const slowAnswer = page.waitForResponse(/slow\.example/);
+
+  release(undefined);
+  await slowAnswer;
+  await settle(page);
+
+  await expect(page.locator("#trace-result .hop")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Trace", exact: true })).toBeEnabled();
+});
+
+// The panel beside the graph has three views; one shows at a time.
+test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
+  await openWith(page, chain);
+  const tab = (name: string): Locator => page.getByRole("tab", { name });
+
+  await expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Exposure");
+
+  await tab("Lanes").click();
+
+  await expect(tab("Lanes")).toHaveAttribute("aria-selected", "true");
+  await expect(tab("Exposure")).toHaveAttribute("aria-selected", "false");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Lanes");
+});
+
+test("the arrow keys move between the tabs and switch the view", async ({ page }) => {
+  await openWith(page, chain);
+
+  await page.getByRole("tab", { name: "Exposure" }).focus();
+  await page.keyboard.press("ArrowLeft");
+
+  const trace = page.getByRole("tab", { name: "Trace" });
+  await expect(trace).toBeFocused();
+  await expect(trace).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName("Trace");
+});
+
+const widthOf = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.width ?? 0;
+
+// The graph keeps about two thirds, the panel the rest, beside it.
+test("on a wide screen the graph takes about two thirds, the panel the rest on its right", async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await openWith(page, chain);
+
+  const [graph, panel] = [page.locator("#graph"), page.locator("#panel")];
+  const share = (await widthOf(graph)) / 1500;
+  expect(share, "graph share of the width").toBeGreaterThan(0.6);
+  expect(share, "graph share of the width").toBeLessThan(0.7);
+  expect((await panel.boundingBox())?.x ?? 0, "panel right of the graph").toBeGreaterThanOrEqual(await widthOf(graph));
+});
+
+const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const box = await locator.boundingBox();
+  expect(box, "not drawn").not.toBeNull();
+  return box ?? { x: 0, y: 0, width: 0, height: 0 };
+};
+
+// The boxes look alike at a glance: a key above the graph tells them apart.
+test("a legend above the graph names the kinds of boxes", async ({ page }) => {
+  await openWith(page, chain);
+
+  const legend = page.locator("#legend");
+  await expect(legend).toContainText("Entrypoint");
+  await expect(legend).toContainText("Router with its middleware gates");
+  await expect(legend).toContainText("Service");
+  expect((await boxOf(legend)).y, "above the drawing").toBeLessThan((await boxOf(drawing(page))).y);
+});
+
+// On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
+test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, chain);
+  const [panel, handle] = [page.locator("#panel"), page.getByRole("button", { name: "Details" })];
+
+  const sheet = await boxOf(panel);
+  expect(sheet.width, "full width").toBe(400);
+  expect(sheet.height, "42 % of the height").toBeCloseTo(336, -1);
+  expect(sheet.y + sheet.height, "at the bottom").toBeCloseTo(800, 0);
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  expect((await boxOf(handle)).height, "a target of at least 28px").toBeGreaterThanOrEqual(28);
+
+  await handle.click();
+
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => (await panel.boundingBox())?.height).toBeGreaterThan(600);
+});
+
+test("the expanded sheet leaves the header and its buttons uncovered", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, chain);
+
+  await page.getByRole("button", { name: "Details" }).click();
+
+  const header = await boxOf(page.locator("header"));
+  expect((await boxOf(page.locator("#panel"))).y).toBeGreaterThanOrEqual(header.y + header.height);
+  await expect(page.locator("#refresh")).toBeEnabled();
+  await page.locator("#refresh").click({ trial: true });
+});
+
+test("on a wide screen the panel has no sheet handle", async ({ page }) => {
+  await openWith(page, chain);
+
+  await expect(page.getByRole("button", { name: "Details" })).toBeHidden();
+});
 
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
@@ -294,24 +1069,505 @@ const warnings = async (page: Page): Promise<readonly string[]> =>
   (await page.consoleMessages()).filter((m) => m.type() === "warning").map((m) => m.text());
 
 // Old data must not pass for current: after a failed refresh nothing stale stays visible.
-test("a failed refresh clears the graph and the problem list", async ({ page }) => {
+test("a failed refresh clears the graph, the findings and the hosts", async ({ page }) => {
   await openLoaded(page);
   await page.route("**/api/graph", answer502);
 
   await page.locator("#refresh").click();
 
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
-  await expect(page.locator("#problems li")).toHaveCount(0);
-  expect(await nodePixelCount(page, await settledScreenshot(page.locator("#graph"))), "graph still drawn").toBe(0);
+  await expect(page.locator("#findings li")).toHaveCount(0);
+  await expect(page.locator("#hosts .host-card")).toHaveCount(0);
+  await expect(nodesOf(page), "graph still drawn").toHaveCount(0);
 });
 
-// The selected node may be gone after a reload: its details must not stay.
-test("a refresh hides the details", async ({ page }) => {
-  await openWithRouterSelected(page);
+// The selected boxes may be gone after a reload: the selection must not stay.
+test("a refresh clears the selection", async ({ page }) => {
+  await openWithAppSelected(page);
 
   await page.route("**/api/graph", answer502);
   await page.locator("#refresh").click();
 
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
-  await expect(page.locator("#details")).toBeHidden();
+  await expectNothingSelected(page);
+});
+
+// WCAG 2.1 contrast of an element's text against the first background
+// behind it; the browser's white when nothing paints one.
+const contrastOf = (element: Locator): Promise<number> =>
+  element.evaluate((node) => {
+    const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).map(Number);
+    const isOpaque = (css: string): boolean => (channels(css)[3] ?? 1) > 0;
+    const backgroundOf = (at: Element | null): number[] =>
+      at === null
+        ? [255, 255, 255]
+        : isOpaque(getComputedStyle(at).backgroundColor)
+          ? channels(getComputedStyle(at).backgroundColor)
+          : backgroundOf(at.parentElement);
+    const linear = (value: number): number => {
+      const share = value / 255;
+      return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([red = 0, green = 0, blue = 0]: number[]): number =>
+      0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    const [lighter = 0, darker = 0] = [luminance(channels(getComputedStyle(node).color)), luminance(backgroundOf(node))].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  });
+
+const illegible = async (texts: readonly Locator[]): Promise<readonly string[]> => {
+  const ratios = await Promise.all(texts.map(contrastOf));
+  const names = await Promise.all(texts.map((text) => text.evaluate((node) => node.outerHTML.slice(0, 60))));
+  return names.filter((_, index) => (ratios[index] ?? 0) < 4.5);
+};
+
+// Every theme on either system: a chosen theme must hold up against the
+// system's opposite, the native controls included.
+const legibilityCases = (["light", "dark"] as const).flatMap((colorScheme) =>
+  (["system", "light", "dark"] as const).map((theme) => ({ colorScheme, theme })),
+);
+
+// The theme a visit starts with, as if chosen on an earlier one.
+const storeTheme = async (page: Page, theme: string): Promise<void> => {
+  await page.addInitScript((stored) => {
+    localStorage.setItem("graefik-theme", stored);
+  }, theme);
+};
+
+const headerAndPanelText = (page: Page): readonly Locator[] => [
+  page.locator("h1"),
+  page.locator("#status"),
+  page.locator("#refresh"),
+  themeButton(page),
+  search(page),
+  page.getByRole("tab", { name: "Lanes" }),
+  page.locator("#findings li").first(),
+  ...[0, 1, 2].map((index) => page.locator("#findings .level").nth(index)),
+  hostName(page, "app.example"),
+];
+
+// A finding in each tone: app's red row, a warning on a service, a note on other's plain row.
+const inEveryTone = {
+  ...withWarning,
+  findings: [
+    ...withWarning.findings,
+    { level: "warning", node: "service:other", title: "A warning" },
+    { level: "note", node: "router:other", title: "A note" },
+  ],
+};
+
+const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
+  page.getByRole("button", { name: "Findings only" }),
+  page.locator("#help-title"),
+  page.locator("#help-dialog dd").first(),
+  page.locator("#help-dialog kbd").first(),
+  page.locator("#help-dialog .chip.role-redirect"),
+  page.locator("#help-close"),
+];
+
+// A line's or shape's colour against the background it is drawn on (WCAG 1.4.11 asks 3:1).
+const graphicContrastOf = (element: Locator, property: "stroke" | "fill"): Promise<number> =>
+  element.evaluate((node, paint) => {
+    const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).map(Number);
+    const isOpaque = (css: string): boolean => (channels(css)[3] ?? 1) > 0;
+    const backgroundOf = (at: Element | null): number[] =>
+      at === null
+        ? [255, 255, 255]
+        : isOpaque(getComputedStyle(at).backgroundColor)
+          ? channels(getComputedStyle(at).backgroundColor)
+          : backgroundOf(at.parentElement);
+    const linear = (value: number): number => {
+      const share = value / 255;
+      return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([red = 0, green = 0, blue = 0]: number[]): number =>
+      0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    const background = backgroundOf(document.querySelector("#graph"));
+    const [lighter = 0, darker = 0] = [luminance(channels(getComputedStyle(node)[paint])), luminance(background)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  }, property);
+
+const belowThreeToOne = (ratios: Readonly<Record<string, number>>): readonly (readonly [string, number])[] =>
+  Object.entries(ratios).filter(([, ratio]) => ratio < 3);
+
+(["light", "dark"] as const).forEach((colorScheme) => {
+  test.describe(`on a ${colorScheme} system`, () => {
+    test.use({ colorScheme });
+
+    test("the graph's edges, arrowheads and plain box borders stand out from its background (WCAG 1.4.11)", async ({ page }) => {
+      await openWith(page, chain);
+
+      const ratios = {
+        edge: await graphicContrastOf(page.locator("#edges .edge").first(), "stroke"),
+        arrowhead: await graphicContrastOf(page.locator("#arrow path"), "fill"),
+        router: await graphicContrastOf(nodesOf(page, "router").locator("rect").first(), "stroke"),
+        service: await graphicContrastOf(nodesOf(page, "service").locator("rect").first(), "stroke"),
+      };
+
+      expect(belowThreeToOne(ratios)).toEqual([]);
+    });
+  });
+});
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("header and panel text is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, inEveryTone);
+      expect(await isDark(page), "the theme in effect").toBe(theme === "dark" || (theme === "system" && colorScheme === "dark"));
+
+      expect(await illegible(headerAndPanelText(page))).toEqual([]);
+    });
+
+    test("the pressed Findings only button and the help are legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, withWarning);
+      expect(await isDark(page), "the theme in effect").toBe(theme === "dark" || (theme === "system" && colorScheme === "dark"));
+      await page.getByRole("button", { name: "Findings only" }).click();
+      await page.locator("#help").click();
+
+      expect(await illegible(pressedButtonAndHelpText(page))).toEqual([]);
+    });
+  });
+});
+
+// The header bar: the title, what was loaded, then the controls.
+test("the header reads title, status, search with its key, Findings only, Reload, theme, help", async ({ page }) => {
+  await openLoaded(page);
+
+  const lines = (await page.locator("header").innerText()).split("\n").map((line) => line.trim()).filter(Boolean);
+
+  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "Findings only", "Reload", "Theme: system", "? Keys"]);
+  await expect(page.getByRole("button", { name: "Reload" })).toHaveAttribute("aria-keyshortcuts", "r");
+});
+
+const themeButton = (page: Page): Locator => page.getByRole("button", { name: /^Theme: / });
+
+// Dark when the page's ground is closer to black than to white.
+const isDark = (page: Page): Promise<boolean> =>
+  page.locator("body").evaluate((body) => {
+    const [red = 0, green = 0, blue = 0] = (getComputedStyle(body).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+    return red + green + blue < (3 * 255) / 2;
+  });
+
+// Clicks the theme button once, to the theme it names; whether the page is dark then.
+const chooseTheme = async (page: Page, label: string): Promise<boolean> => {
+  await themeButton(page).click();
+  await expect(themeButton(page)).toHaveText(label);
+  return isDark(page);
+};
+
+test("the theme button cycles system, light, dark and the page follows", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openLoaded(page);
+
+  expect(await chooseTheme(page, "Theme: light")).toBe(false);
+  expect(await chooseTheme(page, "Theme: dark")).toBe(true);
+  expect(await chooseTheme(page, "Theme: system")).toBe(false);
+});
+
+test("a light theme stays light on a dark system", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openLoaded(page);
+  expect(await isDark(page), "the system's dark").toBe(true);
+
+  await themeButton(page).click();
+
+  await expect(themeButton(page)).toHaveText("Theme: light");
+  expect(await isDark(page)).toBe(false);
+});
+
+// A browser may refuse the page its storage: the theme still changes, only it isn't kept.
+test("with storage refused the theme button still works, without errors", async ({ page }) => {
+  // Settles when the page throws, or with undefined once it closes without having thrown.
+  const thrown = page.waitForEvent("pageerror").then(
+    (error) => error.message,
+    () => undefined,
+  );
+  await page.addInitScript({ content: refusedStorage });
+  await openLoaded(page);
+
+  await themeButton(page).click();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.close();
+  expect(await thrown).toBeUndefined();
+});
+
+const refusedStorage = `Object.defineProperty(window, "localStorage", {
+  get() { throw new DOMException("storage refused", "SecurityError"); },
+});`;
+
+test("d chooses the next theme, as its button does", async ({ page }) => {
+  await openLoaded(page);
+
+  await page.keyboard.press("d");
+
+  await expect(themeButton(page)).toHaveText("Theme: light");
+});
+
+test("a chosen theme is kept across a reload, the button naming it", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openLoaded(page);
+  await chooseTheme(page, "Theme: light");
+  await chooseTheme(page, "Theme: dark");
+
+  await page.reload();
+  await expectLoaded(page);
+
+  await expect(themeButton(page)).toHaveText("Theme: dark");
+  expect(await isDark(page)).toBe(true);
+});
+
+// Before the app's module runs (it runs after the first paint), so a page
+// never flashes the system's theme first: without the module at all here.
+test("a chosen theme applies before the app runs", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openLoaded(page);
+  await chooseTheme(page, "Theme: light");
+  await chooseTheme(page, "Theme: dark");
+  await page.route("**/ui/dist/shell/app.js", (route) => route.abort());
+
+  await page.reload();
+
+  expect(await isDark(page)).toBe(true);
+});
+
+const heightsOf = (elements: Locator): Promise<readonly number[]> =>
+  elements.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().height));
+
+// The lines an element's text is laid out on, by the tops of its text boxes.
+const linesOf = (element: Locator): Promise<number> =>
+  element.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+  });
+
+const topsOf = (elements: Locator): Promise<readonly number[]> =>
+  elements.evaluateAll((all) => all.map((element) => Math.round(element.getBoundingClientRect().top)));
+
+// The logo is drawn by the stylesheet, not an <img>: the page has no images,
+// so any image would be injected markup (see the test on Traefik names).
+test("the header shows the logo before the title", async ({ page }) => {
+  await openLoaded(page);
+
+  const logo = await page.locator("h1").evaluate((title) => getComputedStyle(title, "::before").backgroundImage);
+  expect(logo).toContain("/ui/favicon.svg");
+});
+
+// On a phone the theme button names only the theme, so the buttons fit one line.
+test("on a phone the header's buttons share one line, the theme button naming only the theme", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLoaded(page);
+
+  await expect(themeButton(page)).toHaveAccessibleName("Theme: system");
+  expect(await themeButton(page).innerText()).toBe("System");
+  expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
+});
+
+const middlesOf = (elements: Locator): Promise<readonly number[]> =>
+  elements.evaluateAll((all) =>
+    all.map((element) => {
+      const box = element.getBoundingClientRect();
+      return Math.round(box.top + box.height / 2);
+    }),
+  );
+
+// On a desktop the header is one bar: title, status, search and buttons side by side.
+[1100, 1400].forEach((width) => {
+  test(`at ${String(width)}px the header keeps everything on one line`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openLoaded(page);
+
+    const middles = await middlesOf(page.locator("header > :visible"));
+    expect(Math.max(...middles) - Math.min(...middles), `vertical middles ${middles.join(" ")}`).toBeLessThanOrEqual(2);
+  });
+});
+
+// Between phone and desktop the header wraps as a whole rather than squeezing
+// its parts: no button breaks its label, the status keeps to two lines.
+[800, 1024].forEach((width) => {
+  test(`at ${String(width)}px the header wraps without breaking a label`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openLoaded(page);
+
+    expect(new Set(await heightsOf(page.locator("header button:visible"))).size, "buttons of one height").toBe(1);
+    expect(await linesOf(page.locator("#status")), "status lines").toBeLessThanOrEqual(2);
+    expect(await page.locator("header").evaluate((node) => node.scrollWidth <= node.clientWidth), "nothing runs off").toBe(true);
+  });
+});
+
+// WCAG 2.5.8: a target is at least 24 CSS pixels each way.
+test("every button in the panel is at least 24px tall", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  const heights = await page.locator("#hosts button, #findings button").evaluateAll((buttons) =>
+    buttons.map((button) => Math.round(button.getBoundingClientRect().height)),
+  );
+
+  expect(heights.length).toBeGreaterThan(1);
+  expect(heights.filter((height) => height < 24)).toEqual([]);
+});
+
+test("a finding of a kind found once is named by its title and its node", async ({ page }) => {
+  await openWith(page, withWarning);
+
+  await expect(page.locator("#findings .finding").getByRole("button", { name: /Tried before a login.*app/ })).toHaveCount(1);
+});
+
+// Secondary text: the notes and numbers the panel sets in the muted ink.
+const withSecondaryText = {
+  ...publicWithoutLogin,
+  nodes: publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, rule: "Host(`app.example`)", priority: "1000", tls: true } : node)),
+  findings: [{ level: "note", node: "router:app", title: "Public router without login", detail: "public entrypoints: web" }],
+};
+
+const secondaryText = (page: Page): readonly Locator[] =>
+  ["#findings .finding p", "#hosts .via span", ".lane h3 span", ".route .priority", ".route small", "#hidden-note"].map((selector) =>
+    page.locator(selector).first(),
+  );
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`secondary text on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, withSecondaryText);
+
+      expect(await illegible(secondaryText(page))).toEqual([]);
+    });
+  });
+});
+
+// The trace's verdict, steps and notes, and the legend.
+const traceAndLegendText = (page: Page): readonly Locator[] =>
+  ["#legend span", "#trace-result .hop .verdict", "#trace-result .step small", "#trace-result .hop > small"].map((selector) =>
+    page.locator(selector).first(),
+  );
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`trace and legend text on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, chain);
+      await routeTrace(page);
+      await traceOn(page, "web · Unknown reach", "http://app.example/");
+      await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
+
+      expect(await illegible(traceAndLegendText(page))).toEqual([]);
+    });
+  });
+});
+
+// Text drawn in the graph against the fill of the box it sits in (the first rect of its node).
+const nodeTextContrasts = (page: Page): Promise<readonly number[]> =>
+  page.locator("#nodes .node text").evaluateAll((texts) => {
+    const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).map(Number);
+    const linear = (value: number): number => {
+      const share = value / 255;
+      return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([red = 0, green = 0, blue = 0]: number[]): number => 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    const fillOf = (element: Element | null): number => luminance(channels(element === null ? "0 0 0" : getComputedStyle(element).fill));
+    return texts.map((text) => {
+      const [lighter = 0, darker = 0] = [fillOf(text), fillOf(text.closest(".node")?.querySelector("rect") ?? null)].sort((x, y) => y - x);
+      return (lighter + 0.05) / (darker + 0.05);
+    });
+  });
+
+const belowAA = (ratios: readonly number[]): readonly number[] => ratios.filter((ratio) => ratio < 4.5);
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`graph text on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible against its box (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, publicWithoutLogin);
+
+      const ratios = await nodeTextContrasts(page);
+
+      expect(ratios.length).toBeGreaterThan(3);
+      expect(belowAA(ratios)).toEqual([]);
+    });
+  });
+});
+
+// Faded is still text: 0.45 keeps the ink of a box at about 3:1 on the paper.
+test("what a selection or the filter fades stays at least 45% opaque", async ({ page }) => {
+  await openWith(page, withWarning);
+  await row(page, "app").click();
+  const opacityOf = (node: Locator): Promise<number> => node.evaluate((element) => Number(getComputedStyle(element).opacity));
+
+  expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
+
+  await page.getByRole("button", { name: "Findings only" }).click();
+  await drawing(page).click({ position: { x: 5, y: 5 } });
+
+  expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
+});
+
+// The graph fills the window; a window that changes size gets it fitted again, unless the user moved the view.
+test("resizing the window fits an untouched graph again", async ({ page }) => {
+  await openWith(page, chain);
+  const before = await nodesOf(page, "router").boundingBox();
+
+  await page.setViewportSize({ width: 700, height: 500 });
+
+  await expect.poll(async () => (await nodesOf(page, "router").boundingBox())?.width).not.toBe(before?.width);
+});
+
+test("resizing the window leaves a view the user zoomed alone", async ({ page }) => {
+  await openWith(page, chain);
+  await drawing(page).hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, 300);
+  const zoomed = await page.locator("#viewport").getAttribute("transform");
+
+  await page.setViewportSize({ width: 700, height: 500 });
+  await page.waitForTimeout(300);
+
+  expect(await page.locator("#viewport").getAttribute("transform")).toBe(zoomed);
+});
+
+test("a pill's text fits inside the pill", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  const overflows = await page.locator("#nodes .pill-text").evaluateAll((texts) =>
+    texts.flatMap((text) => {
+      const pill = text.previousElementSibling?.getBoundingClientRect();
+      return pill !== undefined && text.getBoundingClientRect().width > pill.width ? [text.textContent] : [];
+    }),
+  );
+
+  expect(overflows).toEqual([]);
+});
+
+test("the Trace button of a way in to any host is named so", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  await expect(page.locator("#hosts .via").getByRole("button", { name: "Trace any host on web" })).toHaveCount(1);
+});
+
+// SVG focus doesn't scroll anything: the view itself brings a focused box in.
+const rightEdgeOf = async (locator: Locator): Promise<number> => {
+  const box = await locator.boundingBox();
+  return box === null ? 0 : box.x + box.width;
+};
+
+test("tabbing to a box beyond the edge pans it into view", async ({ page }) => {
+  await openWith(page, chain);
+  await drawing(page).hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, -1500);
+  const service = nodesOf(page, "service");
+  const edge = await rightEdgeOf(drawing(page));
+  expect(await rightEdgeOf(service), "starts off screen").toBeGreaterThan(edge);
+
+  await service.focus();
+
+  expect(await rightEdgeOf(service)).toBeLessThanOrEqual(edge);
 });

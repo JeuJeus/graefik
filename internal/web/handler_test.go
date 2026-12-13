@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -43,12 +44,279 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_RouterMatchSettings_AreInJSON(t *testing.T) {
+	router := graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}
+	g := graph.Graph{Nodes: []graph.Node{{ID: router, Rule: "Hots(`a.example`)", RuleError: `unknown matcher "Hots": invalid rule`, Priority: 1000, TLS: true}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"router:a@file","kind":"router","name":"a@file","rule":"Hots(` + "`a.example`" + `)",` +
+		`"ruleError":"unknown matcher \"Hots\": invalid rule","priority":"1000","tls":true}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// The UI marks the leading middlewares that come from the entrypoint.
+func TestGetGraph_EntryPointMiddlewareCount_IsInJSON(t *testing.T) {
+	router := graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}
+	g := graph.Graph{Nodes: []graph.Node{{ID: router, Middlewares: []string{"lan-allow@file", "auth@file"}, EntryPointMiddlewares: 1}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"router:a@file","kind":"router","name":"a@file","middlewares":["lan-allow@file","auth@file"],"entryPointMiddlewares":1}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_RouterHostsAndPaths_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{{
+		ID:    graph.NodeID{Kind: graph.KindRouter, Name: "a@file"},
+		Hosts: graph.Hosts{Names: []string{"a.example"}, Patterns: []string{"^b"}, Any: true},
+		Paths: graph.Paths{Values: []string{"/api"}, Patterns: []string{"^/v1"}, Any: true},
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file",` +
+		`"hosts":["a.example"],"hostPatterns":["^b"],"anyHost":true,"paths":["/api"],"pathPatterns":["^/v1"],"anyPath":true}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// A child's effective hosts are sent even when empty: then no request reaches it.
+func TestGetGraph_ChildEffectiveHosts_AreInJSON(t *testing.T) {
+	reached, unreachable := graph.Hosts{Names: []string{"a.example"}}, graph.Hosts{}
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}, EffectiveHosts: &reached},
+		{ID: graph.NodeID{Kind: graph.KindRouter, Name: "b@file"}, EffectiveHosts: &unreachable},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file","effectiveHosts":{"hosts":["a.example"]}},` +
+		`{"id":"router:b@file","kind":"router","name":"b@file","effectiveHosts":{}}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// An open way is spelled out: the UI never has to read an empty guard.
+// The router of an entrypoint redirect is marked.
+func TestGetGraph_RouterWaysAndEntryPointRedirect_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{{
+		ID:   graph.NodeID{Kind: graph.KindRouter, Name: "a@file"},
+		Ways: []graph.Way{{EntryPoint: "web", Guard: graph.GuardNone}, {EntryPoint: "websecure", Guard: graph.GuardLogin}},
+	}, {
+		ID:                 graph.NodeID{Kind: graph.KindRouter, Name: "web-to-websecure@internal"},
+		EntryPointRedirect: true,
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file",` +
+		`"ways":[{"entryPoint":"entrypoint:web","guard":"none"},{"entryPoint":"entrypoint:websecure","guard":"login"}]},` +
+		`{"id":"router:web-to-websecure@internal","kind":"router","name":"web-to-websecure@internal","entryPointRedirect":true}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_EntryPointZones_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "public"}, Zone: graph.ZonePublic, ZoneSource: graph.ZoneSourceConfigured},
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "web"}, Zone: graph.ZoneUnknown},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"entrypoint:public","kind":"entrypoint","name":"public","zone":"public","zoneSource":"configured"},` +
+		`{"id":"entrypoint:web","kind":"entrypoint","name":"web","zone":"unknown"}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_EntryPointSettings_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "web"}, Address: ":80", RedirectTo: "websecure"},
+		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "websecure"}, Address: ":443", Middlewares: []string{"lan-allow@file"}},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"entrypoint:web","kind":"entrypoint","name":"web","address":":80","redirectTo":"entrypoint:websecure"},` +
+		`{"id":"entrypoint:websecure","kind":"entrypoint","name":"websecure","middlewares":["lan-allow@file"],"address":":443"}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_Middlewares_AreListedBesideTheGraph(t *testing.T) {
+	g := graph.Graph{Middlewares: []graph.Middleware{
+		{Name: "lan-allow@file", Type: "ipallowlist", Status: graph.StatusEnabled, SourceRanges: []string{"10.0.0.0/8"}},
+		{Name: "auth@file", Type: "basicauth", Status: graph.StatusEnabled},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"middlewares":[` +
+		`{"name":"lan-allow@file","type":"ipallowlist","status":"enabled","sourceRanges":["10.0.0.0/8"]},` +
+		`{"name":"auth@file","type":"basicauth","status":"enabled"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// The UI shows a chain's members; roles are resolved through them.
+func TestGetGraph_ChainMembers_AreInJSON(t *testing.T) {
+	g := graph.Graph{Middlewares: []graph.Middleware{
+		{Name: "secure@file", Type: "chain", Chain: []string{"auth@file", "strip@file"}, Role: graph.RoleOther},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"middlewares":[` +
+		`{"name":"secure@file","type":"chain","chain":["auth@file","strip@file"],"role":"other"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_MiddlewareRoles_AreInJSON(t *testing.T) {
+	g := graph.Graph{Middlewares: []graph.Middleware{
+		{Name: "lan-allow@file", Type: "ipallowlist", Role: graph.RoleAllow},
+		{Name: "gone@file", Role: graph.RoleMissing},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"middlewares":[` +
+		`{"name":"lan-allow@file","type":"ipallowlist","role":"allow"},` +
+		`{"name":"gone@file","type":"","role":"missing"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_PrecedenceTies_AreListedApartFromTies(t *testing.T) {
+	g := graph.Graph{RouterOrders: []graph.RouterOrder{{
+		EntryPoint: "web", Routers: []string{"app@docker", "app@file"},
+		PrecedenceTies: []graph.Tie{{First: "app@docker", Second: "app@file"}},
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"routerOrders":[` +
+		`{"entryPoint":"entrypoint:web","routers":["router:app@docker","router:app@file"],` +
+		`"precedenceTies":[{"first":"router:app@docker","second":"router:app@file"}]}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
+	g := graph.Graph{RouterOrders: []graph.RouterOrder{
+		{EntryPoint: "web", Routers: []string{"plain@file"}},
+		{
+			EntryPoint: "web", TLS: true, Routers: []string{"api@file", "app@file"},
+			Ties: []graph.Tie{{First: "api@file", Second: "app@file"}},
+		},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"routerOrders":[` +
+		`{"entryPoint":"entrypoint:web","routers":["router:plain@file"]},` +
+		`{"entryPoint":"entrypoint:web","tls":true,"routers":["router:api@file","router:app@file"],"ties":[{"first":"router:api@file","second":"router:app@file"}]}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_ChildOrders_AreListedPerParent(t *testing.T) {
+	g := graph.Graph{ChildOrders: []graph.ChildOrder{{
+		Parent: "parent@file", Routers: []string{"a@file", "b@file"},
+		Ties: []graph.Tie{{First: "a@file", Second: "b@file"}},
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"childOrders":[` +
+		`{"parent":"router:parent@file","routers":["router:a@file","router:b@file"],"ties":[{"first":"router:a@file","second":"router:b@file"}]}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// A finding names the node it concerns; only router findings name a router.
+func TestGetGraph_Findings_NameTheirNode(t *testing.T) {
+	g := graph.Graph{Findings: []graph.Finding{
+		{Level: graph.LevelNote, Node: graph.NodeID{Kind: graph.KindRouter, Name: "app@file"}, Router: "app@file", Title: "t"},
+		{Level: graph.LevelNote, Node: graph.NodeID{Kind: graph.KindService, Name: "unused@file"}, Title: "u"},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"findings":[` +
+		`{"level":"note","node":"router:app@file","router":"app@file","title":"t"},` +
+		`{"level":"note","node":"service:unused@file","title":"u"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_Findings_AreListedBesideTheGraph(t *testing.T) {
+	g := graph.Graph{Findings: []graph.Finding{{
+		Check: graph.CheckStatus, Level: graph.LevelError, Node: graph.NodeID{Kind: graph.KindRouter, Name: "app@file"}, Router: "app@file",
+		Hosts: graph.Hosts{Names: []string{"a.example"}, Patterns: []string{`^b\.`}, Any: true},
+		Title: "Router disabled", Detail: `the service "<x>" does not exist`,
+	}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[],"edges":[],"findings":[{"check":"status","level":"error","node":"router:app@file","router":"app@file",` +
+		`"hosts":["a.example"],"hostPatterns":["^b\\."],"anyHost":true,` +
+		`"title":"Router disabled","detail":"the service \"\u003cx\u003e\" does not exist"}]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestGetGraph_ServiceServersAndStatus_AreInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{
+		{ID: graph.NodeID{Kind: graph.KindService, Name: "app@file"}, Servers: []string{"http://10.0.0.5:8080"}, Status: graph.StatusEnabled},
+	}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[` +
+		`{"id":"service:app@file","kind":"service","name":"app@file","servers":["http://10.0.0.5:8080"],"status":"enabled"}],` +
+		`"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // Error details (e.g. internal hostnames) go to the server log, never to the client.
 func TestGetGraph_SourceFails_Returns502WithoutDetails(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	failing := func(context.Context) (graph.Graph, error) {
-		return graph.Graph{}, errors.New("dial tcp traefik.internal:8080: connection refused")
+	failing := func(context.Context) (web.Snapshot, error) {
+		return web.Snapshot{}, errors.New("dial tcp traefik.internal:8080: connection refused")
 	}
 
 	rec := get(t, web.NewHandler(failing, logger, options()), "/api/graph")
@@ -93,9 +361,9 @@ func TestAllResponses_CarrySecurityHeaders(t *testing.T) {
 // A slow Traefik must end in the designed 502, not in a request that runs
 // until the server's write deadline drops the connection.
 func TestGetGraph_SourceExceedsFetchTimeout_Returns502(t *testing.T) {
-	hanging := func(ctx context.Context) (graph.Graph, error) {
+	hanging := func(ctx context.Context) (web.Snapshot, error) {
 		<-ctx.Done()
-		return graph.Graph{}, ctx.Err()
+		return web.Snapshot{}, ctx.Err()
 	}
 	handler := web.NewHandler(hanging, discardLogger(), web.Options{FetchTimeout: 50 * time.Millisecond, AllowedHosts: []string{"example.com"}})
 
@@ -167,10 +435,10 @@ func TestGetGraph_ConcurrentRequests_ShareOneFetch(t *testing.T) {
 	const requests = 5
 	var calls atomic.Int32
 	release := make(chan struct{})
-	blocking := func(context.Context) (graph.Graph, error) {
+	blocking := func(context.Context) (web.Snapshot, error) {
 		calls.Add(1)
 		<-release
-		return graph.Graph{}, nil
+		return web.Snapshot{}, nil
 	}
 	var arrived atomic.Int32
 	handler := web.NewHandler(blocking, discardLogger(), options())
@@ -203,13 +471,13 @@ func TestGetGraph_ConcurrentRequests_ShareOneFetch(t *testing.T) {
 // started it went away.
 func TestGetGraph_FirstClientLeaves_OthersStillGetGraph(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
-	blocking := func(ctx context.Context) (graph.Graph, error) {
+	blocking := func(ctx context.Context) (web.Snapshot, error) {
 		close(started)
 		select {
 		case <-release:
-			return graph.Graph{}, nil
+			return web.Snapshot{}, nil
 		case <-ctx.Done():
-			return graph.Graph{}, ctx.Err()
+			return web.Snapshot{}, ctx.Err()
 		}
 	}
 	handler := web.NewHandler(blocking, discardLogger(), options())
@@ -251,8 +519,72 @@ func request(t *testing.T, path string) *http.Request {
 	return httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
 }
 
-func staticSource(g graph.Graph) web.GraphSource {
-	return func(context.Context) (graph.Graph, error) { return g, nil }
+func TestGetTrace_RoutedRequest_IsTracedAsJSON(t *testing.T) {
+	rec := get(t, web.NewHandler(routingSource(tracedRouting()), discardLogger(), options()),
+		"/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/x"))
+
+	want := `{"hops":[{"entryPoint":"entrypoint:web","outcome":"routed",` +
+		`"routers":[{"router":"router:app@file","middlewares":["headers@file"]}],` +
+		`"service":"service:app@file","servers":["http://10.0.0.1:80"]}]}` + "\n"
+	if rec.Code != http.StatusOK || rec.Body.String() != want {
+		t.Errorf("status %d, body =\n%s\nwant\n%s", rec.Code, rec.Body.String(), want)
+	}
+}
+
+// Bad input is the client's fault: a 400 with a fixed message that never
+// echoes the input back.
+func TestGetTrace_BadInput_IsABadRequest(t *testing.T) {
+	for _, tt := range []struct{ name, query, message string }{
+		{"unknown entrypoint", "entrypoint=<x>&url=" + url.QueryEscape("http://a.example/"), "unknown entrypoint\n"},
+		{"no entrypoint", "url=" + url.QueryEscape("http://a.example/"), "unknown entrypoint\n"},
+		{"not http", "entrypoint=web&url=" + url.QueryEscape("file:///etc/passwd"), "invalid URL\n"},
+		{"no url", "entrypoint=web", "invalid URL\n"},
+		{"url too long", "entrypoint=web&url=" + url.QueryEscape("http://a.example/"+strings.Repeat("a", 2048)), "URL too long\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := get(t, web.NewHandler(routingSource(tracedRouting()), discardLogger(), options()), "/api/trace?"+tt.query)
+
+			if rec.Code != http.StatusBadRequest || rec.Body.String() != tt.message {
+				t.Errorf("status %d, body %q, want 400 %q", rec.Code, rec.Body.String(), tt.message)
+			}
+		})
+	}
+}
+
+// As for the graph, details of a failed fetch stay in the server log.
+func TestGetTrace_TraefikUnavailable_IsABadGatewayWithoutDetails(t *testing.T) {
+	failing := func(context.Context) (web.Snapshot, error) {
+		return web.Snapshot{}, errors.New("dial tcp traefik.internal:8080: connection refused")
+	}
+
+	rec := get(t, web.NewHandler(failing, discardLogger(), options()), "/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/"))
+
+	if rec.Code != http.StatusBadGateway || rec.Body.String() != "routing data unavailable\n" {
+		t.Errorf("status %d, body %q, want 502 routing data unavailable", rec.Code, rec.Body.String())
+	}
+}
+
+// tracedRouting is one router for a.example on web, with a service.
+func tracedRouting() graph.Routing {
+	return graph.Routing{
+		Routers: []graph.Router{{
+			Name: "app@file", Provider: "file", EntryPoints: []string{"web"}, Status: graph.StatusEnabled,
+			Rule: "Host(`a.example`)", Priority: 10, Middlewares: []string{"headers@file"}, Service: "app@file",
+		}},
+		EntryPoints: []graph.EntryPoint{{Name: "web"}},
+		Middlewares: []graph.Middleware{{Name: "headers@file", Type: "headers"}},
+		Services:    []graph.Service{{Name: "app@file", Servers: []string{"http://10.0.0.1:80"}}},
+	}
+}
+
+// routingSource serves a snapshot holding just routing.
+func routingSource(routing graph.Routing) web.Source {
+	return func(context.Context) (web.Snapshot, error) { return web.Snapshot{Routing: routing}, nil }
+}
+
+// staticSource serves a snapshot holding just g.
+func staticSource(g graph.Graph) web.Source {
+	return func(context.Context) (web.Snapshot, error) { return web.Snapshot{Graph: g}, nil }
 }
 
 func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }

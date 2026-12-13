@@ -1,0 +1,5 @@
+displayName: Stand-in bouncer
+type: middleware
+import: github.com/e2e/crowdsec
+summary: Passes every request on. Only gives the e2e setup a middleware whose plugin key says "crowdsec", without downloading the real plugin.
+testData: {}

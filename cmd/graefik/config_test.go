@@ -12,26 +12,30 @@ func TestLoadConfig_ValidValues(t *testing.T) {
 		want config
 	}{
 		"only API URL set uses safe defaults": {
-			env: map[string]string{"TRG_TRAEFIK_API_URL": "http://traefik:8080"},
+			env: map[string]string{"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080"},
 			want: config{
 				TraefikAPIURL:  "http://traefik:8080",
 				ListenAddr:     "127.0.0.1:8080",
 				TraefikTimeout: 5 * time.Second,
 				AllowedHosts:   []string{"localhost", "127.0.0.1", "::1"},
+				// No entrypoint is declared public: zones are inferred only.
+				PublicEntryPoints: []string{},
 			},
 		},
 		"all set uses given values": {
 			env: map[string]string{
-				"TRG_TRAEFIK_API_URL": "http://traefik:8080",
-				"TRG_LISTEN_ADDR":     ":9000",
-				"TRG_TRAEFIK_TIMEOUT": "2s",
-				"TRG_ALLOWED_HOSTS":   "graph.internal, localhost",
+				"GRAEFIK_TRAEFIK_API_URL":    "http://traefik:8080",
+				"GRAEFIK_LISTEN_ADDR":        ":9000",
+				"GRAEFIK_TRAEFIK_TIMEOUT":    "2s",
+				"GRAEFIK_ALLOWED_HOSTS":      "graph.internal, localhost",
+				"GRAEFIK_PUBLIC_ENTRYPOINTS": "public, ,websecure",
 			},
 			want: config{
-				TraefikAPIURL:  "http://traefik:8080",
-				ListenAddr:     ":9000",
-				TraefikTimeout: 2 * time.Second,
-				AllowedHosts:   []string{"graph.internal", "localhost"},
+				TraefikAPIURL:     "http://traefik:8080",
+				ListenAddr:        ":9000",
+				TraefikTimeout:    2 * time.Second,
+				AllowedHosts:      []string{"graph.internal", "localhost"},
+				PublicEntryPoints: []string{"public", "websecure"},
 			},
 		},
 	}
@@ -52,10 +56,10 @@ func TestLoadConfig_ValidValues(t *testing.T) {
 func TestLoadConfig_InvalidValues_ReturnError(t *testing.T) {
 	tests := map[string]map[string]string{
 		"missing API URL":               {},
-		"unparseable timeout":           {"TRG_TRAEFIK_API_URL": "http://traefik:8080", "TRG_TRAEFIK_TIMEOUT": "soon"},
-		"zero timeout":                  {"TRG_TRAEFIK_API_URL": "http://traefik:8080", "TRG_TRAEFIK_TIMEOUT": "0s"},
-		"exposed without allowed hosts": {"TRG_TRAEFIK_API_URL": "http://traefik:8080", "TRG_LISTEN_ADDR": ":9000"},
-		"negative timeout":              {"TRG_TRAEFIK_API_URL": "http://traefik:8080", "TRG_TRAEFIK_TIMEOUT": "-1s"},
+		"unparseable timeout":           {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_TRAEFIK_TIMEOUT": "soon"},
+		"zero timeout":                  {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_TRAEFIK_TIMEOUT": "0s"},
+		"exposed without allowed hosts": {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_LISTEN_ADDR": ":9000"},
+		"negative timeout":              {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_TRAEFIK_TIMEOUT": "-1s"},
 	}
 	for name, env := range tests {
 		t.Run(name, func(t *testing.T) {

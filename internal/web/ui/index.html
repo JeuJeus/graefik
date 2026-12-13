@@ -5,26 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Graefik</title>
   <link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">
-  <!-- The id tells Cytoscape its rules are present, so it doesn't inject an
-       inline <style> (blocked by our CSP); the rule itself is in style.css. -->
-  <link id="__________cytoscape_stylesheet" rel="stylesheet" href="/ui/style.css">
-  <script type="module" src="/ui/dist/app.js"></script>
+  <link rel="stylesheet" href="/ui/style.css">
+  <script src="/ui/dist/shell/stored-theme.js"></script>
+  <script type="module" src="/ui/dist/shell/app.js"></script>
 </head>
 <body>
   <header>
     <h1>Graefik</h1>
-    <button id="refresh" type="button">Refresh</button>
-    <span id="status" role="status"></span>
+    <p id="status" role="status"></p>
+    <label class="search"><kbd class="keys-only">/</kbd><input id="search" type="search" aria-keyshortcuts="/" placeholder="Filter hosts" aria-label="Filter hosts"></label>
+    <button id="findings-only" type="button" aria-keyshortcuts="f" aria-pressed="false">Findings only</button>
+    <button id="refresh" type="button" aria-keyshortcuts="r">Reload</button>
+    <button id="theme" type="button" aria-keyshortcuts="d" aria-label="Theme: system"><span class="wide-only">Theme: </span><span id="theme-name">system</span></button>
+    <button id="help" type="button" aria-keyshortcuts="?"><span class="keys-only"><kbd>?</kbd> Keys</span><span class="touch-only">Legend</span></button>
   </header>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title">Keys and legend</h2>
+    <section class="keys-only">
+      <h3>Keyboard</h3>
+      <dl id="help-keys"></dl>
+    </section>
+    <section>
+      <h3>Middleware chips</h3>
+      <ul class="chip-legend">
+        <li><span class="chip role-allow">allow</span> IP allow-list</li>
+        <li><span class="chip role-ban">ban</span> Ban list</li>
+        <li><span class="chip role-login">login</span> Login (forward or basic auth)</li>
+        <li><span class="chip role-redirect">redirect</span> Redirect</li>
+        <li><span class="chip role-missing">missing</span> Middleware Traefik doesn't have</li>
+        <li><span class="chip gap">no login</span> No login on this way in</li>
+        <li><span class="chip gap gap-danger">no login</span> No login, reachable from the Internet</li>
+        <li><span class="chip twice">twice</span> Runs twice (entrypoint and router)</li>
+      </ul>
+    </section>
+    <button id="help-close" type="button">Close</button>
+  </dialog>
   <div id="layout">
-    <main id="graph"></main>
-    <aside>
-      <section id="details" hidden>
-        <h2 id="details-title"></h2>
-        <dl id="details-rows"></dl>
-      </section>
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
+    <main id="graph">
+      <div id="legend" aria-hidden="true">
+        <span><i class="swatch entrypoint"></i>Entrypoint</span>
+        <span><i class="swatch router"></i>Router with its middleware gates</span>
+        <span><i class="swatch service"></i>Service</span>
+      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Routing graph">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z"/>
+          </marker>
+        </defs>
+        <g id="viewport"><g id="edges"></g><g id="nodes"></g></g>
+      </svg>
+    </main>
+    <aside id="panel" aria-label="Details">
+      <button type="button" class="sheet-handle" aria-expanded="false" aria-controls="panel">Details</button>
+      <div role="tablist" aria-label="Views">
+        <button type="button" role="tab" id="tab-exposure" aria-selected="true" aria-controls="pane-exposure">Exposure</button>
+        <button type="button" role="tab" id="tab-lanes" aria-selected="false" aria-controls="pane-lanes" tabindex="-1">Lanes</button>
+        <button type="button" role="tab" id="tab-trace" aria-selected="false" aria-controls="pane-trace" tabindex="-1">Trace</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-exposure" aria-labelledby="tab-exposure">
+        <p id="hidden-note" role="status" hidden></p>
+        <h2>Hosts, worst first</h2>
+        <div id="hosts"></div>
+        <h2>Findings</h2>
+        <ul id="findings"></ul>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-lanes" aria-labelledby="tab-lanes" hidden></div>
+      <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden>
+        <form id="trace-form">
+          <label>Entrypoint <select id="trace-entrypoint"></select></label>
+          <label>URL <input id="trace-url" type="url" required placeholder="https://app.example/path"></label>
+          <button type="submit">Trace</button>
+        </form>
+        <p id="trace-status" role="status"></p>
+        <div id="trace-result"></div>
+      </div>
     </aside>
   </div>
 </body>

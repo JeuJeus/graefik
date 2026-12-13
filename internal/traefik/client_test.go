@@ -2,6 +2,7 @@ package traefik_test
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/traefik"
@@ -30,6 +33,7 @@ func TestRouters_SinglePage_ReturnsRoutersWithEffectiveEntryPoints(t *testing.T)
 
 	want := []graph.Router{{
 		Name:        "web@docker",
+		Provider:    "docker",
 		EntryPoints: []string{"web", "websecure"},
 		Service:     "app@docker",
 		Status:      graph.StatusEnabled,
@@ -37,7 +41,9 @@ func TestRouters_SinglePage_ReturnsRoutersWithEffectiveEntryPoints(t *testing.T)
 	assertRouters(t, got, want)
 }
 
-// Traefik qualifies names without "@provider" with the router's own provider.
+// Traefik qualifies names without "@provider" with the router's own provider;
+// the router keeps it for references the domain qualifies later (entrypoint
+// middlewares).
 func TestRouters_UnqualifiedNames_AreQualifiedWithRouterProvider(t *testing.T) {
 	server := fakeTraefik(t, `[{
 		"name": "api-v1@myprovider",
@@ -53,6 +59,7 @@ func TestRouters_UnqualifiedNames_AreQualifiedWithRouterProvider(t *testing.T) {
 
 	want := []graph.Router{{
 		Name:        "api-v1@myprovider",
+		Provider:    "myprovider",
 		Middlewares: []string{"strip@myprovider", "auth@file"},
 		Service:     "v1@myprovider",
 		Parents:     []string{"api@file"},
@@ -62,12 +69,258 @@ func TestRouters_UnqualifiedNames_AreQualifiedWithRouterProvider(t *testing.T) {
 	assertRouters(t, got, want)
 }
 
+func TestRouters_MatchSettings_AreReturnedWithTLSAsFlag(t *testing.T) {
+	server := fakeTraefik(t, `[
+		{"name": "secure@file", "provider": "file", "rule": "Host(\u0060a.example\u0060)", "priority": 1000, "tls": {"certResolver": "le"}},
+		{"name": "plain@file", "provider": "file", "rule": "PathPrefix(\u0060/\u0060)", "priority": 15, "ruleSyntax": "v2"}
+	]`)
+
+	got := mustRouters(t, server)
+
+	want := []graph.Router{
+		{Name: "secure@file", Provider: "file", Rule: "Host(`a.example`)", Priority: 1000, TLS: true, Status: graph.StatusUnknown},
+		{Name: "plain@file", Provider: "file", RuleSyntax: "v2", Rule: "PathPrefix(`/`)", Priority: 15, Status: graph.StatusUnknown},
+	}
+	assertRouters(t, got, want)
+}
+
+// Entrypoint middlewares stay as configured: an unqualified name belongs to
+// the provider of each router using the entrypoint, not to one fixed provider.
+func TestEntryPoints_ReturnsAddressRawMiddlewaresAndRedirectTarget(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "web", "address": ":80", "transport": {"lifeCycle": {"graceTimeOut": "10s"}},
+		 "http": {"redirections": {"entryPoint": {"to": "websecure", "scheme": "https", "permanent": true}}}},
+		{"name": "websecure", "address": ":443", "http": {"middlewares": ["lan-allow", "headers@file"]}},
+		{"name": "metrics", "address": ":8082"}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	want := []graph.EntryPoint{
+		{Name: "web", Address: ":80", RedirectTo: "websecure", RedirectScheme: "https"},
+		{Name: "websecure", Address: ":443", Middlewares: []string{"lan-allow", "headers@file"}},
+		{Name: "metrics", Address: ":8082"},
+	}
+	if !slices.EqualFunc(got, want, entryPointsEqual) {
+		t.Errorf("entrypoints = %+v, want %+v", got, want)
+	}
+}
+
+// The redirect scheme picks the handler the redirected request reaches on its
+// target entrypoint: TLS routers for https, the others for http.
+func TestEntryPoints_ReturnsRedirectScheme(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "web", "address": ":80",
+		 "http": {"redirections": {"entryPoint": {"to": "alt", "scheme": "http", "permanent": true}}}}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	if len(got) != 1 || got[0].RedirectScheme != "http" {
+		t.Errorf("entrypoints = %+v, want web with redirect scheme http", got)
+	}
+}
+
+// Request options as the API reports them (apifacts): sanitizePath always,
+// encodeQuerySemicolons only when set. A missing sanitizePath is off, as
+// Traefik reads it (v3.8.1 server_entrypoint_tcp.go).
+func TestEntryPoints_ReturnsRequestOptions(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "web", "http": {"sanitizePath": true}},
+		{"name": "raw", "http": {"sanitizePath": false, "encodeQuerySemicolons": true}},
+		{"name": "bare"}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	want := []graph.RequestOptions{{SanitizePath: true}, {EncodeQuerySemicolons: true}, {}}
+	if gotOptions := lo.Map(got, func(ep graph.EntryPoint, _ int) graph.RequestOptions { return ep.Request }); !slices.Equal(gotOptions, want) {
+		t.Errorf("request options = %+v, want %+v", gotOptions, want)
+	}
+}
+
+// encodedCharacters is reported only when set, and then without the allow
+// fields that are false (apifacts): each of those denies its character.
+func TestEntryPoints_ReturnsDeniedEncodedCharacters(t *testing.T) {
+	server := fakeList(t, "/api/entrypoints", `[
+		{"name": "strict", "http": {"encodedCharacters": {
+			"allowEncodedBackSlash": true, "allowEncodedNullCharacter": true, "allowEncodedSemicolon": true,
+			"allowEncodedPercent": true, "allowEncodedQuestionMark": true, "allowEncodedHash": true}}},
+		{"name": "strictest", "http": {"encodedCharacters": {}}},
+		{"name": "default", "http": {}}
+	]`)
+
+	got, err := newClient(t, server).EntryPoints(t.Context())
+	if err != nil {
+		t.Fatalf("EntryPoints: unexpected error: %v", err)
+	}
+
+	want := [][]byte{[]byte("/"), []byte("/\\\x00;%?#"), nil}
+	if gotDenied := lo.Map(got, func(ep graph.EntryPoint, _ int) []byte { return ep.DeniedEncodedCharacters }); !slices.EqualFunc(gotDenied, want, slices.Equal) {
+		t.Errorf("denied encoded characters = %q, want %q", gotDenied, want)
+	}
+}
+
+// An ipStrategy that reads the client from X-Forwarded-For (depth, excludedIPs)
+// lets the client choose the address the allow-list sees.
+func TestMiddlewares_AllowListReadingForwardedFor_IsMarked(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "plain@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"]}},
+		{"name": "depth@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"], "ipStrategy": {"depth": 1}}},
+		{"name": "excluded@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"], "ipStrategy": {"excludedIPs": ["1.2.3.4"]}}},
+		{"name": "remote@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"], "ipStrategy": {"ipv6Subnet": 64}}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []bool{false, true, true, false}
+	if marked := lo.Map(got, func(m graph.Middleware, _ int) bool { return m.ReadsForwardedFor }); !slices.Equal(marked, want) {
+		t.Errorf("reads X-Forwarded-For = %v, want %v", marked, want)
+	}
+}
+
+// Middleware config holds credentials (basicAuth hashes, header tokens,
+// forwardAuth URLs, plugin API keys); only allowlisted fields may come out.
+func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "lan-allow@file", "provider": "file", "type": "ipallowlist", "status": "enabled",
+		 "ipAllowList": {"sourceRange": ["10.0.0.0/8", "192.168.0.0/16"], "ipStrategy": {"depth": 1}}, "usedBy": ["a@file"]},
+		{"name": "auth@file", "provider": "file", "type": "basicauth", "status": "enabled",
+		 "basicAuth": {"users": ["admin:SECRET-HASH"], "realm": "SECRET-REALM"}},
+		{"name": "headers@file", "provider": "file", "type": "headers", "status": "warning",
+		 "headers": {"customRequestHeaders": {"Authorization": "Bearer SECRET-TOKEN"}}},
+		{"name": "sso@docker", "provider": "docker", "type": "forwardauth", "status": "disabled",
+		 "forwardAuth": {"address": "https://user:SECRET-PASSWORD@auth.internal/verify"}, "error": ["SECRET-ERROR"]},
+		{"name": "crowdsec@docker", "provider": "docker", "type": "crowdsec-bouncer-traefik-plugin", "status": "enabled",
+		 "plugin": {"crowdsec-bouncer-traefik-plugin": {"crowdsecLapiKey": "SECRET-KEY"}}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatalf("Middlewares: unexpected error: %v", err)
+	}
+
+	want := []graph.Middleware{
+		{Name: "lan-allow@file", Type: "ipallowlist", Status: graph.StatusEnabled, SourceRanges: []string{"10.0.0.0/8", "192.168.0.0/16"}},
+		{Name: "auth@file", Type: "basicauth", Status: graph.StatusEnabled},
+		{Name: "headers@file", Type: "headers", Status: graph.StatusWarning},
+		{Name: "sso@docker", Type: "forwardauth", Status: graph.StatusDisabled},
+		{Name: "crowdsec@docker", Type: "crowdsec-bouncer-traefik-plugin", Status: graph.StatusEnabled},
+	}
+	if !slices.EqualFunc(got, want, middlewaresEqual) {
+		t.Errorf("middlewares = %+v, want %+v", got, want)
+	}
+	if dump := fmt.Sprintf("%#v", got); strings.Contains(dump, "SECRET") {
+		t.Errorf("middlewares leak a secret: %s", dump)
+	}
+}
+
+// A parent router's path rewrites change the path its children see; the
+// fields that describe them are allowlisted, nothing else of their config.
+func TestMiddlewares_ReturnsPathRewrites(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "strip@file", "type": "stripprefix", "status": "enabled",
+		 "stripPrefix": {"prefixes": ["/a", "/b"]}},
+		{"name": "strip-regex@file", "type": "stripprefixregex", "status": "enabled",
+		 "stripPrefixRegex": {"regex": ["^/v[0-9]+"]}},
+		{"name": "replace@file", "type": "replacepath", "status": "enabled", "replacePath": {"path": "/new"}},
+		{"name": "replace-regex@file", "type": "replacepathregex", "status": "enabled",
+		 "replacePathRegex": {"regex": "^/old/(.*)", "replacement": "/new/$1"}},
+		{"name": "add@file", "type": "addprefix", "status": "enabled", "addPrefix": {"prefix": "/added"}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatalf("Middlewares: unexpected error: %v", err)
+	}
+
+	want := []graph.PathRewrite{
+		{Prefixes: []string{"/a", "/b"}},
+		{Regexes: []string{"^/v[0-9]+"}},
+		{Path: "/new"},
+		{Regex: "^/old/(.*)", Replacement: "/new/$1"},
+		{Prefix: "/added"},
+	}
+	rewrites := lo.Map(got, func(m graph.Middleware, _ int) graph.PathRewrite { return m.PathRewrite })
+	if fmt.Sprintf("%+v", rewrites) != fmt.Sprintf("%+v", want) {
+		t.Errorf("path rewrites = %+v, want %+v", rewrites, want)
+	}
+}
+
+// Traefik qualifies a chain's members with the chain's provider, as it does a
+// router's middlewares.
+func TestMiddlewares_ReturnsChainMembersQualified(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "secure@docker", "provider": "docker", "type": "chain", "status": "enabled",
+		 "chain": {"middlewares": ["auth", "strip@file"]}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatalf("Middlewares: unexpected error: %v", err)
+	}
+
+	want := []string{"auth@docker", "strip@file"}
+	if len(got) != 1 || !slices.Equal(got[0].Chain, want) {
+		t.Errorf("middlewares = %+v, want one chain of %v", got, want)
+	}
+}
+
+// A server URL may carry credentials (http://user:password@host); they are
+// stripped, and a URL too broken to strip them from, or without "//" so that
+// they hide in its opaque part, is left out.
+func TestServices_ReturnsServerURLsWithoutCredentials(t *testing.T) {
+	server := fakeList(t, "/api/http/services", `[
+		{"name": "app@docker", "provider": "docker", "type": "loadbalancer", "status": "enabled",
+		 "loadBalancer": {"servers": [
+			{"url": "http://10.0.0.5:8080"},
+			{"url": "https://user:SECRET-PASSWORD@10.0.0.6/base"},
+			{"url": "http://user:SECRET-BROKEN@[::1"},
+			{"url": "user:SECRET-OPAQUE@backend:8080"},
+			{"url": "http:user:SECRET-NO-SLASHES@backend"}
+		 ]},
+		 "serverStatus": {"http://10.0.0.5:8080": "UP"}, "usedBy": ["a@docker"]},
+		{"name": "canary@file", "provider": "file", "type": "weighted", "status": "warning",
+		 "weighted": {"services": [{"name": "app@docker", "weight": 1}]}},
+		{"name": "noop@internal", "provider": "internal", "status": "enabled"}
+	]`)
+
+	got, err := newClient(t, server).Services(t.Context())
+	if err != nil {
+		t.Fatalf("Services: unexpected error: %v", err)
+	}
+
+	want := []graph.Service{
+		{Name: "app@docker", Servers: []string{"http://10.0.0.5:8080", "https://10.0.0.6/base"}, Status: graph.StatusEnabled},
+		{Name: "canary@file", Status: graph.StatusWarning},
+		{Name: "noop@internal", Status: graph.StatusEnabled},
+	}
+	if !slices.EqualFunc(got, want, servicesEqual) {
+		t.Errorf("services = %+v, want %+v", got, want)
+	}
+	if dump := fmt.Sprintf("%#v", got); strings.Contains(dump, "SECRET") {
+		t.Errorf("services leak a secret: %s", dump)
+	}
+}
+
 func TestRouters_ParentRouterWithoutService_KeepsServiceEmpty(t *testing.T) {
 	server := fakeTraefik(t, `[{"name": "api@myprovider", "provider": "myprovider", "using": ["websecure"], "status": "enabled"}]`)
 
 	got := mustRouters(t, server)
 
-	assertRouters(t, got, []graph.Router{{Name: "api@myprovider", EntryPoints: []string{"websecure"}, Status: graph.StatusEnabled}})
+	assertRouters(t, got, []graph.Router{{Name: "api@myprovider", Provider: "myprovider", EntryPoints: []string{"websecure"}, Status: graph.StatusEnabled}})
 }
 
 // Status is untrusted text; the graph only ever carries one of its known values.
@@ -317,29 +570,59 @@ func TestNewClient_HTTPClientWithoutTimeout_ReturnsMissingTimeoutError(t *testin
 // assertRouters compares field by field; nil and empty slices are equal.
 func assertRouters(t *testing.T, got, want []graph.Router) {
 	t.Helper()
-	equal := func(a, b graph.Router) bool {
-		return a.Name == b.Name && a.Service == b.Service && a.Status == b.Status &&
-			slices.Equal(a.EntryPoints, b.EntryPoints) && slices.Equal(a.Middlewares, b.Middlewares) &&
-			slices.Equal(a.Parents, b.Parents) && slices.Equal(a.Errors, b.Errors)
-	}
-	if !slices.EqualFunc(got, want, equal) {
+	if !slices.EqualFunc(got, want, routersEqual) {
 		t.Errorf("routers = %+v, want %+v", got, want)
 	}
+}
+
+func routersEqual(a, b graph.Router) bool {
+	return a.Name == b.Name && a.Provider == b.Provider && a.Service == b.Service && a.Status == b.Status &&
+		a.Rule == b.Rule && a.RuleSyntax == b.RuleSyntax && a.Priority == b.Priority && a.TLS == b.TLS && routerListsEqual(a, b)
+}
+
+func routerListsEqual(a, b graph.Router) bool {
+	return slices.Equal(a.EntryPoints, b.EntryPoints) && slices.Equal(a.Middlewares, b.Middlewares) &&
+		slices.Equal(a.Parents, b.Parents) && slices.Equal(a.Errors, b.Errors)
+}
+
+func entryPointsEqual(a, b graph.EntryPoint) bool {
+	return a.Name == b.Name && a.Address == b.Address && a.RedirectTo == b.RedirectTo &&
+		a.RedirectScheme == b.RedirectScheme && slices.Equal(a.Middlewares, b.Middlewares)
+}
+
+func middlewaresEqual(a, b graph.Middleware) bool {
+	return a.Name == b.Name && a.Type == b.Type && a.Status == b.Status && slices.Equal(a.SourceRanges, b.SourceRanges)
+}
+
+func servicesEqual(a, b graph.Service) bool {
+	return a.Name == b.Name && a.Status == b.Status && slices.Equal(a.Servers, b.Servers)
 }
 
 // fakeTraefik serves body as the only page of GET /api/http/routers.
 func fakeTraefik(t *testing.T, body string) *httptest.Server {
 	t.Helper()
-	return pagedTraefik(t, map[string]page{"1": {body: body, next: "1"}})
+	return fakeList(t, "/api/http/routers", body)
+}
+
+// fakeList serves body as the only page of the Traefik list at path.
+func fakeList(t *testing.T, path, body string) *httptest.Server {
+	t.Helper()
+	return apiServer(t, path, pagesHandler(t, map[string]page{"1": {body: body, next: "1"}}))
 }
 
 // page is one response page: its JSON body and the X-Next-Page header value.
 type page struct{ body, next string }
 
-// pagedTraefik serves pages by their ?page= number; any other page fails the test.
+// pagedTraefik serves router pages by their ?page= number.
 func pagedTraefik(t *testing.T, pages map[string]page) *httptest.Server {
 	t.Helper()
-	return routersServer(t, func(w http.ResponseWriter, r *http.Request) {
+	return routersServer(t, pagesHandler(t, pages))
+}
+
+// pagesHandler serves pages by their ?page= number; any other page fails the test.
+func pagesHandler(t *testing.T, pages map[string]page) http.HandlerFunc {
+	t.Helper()
+	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := pages[r.URL.Query().Get("page")]
 		if !ok {
 			t.Errorf("unexpected page %q", r.URL.Query().Get("page"))
@@ -348,7 +631,7 @@ func pagedTraefik(t *testing.T, pages map[string]page) *httptest.Server {
 		}
 		w.Header().Set("X-Next-Page", p.next)
 		_, _ = w.Write([]byte(p.body))
-	})
+	}
 }
 
 func mustRouters(t *testing.T, server *httptest.Server) []graph.Router {
@@ -364,8 +647,14 @@ func mustRouters(t *testing.T, server *httptest.Server) []graph.Router {
 // can adjust the server (e.g. hook connection states) before it starts.
 func routersServer(t *testing.T, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
 	t.Helper()
+	return apiServer(t, "/api/http/routers", handle, configure...)
+}
+
+// apiServer fakes Traefik's GET path with handle; any other request fails the test.
+func apiServer(t *testing.T, path string, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
+	t.Helper()
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.URL.Path != "/api/http/routers" {
+		if r.Method != http.MethodGet || r.URL.Path != path {
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			http.NotFound(w, r)
 			return

@@ -3,39 +3,154 @@
 http:
   routers:
     # Unqualified middleware and service names -> qualified with @file.
-    whoami:
-      rule: Host(`whoami.localhost`)
-      entryPoints: [web]
+    delorean:
+      rule: Host(`delorean.localhost`)
+      entryPoints: [open]
       middlewares: [strip]
-      service: whoami
+      service: delorean
     # Multi-layer routing: parent without service, child via parentRefs.
-    api:
+    timeline:
       rule: PathPrefix(`/api`)
       entryPoints: [websecure]
-    api-v1:
+    timeline-1955:
       rule: PathPrefix(`/api/v1`)
-      parentRefs: [api]
-      service: whoami
+      parentRefs: [timeline]
+      service: delorean
     # References a missing service -> Traefik disables it with an error.
-    broken:
-      rule: Host(`broken.localhost`)
+    hell:
+      rule: Host(`hell.localhost`)
       entryPoints: [web]
       service: does-not-exist
 
+    # Two entrypoints, only websecure has a model (its middlewares): Traefik
+    # splits it into websecure-twinpines (entrypoint middlewares prepended) and twinpines.
+    twinpines:
+      rule: Host(`twinpines.localhost`)
+      entryPoints: [web, websecure]
+      middlewares: [strip]
+      service: delorean
+    # Explicit priority, reported as given; TLS. One entrypoint: not renamed.
+    twinpines-admin:
+      rule: Host(`twinpines.localhost`) && PathPrefix(`/admin`)
+      entryPoints: [websecure]
+      priority: 1985
+      tls: {}
+      middlewares: [admin-auth]
+      service: delorean
+
+    # Plain (non-TLS) twin of twinpines-admin: competes in websecure's non-TLS order only.
+    twinpines-admin-plain:
+      rule: Host(`twinpines.localhost`) && PathPrefix(`/admin`)
+      entryPoints: [websecure]
+      priority: 1985
+      service: delorean
+    # Same rule length (default priority) and provider: Traefik's order between
+    # them is undefined. biff-a/biff-b share a host (a tie), marty/doc don't.
+    biff-a:
+      rule: Host(`biff.localhost`) && Path(`/a`)
+      entryPoints: [web]
+      service: delorean
+    biff-b:
+      rule: Host(`biff.localhost`) && Path(`/b`)
+      entryPoints: [web]
+      service: delorean
+    marty:
+      rule: Host(`marty.localhost`) && Path(`/x`)
+      entryPoints: [web]
+      service: delorean
+    doc:
+      rule: Host(`doc.localhost`) && Path(`/x`)
+      entryPoints: [web]
+      service: delorean
+    # Same priority as bounce's entrypoint redirect (an internal router): the
+    # default providers.precedence puts file first, so precedence decides.
+    # (Traefik caps user priorities at MaxInt64-1000, below the API/dashboard.)
+    hillvalley:
+      rule: Host(`hillvalley.localhost`)
+      entryPoints: [bounce]
+      priority: 50
+      service: delorean
+
+    # Public (open) but behind a login inside a chain: no exposure note.
+    clocktower:
+      rule: Host(`clocktower.localhost`)
+      entryPoints: [open]
+      middlewares: [admin-chain]
+      service: delorean
+    # websecure already prepends lan-allow: it runs twice.
+    gigawatt:
+      rule: Host(`gigawatt.localhost`)
+      entryPoints: [websecure]
+      middlewares: [lan-allow, crowdsec]
+      service: delorean
+    # Longer rule, so a higher default priority: tried before clocktower, no login.
+    clocktower-health:
+      rule: Host(`clocktower.localhost`) && Path(`/health`)
+      entryPoints: [open]
+      service: delorean
+    # clocktower's rule on another entrypoint without its login: a bypass note.
+    clocktower-spare:
+      rule: Host(`clocktower.localhost`)
+      entryPoints: [spare]
+      service: delorean
     # Names are attacker-controlled (e.g. Docker labels): must only ever be text.
     "<img src=x onerror=alert(1)>":
-      rule: Host(`xss.localhost`)
+      rule: Host(`cacodemon.localhost`)
       entryPoints: [web]
       middlewares: ["<b>bold</b>"]
-      service: whoami
+      service: delorean
 
   middlewares:
     strip:
       stripPrefix:
         prefixes: [/strip]
+    # Path rewrites: a parent's rewrite changes the path its children see.
+    strip-regex:
+      stripPrefixRegex:
+        regex: ["^/e[0-9]m[0-9]+"]
+    replace:
+      replacePath:
+        path: /iddqd
+    replace-regex:
+      replacePathRegex:
+        regex: "^/1955/(.*)"
+        replacement: /1985/$1
+    add-prefix:
+      addPrefix:
+        prefix: /640x480
+    # A chain's members run in its place; the API lists them as configured.
+    strip-chain:
+      chain:
+        middlewares: [strip, add-prefix@file]
+    # Entrypoint middlewares of websecure (see compose.yaml).
+    lan-allow:
+      ipAllowList:
+        sourceRange: [10.0.0.0/8, 192.168.0.0/16]
+    secure-headers:
+      headers:
+        frameDeny: true
+        customRequestHeaders:
+          X-Flux-Capacitor: e2e-secret-marker # must never reach our JSON (field allowlist)
+    # Ban list: the plugin key is what marks it (see compose.yaml).
+    crowdsec:
+      plugin:
+        crowdsec: {}
+    admin-chain:
+      chain:
+        middlewares: [admin-auth]
+    # Fake credentials: the graph JSON must not contain them.
+    admin-auth:
+      basicAuth:
+        realm: e2e-secret-marker
+        users: ["mcfly:e2e-secret-marker"]
 
   services:
-    whoami:
+    delorean:
       loadBalancer:
         servers:
           - url: http://127.0.0.1:9
+    # Referenced by no router. Fake credentials in the URL must not reach our JSON.
+    hoverboard:
+      loadBalancer:
+        servers:
+          - url: http://emmett:e2e-secret-marker@127.0.0.1:9

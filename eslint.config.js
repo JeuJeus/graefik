@@ -8,12 +8,19 @@ import tseslint from "typescript-eslint";
 
 const uiSources = "internal/web/ui/src/**/*.ts";
 const unitTests = "internal/web/ui/src/**/*.test.ts";
-const shell = "internal/web/ui/src/app.ts"; // DOM and network access live only here
+// DOM and network access live only in these shell modules; keys, tabs and
+// theme next to them are pure and keep every rule.
+const shell = [
+  ...["app", "dom", "drawing", "exposure-pane", "header", "lanes-pane"],
+  ...["page", "panes", "shortcuts", "state", "trace-pane", "view"],
+].map((module) => `internal/web/ui/src/shell/${module}.ts`);
+const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
+const paneFolders = ["graph", "exposure", "lanes", "trace"];
 const browserTests = "e2e/browser/**/*.ts";
 const playwrightConfig = "playwright.config.ts";
 
 export default defineConfig(
-  { ignores: ["internal/web/ui/dist/**", "internal/web/ui/vendor/**", "node_modules/**"] },
+  { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
   {
     files: [uiSources, browserTests, playwrightConfig],
     extends: [
@@ -43,7 +50,7 @@ export default defineConfig(
   {
     // Imperative by nature: test registrations and the DOM/network shell.
     // Only the side-effect rules are relaxed; immutability rules stay on.
-    files: [unitTests, shell, browserTests],
+    files: [unitTests, ...shell, themeScript, browserTests],
     rules: {
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",
@@ -53,26 +60,33 @@ export default defineConfig(
   {
     // DOM elements, Playwright's Page and Node Buffers are mutable by nature;
     // immutability of data is enforced in the functional core.
-    files: [shell, browserTests],
+    files: [...shell, browserTests],
     rules: {
       "functional/prefer-immutable-types": "off",
     },
   },
   {
-    // The shell writes status text and the button state to the DOM; every
-    // other mutation stays forbidden.
-    files: [shell],
+    // The shell writes text, the button state and the trace form's fields to
+    // the DOM, and keeps its state between events in one ref box (`.current`),
+    // which only ever gets new immutable values; every other mutation stays
+    // forbidden.
+    files: shell,
     rules: {
-      "functional/immutable-data": ["error", { ignoreAccessorPattern: ["**.textContent", "**.disabled"] }],
+      "functional/immutable-data": [
+        "error",
+        { ignoreAccessorPattern: ["**.textContent", "**.disabled", "**.value", "**.selectedIndex", "**.current"] },
+      ],
     },
   },
   {
-    // is-immutable-type 5.0.4 caches immutability by a type's recursion
-    // identity, which generic instances share (every `readonly X[]` is
-    // ReadonlyArray), across files. Test helpers then decided how graph.ts's
-    // types were rated, so lint results depended on file order. Production
-    // code keeps the check; tests don't feed the shared cache.
-    files: [unitTests],
+    // is-immutable-type 5.0.4 (the latest) caches immutability by a type's
+    // recursion identity, which generic instances share (every `readonly X[]`
+    // is ReadonlyArray), across files: lint results depended on file order,
+    // first for tests, then for production code (rows.ts after viewport.ts).
+    // Off everywhere until it is fixed; readonly-type,
+    // type-declaration-immutability, immutable-data and no-let still enforce
+    // immutability.
+    files: [uiSources],
     rules: { "functional/prefer-immutable-types": "off" },
   },
   {
@@ -81,6 +95,18 @@ export default defineConfig(
     rules: {
       "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
     },
+  },
+  ...paneFolders.map((pane) => ({
+    // A pane imports only the shared model, never another pane; shell/ wires
+    // the panes together. The model in turn knows no pane.
+    files: [`internal/web/ui/src/${pane}/**/*.ts`],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: paneFolders.filter((other) => other !== pane).map((other) => `../${other}/*`).concat("../shell/*") }],
+    },
+  })),
+  {
+    files: ["internal/web/ui/src/model/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [...paneFolders, "shell"].map((folder) => `../${folder}/*`) }] },
   },
   {
     // An entry point, not part of the functional core: failing fast with an

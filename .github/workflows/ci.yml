@@ -1,16 +1,25 @@
 name: ci
 
+# Every check is its own job, so they all run side by side: a job's steps run
+# one after another, jobs don't wait for each other.
 on:
   push:
-    branches: [main]
+    branches: ["**"] # every branch, not tags: the release runs this for those
   pull_request:
   workflow_call: # the release runs it first
 
 permissions:
   contents: read
 
+# A newer push to a branch or pull request supersedes the run before it; main
+# and release tags always finish. The prefix is a literal: in a run the release
+# calls, github.workflow names the release, and security would share the group.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
-  test:
+  vet:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,6 +33,18 @@ jobs:
       - name: Check formatting
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
       - run: go test -race ./...
 
   lint:
@@ -59,7 +80,7 @@ jobs:
       - name: End-to-end test against a real Traefik (incl. browser)
         env:
           GOCOVERDIR: ${{ runner.temp }}/e2e-cover
-          TRG_E2E_BROWSER: "1"
+          GRAEFIK_E2E_BROWSER: "1"
         run: |
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v ./e2e/...
@@ -84,7 +105,29 @@ jobs:
       - name: UI type check and unit tests
         run: npm test
 
+  # Builds for every release platform; the release reuses its cache.
   image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image for all release platforms (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          # All stages, so the release reuses npm ci and go build. Written only
+          # from main and tags: branch pushes would evict main's cache.
+          cache-to: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && 'type=gha,mode=max' || '' }}
+
+  # Runs beside the multi-platform build instead of after it: builds only the
+  # runner's platform, loaded into Docker for compose.
+  image-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -96,16 +139,15 @@ jobs:
           go-version-file: go.mod
       - id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build the image for all release platforms (not pushed)
+      - name: Build the image for the runner's platform
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
-          push: false
+          load: true
+          tags: graefik:e2e
           cache-from: type=gha
-          cache-to: type=gha,mode=max # all stages, so the release reuses npm ci and go build
       - name: Run the image hardened next to a real Traefik
         env:
-          TRG_E2E_IMAGE: "1"
+          GRAEFIK_E2E_IMAGE: "1"
           BUILDX_BUILDER: ${{ steps.buildx.outputs.name }} # compose builds on the same builder: cache hits
         run: go test -tags e2e -count=1 -run '^TestImage_' -v ./e2e/...

@@ -4,6 +4,9 @@
     "lib": ["es2024", "dom"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
+    // A file without imports or exports stays a script (no `export {}`
+    // added), so stored-theme.ts can run as a classic, blocking script.
+    "moduleDetection": "legacy",
     "types": ["node"],
     "noEmit": true,
 

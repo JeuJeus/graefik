@@ -159,6 +159,26 @@ func TestBuild_RouterWithStatus_KeepsStatusAndErrorsOnRouterNode(t *testing.T) {
 	}
 }
 
+func TestBuild_RouterWithRuleAndPriority_KeepsMatchSettingsOnRouterNode(t *testing.T) {
+	routers := []graph.Router{
+		{
+			Name:        "a@docker",
+			EntryPoints: []string{"websecure"},
+			Service:     "svc@docker",
+			Rule:        "Host(`a.example`)",
+			Priority:    1000,
+			TLS:         true,
+		},
+	}
+
+	got := mustBuild(t, routers)
+
+	n := findNode(t, got, graph.NodeID{Kind: graph.KindRouter, Name: "a@docker"})
+	if n.Rule != "Host(`a.example`)" || n.Priority != 1000 || !n.TLS {
+		t.Errorf("router node = %+v, want rule Host(`a.example`), priority 1000, TLS", n)
+	}
+}
+
 func TestBuild_ErrorsChangedAfterwards_GraphIsUnaffected(t *testing.T) {
 	errs := []string{"some warning"}
 	routers := []graph.Router{
@@ -194,20 +214,53 @@ func TestBuild_RouterWithoutServiceOrChildren_IsKeptWithoutServiceEdge(t *testin
 	}
 }
 
-func TestBuild_InvalidRouter_ReturnsInvalidRouterError(t *testing.T) {
-	tests := map[string][]graph.Router{
-		"empty name": {{Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"}},
-		"duplicate name": {
-			{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s1@file"},
-			{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s2@file"},
+func TestBuild_InvalidName_ReturnsErrorOfTheItemKind(t *testing.T) {
+	tests := map[string]struct {
+		routing graph.Routing
+		want    error
+	}{
+		"router with empty name": {
+			graph.Routing{Routers: []graph.Router{{Name: "", EntryPoints: []string{"websecure"}, Service: "svc@docker"}}},
+			graph.ErrInvalidRouter,
+		},
+		"routers with duplicate name": {
+			graph.Routing{Routers: []graph.Router{
+				{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s1@file"},
+				{Name: "a@file", EntryPoints: []string{"websecure"}, Service: "s2@file"},
+			}},
+			graph.ErrInvalidRouter,
+		},
+		"entrypoint with empty name": {
+			graph.Routing{EntryPoints: []graph.EntryPoint{{Name: "", Address: ":80"}}},
+			graph.ErrInvalidEntryPoint,
+		},
+		"entrypoints with duplicate name": {
+			graph.Routing{EntryPoints: []graph.EntryPoint{{Name: "web", Address: ":80"}, {Name: "web", Address: ":81"}}},
+			graph.ErrInvalidEntryPoint,
+		},
+		"middleware with empty name": {
+			graph.Routing{Middlewares: []graph.Middleware{{Name: "", Type: "headers"}}},
+			graph.ErrInvalidMiddleware,
+		},
+		"middlewares with duplicate name": {
+			graph.Routing{Middlewares: []graph.Middleware{{Name: "auth@file", Type: "basicauth"}, {Name: "auth@file", Type: "forwardauth"}}},
+			graph.ErrInvalidMiddleware,
+		},
+		"service with empty name": {
+			graph.Routing{Services: []graph.Service{{Name: ""}}},
+			graph.ErrInvalidService,
+		},
+		"services with duplicate name": {
+			graph.Routing{Services: []graph.Service{{Name: "app@file"}, {Name: "app@file"}}},
+			graph.ErrInvalidService,
 		},
 	}
-	for name, routers := range tests {
+	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := graph.Build(routers)
+			_, err := graph.Build(test.routing)
 
-			if !errors.Is(err, graph.ErrInvalidRouter) {
-				t.Errorf("err = %v, want %v", err, graph.ErrInvalidRouter)
+			if !errors.Is(err, test.want) {
+				t.Errorf("err = %v, want %v", err, test.want)
 			}
 		})
 	}
@@ -222,7 +275,12 @@ func assertMiddlewares(t *testing.T, g graph.Graph, router graph.NodeID, want []
 
 func mustBuild(t *testing.T, routers []graph.Router) graph.Graph {
 	t.Helper()
-	g, err := graph.Build(routers)
+	return mustBuildRouting(t, graph.Routing{Routers: routers})
+}
+
+func mustBuildRouting(t *testing.T, routing graph.Routing) graph.Graph {
+	t.Helper()
+	g, err := graph.Build(routing)
 	if err != nil {
 		t.Fatalf("Build: unexpected error: %v", err)
 	}

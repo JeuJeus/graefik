@@ -14,9 +14,6 @@
 
 # npm: dependencies and the files generated from them (`make ui`)
 node_modules/
-internal/web/ui/vendor/*
-!internal/web/ui/vendor/README.md
-!internal/web/ui/vendor/cytoscape.esm.min.d.mts
 internal/web/ui/dist/
 
 # build output

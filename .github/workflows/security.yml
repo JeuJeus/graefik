@@ -2,7 +2,7 @@ name: security
 
 on:
   push:
-    branches: [main]
+    branches: ["**"] # every branch, not tags: the release runs this for those
   pull_request:
   workflow_call: # the release runs it first
   schedule:
@@ -10,6 +10,12 @@ on:
 
 permissions:
   contents: read
+
+# As in ci.yml: a newer push supersedes the run before it, except on main and
+# release tags; the literal prefix keeps it apart from ci in a release run.
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   secret-scan:

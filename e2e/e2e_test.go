@@ -10,8 +10,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"maps"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,15 +30,75 @@ import (
 // graphJSON mirrors the public JSON contract of GET /api/graph; the test treats
 // the app as a black box and does not import its packages.
 type graphJSON struct {
-	Nodes []nodeJSON `json:"nodes"`
-	Edges []edgeJSON `json:"edges"`
+	Nodes        []nodeJSON        `json:"nodes"`
+	Edges        []edgeJSON        `json:"edges"`
+	Middlewares  []middlewareJSON  `json:"middlewares"`
+	RouterOrders []routerOrderJSON `json:"routerOrders"`
+	ChildOrders  []childOrderJSON  `json:"childOrders"`
+	Findings     []findingJSON     `json:"findings"`
+}
+
+type childOrderJSON struct {
+	Parent  string   `json:"parent"`
+	Routers []string `json:"routers"`
+}
+
+type findingJSON struct {
+	Check  string   `json:"check"`
+	Level  string   `json:"level"`
+	Node   string   `json:"node"`
+	Router string   `json:"router"`
+	Hosts  []string `json:"hosts"`
+	Title  string   `json:"title"`
+	Detail string   `json:"detail"`
+}
+
+type routerOrderJSON struct {
+	EntryPoint string    `json:"entryPoint"`
+	TLS        bool      `json:"tls"`
+	Routers    []string  `json:"routers"`
+	Ties       []tieJSON `json:"ties"`
+	// PrecedenceTies are decided by the assumed default providers.precedence.
+	PrecedenceTies []tieJSON `json:"precedenceTies"`
+}
+
+type tieJSON struct {
+	First  string `json:"first"`
+	Second string `json:"second"`
+}
+
+type middlewareJSON struct {
+	Name         string   `json:"name"`
+	Type         string   `json:"type"`
+	Status       string   `json:"status"`
+	SourceRanges []string `json:"sourceRanges"`
+	Chain        []string `json:"chain"`
+	Role         string   `json:"role"`
 }
 
 type nodeJSON struct {
 	ID          string   `json:"id"`
 	Middlewares []string `json:"middlewares"`
-	Status      string   `json:"status"`
-	Errors      []string `json:"errors"`
+	// EntryPointMiddlewares counts the leading Middlewares the entrypoint prepends.
+	EntryPointMiddlewares int       `json:"entryPointMiddlewares"`
+	Status                string    `json:"status"`
+	Errors                []string  `json:"errors"`
+	Rule                  string    `json:"rule"`
+	RuleError             string    `json:"ruleError"`
+	Hosts                 []string  `json:"hosts"`
+	HostPatterns          []string  `json:"hostPatterns"`
+	AnyHost               bool      `json:"anyHost"`
+	Paths                 []string  `json:"paths"`
+	AnyPath               bool      `json:"anyPath"`
+	Ways                  []wayJSON `json:"ways"`
+	EntryPointRedirect    bool      `json:"entryPointRedirect"`
+	Priority              string    `json:"priority"`
+	TLS                   bool      `json:"tls"`
+	Address               string    `json:"address"`
+	RedirectTo            string    `json:"redirectTo"`
+	Zone                  string    `json:"zone"`
+	ZoneSource            string    `json:"zoneSource"`
+	Servers               []string  `json:"servers"`
 }
 
 type edgeJSON struct {
@@ -51,19 +114,41 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	getJSON(t, appURL+"/api/graph", &routingGraph)
 
 	t.Run("unqualified middleware gets the router's provider", checkMiddlewaresQualified(routingGraph))
+	t.Run("trace: precedence, entrypoint redirect, child router", checkTraces(appURL))
 	t.Run("enabled router reports enabled", checkEnabledRouter(routingGraph))
 	t.Run("router with missing service is disabled with an error", checkDisabledRouter(routingGraph))
+	t.Run("disabled router is an error finding, enabled one no status finding", checkStatusFindings(routingGraph))
+	t.Run("protection findings: exposure, bypasses, duplicates", checkExposureFindings(routingGraph))
+	t.Run("entrypoint and service findings name their node", checkNodeFindings(routingGraph))
+	t.Run("every finding names the check that found it", checkFindingChecks(routingGraph))
+	t.Run("router carries rule, priority and TLS", checkRouterMatchSettings(routingGraph))
+	t.Run("every rule Traefik accepts parses", checkRulesParse(routingGraph))
+	t.Run("routers list the hosts their rule matches", checkRouterHosts(routingGraph))
+	t.Run("routers list the paths their rule matches", checkRouterPaths(routingGraph))
+	t.Run("routers list their ways in and what guards each", checkRouterWays(routingGraph))
+	t.Run("the router of an entrypoint redirect is marked", checkEntryPointRedirectMarked(routingGraph))
+	t.Run("entrypoints order routers by priority and flag ties", checkRouterOrders(routingGraph))
+	t.Run("parents order their children", checkChildOrders(routingGraph))
+	t.Run("entrypoints carry address, middlewares and redirect", checkEntryPoints(routingGraph))
+	t.Run("middlewares are listed with type and source ranges", checkMiddlewares(routingGraph))
+	t.Run("entrypoints have zones: configured, inferred, unknown", checkZones(routingGraph))
+	t.Run("middlewares have roles, missing ones included", checkMiddlewareRoles(routingGraph))
+	t.Run("chain members are qualified with the chain's provider", checkChainMembersQualified(routingGraph))
+	t.Run("router counts the middlewares its entrypoint prepends", checkEntryPointMiddlewareCount(routingGraph))
+	t.Run("services carry servers, unused ones included", checkServices(routingGraph))
+	t.Run("credentials never reach the JSON", checkNoSecrets(appURL))
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
 	t.Run("browser", runBrowserTests(appURL))
+	t.Run("Traefik API facts", runAPIFactChecks(traefikURL))
 }
 
 // TestImage_RunsHardenedNextToTraefik runs the release image the way the README
 // recommends: read-only, without capabilities, reaching Traefik by service name.
 func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
-	if os.Getenv("TRG_E2E_IMAGE") != "1" {
-		t.Skip("set TRG_E2E_IMAGE=1 to build and test the Docker image")
+	if os.Getenv("GRAEFIK_E2E_IMAGE") != "1" {
+		t.Skip("set GRAEFIK_E2E_IMAGE=1 to build and test the Docker image")
 	}
 	compose := startCompose(t, "image")
 	waitForRouters(t, "http://"+compose("port", "traefik", "8080"))
@@ -79,7 +164,7 @@ func checkServesGraph(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
 		var routingGraph graphJSON
 		getJSON(t, appURL+"/api/graph", &routingGraph)
-		node(t, routingGraph, "router:whoami@file")
+		node(t, routingGraph, "router:delorean@file")
 	}
 }
 
@@ -104,7 +189,7 @@ func checkNonRootImage(t *testing.T) {
 
 func checkMiddlewaresQualified(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
-		if got := node(t, g, "router:whoami@file").Middlewares; !slices.Equal(got, []string{"strip@file"}) {
+		if got := node(t, g, "router:delorean@file").Middlewares; !slices.Equal(got, []string{"strip@file"}) {
 			t.Errorf("middlewares = %v, want [strip@file]", got)
 		}
 	}
@@ -112,7 +197,7 @@ func checkMiddlewaresQualified(g graphJSON) func(*testing.T) {
 
 func checkEnabledRouter(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
-		if got := node(t, g, "router:whoami@file").Status; got != "enabled" {
+		if got := node(t, g, "router:delorean@file").Status; got != "enabled" {
 			t.Errorf("status = %q, want enabled", got)
 		}
 	}
@@ -120,9 +205,334 @@ func checkEnabledRouter(g graphJSON) func(*testing.T) {
 
 func checkDisabledRouter(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
-		n := node(t, g, "router:broken@file")
+		n := node(t, g, "router:hell@file")
 		if n.Status != "disabled" || len(n.Errors) == 0 {
 			t.Errorf("status = %q, errors = %v; want disabled with errors", n.Status, n.Errors)
+		}
+	}
+}
+
+func checkStatusFindings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
+		hell := byRouter["hell@file"]
+		if len(hell) != 1 || hell[0].Level != "error" || !slices.Equal(hell[0].Hosts, []string{"hell.localhost"}) ||
+			hell[0].Detail == "" {
+			t.Errorf("findings of hell@file = %+v, want one error for hell.localhost with a detail", hell)
+		}
+		statusFindings := lo.Reject(byRouter["delorean@file"], func(f findingJSON, _ int) bool { return f.Level == "note" })
+		if len(statusFindings) != 0 {
+			t.Errorf("status findings of delorean@file = %+v, want none", statusFindings)
+		}
+	}
+}
+
+// open is public (GRAEFIK_PUBLIC_ENTRYPOINTS): delorean serves on it without a
+// login, clocktower only behind one inside a chain. clocktower-spare has clocktower's rule
+// on spare without that login; clocktower-health is tried before clocktower. gigawatt
+// repeats a middleware websecure prepends.
+func checkExposureFindings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		byRouter := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Router })
+		for router, want := range map[string][]string{
+			"delorean@file":         {"Public router without login: public entrypoints: open"},
+			"clocktower@file":       nil,
+			"gigawatt@file":         {"warning Middleware runs twice: on the entrypoint and the router: lan-allow@file"},
+			"clocktower-spare@file": {"Login on other entrypoints only: login on: open; none on: spare"},
+			"clocktower-health@file": {
+				"Public router without login: public entrypoints: open",
+				"Tried before a router with login: skips the login of: clocktower@file on open",
+			},
+			"biff-a@file": nil, // public too, but web's redirect is tried first
+		} {
+			if got := lo.Map(byRouter[router], noteText); !slices.Equal(got, want) {
+				t.Errorf("findings of %s = %q, want notes %q", router, got, want)
+			}
+		}
+	}
+}
+
+// spare's zone is unknown (not public, no allow-list): clocktower-spare serves on
+// it without login. hoverboard@file is a service no router uses.
+func checkNodeFindings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		byNode := lo.GroupBy(g.Findings, func(f findingJSON) string { return f.Node })
+		for node, want := range map[string][]string{
+			"entrypoint:spare":        {"Unknown zone, serves without login: routers without login: clocktower-spare@file"},
+			"service:hoverboard@file": {"Service used by no router: "},
+		} {
+			if got := lo.Map(byNode[node], noteText); !slices.Equal(got, want) {
+				t.Errorf("findings of %s = %q, want notes %q", node, got, want)
+			}
+		}
+	}
+}
+
+// noteText is f as "title: detail", prefixed with its level unless a note.
+func noteText(f findingJSON, _ int) string {
+	return lo.Ternary(f.Level == "note", "", f.Level+" ") + f.Title + ": " + f.Detail
+}
+
+func checkRouterMatchSettings(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		n := node(t, g, "router:twinpines-admin@file")
+		if n.Rule != "Host(`twinpines.localhost`) && PathPrefix(`/admin`)" || n.Priority != "1985" || !n.TLS {
+			t.Errorf("router = %+v, want its rule, priority 1985 and TLS", n)
+		}
+	}
+}
+
+func checkRulesParse(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		withRules := lo.Filter(g.Nodes, func(n nodeJSON, _ int) bool { return n.Rule != "" })
+		if len(withRules) < 5 {
+			t.Fatalf("only %d routers with rules, want the whole fixture", len(withRules))
+		}
+		for _, n := range withRules {
+			if n.RuleError != "" {
+				t.Errorf("%s: rule %q: %s", n.ID, n.Rule, n.RuleError)
+			}
+		}
+	}
+}
+
+func checkRouterHosts(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if admin := node(t, g, "router:twinpines-admin@file"); !slices.Equal(admin.Hosts, []string{"twinpines.localhost"}) || admin.AnyHost {
+			t.Errorf("twinpines-admin = %+v, want host twinpines.localhost only", admin)
+		}
+		if timeline := node(t, g, "router:timeline@file"); len(timeline.Hosts) != 0 || !timeline.AnyHost {
+			t.Errorf("timeline = %+v, want any host (PathPrefix only)", timeline)
+		}
+		if redirect := node(t, g, "router:web-to-websecure@internal"); !slices.Equal(redirect.HostPatterns, []string{"^.+$"}) {
+			t.Errorf("redirect router = %+v, want host pattern ^.+$", redirect)
+		}
+	}
+}
+
+func checkEntryPointRedirectMarked(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for router, want := range map[string]bool{"router:web-to-websecure@internal": true, "router:delorean@file": false} {
+			if marked := node(t, g, router).EntryPointRedirect; marked != want {
+				t.Errorf("%s marked as entrypoint redirect = %v, want %v", router, marked, want)
+			}
+		}
+	}
+}
+
+func checkRouterPaths(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if admin := node(t, g, "router:twinpines-admin@file"); !slices.Equal(admin.Paths, []string{"/admin"}) || admin.AnyPath {
+			t.Errorf("twinpines-admin = %+v, want path /admin only", admin)
+		}
+		if delorean := node(t, g, "router:delorean@file"); len(delorean.Paths) != 0 || !delorean.AnyPath {
+			t.Errorf("delorean = %+v, want any path", delorean)
+		}
+	}
+}
+
+type wayJSON struct {
+	EntryPoint string `json:"entryPoint"`
+	Guard      string `json:"guard"`
+}
+
+// A login inside a chain guards clocktower; a child's ways are its parent's
+// entrypoints. web's redirect (priority MaxInt64-1) is tried before biff-a;
+// bounce's (priority 50) after hillvalley, which the file provider puts first.
+func checkRouterWays(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for router, want := range map[string][]wayJSON{
+			"router:clocktower@file":        {{EntryPoint: "entrypoint:open", Guard: "login"}},
+			"router:clocktower-health@file": {{EntryPoint: "entrypoint:open", Guard: "none"}},
+			"router:biff-a@file":            {{EntryPoint: "entrypoint:web", Guard: "redirect"}},
+			"router:hillvalley@file":        {{EntryPoint: "entrypoint:bounce", Guard: "none"}},
+			"router:timeline-1955@file":     {{EntryPoint: "entrypoint:websecure", Guard: "none"}},
+		} {
+			if ways := node(t, g, router).Ways; !slices.Equal(ways, want) {
+				t.Errorf("ways of %s = %+v, want %+v", router, ways, want)
+			}
+		}
+	}
+}
+
+func checkFindingChecks(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		known := []string{"status", "public-without-login", "login-elsewhere", "before-login", "runs-twice", "unused-service", "unknown-zone"}
+		for _, finding := range g.Findings {
+			if !slices.Contains(known, finding.Check) {
+				t.Errorf("finding %q has check %q, want one of %v", finding.Title, finding.Check, known)
+			}
+		}
+		if len(g.Findings) == 0 {
+			t.Error("no findings")
+		}
+	}
+}
+
+func checkRouterOrders(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		checkWebRouterOrder(t, routerOrder(t, g, "web", false))
+		checkWebsecureRouterOrders(t, routerOrder(t, g, "websecure", false), routerOrder(t, g, "websecure", true))
+		checkBounceRouterOrder(t, routerOrder(t, g, "bounce", false))
+	}
+}
+
+// e2e/dynamic.yaml: timeline@file is the parent of timeline-1955@file.
+func checkChildOrders(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		want := []childOrderJSON{{Parent: "router:timeline@file", Routers: []string{"router:timeline-1955@file"}}}
+		if !slices.EqualFunc(g.ChildOrders, want, func(a, b childOrderJSON) bool {
+			return a.Parent == b.Parent && slices.Equal(a.Routers, b.Routers)
+		}) {
+			t.Errorf("childOrders = %+v, want %+v", g.ChildOrders, want)
+		}
+	}
+}
+
+// A file router with the priority of bounce's entrypoint redirect: the file
+// provider precedes internal, so precedence decides the pair.
+func checkBounceRouterOrder(t *testing.T, bounce routerOrderJSON) {
+	t.Helper()
+	want := []tieJSON{{First: "router:hillvalley@file", Second: "router:bounce-to-websecure@internal"}}
+	if !slices.Equal(bounce.PrecedenceTies, want) || len(bounce.Ties) > 0 {
+		t.Errorf("bounce precedence ties = %v, ties = %v, want precedence ties %v and no ties",
+			bounce.PrecedenceTies, bounce.Ties, want)
+	}
+}
+
+func checkWebRouterOrder(t *testing.T, web routerOrderJSON) {
+	t.Helper()
+	if len(web.Routers) == 0 || web.Routers[0] != "router:web-to-websecure@internal" {
+		t.Errorf("web order = %v, want the entrypoint redirect (priority MaxInt64-1) first", web.Routers)
+	}
+	if slices.Contains(web.Routers, "router:hell@file") {
+		t.Errorf("web order = %v, want disabled hell@file left out", web.Routers)
+	}
+	if want := []tieJSON{{First: "router:biff-a@file", Second: "router:biff-b@file"}}; !slices.Equal(web.Ties, want) {
+		t.Errorf("web ties = %v, want %v (marty/doc have other hosts)", web.Ties, want)
+	}
+}
+
+// Traefik builds separate TLS and non-TLS handlers; child routers sit in their parent's.
+func checkWebsecureRouterOrders(t *testing.T, plain, tls routerOrderJSON) {
+	t.Helper()
+	if !slices.Equal(tls.Routers, []string{"router:twinpines-admin@file"}) {
+		t.Errorf("websecure TLS order = %v, want only twinpines-admin@file", tls.Routers)
+	}
+	if slices.Contains(plain.Routers, "router:timeline-1955@file") || !slices.Contains(plain.Routers, "router:twinpines-admin-plain@file") {
+		t.Errorf("websecure order = %v, want twinpines-admin-plain@file and no child router", plain.Routers)
+	}
+}
+
+func checkEntryPoints(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if web := node(t, g, "entrypoint:web"); web.Address != ":80" || web.RedirectTo != "entrypoint:websecure" {
+			t.Errorf("web = %+v, want address :80, redirect to websecure", web)
+		}
+		if spare := node(t, g, "entrypoint:spare"); spare.Address != ":1985" {
+			t.Errorf("spare = %+v, want an entrypoint node with address :1985 although no router uses it", spare)
+		}
+		websecure := node(t, g, "entrypoint:websecure")
+		if want := []string{"lan-allow@file", "secure-headers"}; !slices.Equal(websecure.Middlewares, want) {
+			t.Errorf("websecure middlewares = %v, want %v", websecure.Middlewares, want)
+		}
+	}
+}
+
+func checkZones(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for id, want := range map[string][2]string{
+			"entrypoint:web":       {"public", "configured"}, // GRAEFIK_PUBLIC_ENTRYPOINTS
+			"entrypoint:open":      {"public", "configured"},
+			"entrypoint:websecure": {"lan", "inferred"}, // lan-allow: private ranges only
+			"entrypoint:spare":     {"unknown", ""},
+		} {
+			if n := node(t, g, id); n.Zone != want[0] || n.ZoneSource != want[1] {
+				t.Errorf("%s zone = %q (%q), want %q (%q)", id, n.Zone, n.ZoneSource, want[0], want[1])
+			}
+		}
+	}
+}
+
+func checkMiddlewareRoles(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		roles := lo.SliceToMap(g.Middlewares, func(m middlewareJSON) (string, string) { return m.Name, m.Role })
+		for name, want := range map[string]string{
+			"lan-allow@file":      "allow",
+			"crowdsec@file":       "ban", // a plugin, recognised by its key
+			"admin-auth@file":     "login",
+			"secure-headers@file": "other",
+			"<b>bold</b>@file":    "missing", // referenced by a router, not defined
+			// Traefik's own, for the entrypoint redirect: the trace relies on its role.
+			"redirect-web-to-websecure@internal": "redirect",
+		} {
+			if got := roles[name]; got != want {
+				t.Errorf("role of %s = %q, want %q", name, got, want)
+			}
+		}
+	}
+}
+
+func checkEntryPointMiddlewareCount(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		split := node(t, g, "router:websecure-twinpines@file")
+		if want := []string{"lan-allow@file", "secure-headers@file", "strip@file"}; !slices.Equal(split.Middlewares, want) || split.EntryPointMiddlewares != 2 {
+			t.Errorf("websecure-twinpines = %+v, want middlewares %v of which the first 2 from the entrypoint", split, want)
+		}
+		if parent := node(t, g, "router:timeline@file"); parent.EntryPointMiddlewares != 2 {
+			t.Errorf("timeline = %+v, want both websecure middlewares counted", parent)
+		}
+		if unsplit := node(t, g, "router:twinpines@file"); unsplit.EntryPointMiddlewares != 0 {
+			t.Errorf("twinpines = %+v, want no entrypoint middlewares (web has none)", unsplit)
+		}
+	}
+}
+
+func checkMiddlewares(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		want := map[string]middlewareJSON{
+			"lan-allow@file":  {Name: "lan-allow@file", Type: "ipallowlist", Status: "enabled", SourceRanges: []string{"10.0.0.0/8", "192.168.0.0/16"}},
+			"admin-auth@file": {Name: "admin-auth@file", Type: "basicauth", Status: "enabled"},
+		}
+		for _, m := range g.Middlewares {
+			if w, listed := want[m.Name]; listed && (m.Type != w.Type || m.Status != w.Status || !slices.Equal(m.SourceRanges, w.SourceRanges)) {
+				t.Errorf("middleware = %+v, want %+v", m, w)
+			}
+			delete(want, m.Name)
+		}
+		if len(want) > 0 {
+			t.Errorf("middlewares missing: %v", slices.Collect(maps.Keys(want)))
+		}
+	}
+}
+
+func checkChainMembersQualified(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		chain, _ := lo.Find(g.Middlewares, func(m middlewareJSON) bool { return m.Name == "strip-chain@file" })
+		if want := []string{"strip@file", "add-prefix@file"}; !slices.Equal(chain.Chain, want) {
+			t.Errorf("strip-chain = %+v, want members %v", chain, want)
+		}
+	}
+}
+
+func checkServices(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		for id, servers := range map[string][]string{
+			"service:delorean@file":   {"http://127.0.0.1:9"},
+			"service:hoverboard@file": {"http://127.0.0.1:9"}, // credentials stripped
+		} {
+			if got := node(t, g, id).Servers; !slices.Equal(got, servers) {
+				t.Errorf("%s servers = %v, want %v", id, got, servers)
+			}
+		}
+	}
+}
+
+// The fixture hides fake credentials in middleware config and a server URL.
+func checkNoSecrets(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		if body := getBody(t, appURL+"/api/graph"); strings.Contains(body, "e2e-secret-marker") {
+			t.Errorf("graph JSON leaks credentials: %s", body)
 		}
 	}
 }
@@ -130,9 +540,9 @@ func checkDisabledRouter(g graphJSON) func(*testing.T) {
 func runEdgeChecks(t *testing.T, g graphJSON) {
 	t.Helper()
 	for _, e := range [][2]string{
-		{"entrypoint:web", "router:whoami@file"},
-		{"router:whoami@file", "service:whoami@file"}, // unqualified service name, qualified
-		{"router:api@file", "router:api-v1@file"},     // parent -> child
+		{"entrypoint:open", "router:delorean@file"},
+		{"router:delorean@file", "service:delorean@file"},     // unqualified service name, qualified
+		{"router:timeline@file", "router:timeline-1955@file"}, // parent -> child
 	} {
 		t.Run("edge "+e[0]+" -> "+e[1], func(t *testing.T) {
 			if !hasEdge(g, e[0], e[1]) {
@@ -145,9 +555,9 @@ func runEdgeChecks(t *testing.T, g graphJSON) {
 func checkParentHasNoServiceEdge(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		if slices.ContainsFunc(g.Edges, func(e edgeJSON) bool {
-			return e.From == "router:api@file" && strings.HasPrefix(e.To, "service:")
+			return e.From == "router:timeline@file" && strings.HasPrefix(e.To, "service:")
 		}) {
-			t.Errorf("unexpected service edge from router:api@file; edges = %+v", g.Edges)
+			t.Errorf("unexpected service edge from router:timeline@file; edges = %+v", g.Edges)
 		}
 	}
 }
@@ -163,12 +573,12 @@ func checkForeignHostRejected(appURL string) func(*testing.T) {
 // runBrowserTests runs the Playwright tests against appURL.
 func runBrowserTests(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		if os.Getenv("TRG_E2E_BROWSER") != "1" {
-			t.Skip("set TRG_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium`)")
+		if os.Getenv("GRAEFIK_E2E_BROWSER") != "1" {
+			t.Skip("set GRAEFIK_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium`)")
 		}
 		cmd := exec.CommandContext(t.Context(), "npx", "playwright", "test")
 		cmd.Dir = ".."
-		cmd.Env = append(os.Environ(), "TRG_E2E_APP_URL="+appURL)
+		cmd.Env = append(os.Environ(), "GRAEFIK_E2E_APP_URL="+appURL)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("playwright: %v\n%s", err, out)
 		}
@@ -216,7 +626,7 @@ func waitForRouters(t *testing.T, traefikURL string) {
 	waitFor(t, "Traefik to load dynamic.yaml", func() bool {
 		var routers []struct{ Name string }
 		return tryGetJSON(t.Context(), traefikURL+"/api/http/routers", &routers) == nil &&
-			slices.ContainsFunc(routers, func(r struct{ Name string }) bool { return r.Name == "broken@file" })
+			slices.ContainsFunc(routers, func(r struct{ Name string }) bool { return r.Name == "hell@file" })
 	})
 }
 
@@ -239,7 +649,8 @@ func startApp(t *testing.T, traefikURL string) string {
 	var logs bytes.Buffer
 	// Not tied to t.Context(): the cleanup stops it with SIGTERM to exercise shutdown.
 	app := exec.CommandContext(context.Background(), binary)
-	app.Env = append(os.Environ(), "TRG_TRAEFIK_API_URL="+traefikURL, "TRG_LISTEN_ADDR="+addr)
+	app.Env = append(os.Environ(), "GRAEFIK_TRAEFIK_API_URL="+traefikURL, "GRAEFIK_LISTEN_ADDR="+addr,
+		"GRAEFIK_PUBLIC_ENTRYPOINTS=web,open")
 	app.Stdout, app.Stderr = &logs, &logs
 	if err := app.Start(); err != nil {
 		t.Fatalf("start app: %v", err)
@@ -294,6 +705,20 @@ func getJSON(t *testing.T, url string, v any) {
 	}
 }
 
+func getBody(t *testing.T, url string) string {
+	t.Helper()
+	resp, err := get(t.Context(), url, "")
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read %s: %v", url, err)
+	}
+	return string(body)
+}
+
 func tryGetJSON(ctx context.Context, url string, v any) error {
 	resp, err := get(ctx, url, "")
 	if err != nil {
@@ -338,6 +763,70 @@ func node(t *testing.T, g graphJSON, id string) nodeJSON {
 	return g.Nodes[i]
 }
 
+func routerOrder(t *testing.T, g graphJSON, entryPoint string, tls bool) routerOrderJSON {
+	t.Helper()
+	i := slices.IndexFunc(g.RouterOrders, func(o routerOrderJSON) bool { return o.EntryPoint == "entrypoint:"+entryPoint && o.TLS == tls })
+	if i < 0 {
+		t.Fatalf("router order of %s (TLS %v) missing in %+v", entryPoint, tls, g.RouterOrders)
+	}
+	return g.RouterOrders[i]
+}
+
 func hasEdge(g graphJSON, from, to string) bool {
 	return slices.ContainsFunc(g.Edges, func(e edgeJSON) bool { return e.From == from && e.To == to })
+}
+
+// traceJSON mirrors GET /api/trace.
+type traceJSON struct {
+	Hops []hopJSON `json:"hops"`
+}
+
+type hopJSON struct {
+	EntryPoint     string           `json:"entryPoint"`
+	Outcome        string           `json:"outcome"`
+	PrecedenceOver []string         `json:"precedenceOver"`
+	Routers        []routerStepJSON `json:"routers"`
+}
+
+type routerStepJSON struct {
+	Router string `json:"router"`
+}
+
+func traceURL(t *testing.T, appURL, entryPoint, tracedURL string) traceJSON {
+	t.Helper()
+	var traced traceJSON
+	getJSON(t, appURL+"/api/trace?entrypoint="+entryPoint+"&url="+url.QueryEscape(tracedURL), &traced)
+	return traced
+}
+
+// tracedRouters are the router names each hop passes.
+func tracedRouters(traced traceJSON) [][]string {
+	return lo.Map(traced.Hops, func(hop hopJSON, _ int) []string {
+		return lo.Map(hop.Routers, func(step routerStepJSON, _ int) string { return strings.TrimPrefix(step.Router, "router:") })
+	})
+}
+
+// bounce's entrypoint redirect ties with hillvalley at priority 50: for
+// hillvalley.localhost the file provider wins by the default precedence; other
+// hosts follow the redirect to websecure. The child timeline-1955 is reached through
+// its parent timeline.
+func checkTraces(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		byPrecedence := traceURL(t, appURL, "bounce", "http://hillvalley.localhost/")
+		if len(byPrecedence.Hops) != 1 || byPrecedence.Hops[0].Outcome != "routed" ||
+			!slices.Equal(byPrecedence.Hops[0].PrecedenceOver, []string{"router:bounce-to-websecure@internal"}) {
+			t.Errorf("hillvalley.localhost on bounce = %+v, want routed to hillvalley over the redirect by precedence", byPrecedence)
+		}
+		if redirected := traceURL(t, appURL, "bounce", "http://oldwest.localhost/"); len(redirected.Hops) != 2 ||
+			redirected.Hops[0].Outcome != "redirected" || redirected.Hops[1].EntryPoint != "entrypoint:websecure" {
+			t.Errorf("oldwest.localhost on bounce = %+v, want redirected on to websecure", redirected)
+		}
+		if child := traceURL(t, appURL, "websecure", "http://lonepine.localhost/api/v1/users"); !slices.EqualFunc(tracedRouters(child),
+			[][]string{{"timeline@file", "timeline-1955@file"}}, slices.Equal[[]string]) {
+			t.Errorf("/api/v1 on websecure passes %v, want [[timeline@file timeline-1955@file]]", tracedRouters(child))
+		}
+		if status, _ := getStatusAndHeader(t, appURL+"/api/trace?entrypoint=web&url="+url.QueryEscape("file:///etc/passwd"), ""); status != http.StatusBadRequest {
+			t.Errorf("trace of a file URL: status %d, want 400 (parsed, never fetched)", status)
+		}
+	}
 }

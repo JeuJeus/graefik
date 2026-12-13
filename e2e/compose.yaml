@@ -6,23 +6,36 @@ services:
     command:
       - --api.insecure=true
       - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.middlewares=lan-allow@file,secure-headers # unqualified: Traefik qualifies it with each router's provider
+      - --entrypoints.open.address=:666 # public without a redirect: where the protection findings are tested
+      - --entrypoints.spare.address=:1985 # no routers: an open port without routes
+      - --entrypoints.spare.http.sanitizePath=false # request options off their defaults, for apifacts
+      - --entrypoints.spare.http.encodeQuerySemicolons=true
+      - --entrypoints.spare.http.encodedCharacters.allowEncodedSlash=false
+      - --entrypoints.bounce.address=:2015 # redirect with a user-set priority
+      - --entrypoints.bounce.http.redirections.entrypoint.to=websecure
+      - --entrypoints.bounce.http.redirections.entrypoint.priority=50
       - --providers.file.filename=/etc/traefik/dynamic.yaml
+      - --experimental.localPlugins.crowdsec.moduleName=github.com/e2e/crowdsec # a stand-in: no download
     volumes:
       - ./dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+      - ./plugins-local:/plugins-local:ro
     ports:
       - "127.0.0.1::8080" # random free host port, see `docker compose port`
     read_only: true
     security_opt:
       - no-new-privileges:true
 
-  # The release image, run hardened as the README recommends (TRG_E2E_IMAGE=1).
+  # The release image, run hardened as the README recommends (GRAEFIK_E2E_IMAGE=1).
   app:
     profiles: [image]
     build: ..
     image: graefik:e2e
     environment:
-      TRG_TRAEFIK_API_URL: http://traefik:8080
+      GRAEFIK_TRAEFIK_API_URL: http://traefik:8080
     ports:
       - "127.0.0.1::9000"
     read_only: true

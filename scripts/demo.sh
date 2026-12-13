@@ -13,5 +13,6 @@ traefik_url="http://$("${compose[@]}" port traefik 8080)"
 
 echo "Traefik API: $traefik_url"
 echo "UI:          http://127.0.0.1:9000  (Ctrl+C to stop)"
-TRG_TRAEFIK_API_URL="$traefik_url" TRG_LISTEN_ADDR=127.0.0.1:9000 \
-  go run ./cmd/graefik
+# web (:80) and open (:666) are the entrypoints the demo declares reachable from the internet.
+GRAEFIK_TRAEFIK_API_URL="$traefik_url" GRAEFIK_LISTEN_ADDR=127.0.0.1:9000 \
+  GRAEFIK_PUBLIC_ENTRYPOINTS=web,open go run ./cmd/graefik
