@@ -7,6 +7,7 @@ import type { HopJSON } from "../model/trace-json.ts";
 import {
   hopNotes,
   hopRisk,
+  hopTone,
   pathOf,
   type Step,
   traceFailureText,
@@ -127,6 +128,22 @@ test("a hop that reaches no service has no risk", () => {
   const stopped = hop({ entryPoint: "websecure", outcome: "rejected", routers: [{ name: "open@file" }], rejectedBy: "x" });
 
   assert.equal(hopRisk(exposed, stopped), undefined);
+});
+
+// Routed: the graph's risk. A request that goes no further is a note when Traefik stops it on
+// purpose (a rejection, a redirect) and a warning when the routing is at fault (no router, a tie, a loop).
+test("a hop's tone is its risk when routed, else follows how the request ended", () => {
+  const toneOf = (outcome: string): string | undefined => hopTone(exposed, hop({ outcome, entryPoint: "websecure", routers: [{ name: "open@file" }], service: "s" }));
+
+  assert.deepEqual(["routed", "rejected", "redirected", "not found", "ambiguous", "redirect loop", "other"].map(toneOf), [
+    "danger",
+    "note",
+    "note",
+    "warn",
+    "warn",
+    "warn",
+    undefined,
+  ]);
 });
 
 test("a failed trace says why in fixed words, never the server's", () => {

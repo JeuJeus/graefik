@@ -490,8 +490,20 @@ kbd {
   gap: 2px;
 }
 
+#trace-form select,
+#trace-form input,
+#trace-form button {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
 #trace-form button {
   justify-self: start;
+  cursor: pointer;
 }
 
 .hop {
@@ -506,8 +518,9 @@ kbd {
   font-weight: 650;
 }
 
-.hop.risk-danger .verdict { border-color: var(--danger); background: var(--danger-soft); }
-.hop.risk-warn .verdict { border-color: var(--warn); background: var(--warn-soft); }
+.hop.tone-danger .verdict { border-color: var(--danger); background: var(--danger-soft); }
+.hop.tone-warn .verdict { border-color: var(--warn); background: var(--warn-soft); }
+.hop.tone-note .verdict { border-color: var(--note); background: var(--note-soft); }
 
 .path {
   display: grid;

@@ -140,13 +140,17 @@ last, under a "Disabled" heading.
 
 ## Trace tab
 
-- Pick an entrypoint, enter a URL: the server works out where that request
+- Pick an entrypoint (listed in the graph's order, e.g. "websecure :443 ·
+  LAN, inferred"), enter a URL: the server works out where that request
   goes. The tab shows the verdict (reaches a service, 404, redirected,
   rejected, ambiguous), the path through entrypoint, routers and their
   middlewares to the service and its servers, and the routers that might
   take the request instead.
 - The verdict is coloured with the risk of the last router's row on that
-  entrypoint, so it agrees with the graph and the host cards.
+  entrypoint, so it agrees with the graph and the host cards. A request that
+  reaches no service is a note when Traefik stops it on purpose (rejected,
+  redirected) and a warning when the routing is at fault (no router matches,
+  a tie, a redirect loop).
 - Each way in on a host card has a **Trace** button. With an exact host and
   path it fills the form and runs the trace at once; with any host or a
   pattern it fills in what is known (entrypoint, scheme, exact parts) and

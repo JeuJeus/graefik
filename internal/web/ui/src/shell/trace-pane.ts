@@ -1,11 +1,12 @@
 // The Trace pane: the form, the request to the API and its answer.
 import { noSelection, selectTrace } from "../graph/selection.ts";
-import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
+import { entryPointOptionText } from "../model/entrypoints.ts";
 import type { GraphJSON } from "../model/graph.ts";
+import { entryPointsByZone } from "../model/rows.ts";
 import { type HopJSON, parseTraceJSON, type TraceJSON } from "../model/trace-json.ts";
 import {
   hopNotes,
-  hopRisk,
+  hopTone,
   pathOf,
   type Step,
   traceFailureText,
@@ -52,9 +53,9 @@ export const traceSelectedHost = (page: Page, state: Ref): void => {
 // The entrypoints a URL can be traced on, keeping the one chosen if it is still there.
 export const renderEntryPoints = (page: Page, state: Ref, graph: GraphJSON): readonly string[] => {
   const chosen = chosenEntryPoint(page, state);
-  const entryPoints = graph.nodes.filter((node) => node.kind === "entrypoint");
+  const entryPoints = entryPointsByZone(graph);
   const options = entryPoints.map((node) => {
-    const option = textElement(page.traceEntryPoint.ownerDocument, "option", `${entryPointTitle(node)} (${zoneText(node)})`);
+    const option = textElement(page.traceEntryPoint.ownerDocument, "option", entryPointOptionText(node));
     option.toggleAttribute("selected", node.name === chosen);
     return option;
   });
@@ -112,14 +113,14 @@ export const renderTrace = (page: Page, graph: GraphJSON, traced: TraceJSON | un
 
 // A hop as its verdict, coloured as the graph draws its router, then its path and notes.
 const hopElement = (document: Document, graph: GraphJSON, hop: HopJSON): HTMLElement => {
-  const risk = hopRisk(graph, hop);
+  const tone = hopTone(graph, hop);
   return classed(
     parentElement(document, "section", [
       classed(textElement(document, "p", verdictOf(hop)), ["verdict"]),
       classed(parentElement(document, "ol", pathOf(graph, hop).map((step) => stepElement(document, step))), ["path"]),
       ...hopNotes(hop).map((note) => textElement(document, "small", note)),
     ]),
-    ["hop", ...(risk === undefined ? [] : [`risk-${risk}`])],
+    ["hop", ...(tone === undefined ? [] : [`tone-${tone}`])],
   );
 };
 

@@ -774,7 +774,21 @@ test("the Trace tab offers the graph's entrypoints", async ({ page }) => {
 
   await page.getByRole("tab", { name: "Trace" }).click();
 
-  await expect(page.getByLabel("Entrypoint").locator("option")).toHaveText([/web/, /lan/]);
+  await expect(page.getByLabel("Entrypoint").locator("option")).toHaveText([/lan/, /web/]);
+});
+
+test("a trace that finds no router is shown as a warning, one stopped on purpose as a note", async ({ page }) => {
+  await openWith(page, chain);
+  const answer = (outcome: string): Promise<void> =>
+    page.route("**/api/trace?**", (route) => route.fulfill({ json: { hops: [{ entryPoint: "web", outcome, rejectedBy: "x" }] } }));
+
+  await answer("not found");
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
+  await expect(page.locator("#trace-result .hop")).toHaveClass(/tone-warn/);
+
+  await answer("rejected");
+  await page.getByRole("button", { name: "Trace", exact: true }).click();
+  await expect(page.locator("#trace-result .hop")).toHaveClass(/tone-note/);
 });
 
 test("the Trace tab asks Go where the URL goes on the chosen entrypoint", async ({ page }) => {
@@ -782,7 +796,7 @@ test("the Trace tab asks Go where the URL goes on the chosen entrypoint", async 
   const asked = page.waitForRequest("**/api/trace?**");
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
 
-  await traceOn(page, "web (Unknown reach)", "http://app.example/a b");
+  await traceOn(page, "web · Unknown reach", "http://app.example/a b");
 
   const query = new URL((await asked).url()).searchParams;
   expect([query.get("entrypoint"), query.get("url")]).toEqual(["web", "http://app.example/a b"]);
@@ -792,7 +806,7 @@ test("the Trace tab shows the verdict and the path taken, Traefik's names as tex
   await openWith(page, chain);
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
 
-  await traceOn(page, "web (Unknown reach)", "http://app.example/");
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
 
   const hop = page.locator("#trace-result .hop");
   await expect(hop.locator(".verdict")).toHaveText("Reaches app");
@@ -806,11 +820,11 @@ test("the Trace tab shows the verdict and the path taken, Traefik's names as tex
 test("a URL Go rejects shows why, not the trace of before", async ({ page }) => {
   await openWith(page, chain);
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
-  await traceOn(page, "web (Unknown reach)", "http://app.example/");
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
   await page.unroute("**/api/trace?**");
   await page.route("**/api/trace?**", (route) => route.fulfill({ status: 400, body: "invalid URL" }));
 
-  await traceOn(page, "web (Unknown reach)", "http://app.example/");
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
 
   await expect(page.locator("#trace-status")).toHaveText("Not traced: the URL or the entrypoint is not valid");
   await expect(page.locator("#trace-result .hop")).toHaveCount(0);
@@ -821,7 +835,7 @@ test("a trace lights the path it takes in the graph", async ({ page }) => {
   const toApp = { hops: [{ entryPoint: "web", outcome: "routed", routers: [{ name: "app" }], service: "app" }] };
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: toApp }));
 
-  await traceOn(page, "web (Internet)", "http://app.example/");
+  await traceOn(page, "web · Internet", "http://app.example/");
 
   await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
   await expectSelected(page, "app", "other");
@@ -906,7 +920,7 @@ const settle = async (page: Page): Promise<void> => {
 test("a slower earlier trace never replaces the trace asked for after it", async ({ page }) => {
   await openWith(page, publicApp);
   const release = await holdSlowTraces(page);
-  await traceOn(page, "web (Internet)", "http://slow.example/");
+  await traceOn(page, "web · Internet", "http://slow.example/");
   await page.getByRole("tab", { name: "Exposure" }).click();
   await page.locator("#hosts .via").getByRole("button", { name: "Trace" }).click();
   await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches other");
@@ -922,7 +936,7 @@ test("a slower earlier trace never replaces the trace asked for after it", async
 test("a trace answered after a refresh is not shown for the new data", async ({ page }) => {
   await openWith(page, publicApp);
   const release = await holdSlowTraces(page);
-  await traceOn(page, "web (Internet)", "http://slow.example/");
+  await traceOn(page, "web · Internet", "http://slow.example/");
   await refreshGraph(page);
   const slowAnswer = page.waitForResponse(/slow\.example/);
 
@@ -1438,7 +1452,7 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
       await storeTheme(page, theme);
       await openWith(page, chain);
       await routeTrace(page);
-      await traceOn(page, "web (Unknown reach)", "http://app.example/");
+      await traceOn(page, "web · Unknown reach", "http://app.example/");
       await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
 
       expect(await illegible(traceAndLegendText(page))).toEqual([]);

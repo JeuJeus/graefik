@@ -77,6 +77,18 @@ export const hopRisk = (graph: GraphJSON, hop: HopJSON): Risk | undefined => {
   return riskOf(graph, { router: `router:${last.name}`, entryPoint: `entrypoint:${hop.entryPoint}`, depth });
 };
 
+/** How the Trace tab colours a hop: its risk when routed; otherwise a note for a request stopped on purpose and a warning for faulty routing. */
+export const hopTone = (graph: GraphJSON, hop: HopJSON): Risk | "note" | undefined =>
+  hop.outcome === "routed" ? hopRisk(graph, hop) : (unroutedTones.get(hop.outcome) ?? undefined);
+
+const unroutedTones: ReadonlyMap<string, Risk | "note"> = new Map([
+  ["rejected", "note"],
+  ["redirected", "note"],
+  ["not found", "warn"],
+  ["ambiguous", "warn"],
+  ["redirect loop", "warn"],
+]);
+
 // Go answers 400 for an unknown entrypoint or an invalid URL, 502 when
 // Traefik's routing can't be fetched.
 const failures: ReadonlyMap<number, string> = new Map([
