@@ -84,9 +84,10 @@ const trace = async (page: Page, state: Ref): Promise<void> => {
   const traced = await fetchTrace(`/api/trace?${query.toString()}`);
   if (state.current.traceRun !== run) return;
   page.traceButton.disabled = false;
-  renderTrace(page, state.current.model.graph, typeof traced === "string" ? undefined : traced);
-  page.traceStatus.textContent = typeof traced === "string" ? traced : "";
-  lightAndFocus(page, state, typeof traced === "string" ? noSelection : selectTrace(traced));
+  const failure = typeof traced === "string";
+  renderTrace(page, state.current.model.graph, failure ? undefined : traced);
+  page.traceStatus.textContent = failure ? traced : "";
+  lightAndFocus(page, state, failure ? noSelection : selectTrace(traced));
 };
 
 // The trace, or why there is none; the console says more, for debugging.

@@ -1,6 +1,5 @@
 // The page elements the shell works with, found once.
 
-
 /** The page elements the UI works with. */
 export type Page = {
   readonly status: HTMLElement;

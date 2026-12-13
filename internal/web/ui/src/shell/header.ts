@@ -34,13 +34,15 @@ export const helpOnClick = (page: Page): void => {
   });
 };
 
+const currentTheme = (root: HTMLElement): Theme => themeOf(root.getAttribute("data-theme"));
+
 // The theme is the root's data-theme, which the style sheet follows and
 // stored-theme.ts sets from storage before the page is drawn.
 export const themeOnClick = (page: Page): void => {
   const root = page.theme.ownerDocument.documentElement;
-  showTheme(page, themeOf(root.getAttribute("data-theme")));
+  showTheme(page, currentTheme(root));
   page.theme.addEventListener("click", () => {
-    const theme = themeAfter(themeOf(root.getAttribute("data-theme")));
+    const theme = themeAfter(currentTheme(root));
     showTheme(page, theme);
     keepTheme(theme); // after showing it: storage may be refused
   });
