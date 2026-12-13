@@ -71,6 +71,15 @@ test("a row that serves without a login shows the gap, in danger on a public ent
   );
 });
 
+// The chip's colour is the row's: a bypass makes a LAN row red, and its chip with it.
+test("a row in danger for a bypass shows its gap in danger too", () => {
+  const router = app({ ways: [{ entryPoint: "lan", guard: "none" }] });
+
+  assert.deepEqual(labelsAndClasses(graphWith(router, { findings: [finding("login-elsewhere", "note")] }), rowOn("lan")), [
+    "no login [gap gap-danger]",
+  ]);
+});
+
 // A redirect guards the way; a router without a way here serves nothing.
 test("a row redirected before its router, or without a way in there, shows no gap", () => {
   const router = app({ ways: [{ entryPoint: "web", guard: "redirect" }] });

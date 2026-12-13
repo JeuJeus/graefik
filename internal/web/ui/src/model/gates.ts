@@ -69,7 +69,7 @@ const roleClass = (graph: GraphJSON, name: string): string => {
 
 const gapGates = (graph: GraphJSON, router: NodeJSON, row: Row): readonly Gate[] => {
   if (!servesOpenlyOn(router, row)) return [];
-  return [{ label: "no login", classes: ["gap", ...(zoneOf(graph, row) === "public" ? ["gap-danger"] : [])] }];
+  return [{ label: "no login", classes: ["gap", ...(riskOf(graph, row) === "danger" ? ["gap-danger"] : [])] }];
 };
 
 // Whether a request reaches the router's service on the row's entrypoint with nothing to stop it.

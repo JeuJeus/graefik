@@ -779,8 +779,9 @@ test("the Trace tab offers the graph's entrypoints", async ({ page }) => {
 
 test("a trace that finds no router is shown as a warning, one stopped on purpose as a note", async ({ page }) => {
   await openWith(page, chain);
-  const answer = (outcome: string): Promise<void> =>
-    page.route("**/api/trace?**", (route) => route.fulfill({ json: { hops: [{ entryPoint: "web", outcome, rejectedBy: "x" }] } }));
+  const answer = async (outcome: string): Promise<void> => {
+    await page.route("**/api/trace?**", (route) => route.fulfill({ json: { hops: [{ entryPoint: "web", outcome, rejectedBy: "x" }] } }));
+  };
 
   await answer("not found");
   await traceOn(page, "web · Unknown reach", "http://app.example/");
