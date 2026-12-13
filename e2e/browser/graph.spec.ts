@@ -1464,6 +1464,40 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
   });
 });
 
+// Text drawn in the graph against the fill of the box it sits in (the first rect of its node).
+const nodeTextContrasts = (page: Page): Promise<readonly number[]> =>
+  page.locator("#nodes .node text").evaluateAll((texts) => {
+    const channels = (css: string): number[] => (css.match(/[\d.]+/g) ?? []).map(Number);
+    const linear = (value: number): number => {
+      const share = value / 255;
+      return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = ([red = 0, green = 0, blue = 0]: number[]): number => 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+    const fillOf = (element: Element | null): number => luminance(channels(element === null ? "0 0 0" : getComputedStyle(element).fill));
+    return texts.map((text) => {
+      const [lighter = 0, darker = 0] = [fillOf(text), fillOf(text.closest(".node")?.querySelector("rect") ?? null)].sort((x, y) => y - x);
+      return (lighter + 0.05) / (darker + 0.05);
+    });
+  });
+
+const belowAA = (ratios: readonly number[]): readonly number[] => ratios.filter((ratio) => ratio < 4.5);
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`graph text on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible against its box (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, publicWithoutLogin);
+
+      const ratios = await nodeTextContrasts(page);
+
+      expect(ratios.length).toBeGreaterThan(3);
+      expect(belowAA(ratios)).toEqual([]);
+    });
+  });
+});
+
 // Faded is still text: 0.45 keeps the ink of a box at about 3:1 on the paper.
 test("what a selection or the filter fades stays at least 45% opaque", async ({ page }) => {
   await openWith(page, withWarning);
