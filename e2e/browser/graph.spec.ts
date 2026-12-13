@@ -294,7 +294,7 @@ test("the search fades the edges into and out of the rows it drops", async ({ pa
 
   await search(page).fill("app");
 
-  await expect.poll(async () => (await Promise.all((await edges.all()).map(opacityOf))).toSorted(), "other's two edges faded").toEqual([0.15, 0.15, 1, 1]);
+  await expect.poll(async () => (await Promise.all((await edges.all()).map(opacityOf))).toSorted(), "other's two edges faded").toEqual([0.45, 0.45, 1, 1]);
 });
 
 // A faded row still selects, but its card is hidden: the panel says why instead of showing nothing.
@@ -336,16 +336,6 @@ test("the note on a hidden host comes into view, wherever the panel was scrolled
 
   await expect(note).toHaveText("Hidden by the search or Findings only: other.example");
   await expect(note).toBeInViewport();
-});
-
-// Both apply at once: a row the search drops fades further than one merely not selected.
-test("a row the search drops stays faded beyond the selection's dimming", async ({ page }) => {
-  await openWithAppSelected(page);
-  const dimmed = await opacityOf(row(page, "other"));
-
-  await search(page).fill("app");
-
-  await expect.poll(() => opacityOf(row(page, "other")), "filtered beyond dimmed").toBeLessThan(dimmed);
 });
 
 // A refresh draws new rows and cards: the search still typed must still apply.
@@ -1397,4 +1387,18 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
       expect(await illegible(secondaryText(page))).toEqual([]);
     });
   });
+});
+
+// Faded is still text: 0.45 keeps the ink of a box at about 3:1 on the paper.
+test("what a selection or the filter fades stays at least 45% opaque", async ({ page }) => {
+  await openWith(page, withWarning);
+  await row(page, "app").click();
+  const opacityOf = (node: Locator): Promise<number> => node.evaluate((element) => Number(getComputedStyle(element).opacity));
+
+  expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
+
+  await page.getByRole("button", { name: "Findings only" }).click();
+  await drawing(page).click({ position: { x: 5, y: 5 } });
+
+  expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
 });

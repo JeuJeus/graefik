@@ -152,7 +152,7 @@ provider precedence.
 
 ## Selection
 
-Selecting something lights its part of the graph and dims the rest, so the
+Selecting something lights its part of the graph and dims the rest to 45% opacity (the same fade as the filter's, so faded text keeps its contrast), so the
 graph and the panel always show the same thing.
 
 - **Clicking a router row** selects its hosts: every way into them lights

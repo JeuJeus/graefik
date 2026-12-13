@@ -677,14 +677,14 @@ h2 {
 svg.has-selection .node:not(.lit),
 svg.has-selection .edge:not(.lit),
 svg.has-selection .edge-label:not(.lit) {
-  opacity: 0.25;
+  opacity: 0.45;
 }
 
 /* Rows the search or findings-only filter out, and their edges: faded, in
-   place, beyond a selection's dimming (the ids outrank svg.has-selection). */
+   place, as far as a selection fades the rest (the ids outrank svg.has-selection). */
 #nodes .node.filtered-out,
 #edges .filtered-out {
-  opacity: 0.15;
+  opacity: 0.45;
 }
 
 /* A box the keyboard reached is never faded, whatever fades it. */
