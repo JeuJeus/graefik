@@ -20,6 +20,10 @@ export type SceneNode = {
   // Unique in the drawing, unlike id: a router is a row on each of its entrypoints.
   readonly key: string;
   readonly name: string;
+  // What assistive technology reads: the box's visible text, so the name carries it (WCAG 2.5.3).
+  readonly label: string;
+  // What the label leaves out: the router's own name behind its host.
+  readonly description?: string;
   readonly box: Box;
   readonly classes: readonly string[];
   readonly parts: readonly Part[];
@@ -42,7 +46,12 @@ export type Part = {
 };
 
 // What a box shows beyond its node's own classes: its parts and extra classes.
-type Look = { readonly parts: readonly Part[]; readonly classes: readonly string[] };
+type Look = {
+  readonly parts: readonly Part[];
+  readonly classes: readonly string[];
+  readonly label?: string;
+  readonly description?: string;
+};
 type Looks = (node: NodeJSON, box: Box) => Look;
 
 export const scene = (graph: GraphJSON): Scene => {
@@ -77,6 +86,8 @@ const sceneBounds = (graph: GraphJSON, placed: Columns, used: ReadonlySet<string
 const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): SceneNode => ({
   id: node.id,
   name: node.name,
+  label: look.label ?? node.name,
+  ...(look.description === undefined ? {} : { description: look.description }),
   key,
   box,
   classes: [...nodeClasses(node), ...look.classes],
@@ -136,12 +147,15 @@ const rowLine: Line = { x: 8, baseline: 17, font: "name" };
 const rowLook =
   (graph: GraphJSON, item: PlacedRow): Looks =>
   (node, box) => {
-    const pills = pillParts(gates(graph, item.row), box);
+    const rowGates = gates(graph, item.row);
+    const pills = pillParts(rowGates, box);
     const risk = riskOf(graph, item.row);
     const labelRoom: Box = { ...box, width: box.width - pills.width };
     return {
       parts: [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), labelRoom), ...pills.parts],
       classes: risk === undefined ? [] : [`risk-${risk}`],
+      label: [rowLabel(node), ...rowGates.map((gate) => gate.label)].join(", "),
+      description: node.name,
     };
   };
 

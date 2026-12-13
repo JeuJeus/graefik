@@ -24,7 +24,8 @@ const nodeElement = (document: Document, node: SceneNode): SVGElement => {
     transform: `translate(${String(node.box.x)} ${String(node.box.y)})`,
     tabindex: "0",
     role: "button",
-    "aria-label": node.name,
+    "aria-label": node.label,
+    ...(node.description === undefined ? {} : { "aria-description": node.description }),
   });
   element.append(...node.parts.map((part) => partElement(document, part)));
   return element;

@@ -321,3 +321,10 @@ test("a service no router uses is classed unused and says so", () => {
   assert.deepEqual([used.classes, unused.classes], [["service"], ["service", "unused"]]);
   assert.deepEqual(texts(unused), ["old@file", "unused"]);
 });
+
+test("a router row is named by what it shows, its id and gates; the router's name is its description", () => {
+  const row = nodeOf(chain, "router:app@docker");
+
+  assert.equal(row.label, "app.example/api");
+  assert.equal(row.description, "app@docker");
+});
