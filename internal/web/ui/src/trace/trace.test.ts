@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Way } from "../exposure/exposure.ts";
+import type { Way } from "../model/exposure.ts";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
+import type { HopJSON } from "../model/trace-json.ts";
 import {
   hopNotes,
-  type HopJSON,
   hopRisk,
-  parseTraceJSON,
   pathOf,
   type Step,
   traceFailureText,
@@ -28,22 +27,6 @@ const routed = {
     },
   ],
 };
-
-test("a trace of the expected shape is accepted as it is", () => {
-  assert.equal(parseTraceJSON(routed), routed);
-});
-
-test("a trace of another shape is rejected", () => {
-  const malformed = [
-    undefined,
-    { hops: "none" },
-    { hops: [{ outcome: "routed" }] },
-    { hops: [{ entryPoint: "web", outcome: "routed", routers: [{ name: 1 }] }] },
-    { hops: [{ entryPoint: "web", outcome: "routed", servers: [1] }] },
-  ];
-
-  assert.deepEqual(malformed.map(parseTraceJSON), malformed.map(() => undefined));
-});
 
 const hop = (fields: Partial<HopJSON>): HopJSON => ({ entryPoint: "web", outcome: "routed", ...fields });
 

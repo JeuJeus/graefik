@@ -1,5 +1,5 @@
 // Pure: the header's one-line summary of what is exposed.
-import type { HostCard, Way } from "./exposure.ts";
+import type { HostCard, Way } from "../model/exposure.ts";
 import { openZoneOf, reachesOn } from "../model/gates.ts";
 import type { GraphJSON } from "../model/graph.ts";
 import type { Model } from "../model/model.ts";

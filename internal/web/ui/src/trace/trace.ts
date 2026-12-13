@@ -1,57 +1,9 @@
 // Pure: the /api/trace JSON, validated at the boundary, and how the Trace tab words it.
-import { isBoolean, isString, listOf, optional, optionalStrings, shaped } from "../model/checks.ts";
 import { entryPointTitle } from "../model/entrypoints.ts";
-import type { Way } from "../exposure/exposure.ts";
+import type { Way } from "../model/exposure.ts";
 import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "../model/gates.ts";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-
-/** JSON contract of GET /api/trace: one hop per entrypoint the request passes. */
-export type TraceJSON = { readonly hops: readonly HopJSON[] };
-
-export type HopJSON = {
-  readonly entryPoint: string;
-  readonly tls?: boolean;
-  readonly outcome: string;
-  // Routers tried before one of routers whose rules a URL can't decide.
-  readonly candidates?: readonly string[];
-  // Ambiguous: the matching routers Traefik tries in undefined order.
-  readonly tied?: readonly string[];
-  // Routers that may match too, ordered after routers only by the assumed providers.precedence.
-  readonly precedenceOver?: readonly string[];
-  readonly entryPointMiddlewares?: readonly string[];
-  // Outermost parent first.
-  readonly routers?: readonly RouterStepJSON[];
-  readonly redirectedBy?: string;
-  readonly rejectedBy?: string;
-  readonly deniedEncodedCharacter?: string;
-  readonly service?: string;
-  readonly servers?: readonly string[];
-};
-
-export type RouterStepJSON = { readonly name: string; readonly middlewares?: readonly string[] };
-
-const isRouterStepJSON = shaped({ name: isString, middlewares: optionalStrings });
-
-const isHopJSON = shaped({
-  entryPoint: isString,
-  tls: optional(isBoolean),
-  outcome: isString,
-  candidates: optionalStrings,
-  tied: optionalStrings,
-  precedenceOver: optionalStrings,
-  entryPointMiddlewares: optionalStrings,
-  routers: optional(listOf(isRouterStepJSON)),
-  redirectedBy: optional(isString),
-  rejectedBy: optional(isString),
-  deniedEncodedCharacter: optional(isString),
-  service: optional(isString),
-  servers: optionalStrings,
-});
-
-const isTraceJSON = (value: unknown): value is TraceJSON => shaped({ hops: listOf(isHopJSON) })(value);
-
-/** Validates untrusted JSON as the /api/trace shape; undefined if it isn't. */
-export const parseTraceJSON = (value: unknown): TraceJSON | undefined => (isTraceJSON(value) ? value : undefined);
+import type { HopJSON, RouterStepJSON } from "../model/trace-json.ts";
 
 // Each outcome Go reports, in words; Traefik's names only as text. Maps,
 // so an outcome like "constructor" never reaches a built-in property.
@@ -71,7 +23,6 @@ const verdicts: ReadonlyMap<string, (hop: HopJSON) => string> = new Map([
   ["ambiguous", (hop: HopJSON) => `Ambiguous: ${(hop.tied ?? []).join(", ")} match in undefined order (same priority)`],
   ["rejected", rejection],
 ]);
-
 
 /** What happens to the request on this hop, in words. */
 export const verdictOf = (hop: HopJSON): string =>

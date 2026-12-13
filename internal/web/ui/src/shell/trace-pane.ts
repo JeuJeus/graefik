@@ -2,15 +2,13 @@
 import { noSelection, selectTrace } from "../graph/selection.ts";
 import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
 import type { GraphJSON } from "../model/graph.ts";
+import { type HopJSON, parseTraceJSON, type TraceJSON } from "../model/trace-json.ts";
 import {
-  type HopJSON,
   hopNotes,
   hopRisk,
-  parseTraceJSON,
   pathOf,
   type Step,
   traceFailureText,
-  type TraceJSON,
   type TraceRequest,
   verdictOf,
 } from "../trace/trace.ts";

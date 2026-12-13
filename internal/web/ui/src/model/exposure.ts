@@ -1,10 +1,10 @@
 // Pure: the Exposure tab's host cards: each host a router serves, the ways
 // in to it, worst first by the risk the graph shows on their rows.
-import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
-import { type Risk, riskOf, waysOn } from "../model/gates.ts";
-import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-import { pathChoices, reachedHostChoices } from "../trace/matches.ts";
-import { type Row, rows } from "../model/rows.ts";
+import { entryPointTitle, zoneText } from "./entrypoints.ts";
+import { type Risk, riskOf, waysOn } from "./gates.ts";
+import type { GraphJSON, NodeJSON } from "./graph.ts";
+import { pathChoices, reachedHostChoices } from "./matches.ts";
+import { type Row, rows } from "./rows.ts";
 
 /** One way into a host: a router row, its entrypoint and the paths it matches. */
 export type Way = { readonly row: Row; readonly entryPoint: NodeJSON | undefined; readonly paths: readonly string[] };

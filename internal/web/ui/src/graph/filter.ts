@@ -1,7 +1,7 @@
 // Pure: what the header search and the findings-only toggle keep: the host
 // cards shown and the graph rows not faded. Rows follow their cards, so the
 // graph and the panel show the same hosts.
-import type { HostCard, Way } from "../exposure/exposure.ts";
+import type { HostCard, Way } from "../model/exposure.ts";
 import type { GraphJSON } from "../model/graph.ts";
 import type { Model } from "../model/model.ts";
 import { type Row, rowKey } from "../model/rows.ts";

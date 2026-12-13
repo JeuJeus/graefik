@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { exposure, type HostCard, wayText } from "./exposure.ts";
-import type { GraphJSON, HostsJSON, NodeJSON } from "../model/graph.ts";
+import type { GraphJSON, HostsJSON, NodeJSON } from "./graph.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 

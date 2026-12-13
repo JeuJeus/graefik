@@ -232,13 +232,16 @@ internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; gene
 ```
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
-to its module: `model/` holds what the panes share (the graph JSON and its
-checks, rows, gates, entrypoint texts), `graph/`, `exposure/`, `lanes/` and
+to its module: `model/` holds what the panes share (the graph and trace JSON and their
+checks, rows, gates, entrypoint texts, the host cards and the hosts and
+paths a rule matches), `graph/`, `exposure/`, `lanes/` and
 `trace/` one pane each, and `shell/` the page code with DOM and network
 access: `app.ts` loads the graph and wires up one module per pane, the
 header, the shortcuts and the view, all sharing one state box (`state.ts`);
 the pure keys, tabs and theme sit next to them. `dist/` mirrors these
 folders.
+A pane imports only `model/`, never another pane, and `model/` knows no pane;
+ESLint enforces it, so `shell/` is the only code that crosses panes.
 
 Dependencies point inward: `web` and `traefik` depend on `graph`, `web`
 also on `trace`; `trace` depends on `graph` (routing, router orders) and

@@ -15,6 +15,7 @@ const shell = [
   ...["page", "panes", "shortcuts", "state", "trace-pane", "view"],
 ].map((module) => `internal/web/ui/src/shell/${module}.ts`);
 const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
+const paneFolders = ["graph", "exposure", "lanes", "trace"];
 const browserTests = "e2e/browser/**/*.ts";
 const playwrightConfig = "playwright.config.ts";
 
@@ -94,6 +95,18 @@ export default defineConfig(
     rules: {
       "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
     },
+  },
+  ...paneFolders.map((pane) => ({
+    // A pane imports only the shared model, never another pane; shell/ wires
+    // the panes together. The model in turn knows no pane.
+    files: [`internal/web/ui/src/${pane}/**/*.ts`],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: paneFolders.filter((other) => other !== pane).map((other) => `../${other}/*`).concat("../shell/*") }],
+    },
+  })),
+  {
+    files: ["internal/web/ui/src/model/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [...paneFolders, "shell"].map((folder) => `../${folder}/*`) }] },
   },
   {
     // An entry point, not part of the functional core: failing fast with an

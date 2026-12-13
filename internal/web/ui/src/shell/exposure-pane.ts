@@ -1,5 +1,5 @@
 // The Exposure pane: host cards and findings.
-import { type HostCard, type Way, wayText } from "../exposure/exposure.ts";
+import { type HostCard, type Way, wayText } from "../model/exposure.ts";
 import { type FindingGroup, findingGroups, type FindingItem, type Level, type Tone } from "../exposure/findings.ts";
 import { selectHosts, selectNode } from "../graph/selection.ts";
 import type { GraphJSON } from "../model/graph.ts";
