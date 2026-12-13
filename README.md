@@ -3,11 +3,14 @@
 [![ci](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml)
 [![security](https://github.com/JeuJeus/graefik/actions/workflows/security.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/security.yml)
 [![image](https://img.shields.io/github/v/tag/JeuJeus/graefik?sort=semver&label=ghcr.io&logo=docker)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)
+[![Traefik v3](https://img.shields.io/badge/Traefik-v3-24a1c1?logo=traefikproxy)](https://doc.traefik.io/traefik/)
+[![platforms: amd64 | arm64](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-lightgrey?logo=linux)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)
+[![go](https://img.shields.io/github/go-mod/go-version/JeuJeus/graefik)](go.mod)
 [![license: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 
-Graefik combines the German word Grafik ('graphic' or 'chart') with Traefik,
-and that's what it does: it turns your Traefik routers, services and
-middlewares into a clear visual overview.
+Graefik draws your Traefik v3 routing as a live graph (entrypoint → router →
+middlewares → service), read-only from the Traefik API.  
+The name is German *Grafik* ('graphic') plus Traefik.
 
 > **Note:** Graefik is a personal and independent project. It is not affiliated with,
 > endorsed by or sponsored by Traefik Labs or any other company. Product names
@@ -15,25 +18,22 @@ middlewares into a clear visual overview.
 
 ![Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first](res/img/screenshots/desktop-darkmode-exposure.png)
 
-See how requests flow through a running Traefik: entrypoint → router →
-middlewares → service, read live from the Traefik API (v3, read-only).
-Beside the graph, the Exposure tab lists every host, worst first, with its ways
-in: which entrypoint reaches it, from where (Internet, LAN or unknown), and which
-middlewares guard it, or that no login does; then the findings, grouped by kind.
-The Lanes tab lists each entrypoint's routers in the order Traefik tries them,
-with priority and rule, and notes where that order is undefined.
-The Trace tab shows where a URL arriving on an entrypoint goes: the verdict
-(reaches a service, 404, redirected, rejected), the path through entrypoint,
-routers and their middlewares to the service, and routers that might take the
-request instead. Each way in on a host card has a Trace button that fills
-the form (and runs it when the host and path are exact).
-Graph and panel stay in step: clicking a router selects its hosts, lighting
-every way into them and marking their cards; a host card's name, a finding,
-a route or a trace lights its part of the graph and brings it into view.
-A search in the header filters hosts by name, router or path, and "Findings
-only" keeps the hosts the graph flags red or amber; press `?` for the keyboard
-shortcuts. The page is light or dark as the system is, or as chosen with the
-theme button in the header.
+Beside the graph, three tabs answer the questions you'd otherwise dig through
+labels for:
+
+- **What is exposed, and how is it guarded?** *Exposure* lists every host,
+  worst first, with its ways in (Internet, LAN or unknown), the middlewares in
+  front of it or the missing login, and the findings grouped by kind.
+- **Which router takes the request?** *Lanes* lists each entrypoint's routers
+  in the order Traefik tries them, with priority and rule, and notes where that
+  order is undefined.
+- **Where does this URL end up?** *Trace* gives the verdict (service, 404,
+  redirect, rejected), the path to it, and the routers that might take the
+  request instead.
+
+Graph and tabs stay in step: select a router, host, finding or trace and its
+part of the graph lights up. Search and filter hosts in the header; press `?`
+for the keyboard shortcuts.
 
 ## Quick start
 
@@ -48,7 +48,7 @@ services:
     ports:
       - "127.0.0.1:9000:9000" # reachable from this machine only
     read_only: true
-    cap_drop: [ALL]
+    cap_drop: [ ALL ]
     security_opt:
       - no-new-privileges:true
 ```

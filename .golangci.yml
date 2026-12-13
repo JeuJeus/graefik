@@ -13,8 +13,6 @@ linters:
     - revive
     - unconvert
     - unparam
-    # Clean code: small, simple functions (limits just above today's maxima,
-    # far below the defaults - see CLAUDE.md "Clean code").
     - cyclop
     - dupl
     - funlen
