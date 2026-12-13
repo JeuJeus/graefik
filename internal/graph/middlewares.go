@@ -12,10 +12,13 @@ type Middleware struct {
 	Name         string
 	Type         string // Traefik's lower-case type, e.g. "ipallowlist"; plugins report their plugin name
 	Status       Status
-	SourceRanges []string    // ipallowlist only: the client ranges it lets through
-	PathRewrite  PathRewrite // path-rewriting types only
-	Chain        []string    // chain only: its members, qualified, in the order they run
-	Role         Role        // set by Build from Type
+	SourceRanges []string // ipallowlist only: the client ranges it lets through
+	// ReadsForwardedFor is set for an ipallowlist whose ipStrategy takes the client address from
+	// X-Forwarded-For: the client can send that header, so the list proves nothing.
+	ReadsForwardedFor bool
+	PathRewrite       PathRewrite // path-rewriting types only
+	Chain             []string    // chain only: its members, qualified, in the order they run
+	Role              Role        // set by Build from Type
 }
 
 // PathRewrite is how a middleware rewrites the request path. Which fields

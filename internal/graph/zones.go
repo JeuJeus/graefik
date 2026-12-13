@@ -74,8 +74,9 @@ func isNamed(m Middleware, name string) bool {
 	return base == name
 }
 
+// isPrivateAllowList: an allow-list that reads X-Forwarded-For is spoofable, so it never counts.
 func isPrivateAllowList(m Middleware) bool {
-	return roleOf(m.Type) == RoleAllow && len(m.SourceRanges) > 0 && lo.EveryBy(m.SourceRanges, isPrivateRange)
+	return roleOf(m.Type) == RoleAllow && !m.ReadsForwardedFor && len(m.SourceRanges) > 0 && lo.EveryBy(m.SourceRanges, isPrivateRange)
 }
 
 // isPrivateRange reports whether every address of sourceRange (a CIDR or a

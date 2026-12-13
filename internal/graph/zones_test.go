@@ -147,3 +147,17 @@ func assertZone(t *testing.T, g graph.Graph, entryPoint string, zone graph.Zone,
 		t.Errorf("zone of %s = %q (%q), want %q (%q)", entryPoint, n.Zone, n.ZoneSource, zone, source)
 	}
 }
+
+// A client can send X-Forwarded-For, so an allow-list reading it says nothing about who can connect.
+func TestBuild_AllowListReadingForwardedFor_LeavesZoneUnknown(t *testing.T) {
+	routing := graph.Routing{
+		EntryPoints: []graph.EntryPoint{{Name: "websecure", Middlewares: []string{"lan-allow@file"}}},
+		Middlewares: []graph.Middleware{
+			{Name: "lan-allow@file", Type: "ipallowlist", SourceRanges: []string{"10.0.0.0/8"}, ReadsForwardedFor: true},
+		},
+	}
+
+	got := mustBuildRouting(t, routing)
+
+	assertZone(t, got, "websecure", graph.ZoneUnknown, "")
+}

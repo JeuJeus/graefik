@@ -79,7 +79,8 @@ listening on loopback only, otherwise required). Requests for any other host get
 ² Traefik can't know which ports are forwarded from the internet. Entrypoints
 listed here are shown as **public**. Others are shown as **LAN (inferred)** when
 an entrypoint middleware is an IP allow-list admitting only private, loopback or
-link-local ranges, otherwise as **unknown**.
+link-local ranges and takes the client address from the connection (not from
+`X-Forwarded-For`), otherwise as **unknown**.
 
 ## Security
 

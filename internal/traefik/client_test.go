@@ -170,6 +170,27 @@ func TestEntryPoints_ReturnsDeniedEncodedCharacters(t *testing.T) {
 	}
 }
 
+// An ipStrategy that reads the client from X-Forwarded-For (depth, excludedIPs)
+// lets the client choose the address the allow-list sees.
+func TestMiddlewares_AllowListReadingForwardedFor_IsMarked(t *testing.T) {
+	server := fakeList(t, "/api/http/middlewares", `[
+		{"name": "plain@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"]}},
+		{"name": "depth@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"], "ipStrategy": {"depth": 1}}},
+		{"name": "excluded@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"], "ipStrategy": {"excludedIPs": ["1.2.3.4"]}}},
+		{"name": "remote@file", "provider": "file", "type": "ipallowlist", "status": "enabled", "ipAllowList": {"sourceRange": ["10.0.0.0/8"], "ipStrategy": {"ipv6Subnet": 64}}}
+	]`)
+
+	got, err := newClient(t, server).Middlewares(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []bool{false, true, true, false}
+	if marked := lo.Map(got, func(m graph.Middleware, _ int) bool { return m.ReadsForwardedFor }); !slices.Equal(marked, want) {
+		t.Errorf("reads X-Forwarded-For = %v, want %v", marked, want)
+	}
+}
+
 // Middleware config holds credentials (basicAuth hashes, header tokens,
 // forwardAuth URLs, plugin API keys); only allowlisted fields may come out.
 func TestMiddlewares_ReturnsOnlyAllowlistedFields(t *testing.T) {

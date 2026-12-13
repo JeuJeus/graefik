@@ -75,7 +75,7 @@ How the UI presents all this: [UI design](ui-design.md).
 - Traefik doesn't know which entrypoints are internet-facing (port forwarding
   happens outside it). Entrypoint zones: `GRAEFIK_PUBLIC_ENTRYPOINTS` ⇒
   `public` (configured); else an entrypoint allow-list of private ranges only
-  ⇒ `lan` (inferred); else `unknown`. An unqualified entrypoint middleware
+  ⇒ `lan` (inferred; not when its `ipStrategy` reads `X-Forwarded-For`); else `unknown`. An unqualified entrypoint middleware
   resolves only if one provider alone has a middleware of that name; a chain
   counts as its members.
 - Rules (v3 syntax) are Go expressions: Traefik parses them with

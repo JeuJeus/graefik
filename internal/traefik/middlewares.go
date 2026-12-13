@@ -22,6 +22,10 @@ type apiMiddleware struct {
 	Status      string `json:"status"`
 	IPAllowList struct {
 		SourceRange []string `json:"sourceRange"`
+		IPStrategy  struct {
+			Depth       int      `json:"depth"`
+			ExcludedIPs []string `json:"excludedIPs"`
+		} `json:"ipStrategy"`
 	} `json:"ipAllowList"`
 	StripPrefix struct {
 		Prefixes []string `json:"prefixes"`
@@ -52,8 +56,10 @@ func toMiddleware(m apiMiddleware) graph.Middleware {
 		Type:         m.Type,
 		Status:       toStatus(m.Status),
 		SourceRanges: m.IPAllowList.SourceRange,
-		PathRewrite:  toPathRewrite(m),
-		Chain:        graph.QualifiedNames(m.Chain.Middlewares, m.Provider),
+		// Both strategies read the client from X-Forwarded-For (v3.8.1 pkg/config/dynamic).
+		ReadsForwardedFor: m.IPAllowList.IPStrategy.Depth > 0 || len(m.IPAllowList.IPStrategy.ExcludedIPs) > 0,
+		PathRewrite:       toPathRewrite(m),
+		Chain:             graph.QualifiedNames(m.Chain.Middlewares, m.Provider),
 	}
 }
 
