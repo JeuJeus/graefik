@@ -1,4 +1,4 @@
-// Pure: the /api/trace JSON, validated at the boundary, and how the Trace tab words it.
+// Pure: how the Trace tab words a trace (the JSON contract is model/trace-json.ts).
 import { entryPointTitle } from "../model/entrypoints.ts";
 import type { Way } from "../model/exposure.ts";
 import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "../model/gates.ts";

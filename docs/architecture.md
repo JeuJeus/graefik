@@ -132,7 +132,7 @@ How the UI presents all this: [UI design](ui-design.md).
   `/x/../admin` is routed as `/admin`. In the query, `;` separates parameters
   unless `http.encodeQuerySemicolons` is set. The muxer then matches the path
   with every escape decoded except reserved characters (`%2F` stays). The
-  host is lower-cased and loses its port. `graph.RequestOf`
+  host is lower-cased and loses its port. `trace.RequestOf`
   (`internal/trace/request.go`) does these steps on a traced URL with the
   same stdlib calls and never requests the URL. The trace applies the
   options of each entrypoint the request reaches: an entrypoint redirect

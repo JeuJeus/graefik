@@ -9,7 +9,7 @@ Graefik combines the German word Grafik ('graphic' or 'chart') with Traefik,
 and that's what it does: it turns your Traefik routers, services and
 middlewares into a clear visual overview.
 
-> **Note:** Graefik is an personal and independent project. It is not affiliated with,
+> **Note:** Graefik is a personal and independent project. It is not affiliated with,
 > endorsed by or sponsored by Traefik Labs or any other company. Product names
 > and trademarks belong to their respective owners.
 
