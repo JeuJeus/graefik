@@ -982,6 +982,7 @@ test("on a narrow screen the panel is a bottom sheet its handle expands", async 
   expect(sheet.height, "42 % of the height").toBeCloseTo(336, -1);
   expect(sheet.y + sheet.height, "at the bottom").toBeCloseTo(800, 0);
   await expect(handle).toHaveAttribute("aria-expanded", "false");
+  expect((await boxOf(handle)).height, "a target of at least 28px").toBeGreaterThanOrEqual(28);
 
   await handle.click();
 
