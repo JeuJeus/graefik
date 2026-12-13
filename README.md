@@ -9,12 +9,11 @@
 [![license: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 
 Graefik draws your Traefik v3 routing as a live graph (entrypoint → router →
-middlewares → service), read-only from the Traefik API.  
-The name is German *Grafik* ('graphic') plus Traefik.
+middlewares → service), read-only from the Traefik API.
 
-> **Note:** Graefik is a personal and independent project. It is not affiliated with,
-> endorsed by or sponsored by Traefik Labs or any other company. Product names
-> and trademarks belong to their respective owners.
+Routing spread across labels and files is hard to follow. Traefik's dashboard
+shows each router on its own; Graefik shows them together, what is exposed, and
+where a request goes.
 
 ![Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first](res/img/screenshots/desktop-darkmode-exposure.png)
 
@@ -22,8 +21,8 @@ Beside the graph, three tabs answer the questions you'd otherwise dig through
 labels for:
 
 - **What is exposed, and how is it guarded?** *Exposure* lists every host,
-  worst first, with its ways in (Internet, LAN or unknown), the middlewares in
-  front of it or the missing login, and the findings grouped by kind.
+  worst first, with its ways in (Internet, LAN or unknown), which middlewares
+  protect it, which hosts have no login at all, and the findings grouped by kind.
 - **Which router takes the request?** *Lanes* lists each entrypoint's routers
   in the order Traefik tries them, with priority and rule, and notes where that
   order is undefined.
@@ -37,7 +36,9 @@ for the keyboard shortcuts.
 
 ## Quick start
 
-Run it next to Traefik, in the same Docker network, with Traefik's API enabled (`--api`):
+Run it next to Traefik, in the same Docker network, with Traefik's API enabled.
+`--api.insecure=true` serves it on Traefik's `traefik` entrypoint (port 8080):
+don't publish that port, Graefik reaches it over the Docker network.
 
 ```yaml
 services:
@@ -53,14 +54,20 @@ services:
       - no-new-privileges:true
 ```
 
-Open <http://127.0.0.1:9000/>. The graph is also served as JSON at `GET /api/graph`, and
-`GET /api/trace?entrypoint=<name>&url=<http(s) URL>` traces where Traefik would
-route a request for that URL (the URL is only parsed, never requested).
+Open <http://127.0.0.1:9000/>.
+
+No Traefik at hand? Clone the repository and run `make demo` (needs Go, Node and
+Docker): it starts a Traefik with example routes and Graefik against it.
 
 Images: `ghcr.io/jeujeus/graefik` with tags `latest`, `X.Y` and
 `X.Y.Z` ([all versions](https://github.com/JeuJeus/graefik/pkgs/container/graefik)),
-for amd64 and arm64, with an SBOM and signed build provenance
-(`gh attestation verify oci://ghcr.io/jeujeus/graefik:<version> --owner jeujeus`).
+for amd64 and arm64.
+
+## API
+
+The graph is also served as JSON at `GET /api/graph`, and
+`GET /api/trace?entrypoint=<name>&url=<http(s) URL>` traces where Traefik would
+route a request for that URL (the URL is only parsed, never requested).
 
 ## Configuration
 
@@ -87,6 +94,8 @@ link-local ranges and takes the client address from the connection (not from
 The graph reveals your internal routing. The tool has no login: publish its port
 on localhost only, or put it behind authentication. The image is distroless,
 runs as non-root and works with a read-only filesystem and no capabilities.
+Each image comes with an SBOM and signed build provenance
+(`gh attestation verify oci://ghcr.io/jeujeus/graefik:<version> --owner jeujeus`).
 See the [threat model](docs/threat-model.md).
 
 ## Development
@@ -133,3 +142,10 @@ by the pull requests' labels.
 
 [GNU Affero General Public License v3.0](LICENSE) or (at your option) any
 later version (`AGPL-3.0-or-later`).
+
+## Name and affiliation
+
+The name is German *Grafik* ('graphic') plus Traefik. Graefik is a personal and
+independent project. It is not affiliated with, endorsed by or sponsored by
+Traefik Labs or any other company. Product names and trademarks belong to their
+respective owners.
