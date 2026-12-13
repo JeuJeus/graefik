@@ -1373,3 +1373,28 @@ test("a finding of a kind found once is named by its title and its node", async 
 
   await expect(page.locator("#findings .finding").getByRole("button", { name: /Tried before a login.*app/ })).toHaveCount(1);
 });
+
+// Secondary text: the notes and numbers the panel sets in the muted ink.
+const withSecondaryText = {
+  ...publicWithoutLogin,
+  nodes: publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, rule: "Host(`app.example`)", priority: "1000", tls: true } : node)),
+  findings: [{ level: "note", node: "router:app", title: "Public router without login", detail: "public entrypoints: web" }],
+};
+
+const secondaryText = (page: Page): readonly Locator[] =>
+  ["#findings .finding p", "#hosts .via span", ".lane h3 span", ".route .priority", ".route small", "#hidden-note"].map((selector) =>
+    page.locator(selector).first(),
+  );
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`secondary text on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, withSecondaryText);
+
+      expect(await illegible(secondaryText(page))).toEqual([]);
+    });
+  });
+});
