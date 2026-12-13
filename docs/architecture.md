@@ -226,6 +226,21 @@ How the UI presents all this: [UI design](ui-design.md).
   aside), and so is an entrypoint of unknown zone through which routers serve
   without a login: graefik can't tell whether it faces the internet.
 
+## Known limits (accepted)
+
+- Only a `login` middleware counts as protection. A private allow-list on a
+  public entrypoint is not counted as one (a later feature).
+- The "tried before a login" finding compares root routers only; children are
+  not compared with their parents' effective hosts and child orders.
+- Each `/api/trace` rebuilds the whole snapshot, findings included, so a
+  failing Build also fails traces (502). Traces are rare and manual, so this is
+  left as it is.
+- The trace handler's 500 branch is not tested: no input reaches it today.
+- A way's risk (danger or warning) is decided in the UI (`model/gates.ts`)
+  from the finding checks Go sends, not sent by Go.
+- `prefer-immutable-types` is off for the UI sources: the pinned
+  `is-immutable-type` has a cache bug (user-confirmed); revisit when it is fixed.
+
 ## Structure (ports & adapters)
 
 ```
