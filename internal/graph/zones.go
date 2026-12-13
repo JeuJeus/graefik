@@ -41,8 +41,13 @@ func zoneOf(ep EntryPoint, routing Routing) (Zone, ZoneSource) {
 	}
 }
 
+// isBehindPrivateAllowList looks inside chains too: they run their members in turn.
 func isBehindPrivateAllowList(ep EntryPoint, middlewares []Middleware) bool {
-	return lo.SomeBy(ep.Middlewares, func(name string) bool {
+	resolved := lo.FilterMap(ep.Middlewares, func(name string, _ int) (string, bool) {
+		m, found := resolveMiddleware(name, middlewares)
+		return m.Name, found
+	})
+	return lo.SomeBy(Flattened(resolved, middlewares), func(name string) bool {
 		m, found := resolveMiddleware(name, middlewares)
 		return found && isPrivateAllowList(m)
 	})

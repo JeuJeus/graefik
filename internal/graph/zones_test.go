@@ -39,6 +39,21 @@ func TestBuild_EntryPointBehindPrivateAllowList_IsInferredLAN(t *testing.T) {
 	assertZone(t, got, "websecure", graph.ZoneLAN, graph.ZoneSourceInferred)
 }
 
+// A chain runs its members in turn: an allow-list inside one guards the entrypoint too.
+func TestBuild_EntryPointBehindChainWithPrivateAllowList_IsInferredLAN(t *testing.T) {
+	routing := graph.Routing{
+		EntryPoints: []graph.EntryPoint{{Name: "websecure", Middlewares: []string{"guard@file"}}},
+		Middlewares: []graph.Middleware{
+			{Name: "guard@file", Type: "chain", Chain: []string{"lan-allow@file"}},
+			{Name: "lan-allow@file", Type: "ipallowlist", SourceRanges: []string{"10.0.0.0/8"}},
+		},
+	}
+
+	got := mustBuildRouting(t, routing)
+
+	assertZone(t, got, "websecure", graph.ZoneLAN, graph.ZoneSourceInferred)
+}
+
 // Only an allow-list that admits nothing but private networks implies LAN;
 // anything doubtful stays unknown rather than claiming protection.
 func TestBuild_AllowListSourceRanges_DecideLANOnlyIfAllArePrivate(t *testing.T) {

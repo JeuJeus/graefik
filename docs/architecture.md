@@ -76,7 +76,8 @@ How the UI presents all this: [UI design](ui-design.md).
   happens outside it). Entrypoint zones: `GRAEFIK_PUBLIC_ENTRYPOINTS` ⇒
   `public` (configured); else an entrypoint allow-list of private ranges only
   ⇒ `lan` (inferred); else `unknown`. An unqualified entrypoint middleware
-  resolves only if one provider alone has a middleware of that name.
+  resolves only if one provider alone has a middleware of that name; a chain
+  counts as its members.
 - Rules (v3 syntax) are Go expressions: Traefik parses them with
   `vulcand/predicate` on stdlib `go/parser`. We parse them the same way
   (`internal/rule/rule.go`) and accept only matcher calls with string
