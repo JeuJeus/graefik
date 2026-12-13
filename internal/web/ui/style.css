@@ -333,6 +333,9 @@ kbd {
 /* A panel item that selects in the graph: reads as its text, acts as a button. */
 .pick {
   all: unset;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -362,6 +365,7 @@ kbd {
 
 .via button {
   justify-self: start;
+  min-height: 24px;
   font-size: 11px;
 }
 

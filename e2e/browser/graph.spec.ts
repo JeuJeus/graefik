@@ -1354,3 +1354,15 @@ const middlesOf = (elements: Locator): Promise<readonly number[]> =>
     expect(await page.locator("header").evaluate((node) => node.scrollWidth <= node.clientWidth), "nothing runs off").toBe(true);
   });
 });
+
+// WCAG 2.5.8: a target is at least 24 CSS pixels each way.
+test("every button in the panel is at least 24px tall", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  const heights = await page.locator("#hosts button, #findings button").evaluateAll((buttons) =>
+    buttons.map((button) => Math.round(button.getBoundingClientRect().height)),
+  );
+
+  expect(heights.length).toBeGreaterThan(1);
+  expect(heights.filter((height) => height < 24)).toEqual([]);
+});
