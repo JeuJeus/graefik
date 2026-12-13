@@ -71,7 +71,7 @@ const ownWish = (node: NodeJSON, placedRows: readonly PlacedRow[]): number | und
 
 // An entrypoint without rows of its own redirects everything: above its target.
 const redirectWish = (node: NodeJSON, own: ReadonlyMap<string, number | undefined>): number | undefined => {
-  const target = node.redirectTo === undefined ? undefined : own.get(`entrypoint:${node.redirectTo}`);
+  const target = node.redirectTo === undefined ? undefined : own.get(node.redirectTo);
   return target === undefined ? undefined : target - entryPointHeight - redirectGap;
 };
 

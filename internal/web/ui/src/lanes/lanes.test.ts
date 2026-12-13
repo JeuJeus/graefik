@@ -33,9 +33,9 @@ const graph: GraphJSON = {
     { from: "router:parent", to: "router:y" },
   ],
   routerOrders: [
-    { entryPoint: "lan", routers: ["inside"] },
-    { entryPoint: "web", routers: ["a", "b", "parent"], ties: [{ first: "a", second: "b" }] },
-    { entryPoint: "web", tls: true, routers: ["secure"] },
+    { entryPoint: "entrypoint:lan", routers: ["inside"] },
+    { entryPoint: "entrypoint:web", routers: ["a", "b", "parent"], ties: [{ first: "a", second: "b" }] },
+    { entryPoint: "entrypoint:web", tls: true, routers: ["secure"] },
   ],
   childOrders: [{ parent: "parent", routers: ["x", "y"], precedenceTies: [{ first: "x", second: "y" }] }],
 };
@@ -73,7 +73,7 @@ test("a route's notes say TLS and which routers it ties with, and how", () => {
 
 // A redirecting entrypoint has no routers of its own, but its lane says where everything goes.
 test("an entrypoint that redirects has a lane naming its target, after those with routers", () => {
-  const redirecting: GraphJSON = { ...graph, nodes: [{ ...entrypoint("plain", "public"), redirectTo: "web" }, ...graph.nodes] };
+  const redirecting: GraphJSON = { ...graph, nodes: [{ ...entrypoint("plain", "public"), redirectTo: "entrypoint:web" }, ...graph.nodes] };
 
   const redirected = lanes(redirecting).find((lane) => lane.entryPoint.name === "plain");
 

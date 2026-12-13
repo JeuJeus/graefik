@@ -53,7 +53,7 @@ const routerOn = (name: string, guard: string): NodeJSON => ({
   name,
   status: "enabled",
   hosts: [`${name}.example`],
-  ways: [{ entryPoint: "web", guard }],
+  ways: [{ entryPoint: "entrypoint:web", guard }],
 });
 
 const exposed: GraphJSON = {

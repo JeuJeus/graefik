@@ -123,7 +123,7 @@ func TestGetGraph_RouterWaysAndEntryPointRedirect_AreInJSON(t *testing.T) {
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file",` +
-		`"ways":[{"entryPoint":"web","guard":"none"},{"entryPoint":"websecure","guard":"login"}]},` +
+		`"ways":[{"entryPoint":"entrypoint:web","guard":"none"},{"entryPoint":"entrypoint:websecure","guard":"login"}]},` +
 		`{"id":"router:web-to-websecure@internal","kind":"router","name":"web-to-websecure@internal","entryPointRedirect":true}],` +
 		`"edges":[]}` + "\n"
 	if got := rec.Body.String(); got != want {
@@ -157,7 +157,7 @@ func TestGetGraph_EntryPointSettings_AreInJSON(t *testing.T) {
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	want := `{"nodes":[` +
-		`{"id":"entrypoint:web","kind":"entrypoint","name":"web","address":":80","redirectTo":"websecure"},` +
+		`{"id":"entrypoint:web","kind":"entrypoint","name":"web","address":":80","redirectTo":"entrypoint:websecure"},` +
 		`{"id":"entrypoint:websecure","kind":"entrypoint","name":"websecure","middlewares":["lan-allow@file"],"address":":443"}],` +
 		`"edges":[]}` + "\n"
 	if got := rec.Body.String(); got != want {
@@ -221,7 +221,7 @@ func TestGetGraph_PrecedenceTies_AreListedApartFromTies(t *testing.T) {
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	want := `{"nodes":[],"edges":[],"routerOrders":[` +
-		`{"entryPoint":"web","routers":["app@docker","app@file"],` +
+		`{"entryPoint":"entrypoint:web","routers":["app@docker","app@file"],` +
 		`"precedenceTies":[{"first":"app@docker","second":"app@file"}]}]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
@@ -240,8 +240,8 @@ func TestGetGraph_RouterOrders_AreListedBesideTheGraph(t *testing.T) {
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	want := `{"nodes":[],"edges":[],"routerOrders":[` +
-		`{"entryPoint":"web","routers":["plain@file"]},` +
-		`{"entryPoint":"web","tls":true,"routers":["api@file","app@file"],"ties":[{"first":"api@file","second":"app@file"}]}]}` + "\n"
+		`{"entryPoint":"entrypoint:web","routers":["plain@file"]},` +
+		`{"entryPoint":"entrypoint:web","tls":true,"routers":["api@file","app@file"],"ties":[{"first":"api@file","second":"app@file"}]}]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}

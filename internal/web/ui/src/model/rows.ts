@@ -76,14 +76,14 @@ const columnRows = (view: RowView, entryPoint: NodeJSON): Placed =>
 // The entrypoint's routers in its plain, then its TLS order; those the orders
 // leave out (disabled ones) after them. Not the entrypoint's own redirect.
 const rootsOf = (view: RowView, entryPoint: NodeJSON): readonly string[] => {
-  const ordered = [false, true].flatMap((tls) => orderedRouters(view, entryPoint.name, tls));
+  const ordered = [false, true].flatMap((tls) => orderedRouters(view, entryPoint.id, tls));
   const all = [...ordered, ...(view.onEntryPoint.get(entryPoint.id) ?? [])];
   return [...new Set(all)].filter((id) => isRowRouter(view, id));
 };
 
-const orderedRouters = (view: RowView, entryPointName: string, tls: boolean): readonly string[] =>
+const orderedRouters = (view: RowView, entryPointId: string, tls: boolean): readonly string[] =>
   (view.graph.routerOrders ?? [])
-    .filter((order) => order.entryPoint === entryPointName && (order.tls ?? false) === tls)
+    .filter((order) => order.entryPoint === entryPointId && (order.tls ?? false) === tls)
     .flatMap((order) => order.routers.map((name) => `router:${name}`));
 
 const isRowRouter = (view: RowView, id: string): boolean => {

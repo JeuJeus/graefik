@@ -141,7 +141,7 @@ const twoHosts = {
   nodes: [
     { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" },
     ...["app", "other"].flatMap((name) => [
-      { id: `router:${name}`, kind: "router", name, status: "enabled", hosts: [`${name}.example`], ways: [{ entryPoint: "web", guard: "none" }] },
+      { id: `router:${name}`, kind: "router", name, status: "enabled", hosts: [`${name}.example`], ways: [{ entryPoint: "entrypoint:web", guard: "none" }] },
       { id: `service:${name}`, kind: "service", name },
     ]),
   ],
@@ -211,7 +211,7 @@ test("a clicked router keeps its look", async ({ page }) => {
 // web redirects to websecure, and app is served on both: two ways, neither redirected.
 const appOnBoth = {
   nodes: [
-    { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public", redirectTo: "websecure" },
+    { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public", redirectTo: "entrypoint:websecure" },
     { id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", zone: "public" },
     {
       id: "router:app",
@@ -219,7 +219,7 @@ const appOnBoth = {
       name: "app",
       status: "enabled",
       hosts: ["app.example"],
-      ways: ["web", "websecure"].map((entryPoint) => ({ entryPoint, guard: "none" })),
+      ways: ["web", "websecure"].map((name) => ({ entryPoint: `entrypoint:${name}`, guard: "none" })),
     },
     { id: "service:app", kind: "service", name: "app" },
   ],
@@ -320,7 +320,7 @@ const manyHosts = {
       name: `z${String(i)}`,
       status: "enabled",
       hosts: [`z${String(i)}.example`],
-      ways: [{ entryPoint: "web", guard: "none" }],
+      ways: [{ entryPoint: "entrypoint:web", guard: "none" }],
     })),
   ],
   edges: [...twoHosts.edges, ...Array.from({ length: 30 }, (_, i) => ({ from: "entrypoint:web", to: `router:z${String(i)}` }))],
@@ -352,7 +352,7 @@ test("a refresh keeps the search's filtering", async ({ page }) => {
 // app has a warning; other is behind a login, so nothing flags it.
 const withWarning = {
   ...twoHosts,
-  nodes: twoHosts.nodes.map((node) => (node.id === "router:other" ? { ...node, ways: [{ entryPoint: "web", guard: "login" }] } : node)),
+  nodes: twoHosts.nodes.map((node) => (node.id === "router:other" ? { ...node, ways: [{ entryPoint: "entrypoint:web", guard: "login" }] } : node)),
   findings: [{ level: "warning", node: "router:app", title: "Tried before a login" }],
 };
 
@@ -615,7 +615,7 @@ const publicWithoutLogin = {
   ...chain,
   nodes: chain.nodes.map((node) => {
     if (node.kind === "entrypoint") return { ...node, zone: "public" };
-    return node.kind === "router" ? { ...node, ways: [{ entryPoint: "web", guard: "none" }] } : node;
+    return node.kind === "router" ? { ...node, ways: [{ entryPoint: "entrypoint:web", guard: "none" }] } : node;
   }),
 };
 
@@ -729,7 +729,7 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
 test("a Lanes entry that redirects says where first, and disabled routers sit under their own heading", async ({ page }) => {
   await openWith(page, {
     nodes: [
-      { id: "entrypoint:plain", kind: "entrypoint", name: "plain", redirectTo: "web" },
+      { id: "entrypoint:plain", kind: "entrypoint", name: "plain", redirectTo: "entrypoint:web" },
       ...chain.nodes,
       { id: "router:off", kind: "router", name: "off", status: "disabled" },
     ],

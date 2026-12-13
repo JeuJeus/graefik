@@ -109,8 +109,8 @@ const exposed: GraphJSON = {
   ...graph,
   nodes: [
     ...graph.nodes,
-    { id: "router:open@file", kind: "router", name: "open@file", ways: [{ entryPoint: "websecure", guard: "none" }] },
-    { id: "router:guarded@file", kind: "router", name: "guarded@file", ways: [{ entryPoint: "websecure", guard: "login" }] },
+    { id: "router:open@file", kind: "router", name: "open@file", ways: [{ entryPoint: "entrypoint:websecure", guard: "none" }] },
+    { id: "router:guarded@file", kind: "router", name: "guarded@file", ways: [{ entryPoint: "entrypoint:websecure", guard: "login" }] },
   ],
 };
 

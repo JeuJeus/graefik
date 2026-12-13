@@ -22,7 +22,7 @@ const chain: GraphJSON = {
     { from: "entrypoint:web", to: "router:app@docker" },
     { from: "router:app@docker", to: "service:app@docker" },
   ],
-  routerOrders: [{ entryPoint: "web", routers: ["app@docker"] }],
+  routerOrders: [{ entryPoint: "entrypoint:web", routers: ["app@docker"] }],
 };
 
 const nodeOf = (graph: GraphJSON, id: string): SceneNode => {
@@ -121,7 +121,7 @@ test("an entrypoint box shows its name and port, its zone and its middlewares or
     zoneSource: "inferred",
     middlewares: ["allow@file", "auth@file"],
   };
-  const plain: NodeJSON = { id: "entrypoint:plain", kind: "entrypoint", name: "plain", zone: "unknown", redirectTo: "web" };
+  const plain: NodeJSON = { id: "entrypoint:plain", kind: "entrypoint", name: "plain", zone: "unknown", redirectTo: "entrypoint:web" };
   const graph: GraphJSON = { nodes: [web, lan, plain], edges: [] };
 
   assert.deepEqual(
@@ -195,7 +195,7 @@ test("a child row hangs off its parent's row, not off the entrypoint", () => {
 });
 
 test("an entrypoint redirect is a labelled line between the two entrypoints", () => {
-  const plain: NodeJSON = { ...web, id: "entrypoint:plain", name: "plain", redirectTo: "web" };
+  const plain: NodeJSON = { ...web, id: "entrypoint:plain", name: "plain", redirectTo: "entrypoint:web" };
   const graph: GraphJSON = { ...chain, nodes: [plain, ...chain.nodes] };
 
   const redirects = scene(graph).edges.filter((edge) => edge.classes.includes("redirect"));
@@ -209,12 +209,12 @@ test("an entrypoint redirect is a labelled line between the two entrypoints", ()
 // Keys tie what the panel selects to what the graph draws: a router is a
 // row on each of its entrypoints, and a path is lit edge by edge.
 test("each box has its own key, a router once per entrypoint, and each edge names the keys of its ends", () => {
-  const plain: NodeJSON = { ...web, id: "entrypoint:plain", name: "plain", redirectTo: "web" };
+  const plain: NodeJSON = { ...web, id: "entrypoint:plain", name: "plain", redirectTo: "entrypoint:web" };
   const secure: NodeJSON = { ...web, id: "entrypoint:secure", name: "secure" };
   const graph: GraphJSON = {
     nodes: [plain, secure, ...chain.nodes],
     edges: [{ from: "entrypoint:secure", to: "router:app@docker" }, ...chain.edges],
-    routerOrders: [...(chain.routerOrders ?? []), { entryPoint: "secure", routers: ["app@docker"] }],
+    routerOrders: [...(chain.routerOrders ?? []), { entryPoint: "entrypoint:secure", routers: ["app@docker"] }],
   };
   const [onPlain, onSecure, onWeb] = ["plain", "secure", "web"].map((name) => rowKey({ router: app.id, entryPoint: `entrypoint:${name}` }));
   const drawn = scene(graph);
@@ -243,7 +243,7 @@ const entryPointWithRow = (name: string, redirectTo?: string): readonly [NodeJSO
 ];
 
 const redirectAroundB: GraphJSON = {
-  nodes: [...entryPointWithRow("a", "c"), ...entryPointWithRow("b"), ...entryPointWithRow("c")],
+  nodes: [...entryPointWithRow("a", "entrypoint:c"), ...entryPointWithRow("b"), ...entryPointWithRow("c")],
   edges: ["a", "b", "c"].map((name) => ({ from: `entrypoint:${name}`, to: `router:${name}` })),
 };
 
@@ -302,7 +302,7 @@ test("an empty graph has empty bounds", () => {
 
 const guarded: GraphJSON = {
   ...chain,
-  nodes: [web, { ...app, middlewares: ["auth@file"], ways: [{ entryPoint: "web", guard: "none" }] }, appService],
+  nodes: [web, { ...app, middlewares: ["auth@file"], ways: [{ entryPoint: "entrypoint:web", guard: "none" }] }, appService],
   middlewares: [{ name: "auth@file", type: "forwardauth", role: "other" }],
 };
 
@@ -343,7 +343,7 @@ const crowded: GraphJSON = {
   ...guarded,
   nodes: [
     web,
-    { ...app, middlewares: ["alpha@file", "bravo@file", "charlie@file", "delta@file", "echo@file", "foxtrot@file"], ways: [{ entryPoint: "web", guard: "none" }] },
+    { ...app, middlewares: ["alpha@file", "bravo@file", "charlie@file", "delta@file", "echo@file", "foxtrot@file"], ways: [{ entryPoint: "entrypoint:web", guard: "none" }] },
     appService,
   ],
   middlewares: ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].map((name) => ({ name: `${name}@file`, type: "headers", role: "other" })),

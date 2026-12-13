@@ -342,11 +342,11 @@ type wayJSON struct {
 func checkRouterWays(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		for router, want := range map[string][]wayJSON{
-			"router:clocktower@file":        {{EntryPoint: "open", Guard: "login"}},
-			"router:clocktower-health@file": {{EntryPoint: "open", Guard: "none"}},
-			"router:biff-a@file":            {{EntryPoint: "web", Guard: "redirect"}},
-			"router:hillvalley@file":        {{EntryPoint: "bounce", Guard: "none"}},
-			"router:timeline-1955@file":     {{EntryPoint: "websecure", Guard: "none"}},
+			"router:clocktower@file":        {{EntryPoint: "entrypoint:open", Guard: "login"}},
+			"router:clocktower-health@file": {{EntryPoint: "entrypoint:open", Guard: "none"}},
+			"router:biff-a@file":            {{EntryPoint: "entrypoint:web", Guard: "redirect"}},
+			"router:hillvalley@file":        {{EntryPoint: "entrypoint:bounce", Guard: "none"}},
+			"router:timeline-1955@file":     {{EntryPoint: "entrypoint:websecure", Guard: "none"}},
 		} {
 			if ways := node(t, g, router).Ways; !slices.Equal(ways, want) {
 				t.Errorf("ways of %s = %+v, want %+v", router, ways, want)
@@ -426,7 +426,7 @@ func checkWebsecureRouterOrders(t *testing.T, plain, tls routerOrderJSON) {
 
 func checkEntryPoints(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
-		if web := node(t, g, "entrypoint:web"); web.Address != ":80" || web.RedirectTo != "websecure" {
+		if web := node(t, g, "entrypoint:web"); web.Address != ":80" || web.RedirectTo != "entrypoint:websecure" {
 			t.Errorf("web = %+v, want address :80, redirect to websecure", web)
 		}
 		if spare := node(t, g, "entrypoint:spare"); spare.Address != ":1985" {
@@ -765,7 +765,7 @@ func node(t *testing.T, g graphJSON, id string) nodeJSON {
 
 func routerOrder(t *testing.T, g graphJSON, entryPoint string, tls bool) routerOrderJSON {
 	t.Helper()
-	i := slices.IndexFunc(g.RouterOrders, func(o routerOrderJSON) bool { return o.EntryPoint == entryPoint && o.TLS == tls })
+	i := slices.IndexFunc(g.RouterOrders, func(o routerOrderJSON) bool { return o.EntryPoint == "entrypoint:"+entryPoint && o.TLS == tls })
 	if i < 0 {
 		t.Fatalf("router order of %s (TLS %v) missing in %+v", entryPoint, tls, g.RouterOrders)
 	}

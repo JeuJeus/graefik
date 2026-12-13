@@ -14,12 +14,12 @@ const router = (host: string, on: string, guard: string): NodeJSON => ({
   name: host,
   status: "enabled",
   hosts: [host],
-  ways: [{ entryPoint: on, guard } satisfies WayJSON],
+  ways: [{ entryPoint: `entrypoint:${on}`, guard } satisfies WayJSON],
 });
 
 const graphOf = (routers: readonly NodeJSON[], findings: readonly FindingJSON[] = []): GraphJSON => ({
   nodes: [entrypoint("web", "public"), entrypoint("lan", "lan"), entrypoint("spare", "unknown"), ...routers],
-  edges: routers.flatMap((node) => (node.ways ?? []).map((way) => ({ from: `entrypoint:${way.entryPoint}`, to: node.id }))),
+  edges: routers.flatMap((node) => (node.ways ?? []).map((way) => ({ from: way.entryPoint, to: node.id }))),
   findings,
 });
 
@@ -51,7 +51,7 @@ test("doesn't count a host of unknown reach whose only way there redirects first
 test("adds the hosts of unknown reach not already counted as reachable from the Internet", () => {
   const graph = graphOf([
     router("spare.example", "spare", "none"),
-    { ...router("both.example", "web", "login"), ways: [{ entryPoint: "web", guard: "login" }, { entryPoint: "spare", guard: "none" }] },
+    { ...router("both.example", "web", "login"), ways: [{ entryPoint: "entrypoint:web", guard: "login" }, { entryPoint: "entrypoint:spare", guard: "none" }] },
   ]);
 
   assert.equal(summary(modelOf(graph)).tail, "; 1 of unknown reach. 0 findings.");

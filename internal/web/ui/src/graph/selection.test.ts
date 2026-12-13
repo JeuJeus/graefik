@@ -13,7 +13,7 @@ const router = (name: string, on: readonly string[], fields: Partial<NodeJSON>):
   kind: "router",
   name,
   status: "enabled",
-  ways: on.map((entryPoint) => ({ entryPoint, guard: "none" })),
+  ways: on.map((entryPoint) => ({ entryPoint: `entrypoint:${entryPoint}`, guard: "none" })),
   ...fields,
 });
 

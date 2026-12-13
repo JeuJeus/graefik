@@ -30,7 +30,7 @@ export const lanes = (graph: GraphJSON): readonly Lane[] => {
   const entryPoints = [...new Set([...placed.flatMap(({ row }) => row.entryPoint ?? []), ...redirecting])].flatMap((id) => byId.get(id) ?? []);
   return entryPoints.map((entryPoint) => ({
     entryPoint,
-    ...(entryPoint.redirectTo === undefined ? {} : { redirectsTo: entryPoint.redirectTo }),
+    ...(entryPoint.redirectTo === undefined ? {} : { redirectsTo: byId.get(entryPoint.redirectTo)?.name ?? entryPoint.redirectTo }),
     routes: placed.filter(({ row }) => row.entryPoint === entryPoint.id).map((each) => routeOf(graph, entryPoint, each)),
   }));
 };
@@ -46,7 +46,7 @@ const routeOf = (graph: GraphJSON, entryPoint: NodeJSON, { row, router }: Placed
 };
 
 const rootOrders = (graph: GraphJSON, entryPoint: NodeJSON): readonly Ties[] =>
-  (graph.routerOrders ?? []).filter((order) => order.entryPoint === entryPoint.name);
+  (graph.routerOrders ?? []).filter((order) => order.entryPoint === entryPoint.id);
 
 const partnersOf = (name: string, ties: readonly TieJSON[]): readonly string[] =>
   ties.flatMap((tie) => (tie.first === name ? [tie.second] : tie.second === name ? [tie.first] : []));

@@ -12,7 +12,7 @@ const validGraph = {
       address: ":80",
       zone: "public",
       zoneSource: "configured",
-      redirectTo: "websecure",
+      redirectTo: "entrypoint:websecure",
       middlewares: ["lan-allow@file"],
     },
     {
@@ -29,7 +29,7 @@ const validGraph = {
       paths: ["/api"],
       pathPatterns: ["^/v1"],
       anyPath: true,
-      ways: [{ entryPoint: "web", guard: "login" }],
+      ways: [{ entryPoint: "entrypoint:web", guard: "login" }],
       entryPointRedirect: true,
       ruleError: "unknown matcher",
       rule: "Hots(`a.example`)",
@@ -96,10 +96,10 @@ const invalidGraphs = [
   ["a middleware without a name", { nodes: [], edges: [], middlewares: [{ type: "basicauth", role: "login" }] }],
   ["a finding without a node", { nodes: [], edges: [], findings: [{ check: "status", level: "error", title: "t" }] }],
   ["a finding whose check is not a string", { nodes: [], edges: [], findings: [{ check: 1, level: "note", node: "x", title: "t" }] }],
-  ["a router order with a tie missing its second router", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [], ties: [{ first: "a" }] }] }],
-  ["a router order whose precedence ties are not a list", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [], precedenceTies: {} }] }],
+  ["a router order with a tie missing its second router", { nodes: [], edges: [], routerOrders: [{ entryPoint: "entrypoint:web", routers: [], ties: [{ first: "a" }] }] }],
+  ["a router order whose precedence ties are not a list", { nodes: [], edges: [], routerOrders: [{ entryPoint: "entrypoint:web", routers: [], precedenceTies: {} }] }],
   ["a child order without its parent", { nodes: [], edges: [], childOrders: [{ routers: ["a"] }] }],
-  ["a router order whose routers are not strings", { nodes: [], edges: [], routerOrders: [{ entryPoint: "web", routers: [1] }] }],
+  ["a router order whose routers are not strings", { nodes: [], edges: [], routerOrders: [{ entryPoint: "entrypoint:web", routers: [1] }] }],
 ] as const;
 
 invalidGraphs.forEach(([description, value]) => {

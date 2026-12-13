@@ -77,7 +77,7 @@ const servesOpenlyOn = (router: NodeJSON, row: Row): boolean => waysOn(router, r
 
 /** The router's ways in through the row's entrypoint. */
 export const waysOn = (router: NodeJSON, row: Row): readonly WayJSON[] =>
-  (router.ways ?? []).filter((way) => `entrypoint:${way.entryPoint}` === row.entryPoint);
+  (router.ways ?? []).filter((way) => way.entryPoint === row.entryPoint);
 
 /** Whether a request on the row's entrypoint reaches the router, not redirected before it. */
 export const reachesOn = (graph: GraphJSON, row: Row): boolean => {

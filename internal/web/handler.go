@@ -235,7 +235,7 @@ func toNodeResponse(n graph.Node, _ int) nodeResponse {
 		Middlewares:           n.Middlewares,
 		EntryPointMiddlewares: n.EntryPointMiddlewares,
 		Address:               n.Address,
-		RedirectTo:            n.RedirectTo,
+		RedirectTo:            entryPointID(n.RedirectTo),
 		Zone:                  string(n.Zone),
 		ZoneSource:            string(n.ZoneSource),
 		Servers:               n.Servers,
@@ -255,8 +255,17 @@ func toNodeResponse(n graph.Node, _ int) nodeResponse {
 	}
 }
 
+// entryPointID is the node id of the named entrypoint, so the UI never builds
+// ids itself; empty stays empty.
+func entryPointID(name string) string {
+	if name == "" {
+		return ""
+	}
+	return graph.NodeID{Kind: graph.KindEntryPoint, Name: name}.String()
+}
+
 func toWayResponse(way graph.Way, _ int) wayResponse {
-	return wayResponse{EntryPoint: way.EntryPoint, Guard: cmp.Or(string(way.Guard), "none")}
+	return wayResponse{EntryPoint: entryPointID(way.EntryPoint), Guard: cmp.Or(string(way.Guard), "none")}
 }
 
 func toHostsResponse(h graph.Hosts) hostsResponse {
@@ -284,7 +293,7 @@ func toMiddlewareResponse(m graph.Middleware, _ int) middlewareResponse {
 
 func toRouterOrderResponse(o graph.RouterOrder, _ int) routerOrderResponse {
 	return routerOrderResponse{
-		EntryPoint:     o.EntryPoint,
+		EntryPoint:     entryPointID(o.EntryPoint),
 		TLS:            o.TLS,
 		Routers:        o.Routers,
 		Ties:           lo.Map(o.Ties, toTieResponse),

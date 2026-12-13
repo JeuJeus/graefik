@@ -26,7 +26,7 @@ const graph: GraphJSON = {
     edge("router:a1", "service:app"),
     edge("router:b", "service:app"),
   ],
-  routerOrders: [{ entryPoint: "web", routers: ["a", "b"] }],
+  routerOrders: [{ entryPoint: "entrypoint:web", routers: ["a", "b"] }],
 };
 
 const boxOf = (placed: Columns, id: string): Box => {
@@ -97,7 +97,7 @@ test("entrypoints and services never overlap", () => {
 test("an entrypoint that only redirects sits above the entrypoint it redirects to", () => {
   const redirecting: GraphJSON = {
     ...graph,
-    nodes: [entrypoint("plain", { redirectTo: "web" }), ...graph.nodes],
+    nodes: [entrypoint("plain", { redirectTo: "entrypoint:web" }), ...graph.nodes],
   };
 
   const placed = columns(redirecting);
@@ -123,7 +123,7 @@ test("a graph with thousands of routers is laid out in columns within a second",
   const large: GraphJSON = {
     nodes: [entrypoint("web"), ...names.flatMap((name) => [router(name), service(name)])],
     edges: names.flatMap((name) => [edge("entrypoint:web", `router:${name}`), edge(`router:${name}`, `service:${name}`)]),
-    routerOrders: [{ entryPoint: "web", routers: names }],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: names }],
   };
 
   const start = performance.now();

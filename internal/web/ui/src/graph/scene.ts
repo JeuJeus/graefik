@@ -64,7 +64,7 @@ export const scene = (graph: GraphJSON): Scene => {
   const used = new Set(graph.edges.map((edge) => edge.to));
   return {
     nodes: [
-      ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook)),
+      ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(byId))),
       ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(graph, item))),
       ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(used.has(item.id)))),
     ],
@@ -125,11 +125,11 @@ const entryPointLines: readonly Line[] = [
   { x: 8, baseline: 40, font: "sub" },
 ];
 
-const entryPointLook: Looks = (node, box) => ({
-  label: [entryPointTitle(node), zoneText(node), fullMiddlewaresOf(node)].join(", "),
+const entryPointLook = (byId: ReadonlyMap<string, NodeJSON>): Looks => (node, box) => ({
+  label: [entryPointTitle(node), zoneText(node), fullMiddlewaresOf(node, byId)].join(", "),
   parts: [
     frame(box, boxCornerRadius),
-    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node, box)].flatMap((content, i) => {
+    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node, box, byId)].flatMap((content, i) => {
       const line = entryPointLines[i];
       return line === undefined ? [] : [text(line, content, box)];
     }),
@@ -137,16 +137,18 @@ const entryPointLook: Looks = (node, box) => ({
   classes: [],
 });
 
-const middlewaresOf = (node: NodeJSON, box: Box): string => {
+const middlewaresOf = (node: NodeJSON, box: Box, byId: ReadonlyMap<string, NodeJSON>): string => {
   const names = node.middlewares ?? [];
   const characters = Math.floor((box.width - 2 * 8) / characterWidths.sub);
-  return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node) : namesWithin(names, characters);
+  return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, byId) : namesWithin(names, characters);
 };
 
 const isRedirecting = (node: NodeJSON): boolean => node.redirectTo !== undefined && node.redirectTo !== "";
 
-const fullMiddlewaresOf = (node: NodeJSON): string => {
-  if (isRedirecting(node)) return `redirect to ${node.redirectTo ?? ""}`;
+const redirectTargetName = ({ redirectTo = "" }: NodeJSON, byId: ReadonlyMap<string, NodeJSON>): string => byId.get(redirectTo)?.name ?? redirectTo;
+
+const fullMiddlewaresOf = (node: NodeJSON, byId: ReadonlyMap<string, NodeJSON>): string => {
+  if (isRedirecting(node)) return `redirect to ${redirectTargetName(node, byId)}`;
   const names = node.middlewares ?? [];
   return names.length === 0 ? "no middlewares" : names.join(", ");
 };
@@ -329,7 +331,7 @@ const redirectsOf = (graph: GraphJSON, placedEntryPoints: readonly Placed[]): re
   const entryPoints = new Map(placedEntryPoints.map((item) => [item.id, item]));
   const boxes = placedEntryPoints.map((item) => item.box);
   return graph.nodes.flatMap((node) => {
-    const [from, to] = [entryPoints.get(node.id), entryPoints.get(`entrypoint:${node.redirectTo ?? ""}`)];
+    const [from, to] = [entryPoints.get(node.id), entryPoints.get(node.redirectTo ?? "")];
     return node.kind !== "entrypoint" || from === undefined || to === undefined
       ? []
       : [{ from: from.box, to: to.box, ends: [from.id, to.id], around: hasBoxBetween(from.box, to.box, boxes) }];
