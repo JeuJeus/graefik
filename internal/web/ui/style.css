@@ -397,7 +397,6 @@ kbd {
 }
 
 .chip.role-login { color: var(--paper); font-weight: 650; }
-.chip.role-other { border-style: dashed; }
 .chip.twice { border-width: 2.5px; }
 .chip.gap { border-style: dashed; }
 .chip.gap-danger { color: var(--danger); font-weight: 650; }
@@ -736,7 +735,7 @@ svg.has-selection .edge-label:not(.lit) {
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
 .node.zone-public > rect:first-child { stroke: var(--ink); }
 .node.zone-lan > rect:first-child { stroke: var(--ink); }
-.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: 5 3; }
+.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: 1 3; }
 .node.zone-unknown text { fill: var(--ink); }
 .node.router > rect:first-child { fill: var(--paper); }
 .node.service > rect:first-child { fill: var(--paper); }
@@ -758,7 +757,6 @@ svg.has-selection .edge-label:not(.lit) {
 
 /* Gates: a middleware by role, or the gap where a login is missing. */
 .node .pill { stroke-width: 1.2; fill: var(--gate-fill, var(--paper)); stroke: var(--gate-stroke, var(--muted)); }
-.node .pill.role-other { stroke-dasharray: 2 2; }
 .node .pill.twice { stroke-width: 2.5; }
 .node .pill.gap { stroke-dasharray: 3 2; }
 .node text.pill-text { font: 11px system-ui, sans-serif; fill: var(--muted); }

@@ -52,7 +52,8 @@ services.
 
 - **Entrypoints** are sorted by zone (Internet, then LAN, then unknown
   reach), then by name. Each box shows its name and port, its zone, and its
-  own middlewares or the entrypoint it redirects to.
+  own middlewares or the entrypoint it redirects to. An entrypoint of unknown
+  reach has a dotted border.
 - **One row per router and entrypoint.** A router on two entrypoints is two
   rows, because its exposure can differ per entrypoint. Each entrypoint's
   rows come in the order Traefik tries them: its plain routers first, then
@@ -98,7 +99,8 @@ entrypoint. A row whose entrypoint redirects every request before the
 router is tried shows a "redirected" chip in the redirect colour (unless a
 redirect middleware of its own already shows), on the graph and its host
 card: it serves nothing there. A middleware the entrypoint already runs is
-marked as running twice. The entrypoint's own middlewares stay on the entrypoint box, so rows
+marked as running twice. A middleware of the role "other" is a solid chip; dashes are
+kept for what is absent, disabled or unused. The entrypoint's own middlewares stay on the entrypoint box, so rows
 stay short.
 
 A row keeps at least 150px for its label. When its chips would take more, the

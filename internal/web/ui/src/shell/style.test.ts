@@ -19,3 +19,10 @@ test("a focused box stays fully visible when a selection or the filter fades it"
 test("placeholders use the muted ink, readable on both themes", async () => {
   assert.match(await readFile(stylesheetUrl, "utf8"), /::placeholder\s*\{[^}]*color:\s*var\(--muted\)/);
 });
+
+test("only what is absent, disabled or unused is dashed: a gate of another role is solid, an unknown reach dotted", async () => {
+  const stylesheet = await readFile(stylesheetUrl, "utf8");
+
+  assert.doesNotMatch(stylesheet, /role-other[^{]*\{[^}]*dash/);
+  assert.match(stylesheet, /\.node\.zone-unknown > rect:first-child \{[^}]*stroke-dasharray: 1 3/);
+});
