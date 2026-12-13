@@ -416,6 +416,20 @@ kbd {
   font-weight: 400;
 }
 
+.lane .redirect {
+  margin: 0 0 6px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.lane .disabled-heading {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
 .route {
   display: grid;
   grid-template-columns: 2.5rem 1fr;

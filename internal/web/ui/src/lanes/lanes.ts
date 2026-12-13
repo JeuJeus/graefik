@@ -12,7 +12,8 @@ export type Route = {
   readonly precedenceWith: readonly string[];
 };
 
-export type Lane = { readonly entryPoint: NodeJSON; readonly routes: readonly Route[] };
+/** One entrypoint's lane: where it redirects everything, if it does, then its routers. */
+export type Lane = { readonly entryPoint: NodeJSON; readonly redirectsTo?: string; readonly routes: readonly Route[] };
 
 // The tie lists a router's order may hold, as a root or as a child.
 type Ties = { readonly ties?: readonly TieJSON[]; readonly precedenceTies?: readonly TieJSON[] };
@@ -25,9 +26,11 @@ export const lanes = (graph: GraphJSON): readonly Lane[] => {
     const router = byId.get(row.router);
     return router === undefined ? [] : [{ row, router }];
   });
-  const entryPoints = [...new Set(placed.flatMap(({ row }) => row.entryPoint ?? []))].flatMap((id) => byId.get(id) ?? []);
+  const redirecting = graph.nodes.filter((node) => node.kind === "entrypoint" && node.redirectTo !== undefined).map((node) => node.id);
+  const entryPoints = [...new Set([...placed.flatMap(({ row }) => row.entryPoint ?? []), ...redirecting])].flatMap((id) => byId.get(id) ?? []);
   return entryPoints.map((entryPoint) => ({
     entryPoint,
+    ...(entryPoint.redirectTo === undefined ? {} : { redirectsTo: entryPoint.redirectTo }),
     routes: placed.filter(({ row }) => row.entryPoint === entryPoint.id).map((each) => routeOf(graph, entryPoint, each)),
   }));
 };

@@ -70,3 +70,12 @@ test("a route's notes say TLS and which routers it ties with, and how", () => {
     ["TLS"],
   ]);
 });
+
+// A redirecting entrypoint has no routers of its own, but its lane says where everything goes.
+test("an entrypoint that redirects has a lane naming its target, after those with routers", () => {
+  const redirecting: GraphJSON = { ...graph, nodes: [{ ...entrypoint("plain", "public"), redirectTo: "web" }, ...graph.nodes] };
+
+  const redirected = lanes(redirecting).find((lane) => lane.entryPoint.name === "plain");
+
+  assert.deepEqual([redirected?.redirectsTo, redirected?.routes.length, lanes(redirecting).map((lane) => lane.entryPoint.name)], ["web", 0, ["web", "lan", "plain"]]);
+});

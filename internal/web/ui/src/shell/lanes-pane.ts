@@ -15,12 +15,24 @@ export const renderLanes = (pane: HTMLElement, graph: GraphJSON, all: readonly L
 
 const laneElement = (document: Document, graph: GraphJSON, lane: Lane): readonly [HTMLElement, readonly PanelPick[]] => {
   const routes = lane.routes.map((route) => routeElement(document, graph, route));
+  const firstDisabled = lane.routes.findIndex((route) => route.router.status === "disabled");
   const heading = parentElement(document, "h3", [
     document.createTextNode(entryPointTitle(lane.entryPoint)),
     textElement(document, "span", zoneText(lane.entryPoint)),
   ]);
-  return [classed(parentElement(document, "section", [heading, ...routes.map(([route]) => route)]), ["lane"]), routes.map(([, pick]) => pick)];
+  return [classed(parentElement(document, "section", [
+        heading,
+        ...redirectNote(document, lane),
+        ...routes.flatMap(([route], index) => (index === firstDisabled ? [disabledHeading(document), route] : [route])),
+      ]), ["lane"]), routes.map(([, pick]) => pick)];
 };
+
+// Before any route: the entrypoint answers every request with this redirect.
+const redirectNote = (document: Document, lane: Lane): readonly HTMLElement[] =>
+  lane.redirectsTo === undefined ? [] : [classed(textElement(document, "p", `Redirects everything to ${lane.redirectsTo}`), ["redirect"])];
+
+// Routers Traefik is not using, apart from those it tries.
+const disabledHeading = (document: Document): HTMLElement => classed(textElement(document, "h4", "Disabled"), ["disabled-heading"]);
 
 // The number alone says nothing to a screen reader; the word is read, not shown.
 const priorityElement = (document: Document, priority: string | undefined): HTMLElement =>

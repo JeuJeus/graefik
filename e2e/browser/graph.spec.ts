@@ -726,6 +726,23 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
+test("a Lanes entry that redirects says where first, and disabled routers sit under their own heading", async ({ page }) => {
+  await openWith(page, {
+    nodes: [
+      { id: "entrypoint:plain", kind: "entrypoint", name: "plain", redirectTo: "web" },
+      ...chain.nodes,
+      { id: "router:off", kind: "router", name: "off", status: "disabled" },
+    ],
+    edges: [...chain.edges, { from: "entrypoint:web", to: "router:off" }],
+  });
+
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  const lanes = page.locator("#pane-lanes .lane");
+  await expect(lanes.filter({ hasText: "plain" }).locator(".redirect")).toHaveText("Redirects everything to web");
+  await expect(lanes.filter({ hasText: "web" }).locator(".route, .disabled-heading")).toHaveText([/app/, "Disabled", /off/]);
+});
+
 // Trace: where a URL arriving on an entrypoint goes, as /api/trace says.
 const traced = {
   hops: [
