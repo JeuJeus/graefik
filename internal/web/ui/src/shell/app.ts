@@ -8,7 +8,7 @@ import { lanes } from "../lanes/lanes.ts";
 import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
 import { type Model, modelOf } from "../model/model.ts";
 import { textElement } from "./dom.ts";
-import { applyFilter, draw, light, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
+import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
 import { renderFindings, renderHosts } from "./exposure-pane.ts";
 import { filterOnInput, helpOnClick, themeOnClick } from "./header.ts";
 import { renderLanes } from "./lanes-pane.ts";
@@ -19,13 +19,18 @@ import { initialState, noGraph, type PanelElements, type Ref } from "./state.ts"
 import { renderEntryPoints, renderTrace, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
 import { fitToWindow, panAndPinchOnPointers, refitOnResize, zoomOnWheel } from "./view.ts";
 
-const mount = (page: Page): Promise<void> => {
-  const state: Ref = { current: initialState };
+const bindGraph = (page: Page, state: Ref): void => {
   selectOnClickOrKey(page, state);
-  selectOnPanelPick(page, state);
+  revealOnFocus(page, state);
   zoomOnWheel(page, state);
   refitOnResize(page, state);
   panAndPinchOnPointers(page, state);
+};
+
+const mount = (page: Page): Promise<void> => {
+  const state: Ref = { current: initialState };
+  bindGraph(page, state);
+  selectOnPanelPick(page, state);
   switchTabsOnClickOrKey(page);
   traceOnSubmit(page, state);
   traceWayOnClick(page, state);

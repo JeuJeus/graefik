@@ -741,6 +741,8 @@ const traced = {
   ],
 };
 
+const routeTrace = (page: Page): Promise<void> => page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
 const traceOn = async (page: Page, entryPoint: string, url: string): Promise<void> => {
   await page.getByRole("tab", { name: "Trace" }).click();
   await page.getByLabel("Entrypoint").selectOption({ label: entryPoint });
@@ -1404,7 +1406,7 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
     test("is legible (WCAG AA)", async ({ page }) => {
       await storeTheme(page, theme);
       await openWith(page, chain);
-      await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+      await routeTrace(page);
       await traceOn(page, "web (Unknown reach)", "http://app.example/");
       await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
 
@@ -1466,4 +1468,23 @@ test("the Trace button of a way in to any host is named so", async ({ page }) =>
   await openWith(page, publicWithoutLogin);
 
   await expect(page.locator("#hosts .via").getByRole("button", { name: "Trace any host on web" })).toHaveCount(1);
+});
+
+// SVG focus doesn't scroll anything: the view itself brings a focused box in.
+const rightEdgeOf = async (locator: Locator): Promise<number> => {
+  const box = await locator.boundingBox();
+  return box === null ? 0 : box.x + box.width;
+};
+
+test("tabbing to a box beyond the edge pans it into view", async ({ page }) => {
+  await openWith(page, chain);
+  await drawing(page).hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, -1500);
+  const service = nodesOf(page, "service");
+  const edge = await rightEdgeOf(drawing(page));
+  expect(await rightEdgeOf(service), "starts off screen").toBeGreaterThan(edge);
+
+  await service.focus();
+
+  expect(await rightEdgeOf(service)).toBeLessThanOrEqual(edge);
 });

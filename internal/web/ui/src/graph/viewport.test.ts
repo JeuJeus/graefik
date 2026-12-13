@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fit, focus, follow, panBy, transformOf, wheelFactor, zoomAt } from "./viewport.ts";
+import { fit, focus, follow, panBy, reveal, transformOf, wheelFactor, zoomAt } from "./viewport.ts";
 
 const container = { width: 880, height: 480 };
 
@@ -116,4 +116,17 @@ test("focus centres the boxes at the current scale, zooming out only when they w
     { x: 340, y: 165, scale: 0.5 },
     { x: 40, y: 215, scale: 0.5 },
   ]);
+});
+
+test("reveal leaves a view that already shows the box alone", () => {
+  const view = { x: 0, y: 0, scale: 1 };
+
+  assert.deepEqual(reveal(view, { x: 100, y: 100, width: 50, height: 20 }, container), view);
+});
+
+// Keyboard focus on a box beyond the edge: the view pans just far enough, keeping the scale.
+test("reveal pans an off-screen box in by the least distance, inside the padding", () => {
+  const view = { x: 0, y: 0, scale: 0.5 };
+
+  assert.deepEqual(reveal(view, { x: 2000, y: -300, width: 100, height: 40 }, container), { x: -210, y: 190, scale: 0.5 });
 });

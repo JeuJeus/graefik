@@ -30,6 +30,17 @@ export const fit = (bounds: Box, container: Size): Viewport => centred(bounds, c
 export const focus = (view: Viewport, bounds: Box, container: Size): Viewport =>
   centred(bounds, container, Math.min(view.scale, fittingScale(bounds, container)));
 
+/** The view panned by the least distance that shows the box inside the padding; unchanged when it already shows. */
+export const reveal = (view: Viewport, box: Box, container: Size): Viewport =>
+  panBy(view, {
+    x: shiftInto(box.x * view.scale + view.x, box.width * view.scale, container.width),
+    y: shiftInto(box.y * view.scale + view.y, box.height * view.scale, container.height),
+  });
+
+// How far an extent starting at `start` moves to lie within the room less its padding; the start wins when it cannot.
+const shiftInto = (start: number, extent: number, room: number): number =>
+  start < padding ? padding - start : start + extent > room - padding ? room - padding - start - extent : 0;
+
 const centred = (bounds: Box, container: Size, scale: number): Viewport => ({
   x: container.width / 2 - (bounds.x + bounds.width / 2) * scale,
   y: container.height / 2 - (bounds.y + bounds.height / 2) * scale,

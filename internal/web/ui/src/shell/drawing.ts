@@ -2,7 +2,7 @@
 import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
 import type { Part, Scene, SceneEdge, SceneNode } from "../graph/scene.ts";
 import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
-import { boundsOf, focus } from "../graph/viewport.ts";
+import { boundsOf, focus, reveal } from "../graph/viewport.ts";
 import type { Page } from "./page.ts";
 import { selectTab } from "./panes.ts";
 import type { Ref, State } from "./state.ts";
@@ -72,6 +72,17 @@ export const selectOnClickOrKey = (page: Page, state: Ref): void => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault(); // Space would scroll the page
     select(page, state, event.target);
+  });
+};
+
+// SVG focus never scrolls: tabbing to a box beyond the edge pans it into view.
+export const revealOnFocus = (page: Page, state: Ref): void => {
+  page.drawing.addEventListener("focusin", (event) => {
+    const node = event.target instanceof Element ? event.target.closest(".node") : null;
+    const key = node === null ? undefined : state.current.nodeKeys.get(node);
+    const box = state.current.drawn.nodes.find((drawn) => drawn.key === key)?.box;
+    if (box === undefined) return;
+    setView(page, state, reveal(state.current.view, box, sizeOf(page.drawing)));
   });
 };
 
