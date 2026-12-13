@@ -40,11 +40,8 @@ const memberElement = (document: Document, item: FindingItem): readonly [HTMLEle
 // The bar and the level word show the finding's tone, the colour the graph gives its node.
 const findingElement = (document: Document, tone: Tone | undefined, item: FindingItem): readonly [HTMLElement, PanelPick] => {
   const title = parentElement(document, "strong", [...levelWord(document, item.level), document.createTextNode(item.title)]);
-  const button = pickButton(document, [title]);
-  const element = toned(
-    parentElement(document, "li", [button, textElement(document, "code", item.subject), textElement(document, "p", item.detail)]),
-    tone,
-  );
+  const button = pickButton(document, [title, textElement(document, "code", item.subject)]);
+  const element = toned(parentElement(document, "li", [button, textElement(document, "p", item.detail)]), tone);
   return [element, [button, (shown) => selectNode(shown, item.node)]];
 };
 

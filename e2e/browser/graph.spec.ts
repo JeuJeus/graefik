@@ -729,6 +729,7 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   const lane = page.locator("#pane-lanes .lane");
   await expect(lane.locator("h3")).toContainText("web");
   const route = lane.locator(".route");
+  await expect(route.locator(".priority")).toHaveText("Priority 1000");
   await expect(route).toContainText("1000");
   await expect(route).toContainText("Host(`<b>app</b>.example`)");
   await expect(route).toContainText("TLS");
@@ -1365,4 +1366,10 @@ test("every button in the panel is at least 24px tall", async ({ page }) => {
 
   expect(heights.length).toBeGreaterThan(1);
   expect(heights.filter((height) => height < 24)).toEqual([]);
+});
+
+test("a finding of a kind found once is named by its title and its node", async ({ page }) => {
+  await openWith(page, withWarning);
+
+  await expect(page.locator("#findings .finding").getByRole("button", { name: /Tried before a login.*app/ })).toHaveCount(1);
 });

@@ -22,12 +22,19 @@ const laneElement = (document: Document, graph: GraphJSON, lane: Lane): readonly
   return [classed(parentElement(document, "section", [heading, ...routes.map(([route]) => route)]), ["lane"]), routes.map(([, pick]) => pick)];
 };
 
+// The number alone says nothing to a screen reader; the word is read, not shown.
+const priorityElement = (document: Document, priority: string | undefined): HTMLElement =>
+  classed(
+    parentElement(document, "span", [classed(textElement(document, "span", "Priority "), ["sr-only"]), document.createTextNode(priority ?? "")]),
+    ["priority"],
+  );
+
 // Priority, rule (or the name when there is none), gates, then notes.
 const routeElement = (document: Document, graph: GraphJSON, route: Route): readonly [HTMLElement, PanelPick] => {
   const rule = pickButton(document, [textElement(document, "code", route.router.rule ?? route.router.name)]);
   const element = classed(
     parentElement(document, "div", [
-      classed(textElement(document, "span", route.router.priority ?? ""), ["priority"]),
+      priorityElement(document, route.router.priority),
       rule,
       chipsElement(document, graph, route.row),
       ...routeNotes(route).map((note) => textElement(document, "small", note)),
