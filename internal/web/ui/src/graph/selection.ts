@@ -46,10 +46,10 @@ export const selectTrace = (traced: TraceJSON): Selection => {
 };
 
 const hopPath = (hop: HopJSON): Path => {
-  const entryPoint = `entrypoint:${hop.entryPoint}`;
+  const { entryPoint } = hop;
   return {
-    chain: [entryPoint, ...(hop.routers ?? []).map((router) => rowKey({ router: `router:${router.name}`, entryPoint }))],
-    services: hop.service === undefined ? [] : [`service:${hop.service}`],
+    chain: [entryPoint, ...(hop.routers ?? []).map(({ router }) => rowKey({ router, entryPoint }))],
+    services: hop.service === undefined ? [] : [hop.service],
   };
 };
 

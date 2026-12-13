@@ -259,6 +259,14 @@ func routerID(name string) string {
 	return graph.NodeID{Kind: graph.KindRouter, Name: name}.String()
 }
 
+// serviceID is the node id of the named service; empty stays empty.
+func serviceID(name string) string {
+	if name == "" {
+		return ""
+	}
+	return graph.NodeID{Kind: graph.KindService, Name: name}.String()
+}
+
 func routerIDAt(name string, _ int) string { return routerID(name) }
 
 // entryPointID is the node id of the named entrypoint, so the UI never builds

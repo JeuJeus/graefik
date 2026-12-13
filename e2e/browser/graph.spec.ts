@@ -747,13 +747,13 @@ test("a Lanes entry that redirects says where first, and disabled routers sit un
 const traced = {
   hops: [
     {
-      entryPoint: "web",
+      entryPoint: "entrypoint:web",
       outcome: "routed",
       entryPointMiddlewares: ["<i>headers</i>@file"],
-      routers: [{ name: "<b>app</b>", middlewares: ["strip@file"] }],
-      service: "app",
+      routers: [{ router: "router:<b>app</b>", middlewares: ["strip@file"] }],
+      service: "service:app",
       servers: ["http://10.0.0.2:80"],
-      candidates: ["by-header@file"],
+      candidates: ["router:by-header@file"],
     },
   ],
 };
@@ -780,7 +780,7 @@ test("the Trace tab offers the graph's entrypoints", async ({ page }) => {
 test("a trace that finds no router is shown as a warning, one stopped on purpose as a note", async ({ page }) => {
   await openWith(page, chain);
   const answer = async (outcome: string): Promise<void> => {
-    await page.route("**/api/trace?**", (route) => route.fulfill({ json: { hops: [{ entryPoint: "web", outcome, rejectedBy: "x" }] } }));
+    await page.route("**/api/trace?**", (route) => route.fulfill({ json: { hops: [{ entryPoint: "entrypoint:web", outcome, rejectedBy: "x" }] } }));
   };
 
   await answer("not found");
@@ -833,7 +833,7 @@ test("a URL Go rejects shows why, not the trace of before", async ({ page }) => 
 
 test("a trace lights the path it takes in the graph", async ({ page }) => {
   await openWith(page, twoHosts);
-  const toApp = { hops: [{ entryPoint: "web", outcome: "routed", routers: [{ name: "app" }], service: "app" }] };
+  const toApp = { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: "router:app" }], service: "service:app" }] };
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: toApp }));
 
   await traceOn(page, "web · Internet", "http://app.example/");
@@ -859,7 +859,10 @@ test("a trace against the real Traefik follows a parent router to its child", as
 // A host card's way in traces its host: run at once when the URL is exact.
 const publicApp = {
   ...publicWithoutLogin,
-  nodes: publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, hosts: ["app.example"] } : node)),
+  nodes: [
+    ...publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, hosts: ["app.example"] } : node)),
+    { id: "service:other", kind: "service", name: "other" },
+  ],
 };
 
 test("tracing a host card's way in runs the trace of its URL on its entrypoint", async ({ page }) => {
@@ -904,7 +907,7 @@ test("tracing a way in to any host leaves the host for the user to fill in", asy
 // Answers traces of slow.example only once released, any other at once.
 const holdSlowTraces = async (page: Page): Promise<(value: undefined) => void> => {
   const { promise: released, resolve: release } = Promise.withResolvers<undefined>();
-  const other = { hops: [{ entryPoint: "web", outcome: "routed", service: "other" }] };
+  const other = { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", service: "service:other" }] };
   await page.route("**/api/trace?**", async (route) => {
     const isSlow = route.request().url().includes("slow.example");
     await (isSlow ? released : undefined);

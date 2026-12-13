@@ -175,6 +175,13 @@ How the UI presents all this: [UI design](ui-design.md).
   several parents they add up (`internal/graph/hosts.go`). Findings about a
   child name these hosts. Empty `effectiveHosts` mean no request reaches the
   child: a warning when its own hosts never meet its parents'.
+- The JSON names nodes by their id (`entrypoint:web`, `router:app@file`,
+  `service:app@file`) wherever it refers to one: edges, ways, router and
+  child orders and their ties, entrypoint redirects, and the hops of a trace
+  (a router step's `router`, a hop's `entryPoint` and `service`, its
+  candidates). Only the trace request's `entrypoint` query parameter and the
+  middleware names are bare names. The UI looks up a node's name by its id
+  and never builds ids.
 - A router's `priority` is sent as decimal text: JSON numbers lose precision
   near MaxInt64, where Traefik's internal routers sit.
 - Router status and errors are kept in the graph (decision: show broken routes).

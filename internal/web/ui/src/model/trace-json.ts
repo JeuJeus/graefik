@@ -24,9 +24,9 @@ export type HopJSON = {
   readonly servers?: readonly string[];
 };
 
-export type RouterStepJSON = { readonly name: string; readonly middlewares?: readonly string[] };
+export type RouterStepJSON = { readonly router: string; readonly middlewares?: readonly string[] };
 
-const isRouterStepJSON = shaped({ name: isString, middlewares: optionalStrings });
+const isRouterStepJSON = shaped({ router: isString, middlewares: optionalStrings });
 
 const isHopJSON = shaped({
   entryPoint: isString,

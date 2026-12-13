@@ -6,12 +6,12 @@ import { parseTraceJSON } from "./trace-json.ts";
 const routed = {
   hops: [
     {
-      entryPoint: "websecure",
+      entryPoint: "entrypoint:websecure",
       tls: true,
       outcome: "routed",
       entryPointMiddlewares: ["lan-allow@file"],
-      routers: [{ name: "api@file" }, { name: "api-v1@file", middlewares: ["auth@file"] }],
-      service: "whoami@file",
+      routers: [{ router: "router:api@file" }, { router: "router:api-v1@file", middlewares: ["auth@file"] }],
+      service: "service:whoami@file",
       servers: ["http://10.0.0.2:80"],
     },
   ],
@@ -26,8 +26,8 @@ test("a trace of another shape is rejected", () => {
     undefined,
     { hops: "none" },
     { hops: [{ outcome: "routed" }] },
-    { hops: [{ entryPoint: "web", outcome: "routed", routers: [{ name: 1 }] }] },
-    { hops: [{ entryPoint: "web", outcome: "routed", servers: [1] }] },
+    { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: 1 }] }] },
+    { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", servers: [1] }] },
   ];
 
   assert.deepEqual(malformed.map(parseTraceJSON), malformed.map(() => undefined));

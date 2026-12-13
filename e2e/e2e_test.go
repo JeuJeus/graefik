@@ -789,7 +789,7 @@ type hopJSON struct {
 }
 
 type routerStepJSON struct {
-	Name string `json:"name"`
+	Router string `json:"router"`
 }
 
 func traceURL(t *testing.T, appURL, entryPoint, tracedURL string) traceJSON {
@@ -802,7 +802,7 @@ func traceURL(t *testing.T, appURL, entryPoint, tracedURL string) traceJSON {
 // tracedRouters are the router names each hop passes.
 func tracedRouters(traced traceJSON) [][]string {
 	return lo.Map(traced.Hops, func(hop hopJSON, _ int) []string {
-		return lo.Map(hop.Routers, func(step routerStepJSON, _ int) string { return step.Name })
+		return lo.Map(hop.Routers, func(step routerStepJSON, _ int) string { return strings.TrimPrefix(step.Router, "router:") })
 	})
 }
 
@@ -814,11 +814,11 @@ func checkTraces(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
 		byPrecedence := traceURL(t, appURL, "bounce", "http://hillvalley.localhost/")
 		if len(byPrecedence.Hops) != 1 || byPrecedence.Hops[0].Outcome != "routed" ||
-			!slices.Equal(byPrecedence.Hops[0].PrecedenceOver, []string{"bounce-to-websecure@internal"}) {
+			!slices.Equal(byPrecedence.Hops[0].PrecedenceOver, []string{"router:bounce-to-websecure@internal"}) {
 			t.Errorf("hillvalley.localhost on bounce = %+v, want routed to hillvalley over the redirect by precedence", byPrecedence)
 		}
 		if redirected := traceURL(t, appURL, "bounce", "http://oldwest.localhost/"); len(redirected.Hops) != 2 ||
-			redirected.Hops[0].Outcome != "redirected" || redirected.Hops[1].EntryPoint != "websecure" {
+			redirected.Hops[0].Outcome != "redirected" || redirected.Hops[1].EntryPoint != "entrypoint:websecure" {
 			t.Errorf("oldwest.localhost on bounce = %+v, want redirected on to websecure", redirected)
 		}
 		if child := traceURL(t, appURL, "websecure", "http://lonepine.localhost/api/v1/users"); !slices.EqualFunc(tracedRouters(child),

@@ -1,7 +1,7 @@
 // Pure: the Lanes tab: per entrypoint, its routers in the order Traefik
 // tries them (the graph's column: plain, then TLS, children under their
 // parent), each with the routers it ties with.
-import type { GraphJSON, NodeJSON, TieJSON } from "../model/graph.ts";
+import { type GraphJSON, nameOfNode, type NodeJSON, type TieJSON } from "../model/graph.ts";
 import { type Row, rows } from "../model/rows.ts";
 
 /** A router on a lane, with the routers whose order against it Traefik leaves undefined or decides only by provider precedence. */
@@ -30,7 +30,7 @@ export const lanes = (graph: GraphJSON): readonly Lane[] => {
   const entryPoints = [...new Set([...placed.flatMap(({ row }) => row.entryPoint ?? []), ...redirecting])].flatMap((id) => byId.get(id) ?? []);
   return entryPoints.map((entryPoint) => ({
     entryPoint,
-    ...(entryPoint.redirectTo === undefined ? {} : { redirectsTo: byId.get(entryPoint.redirectTo)?.name ?? entryPoint.redirectTo }),
+    ...(entryPoint.redirectTo === undefined ? {} : { redirectsTo: nameOfNode(graph, entryPoint.redirectTo) }),
     routes: placed.filter(({ row }) => row.entryPoint === entryPoint.id).map((each) => routeOf(graph, entryPoint, each)),
   }));
 };
@@ -40,15 +40,13 @@ const routeOf = (graph: GraphJSON, entryPoint: NodeJSON, { row, router }: Placed
   return {
     row,
     router,
-    tiedWith: partnersOf(router.id, orders.flatMap((order) => order.ties ?? [])).map(nameOf(graph)),
-    precedenceWith: partnersOf(router.id, orders.flatMap((order) => order.precedenceTies ?? [])).map(nameOf(graph)),
+    tiedWith: partnersOf(router.id, orders.flatMap((order) => order.ties ?? [])).map((id) => nameOfNode(graph, id)),
+    precedenceWith: partnersOf(router.id, orders.flatMap((order) => order.precedenceTies ?? [])).map((id) => nameOfNode(graph, id)),
   };
 };
 
 const rootOrders = (graph: GraphJSON, entryPoint: NodeJSON): readonly Ties[] =>
   (graph.routerOrders ?? []).filter((order) => order.entryPoint === entryPoint.id);
-
-const nameOf = (graph: GraphJSON) => (id: string): string => graph.nodes.find((node) => node.id === id)?.name ?? id;
 
 const partnersOf = (id: string, ties: readonly TieJSON[]): readonly string[] =>
   ties.flatMap((tie) => (tie.first === id ? [tie.second] : tie.second === id ? [tie.first] : []));

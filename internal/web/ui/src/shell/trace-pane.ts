@@ -86,7 +86,7 @@ const trace = async (page: Page, state: Ref): Promise<void> => {
   page.traceButton.disabled = false;
   const failure = typeof traced === "string";
   renderTrace(page, state.current.model.graph, failure ? undefined : traced);
-  page.traceStatus.textContent = failure ? traced : traceSummary(traced.hops);
+  page.traceStatus.textContent = failure ? traced : traceSummary(state.current.model.graph, traced.hops);
   lightAndFocus(page, state, failure ? noSelection : selectTrace(traced));
 };
 
@@ -116,9 +116,9 @@ const hopElement = (document: Document, graph: GraphJSON, hop: HopJSON): HTMLEle
   const tone = hopTone(graph, hop);
   return classed(
     parentElement(document, "section", [
-      classed(textElement(document, "p", verdictOf(hop)), ["verdict"]),
+      classed(textElement(document, "p", verdictOf(graph, hop)), ["verdict"]),
       classed(parentElement(document, "ol", pathOf(graph, hop).map((step) => stepElement(document, step))), ["path"]),
-      ...hopNotes(hop).map((note) => textElement(document, "small", note)),
+      ...hopNotes(graph, hop).map((note) => textElement(document, "small", note)),
     ]),
     ["hop", ...(tone === undefined ? [] : [`tone-${tone}`])],
   );

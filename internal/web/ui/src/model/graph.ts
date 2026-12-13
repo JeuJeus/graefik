@@ -90,6 +90,9 @@ export type EdgeJSON = {
 };
 
 // Classes drive styling, so only these known values may become one.
+/** The name of the node with this id, or the id itself when the graph has no such node. */
+export const nameOfNode = (graph: GraphJSON, id: string): string => graph.nodes.find((node) => node.id === id)?.name ?? id;
+
 export const knownClasses: ReadonlySet<string> = new Set([
   "entrypoint",
   "router",

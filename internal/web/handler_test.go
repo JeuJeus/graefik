@@ -523,9 +523,9 @@ func TestGetTrace_RoutedRequest_IsTracedAsJSON(t *testing.T) {
 	rec := get(t, web.NewHandler(routingSource(tracedRouting()), discardLogger(), options()),
 		"/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/x"))
 
-	want := `{"hops":[{"entryPoint":"web","outcome":"routed",` +
-		`"routers":[{"name":"app@file","middlewares":["headers@file"]}],` +
-		`"service":"app@file","servers":["http://10.0.0.1:80"]}]}` + "\n"
+	want := `{"hops":[{"entryPoint":"entrypoint:web","outcome":"routed",` +
+		`"routers":[{"router":"router:app@file","middlewares":["headers@file"]}],` +
+		`"service":"service:app@file","servers":["http://10.0.0.1:80"]}]}` + "\n"
 	if rec.Code != http.StatusOK || rec.Body.String() != want {
 		t.Errorf("status %d, body =\n%s\nwant\n%s", rec.Code, rec.Body.String(), want)
 	}

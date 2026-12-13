@@ -16,35 +16,51 @@ import {
   verdictOf,
 } from "./trace.ts";
 
+const named = (kind: string, names: readonly string[]): readonly NodeJSON[] => names.map((name) => ({ id: `${kind}:${name}`, kind, name }));
+
+const graph: GraphJSON = {
+  nodes: [
+    { id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", address: ":443", zone: "public" },
+    ...named("entrypoint", ["web"]),
+    ...named("router", ["parent@file", "api@file", "api-v1@file", "a@file", "b@file", "by-header@file", "same@docker"]),
+    ...named("service", ["whoami@file"]),
+  ],
+  edges: [],
+  middlewares: [
+    { name: "lan-allow@file", type: "IPAllowList", role: "allow" },
+    { name: "auth@file", type: "ForwardAuth", role: "login" },
+  ],
+};
+
 const routed = {
   hops: [
     {
-      entryPoint: "websecure",
+      entryPoint: "entrypoint:websecure",
       tls: true,
       outcome: "routed",
       entryPointMiddlewares: ["lan-allow@file"],
-      routers: [{ name: "api@file" }, { name: "api-v1@file", middlewares: ["auth@file"] }],
-      service: "whoami@file",
+      routers: [{ router: "router:api@file" }, { router: "router:api-v1@file", middlewares: ["auth@file"] }],
+      service: "service:whoami@file",
       servers: ["http://10.0.0.2:80"],
     },
   ],
 };
 
-const hop = (fields: Partial<HopJSON>): HopJSON => ({ entryPoint: "web", outcome: "routed", ...fields });
+const hop = (fields: Partial<HopJSON>): HopJSON => ({ entryPoint: "entrypoint:web", outcome: "routed", ...fields });
 
 test("the verdict says in words what happens to the request", () => {
   const hops = [
-    hop({ service: "whoami@file" }),
+    hop({ service: "service:whoami@file" }),
     hop({ outcome: "not found" }),
     hop({ outcome: "redirected", redirectedBy: "to-https@file" }),
-    hop({ outcome: "ambiguous", tied: ["a@file", "b@file"] }),
+    hop({ outcome: "ambiguous", tied: ["router:a@file", "router:b@file"] }),
     hop({ outcome: "redirect loop" }),
     hop({ outcome: "rejected", rejectedBy: "lan-allow@file" }),
     hop({ outcome: "rejected", deniedEncodedCharacter: "%2F" }),
     hop({ outcome: "something new" }),
   ];
 
-  assert.deepEqual(hops.map(verdictOf), [
+  assert.deepEqual(hops.map((each) => verdictOf(graph, each)), [
     "Reaches whoami@file",
     "No router matches: Traefik answers 404",
     "Redirected by to-https@file",
@@ -57,14 +73,14 @@ test("the verdict says in words what happens to the request", () => {
 });
 
 test("an outcome named like a built-in property is an unknown outcome", () => {
-  assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(hop({ outcome }))), [
+  assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(graph, hop({ outcome }))), [
     "Outcome: constructor",
     "Outcome: toString",
   ]);
 });
 
 test("a hop's notes name the routers that may take the request instead", () => {
-  const notes = hopNotes(hop({ candidates: ["by-header@file"], precedenceOver: ["same@docker"] }));
+  const notes = hopNotes(graph, hop({ candidates: ["router:by-header@file"], precedenceOver: ["router:same@docker"] }));
 
   assert.deepEqual(notes, [
     "by-header@file is tried first and may take the request: its rule depends on more than the URL",
@@ -72,14 +88,6 @@ test("a hop's notes name the routers that may take the request instead", () => {
   ]);
 });
 
-const graph: GraphJSON = {
-  nodes: [{ id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", address: ":443", zone: "public" }],
-  edges: [],
-  middlewares: [
-    { name: "lan-allow@file", type: "IPAllowList", role: "allow" },
-    { name: "auth@file", type: "ForwardAuth", role: "login" },
-  ],
-};
 
 // Each step as "label [chips] details".
 const outline = (steps: readonly Step[]): readonly string[] =>
@@ -99,7 +107,7 @@ test("a hop's path runs from its entrypoint through its routers to the service a
 });
 
 test("a hop without a service ends at its last router", () => {
-  const steps = pathOf(graph, hop({ outcome: "not found", routers: [{ name: "parent@file" }] }));
+  const steps = pathOf(graph, hop({ outcome: "not found", routers: [{ router: "router:parent@file" }] }));
 
   assert.deepEqual(outline(steps), ["web []", "parent@file []"]);
 });
@@ -116,16 +124,16 @@ const exposed: GraphJSON = {
 
 test("a routed hop's risk is the graph's risk for its last router on that entrypoint", () => {
   const routedThrough = (name: string): HopJSON =>
-    hop({ entryPoint: "websecure", routers: [{ name: "parent@file" }, { name }], service: "s" });
+    hop({ entryPoint: "entrypoint:websecure", routers: [{ router: "router:parent@file" }, { router: name }], service: "s" });
 
-  assert.deepEqual([hopRisk(exposed, routedThrough("open@file")), hopRisk(exposed, routedThrough("guarded@file"))], [
+  assert.deepEqual([hopRisk(exposed, routedThrough("router:open@file")), hopRisk(exposed, routedThrough("router:guarded@file"))], [
     "danger",
     undefined,
   ]);
 });
 
 test("a hop that reaches no service has no risk", () => {
-  const stopped = hop({ entryPoint: "websecure", outcome: "rejected", routers: [{ name: "open@file" }], rejectedBy: "x" });
+  const stopped = hop({ entryPoint: "entrypoint:websecure", outcome: "rejected", routers: [{ router: "router:open@file" }], rejectedBy: "x" });
 
   assert.equal(hopRisk(exposed, stopped), undefined);
 });
@@ -133,7 +141,7 @@ test("a hop that reaches no service has no risk", () => {
 // Routed: the graph's risk. A request that goes no further is a note when Traefik stops it on
 // purpose (a rejection, a redirect) and a warning when the routing is at fault (no router, a tie, a loop).
 test("a hop's tone is its risk when routed, else follows how the request ended", () => {
-  const toneOf = (outcome: string): string | undefined => hopTone(exposed, hop({ outcome, entryPoint: "websecure", routers: [{ name: "open@file" }], service: "s" }));
+  const toneOf = (outcome: string): string | undefined => hopTone(exposed, hop({ outcome, entryPoint: "entrypoint:websecure", routers: [{ router: "router:open@file" }], service: "s" }));
 
   assert.deepEqual(["routed", "rejected", "redirected", "not found", "ambiguous", "redirect loop", "other"].map(toneOf), [
     "danger",
@@ -212,7 +220,7 @@ test("a way with no known entrypoint can't be traced", () => {
 });
 
 test("the trace's summary for assistive technology is its hops' verdicts, one after another", () => {
-  const hops = [hop({ outcome: "redirected", redirectedBy: "to-https@file" }), hop({ outcome: "routed", service: "whoami@file" })];
+  const hops = [hop({ outcome: "redirected", redirectedBy: "to-https@file" }), hop({ outcome: "routed", service: "service:whoami@file" })];
 
-  assert.equal(traceSummary(hops), "Redirected by to-https@file. Reaches whoami@file.");
+  assert.equal(traceSummary(graph, hops), "Redirected by to-https@file. Reaches whoami@file.");
 });

@@ -33,7 +33,7 @@ type hopResponse struct {
 }
 
 type routerStepResponse struct {
-	Name        string   `json:"name"`
+	Router      string   `json:"router"` // the router's node id
 	Middlewares []string `json:"middlewares,omitempty"`
 }
 
@@ -75,13 +75,13 @@ func writeTrace(w http.ResponseWriter, r *http.Request, logger *slog.Logger, rou
 
 func toHopResponse(h trace.Trace, _ int) hopResponse {
 	return hopResponse{
-		EntryPoint: h.EntryPoint, TLS: h.TLS, Outcome: string(h.Outcome),
-		Candidates: h.Candidates, Tied: h.Tied, PrecedenceOver: h.PrecedenceOver,
+		EntryPoint: entryPointID(h.EntryPoint), TLS: h.TLS, Outcome: string(h.Outcome),
+		Candidates: lo.Map(h.Candidates, routerIDAt), Tied: lo.Map(h.Tied, routerIDAt), PrecedenceOver: lo.Map(h.PrecedenceOver, routerIDAt),
 		EntryPointMiddlewares: h.EntryPointMiddlewares,
 		Routers: lo.Map(h.Routers, func(step trace.RouterStep, _ int) routerStepResponse {
-			return routerStepResponse{Name: step.Name, Middlewares: step.Middlewares}
+			return routerStepResponse{Router: routerID(step.Name), Middlewares: step.Middlewares}
 		}),
 		RedirectedBy: h.RedirectedBy, RejectedBy: h.RejectedBy, DeniedEncodedCharacter: h.DeniedEncodedCharacter,
-		Service: h.Service, Servers: h.Servers,
+		Service: serviceID(h.Service), Servers: h.Servers,
 	}
 }

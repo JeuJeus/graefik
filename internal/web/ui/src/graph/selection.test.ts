@@ -109,8 +109,8 @@ test("a row lights its own path only; a child's runs through its parent", () => 
 test("a trace lights each hop's entrypoint, routers on it and service", () => {
   const traced = {
     hops: [
-      { entryPoint: "lan", outcome: "redirected" },
-      { entryPoint: "web", outcome: "routed", routers: [{ name: "parent" }, { name: "child" }], service: "c" },
+      { entryPoint: "entrypoint:lan", outcome: "redirected" },
+      { entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: "router:parent" }, { router: "router:child" }], service: "service:c" },
     ],
   };
 
@@ -142,8 +142,8 @@ test("a host on two entrypoints doesn't light an edge between them", () => {
 test("a trace lights the redirect from one hop's entrypoint to the next", () => {
   const traced = {
     hops: [
-      { entryPoint: "lan", outcome: "redirected" },
-      { entryPoint: "web", outcome: "routed", routers: [{ name: "app" }], service: "app" },
+      { entryPoint: "entrypoint:lan", outcome: "redirected" },
+      { entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: "router:app" }], service: "service:app" },
     ],
   };
 
