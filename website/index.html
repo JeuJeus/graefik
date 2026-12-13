@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-AcQ52yV8vzCsoW/KtdRfttAxen5y6GCUJrlbfhyEyjo='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Graefik: your Traefik routing as a live graph</title>
+<meta name="description" content="Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script>
+(() => {
+  const key = "graefik-theme";
+  const root = document.documentElement;
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const isTheme = (value) => value === "light" || value === "dark";
+  const isDark = () => (root.dataset.theme ?? (systemDark.matches ? "dark" : "light")) === "dark";
+  // Storage can be blocked (private windows, site data off): the toggle then
+  // still works, it just isn't remembered.
+  const stored = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  const remember = (theme) => { try { localStorage.setItem(key, theme); } catch { /* see above */ } };
+  const saved = stored();
+  if (isTheme(saved)) root.dataset.theme = saved;
+  addEventListener("DOMContentLoaded", () => {
+    const toggle = document.getElementById("theme-toggle");
+    const announce = () => toggle.setAttribute("aria-pressed", String(isDark()));
+    toggle.addEventListener("click", () => {
+      const theme = isDark() ? "light" : "dark";
+      root.dataset.theme = theme;
+      remember(theme);
+      announce();
+    });
+    systemDark.addEventListener("change", announce);
+    announce();
+    toggle.hidden = false;
+  });
+})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="#top">
+      <img src="favicon.svg" width="28" height="28" alt="">
+      <span>Graefik</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#tabs">Features</a></li>
+        <li><a href="#start">Quick start</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="https://github.com/JeuJeus/graefik">GitHub</a></li>
+      </ul>
+    </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+      <span class="track" aria-hidden="true"></span>Dark mode
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="pitch">
+    <div class="wrap">
+      <p class="eyebrow">For Traefik v3 · read-only · open source</p>
+      <h1 id="pitch">See your Traefik routing as one live graph.</h1>
+      <p class="lede">
+        Graefik draws entrypoint → router → middlewares → service, read-only from
+        the Traefik API. Routing spread across labels and files is hard to follow:
+        Traefik's dashboard shows each router on its own, Graefik shows them
+        together, what is exposed, and where a request goes.
+      </p>
+      <p class="actions">
+        <a class="button primary" href="#start">Quick start</a>
+        <a class="button" href="https://github.com/JeuJeus/graefik">View on GitHub</a>
+      </p>
+      <figure class="shot hero-shot">
+        <img src="img/desktop-darkmode-exposure.png" width="3840" height="1968"
+             alt="Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first">
+      </figure>
+    </div>
+  </section>
+
+  <section id="tabs" class="wrap" aria-labelledby="tabs-title">
+    <h2 id="tabs-title">Three questions, answered beside the graph</h2>
+    <ul class="cards">
+      <li>
+        <h3><span class="chip tone-danger">Exposure</span>What is exposed, and how is it guarded?</h3>
+        <p>Every host, worst first, with its ways in (Internet, LAN or unknown),
+          which middlewares protect it, which hosts have no login at all, and the
+          findings grouped by kind.</p>
+      </li>
+      <li>
+        <h3><span class="chip tone-note">Lanes</span>Which router takes the request?</h3>
+        <p>Each entrypoint's routers in the order Traefik tries them, with priority
+          and rule, and a note where that order is undefined.</p>
+      </li>
+      <li>
+        <h3><span class="chip tone-ok">Trace</span>Where does this URL end up?</h3>
+        <p>The verdict (service, 404, redirect, rejected), the path to it, and the
+          routers that might take the request instead.</p>
+      </li>
+    </ul>
+    <p class="in-step">Graph and tabs stay in step: select a router, host, finding or
+      trace and its part of the graph lights up. Search and filter hosts in the
+      header; press <kbd>?</kbd> for the keyboard shortcuts.</p>
+  </section>
+
+  <section class="wrap showcase" aria-labelledby="showcase-title">
+    <h2 id="showcase-title" class="visually-hidden">Screenshots</h2>
+    <figure class="shot">
+      <img src="img/desktop-lightmode-lanes.png" width="3840" height="1968" loading="lazy"
+           alt="The Lanes tab: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares">
+      <figcaption>Lanes, in light mode</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="img/desktop-lightmode-trace-shortcuts.png" width="3840" height="1968" loading="lazy"
+           alt="The help dialog over the Trace tab, listing the keyboard shortcuts and what each middleware chip means">
+      <figcaption>Keys and legend</figcaption>
+    </figure>
+    <div class="devices">
+      <figure class="shot">
+        <img src="img/tablet-darkmode.png" width="2266" height="1488" loading="lazy"
+             alt="Graefik on a tablet: the graph beside the Lanes tab">
+        <figcaption>Tablet</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/mobile-darkmode.png" width="786" height="1702" loading="lazy"
+             alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
+        <figcaption>Phone</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="start" class="wrap" aria-labelledby="start-title">
+    <h2 id="start-title">Quick start</h2>
+    <p>Run it next to Traefik, in the same Docker network, with Traefik's API
+      enabled. Graefik reaches the API over that network, so its port stays
+      unpublished.</p>
+    <pre class="code" tabindex="0"><code>services:
+  graefik:
+    image: ghcr.io/jeujeus/graefik:latest
+    environment:
+      GRAEFIK_TRAEFIK_API_URL: http://traefik:8080
+    ports:
+      - "127.0.0.1:9000:9000" # reachable from this machine only
+    read_only: true
+    cap_drop: [ ALL ]
+    security_opt:
+      - no-new-privileges:true</code></pre>
+    <p>Then open <code>http://127.0.0.1:9000/</code>. No Traefik at hand? Clone the
+      repository and run <code>make demo</code>: it starts a Traefik with example
+      routes and Graefik against it.</p>
+    <p class="note">Configuration, the JSON API and development live in the
+      <a href="https://github.com/JeuJeus/graefik#readme">README</a>, the source
+      of truth for every detail.</p>
+  </section>
+
+  <section id="security" class="wrap" aria-labelledby="security-title">
+    <h2 id="security-title">Security</h2>
+    <ul class="facts">
+      <li><strong>Read-only.</strong> Graefik only reads the Traefik API; it never
+        changes your routing and never requests the URLs you trace.</li>
+      <li><strong>No login, on purpose.</strong> The graph reveals your internal
+        routing: publish its port on localhost only, or put it behind
+        authentication.</li>
+      <li><strong>Small and locked down.</strong> A distroless image that runs as
+        non-root, with a read-only filesystem and no capabilities, for amd64 and
+        arm64.</li>
+      <li><strong>Verifiable.</strong> Each image comes with an SBOM and signed
+        build provenance.</li>
+    </ul>
+    <p class="note">Details in the
+      <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md">threat model</a>.
+      Found a vulnerability? Report it privately, see the
+      <a href="https://github.com/JeuJeus/graefik/blob/main/SECURITY.md">security policy</a>.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Graefik is free software under the
+      <a href="https://github.com/JeuJeus/graefik/blob/main/LICENSE">GNU Affero General Public License v3.0</a>
+      or any later version.</p>
+    <p>The name is German <i lang="de">Grafik</i> ('graphic') plus Traefik.
+      Graefik is a personal and independent project. It is not affiliated with,
+      endorsed by or sponsored by Traefik Labs or any other company. Product names
+      and trademarks belong to their respective owners.</p>
+  </div>
+</footer>
+</body>
+</html>
