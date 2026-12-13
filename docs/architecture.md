@@ -240,6 +240,13 @@ How the UI presents all this: [UI design](ui-design.md).
   from the finding checks Go sends, not sent by Go.
 - `prefer-immutable-types` is off for the UI sources: the pinned
   `is-immutable-type` has a cache bug (user-confirmed); revisit when it is fixed.
+- The theme's storage key is written in two places (`stored-theme.ts` and the
+  inline head script in `header.ts`, which cannot import); no test compares them.
+- Clicking a box that is partly outside the view also pans it into view, since
+  a click focuses the box first.
+- The phone layout is chosen by three media queries (coarse pointer or narrow,
+  tablet width, no hover) and its header is tuned to one font; the phone graph
+  keeps the whole-graph fit (user-confirmed).
 
 ## Structure (ports & adapters)
 
