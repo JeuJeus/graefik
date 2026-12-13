@@ -530,6 +530,7 @@ kbd {
   #layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) 42vh;
+    position: relative; /* the expanded sheet rises within it, under the header */
   }
 
   #panel {
@@ -540,9 +541,10 @@ kbd {
   }
 
   #panel:has(> .sheet-handle[aria-expanded="true"]) {
-    position: fixed;
+    position: absolute;
     inset: auto 0 0;
-    height: 85vh;
+    box-sizing: border-box;
+    height: 100%;
     z-index: 1;
   }
 

@@ -13,7 +13,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   three tabs: **Exposure**, **Lanes** and **Trace**. The graph and the panel
   stay in step (see [Selection](#selection)).
 - On a narrow screen the panel becomes a bottom sheet below the graph that
-  a handle expands.
+  a handle expands up to the header, never over it. The graph keeps its whole-graph fit on a phone (pinch to zoom).
 - A header bar: the logo and the title, then the status, the search (with its `/` key
   shown where there is a keyboard), **Findings only**, **Reload**, the
   theme and the help. The status sums up the exposure: "3 hosts reachable from the

@@ -994,6 +994,18 @@ test("on a narrow screen the panel is a bottom sheet its handle expands", async 
   await expect.poll(async () => (await panel.boundingBox())?.height).toBeGreaterThan(600);
 });
 
+test("the expanded sheet leaves the header and its buttons uncovered", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, chain);
+
+  await page.getByRole("button", { name: "Details" }).click();
+
+  const header = await boxOf(page.locator("header"));
+  expect((await boxOf(page.locator("#panel"))).y).toBeGreaterThanOrEqual(header.y + header.height);
+  await expect(page.locator("#refresh")).toBeEnabled();
+  await page.locator("#refresh").click({ trial: true });
+});
+
 test("on a wide screen the panel has no sheet handle", async ({ page }) => {
   await openWith(page, chain);
 
