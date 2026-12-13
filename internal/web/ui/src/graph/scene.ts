@@ -160,7 +160,7 @@ const rowLook =
   };
 
 // Pills line up right to left from the row's right end.
-const pill = { height: 14, gap: 4, margin: 4, padding: 5, characterWidth: 5.4, baseline: 10.5, maxCharacters: 18 } as const;
+const pill = { height: 14, gap: 4, margin: 4, padding: 5, characterWidth: 5.9, baseline: 10.5, maxCharacters: 18 } as const;
 
 // The label keeps this much of the row; gates that would take it are counted in a "+N" pill.
 const labelMinimum = 150;

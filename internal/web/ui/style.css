@@ -761,6 +761,6 @@ svg.has-selection .edge-label:not(.lit) {
 .node .pill.role-other { stroke-dasharray: 2 2; }
 .node .pill.twice { stroke-width: 2.5; }
 .node .pill.gap { stroke-dasharray: 3 2; }
-.node text.pill-text { font: 10px system-ui, sans-serif; fill: var(--muted); }
+.node text.pill-text { font: 11px system-ui, sans-serif; fill: var(--muted); }
 .node .pill.role-login + text.pill-text { fill: var(--paper); font-weight: 650; }
 .node .pill.gap-danger + text.pill-text { fill: var(--danger); font-weight: 650; }

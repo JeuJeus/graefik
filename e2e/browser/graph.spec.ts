@@ -1425,3 +1425,16 @@ test("resizing the window leaves a view the user zoomed alone", async ({ page })
 
   expect(await page.locator("#viewport").getAttribute("transform")).toBe(zoomed);
 });
+
+test("a pill's text fits inside the pill", async ({ page }) => {
+  await openWith(page, publicWithoutLogin);
+
+  const overflows = await page.locator("#nodes .pill-text").evaluateAll((texts) =>
+    texts.flatMap((text) => {
+      const pill = text.previousElementSibling?.getBoundingClientRect();
+      return pill !== undefined && text.getBoundingClientRect().width > pill.width ? [text.textContent] : [];
+    }),
+  );
+
+  expect(overflows).toEqual([]);
+});
