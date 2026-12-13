@@ -76,3 +76,16 @@ func TestBuild_RouterWays_TriedBeforeALoweredRedirect_StayServed(t *testing.T) {
 		t.Errorf("ways = %+v, want %+v", got, want)
 	}
 }
+
+// Traefik doesn't serve a disabled router, even one that names a service.
+func TestBuild_RouterWays_OfADisabledRouter_AreNone(t *testing.T) {
+	routing := graph.Routing{
+		Routers: []graph.Router{{Name: "off@file", EntryPoints: []string{"web"}, Service: "app@file", Status: graph.StatusDisabled}},
+	}
+
+	got := mustBuildRouting(t, routing)
+
+	if ways := findNode(t, got, routerNodeID("off@file")).Ways; len(ways) != 0 {
+		t.Errorf("ways of a disabled router = %+v, want none", ways)
+	}
+}
