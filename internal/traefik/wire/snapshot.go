@@ -1,6 +1,7 @@
 package wire
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,9 +14,9 @@ import (
 // MaxSnapshotBytes bounds a snapshot, as the live client bounds a page.
 const MaxSnapshotBytes = 16 << 20
 
-// snapshot is the four lists the Traefik API serves, each as the raw JSON
+// Snapshot is the four lists the Traefik API serves, each as the raw JSON
 // array of one endpoint (pages concatenated into one array).
-type snapshot struct {
+type Snapshot struct {
 	Routers     []Router     `json:"routers"`
 	EntryPoints []EntryPoint `json:"entrypoints"`
 	Middlewares []Middleware `json:"middlewares"`
@@ -27,7 +28,7 @@ type snapshot struct {
 // DecodeSnapshot reads a routing snapshot saved from the Traefik API, with
 // the same conversions the live client applies.
 func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
-	lists, err := DecodeJSON[snapshot](body, MaxSnapshotBytes)
+	lists, err := DecodeJSON[Snapshot](body, MaxSnapshotBytes)
 	if err != nil {
 		return graph.Routing{}, snapshotError(err)
 	}
@@ -58,3 +59,10 @@ func snapshotError(err error) error {
 
 // ErrInvalidSnapshot reports input that is not a snapshot.
 var ErrInvalidSnapshot = errors.New("invalid snapshot")
+
+// WriteSnapshot writes the lists as a snapshot file. The field allowlists of
+// the types keep middleware secrets out; server URLs lose their credentials.
+func WriteSnapshot(out io.Writer, lists Snapshot) error {
+	lists.Services = lo.Map(lists.Services, func(service Service, _ int) Service { return service.withoutCredentials() })
+	return json.NewEncoder(out).Encode(lists)
+}
