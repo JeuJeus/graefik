@@ -29,9 +29,14 @@ var (
 // The deploy copies these repository directories into the site, so the
 // images are never duplicated in git.
 var deployedFrom = map[string]string{
-	"img/":        "../res/img/screenshots/",
-	"favicon.svg": "../internal/web/ui/favicon.svg",
+	"img/":               "../res/img/screenshots/",
+	"favicon.svg":        "../internal/web/ui/favicon.svg",
+	"social-preview.png": "../res/img/social-preview.png",
 }
+
+// siteURL is where the pages workflow publishes the site; link previews
+// need absolute URLs.
+const siteURL = "https://graefik.de/"
 
 // sitePages returns every page of the site, by file name.
 func sitePages(t *testing.T) map[string]string {
@@ -201,5 +206,58 @@ func TestQuickStartReadsLikeTheReadme(t *testing.T) {
 	}
 	if text := html.UnescapeString(tagPattern.ReplaceAllString(got[1], "")); text != want[1] {
 		t.Errorf("quick start differs from the README:\n%s\nwant:\n%s", text, want[1])
+	}
+}
+
+var (
+	metaPattern       = regexp.MustCompile(`<meta (?:property|name)="([^"]+)" content="([^"]*)">`)
+	linkedImgPattern  = regexp.MustCompile(`<a href="([^"]+)"[^>]*>\s*<img src="([^"]+)"`)
+	screenshotPattern = regexp.MustCompile(`<img src="(img/[^"]+)"`)
+)
+
+func metaTags(page string) map[string]string {
+	tags := map[string]string{}
+	for _, match := range metaPattern.FindAllStringSubmatch(page, -1) {
+		tags[match[1]] = match[2]
+	}
+	return tags
+}
+
+// A shared link unfurls with a title, a description and the social preview
+// image, which the deploy copies in from the repository.
+func TestSharedLinksShowAPreview(t *testing.T) {
+	tags := metaTags(sitePages(t)["index.html"])
+	for _, name := range []string{"og:title", "og:description", "og:url", "twitter:card"} {
+		if tags[name] == "" {
+			t.Errorf("meta %s missing", name)
+		}
+	}
+	image, isAbsolute := strings.CutPrefix(tags["og:image"], siteURL)
+	if !isAbsolute {
+		t.Fatalf("og:image %q is not an absolute URL on %s", tags["og:image"], siteURL)
+	}
+	if _, err := os.Stat(repositoryPath(image)); err != nil {
+		t.Errorf("og:image: %v", err)
+	}
+}
+
+// Scaled to the page, router names in the screenshots are too small to read.
+func TestScreenshotsOpenAtFullSize(t *testing.T) {
+	for name, page := range sitePages(t) {
+		linked := map[string]bool{}
+		for _, match := range linkedImgPattern.FindAllStringSubmatch(page, -1) {
+			linked[match[2]] = match[1] == match[2]
+		}
+		for _, screenshot := range screenshotPattern.FindAllStringSubmatch(page, -1) {
+			if !linked[screenshot[1]] {
+				t.Errorf("%s: %s does not link to its full-size file", name, screenshot[1])
+			}
+		}
+	}
+}
+
+func TestInvitesFeedbackAsAnIssue(t *testing.T) {
+	if !strings.Contains(sitePages(t)["index.html"], `href="https://github.com/JeuJeus/graefik/issues/new/choose"`) {
+		t.Error("index.html does not link to opening an issue")
 	}
 }
