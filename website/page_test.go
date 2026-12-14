@@ -369,9 +369,8 @@ var (
 )
 
 // llms.txt gives AI assistants a short Markdown summary: H1 name, a
-// blockquote summary, then sections of links. Links into the repository must
-// point to files that exist.
-func TestLlmsTxtSummarisesGraefikAndLinksToTheDocs(t *testing.T) {
+// blockquote summary, then sections of links.
+func TestLlmsTxtSummarisesGraefik(t *testing.T) {
 	llms := readRepositoryFile(t, "website/llms.txt")
 	summary := llmsHeadingPattern.FindStringSubmatch(llms)
 	if summary == nil {
@@ -383,7 +382,11 @@ func TestLlmsTxtSummarisesGraefikAndLinksToTheDocs(t *testing.T) {
 	if !strings.Contains(llms, "\n## ") {
 		t.Error("llms.txt has no link section")
 	}
-	links := llmsLinkPattern.FindAllStringSubmatch(llms, -1)
+}
+
+// Links into the repository must point to files that exist.
+func TestLlmsTxtLinksReachRepositoryFiles(t *testing.T) {
+	links := llmsLinkPattern.FindAllStringSubmatch(readRepositoryFile(t, "website/llms.txt"), -1)
 	if len(links) == 0 {
 		t.Error("llms.txt links to nothing")
 	}
