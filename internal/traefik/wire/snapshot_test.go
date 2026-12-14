@@ -1,6 +1,9 @@
 package wire_test
 
 import (
+	"errors"
+	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,5 +32,43 @@ func TestDecodeSnapshot_FourLists_AreConvertedLikeTheLiveClientDoes(t *testing.T
 	}
 	if got := routing.Services[0].Servers; len(got) != 1 || got[0] != "http://10.0.0.5:8080" {
 		t.Errorf("servers = %v, want the URL without its credentials", got)
+	}
+}
+
+func TestDecodeSnapshot_InputAboveTheLimit_IsRefused(t *testing.T) {
+	oversized := strings.NewReader(strings.Repeat(" ", wire.MaxSnapshotBytes) + "{}")
+
+	_, err := wire.DecodeSnapshot(oversized)
+
+	if !errors.Is(err, wire.ErrSnapshotTooLarge) {
+		t.Errorf("error = %v, want ErrSnapshotTooLarge", err)
+	}
+}
+
+func TestDecodeSnapshot_NotASnapshot_IsRefusedWithoutEchoingTheInput(t *testing.T) {
+	for name, input := range map[string]string{
+		"malformed":     `{"routers": [{"name": "leaky-secret"`,
+		"trailing data": `{} {"name": "leaky-secret"}`,
+		"wrong type":    `{"routers": "leaky-secret"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := wire.DecodeSnapshot(strings.NewReader(input))
+
+			if !errors.Is(err, wire.ErrInvalidSnapshot) || strings.Contains(err.Error(), "leaky-secret") {
+				t.Errorf("error = %v, want ErrInvalidSnapshot without the input", err)
+			}
+		})
+	}
+}
+
+// The browser build must not carry the HTTP stack (docs/wasm-demo.md: about 2 MB).
+func TestWire_DoesNotDependOnNetHTTP(t *testing.T) {
+	output, err := exec.CommandContext(t.Context(), "go", "list", "-deps", ".").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if slices.Contains(strings.Fields(string(output)), "net/http") {
+		t.Error("package wire depends on net/http")
 	}
 }

@@ -1,6 +1,8 @@
 package wire
 
 import (
+	"errors"
+	"fmt"
 	"io"
 
 	"github.com/samber/lo"
@@ -25,7 +27,7 @@ type snapshot struct {
 func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
 	lists, err := DecodeJSON[snapshot](body, MaxSnapshotBytes)
 	if err != nil {
-		return graph.Routing{}, err
+		return graph.Routing{}, snapshotError(err)
 	}
 	return graph.Routing{
 		Routers:     toGraph(lists.Routers),
@@ -38,3 +40,17 @@ func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
 func toGraph[T Item[U], U any](items []T) []U {
 	return lo.Map(NewestPerName(items), func(item T, _ int) U { return item.ToGraph() })
 }
+
+// ErrSnapshotTooLarge reports a snapshot above MaxSnapshotBytes.
+var ErrSnapshotTooLarge = errors.New("snapshot too large")
+
+// snapshotError names a failure by its kind, for users of a pasted file.
+func snapshotError(err error) error {
+	if errors.Is(err, ErrTooLarge) {
+		return ErrSnapshotTooLarge
+	}
+	return fmt.Errorf("%w: %w", ErrInvalidSnapshot, err)
+}
+
+// ErrInvalidSnapshot reports input that is not a snapshot.
+var ErrInvalidSnapshot = errors.New("invalid snapshot")
