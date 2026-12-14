@@ -267,6 +267,11 @@ script by its hash, that the imprint and privacy policy are linked, that
 links within the site reach an existing page and section, that screenshots
 link to their full-size file, that shared links get a preview (Open Graph,
 absolute URLs on graefik.de) and that the quick start reads like the README.
+`website/browser/` tests the assembled site in Chromium (`npm run test:website`,
+served the way `scripts/build-website.sh` builds it for the deploy): the theme
+toggle (hidden without JavaScript, follows the system until chosen, remembered,
+ignores unknown stored values), no console errors or CSP violations, and no
+sideways scrolling at phone width.
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their
