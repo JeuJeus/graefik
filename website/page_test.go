@@ -332,7 +332,7 @@ func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
 		Category    string                 `json:"applicationCategory"`
 		System      string                 `json:"operatingSystem"`
 		License     string                 `json:"license"`
-		CodeRepo    string                 `json:"codeRepository"`
+		CodeRepo    string                 `json:"sameAs"`
 		Screenshot  string                 `json:"screenshot"`
 		Offers      struct{ Price string } `json:"offers"`
 	}
