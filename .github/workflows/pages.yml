@@ -9,6 +9,8 @@ on:
       - website/**
       - res/img/screenshots/**
       - internal/web/ui/favicon.svg
+      - res/img/social-preview.png
+      - scripts/build-website.sh
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -30,12 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Assemble the site
-        run: |
-          mkdir -p _site/img
-          cp website/*.html website/*.css _site/
-          cp res/img/screenshots/*.png _site/img/
-          cp internal/web/ui/favicon.svg _site/
-          cp res/img/social-preview.png _site/
+        run: scripts/build-website.sh _site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
