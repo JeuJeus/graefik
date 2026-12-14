@@ -18,6 +18,7 @@
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
   --gutter: clamp(1rem, 4vw, 2rem);
   --radius: 0.625rem;
+  --measure: 80ch; /* line length that stays readable beside the full-width images */
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -95,8 +96,8 @@ p { margin: 0 0 1rem; }
 /* Hero */
 .hero { padding-block: clamp(2.5rem, 8vw, 5rem) 0; }
 .eyebrow { color: var(--muted); font: 0.8125rem var(--mono); letter-spacing: 0.02em; }
-.hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); max-width: 18ch; margin: 0 0 1.25rem; letter-spacing: -0.02em; }
-.lede { max-width: 62ch; color: var(--muted); font-size: 1.125rem; }
+.hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); max-width: 26ch; margin: 0 0 1.25rem; letter-spacing: -0.02em; }
+.lede { max-width: var(--measure); color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1.75rem 2.5rem; }
 .button {
   display: inline-block; padding: 0.625rem 1.125rem; border-radius: var(--radius);
@@ -133,14 +134,14 @@ p { margin: 0 0 1rem; }
 .tone-danger { --tone: var(--danger); --tone-soft: var(--danger-soft); }
 .tone-note { --tone: var(--note); --tone-soft: var(--note-soft); }
 .tone-ok { --tone: var(--ok); --tone-soft: var(--ok-soft); }
-.in-step { color: var(--muted); max-width: 62ch; }
+.in-step { color: var(--muted); max-width: var(--measure); }
 
 kbd, code { font-family: var(--mono); font-size: 0.875em; }
 kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.3em; background: var(--paper); }
 :not(pre) > code { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0.05em 0.3em; }
 
 /* Quick start, security */
-#start p, .facts { max-width: 62ch; }
+#start p, .facts { max-width: var(--measure); }
 .code {
   overflow-x: auto; margin: 0 0 1.25rem; padding: 1rem 1.25rem;
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
@@ -152,7 +153,7 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); padding-block: 2rem 3rem; color: var(--muted); font-size: 0.875rem; }
-.site-footer p { max-width: 72ch; }
+.site-footer p { max-width: var(--measure); }
 
 @media (max-width: 40rem) {
   .devices { grid-template-columns: 1fr; }
