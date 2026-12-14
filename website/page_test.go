@@ -6,11 +6,14 @@ package website_test
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/xml"
 	"html"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -282,5 +285,32 @@ func TestRobotsAllowsCrawlingAndNamesTheSitemap(t *testing.T) {
 	}
 	if regexp.MustCompile(`(?m)^Disallow:\s*\S`).MatchString(robots) {
 		t.Error("robots.txt disallows a path; the imprint stays out of the index via noindex instead")
+	}
+}
+
+var noindexPattern = regexp.MustCompile(`<meta name="robots" content="[^"]*noindex`)
+
+// indexablePageURLs lists the pages search engines may index, as the site
+// publishes them: the start page at the root, the others by file name.
+func indexablePageURLs(t *testing.T) []string {
+	t.Helper()
+	pages := sitePages(t)
+	names := lo.Filter(slices.Sorted(maps.Keys(pages)), func(name string, _ int) bool {
+		return !noindexPattern.MatchString(pages[name])
+	})
+	return lo.Map(names, func(name string, _ int) string {
+		return siteURL + lo.Ternary(name == "index.html", "", name)
+	})
+}
+
+func TestSitemapListsExactlyTheIndexablePages(t *testing.T) {
+	var sitemap struct {
+		URLs []string `xml:"url>loc"`
+	}
+	if err := xml.Unmarshal([]byte(readSiteFile(t, "sitemap.xml")), &sitemap); err != nil {
+		t.Fatalf("sitemap.xml is not valid XML: %v", err)
+	}
+	if want := indexablePageURLs(t); !slices.Equal(slices.Sorted(slices.Values(sitemap.URLs)), want) {
+		t.Errorf("sitemap lists %v, want the indexable pages %v", sitemap.URLs, want)
 	}
 }
