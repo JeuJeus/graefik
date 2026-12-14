@@ -147,6 +147,10 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
   font-size: 0.9375rem; line-height: 1.5;
 }
+/* Hand-set highlighting of the one static snippet: keys, values, comments. */
+.code .k { color: var(--note); }
+.code .s { color: var(--ok); }
+.code .c { color: var(--muted); font-style: italic; }
 .note { color: var(--muted); font-size: 0.9375rem; }
 .facts { padding-left: 1.25rem; }
 .facts li { margin-bottom: 0.625rem; }

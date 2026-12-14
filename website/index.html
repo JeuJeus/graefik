@@ -139,17 +139,17 @@
     <p>Run it next to Traefik, in the same Docker network, with Traefik's API
       enabled. Graefik reaches the API over that network, so its port stays
       unpublished.</p>
-    <pre class="code" tabindex="0"><code>services:
-  graefik:
-    image: ghcr.io/jeujeus/graefik:latest
-    environment:
-      GRAEFIK_TRAEFIK_API_URL: http://traefik:8080
-    ports:
-      - "127.0.0.1:9000:9000" # reachable from this machine only
-    read_only: true
-    cap_drop: [ ALL ]
-    security_opt:
-      - no-new-privileges:true</code></pre>
+    <pre class="code" tabindex="0"><code><span class="k">services</span>:
+  <span class="k">graefik</span>:
+    <span class="k">image</span>: <span class="s">ghcr.io/jeujeus/graefik:latest</span>
+    <span class="k">environment</span>:
+      <span class="k">GRAEFIK_TRAEFIK_API_URL</span>: <span class="s">http://traefik:8080</span>
+    <span class="k">ports</span>:
+      - <span class="s">"127.0.0.1:9000:9000"</span> <span class="c"># reachable from this machine only</span>
+    <span class="k">read_only</span>: <span class="s">true</span>
+    <span class="k">cap_drop</span>: [ <span class="s">ALL</span> ]
+    <span class="k">security_opt</span>:
+      - <span class="s">no-new-privileges:true</span></code></pre>
     <p>Then open <code>http://127.0.0.1:9000/</code>. No Traefik at hand? Clone the
       repository and run <code>make demo</code>: it starts a Traefik with example
       routes and Graefik against it.</p>
