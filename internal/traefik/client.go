@@ -3,7 +3,6 @@ package traefik
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +13,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/traefik/wire"
 )
 
 // pageSize is the items per page we ask for (Traefik's default is 100): fewer,
@@ -89,23 +89,20 @@ func parseBaseURL(raw string) (*url.URL, error) {
 
 // Routers returns all HTTP routers Traefik knows about, following pagination.
 func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
-	return fetchAs(ctx, c, "api/http/routers", "routers", toRouter)
+	return fetchAs[wire.Router](ctx, c, "api/http/routers", "routers")
 }
 
 // fetchAs is every item of a paginated Traefik list, each converted.
-func fetchAs[T named, U any](ctx context.Context, c *Client, path, what string, convert func(T) U) ([]U, error) {
+func fetchAs[T wire.Item[U], U any](ctx context.Context, c *Client, path, what string) ([]U, error) {
 	items, err := fetchAll[T](ctx, c, path, what)
 	if err != nil {
 		return nil, err
 	}
-	return lo.Map(items, func(item T, _ int) U { return convert(item) }), nil
+	return lo.Map(items, func(item T, _ int) U { return item.ToGraph() }), nil
 }
 
-// named is an item of a paginated Traefik list; names are unique per list.
-type named interface{ name() string }
-
 // fetchAll reads every page of the list at path; what names the list in errors.
-func fetchAll[T named](ctx context.Context, c *Client, path, what string) ([]T, error) {
+func fetchAll[T interface{ Key() string }](ctx context.Context, c *Client, path, what string) ([]T, error) {
 	var fetched []T
 	for page := 1; page <= maxPages; page++ {
 		items, hasNext, err := fetchPage[T](ctx, c, path, page)
@@ -114,19 +111,10 @@ func fetchAll[T named](ctx context.Context, c *Client, path, what string) ([]T, 
 		}
 		fetched = append(fetched, items...)
 		if !hasNext {
-			return newestPerName(fetched), nil
+			return wire.NewestPerName(fetched), nil
 		}
 	}
 	return nil, fmt.Errorf("fetch %s: more than %d pages: %w", what, maxPages, ErrTooManyPages)
-}
-
-// newestPerName keeps one item per name: Traefik's config may change between
-// pages and repeat an item, and the later page holds the newer copy. Items
-// stay in the order their names first appeared.
-func newestPerName[T named](items []T) []T {
-	newest := lo.KeyBy(items, T.name)
-	names := lo.Uniq(lo.Map(items, func(item T, _ int) string { return item.name() }))
-	return lo.Map(names, func(name string, _ int) T { return newest[name] })
 }
 
 // fetchPage reads one page of the list at path. hasNext is true only if
@@ -145,7 +133,7 @@ func fetchPage[T any](ctx context.Context, c *Client, path string, page int) (it
 		return nil, false, fmt.Errorf("unexpected HTTP status %d", resp.StatusCode)
 	}
 
-	items, err = decodePage[T](http.MaxBytesReader(nil, resp.Body, maxPageBytes))
+	items, err = decodePage[T](resp.Body)
 	if err != nil {
 		return nil, false, err
 	}
@@ -165,82 +153,11 @@ func isNextPage(header http.Header, page int) bool {
 	return header.Get("X-Next-Page") == strconv.Itoa(page+1)
 }
 
-var errTrailingData = errors.New("unexpected trailing data")
-
-// decodePage decodes one JSON array and requires that nothing but whitespace
-// follows it. Reading up to EOF also lets the connection be reused.
+// decodePage decodes one page: a JSON array and nothing after it.
 func decodePage[T any](body io.Reader) ([]T, error) {
-	decoder := json.NewDecoder(body)
-	var items []T
-	if err := decoder.Decode(&items); err != nil {
-		return nil, decodeError(err)
+	items, err := wire.DecodeJSON[[]T](body, maxPageBytes)
+	if errors.Is(err, wire.ErrTooLarge) {
+		return nil, fmt.Errorf("page above %d bytes: %w", maxPageBytes, ErrResponseTooLarge)
 	}
-	if err := requireEndOfInput(decoder); err != nil {
-		return nil, decodeError(err)
-	}
-	return items, nil
-}
-
-func requireEndOfInput(decoder *json.Decoder) error {
-	_, err := decoder.Token()
-	switch {
-	case err == io.EOF:
-		return nil
-	case err != nil:
-		return fmt.Errorf("after the JSON array: %w", err)
-	default:
-		return fmt.Errorf("after the JSON array: %w", errTrailingData)
-	}
-}
-
-func decodeError(err error) error {
-	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-		return fmt.Errorf("page above %d bytes: %w", maxPageBytes, ErrResponseTooLarge)
-	}
-	return fmt.Errorf("decode: %w", err)
-}
-
-// apiRouter is the subset of Traefik's router representation we use.
-type apiRouter struct {
-	Name        string    `json:"name"`
-	Provider    string    `json:"provider"`
-	Using       []string  `json:"using"` // effective entrypoints, defaults applied
-	Middlewares []string  `json:"middlewares"`
-	Service     string    `json:"service"`
-	ParentRefs  []string  `json:"parentRefs"` // already qualified by Traefik
-	Status      string    `json:"status"`
-	Errors      []string  `json:"error"`
-	Rule        string    `json:"rule"`
-	RuleSyntax  string    `json:"ruleSyntax"` // set when a router or the core default asks for one
-	Priority    int64     `json:"priority"`
-	TLS         *struct{} `json:"tls"` // only whether it is set; its options aren't needed
-}
-
-func (r apiRouter) name() string { return r.Name }
-
-func toRouter(r apiRouter) graph.Router {
-	return graph.Router{
-		Name:        r.Name,
-		Provider:    r.Provider,
-		EntryPoints: r.Using,
-		Middlewares: graph.QualifiedNames(r.Middlewares, r.Provider),
-		Service:     graph.QualifiedName(r.Service, r.Provider),
-		Parents:     r.ParentRefs,
-		Status:      toStatus(r.Status),
-		Errors:      r.Errors,
-		Rule:        r.Rule,
-		RuleSyntax:  r.RuleSyntax,
-		Priority:    r.Priority,
-		TLS:         r.TLS != nil,
-	}
-}
-
-// toStatus maps Traefik's status text onto the graph's fixed set of values.
-func toStatus(status string) graph.Status {
-	switch s := graph.Status(status); s {
-	case graph.StatusEnabled, graph.StatusWarning, graph.StatusDisabled:
-		return s
-	default:
-		return graph.StatusUnknown
-	}
+	return items, err
 }
