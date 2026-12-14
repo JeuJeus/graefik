@@ -17,7 +17,8 @@ const shell = [
 const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
 const paneFolders = ["graph", "exposure", "lanes", "trace"];
 const browserTests = ["e2e/browser/**/*.ts", "website/browser/**/*.ts"];
-const playwrightConfigs = ["playwright.config.ts", "playwright.website.config.ts"];
+const playwrightConfig = "playwright.config.ts";
+const playwrightConfigs = [playwrightConfig, "playwright.website.config.ts"];
 
 export default defineConfig(
   { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
@@ -111,7 +112,7 @@ export default defineConfig(
   {
     // An entry point, not part of the functional core: failing fast with an
     // error is how a misconfigured test run reports itself.
-    files: [playwrightConfigs[0]],
+    files: [playwrightConfig],
     rules: {
       "functional/no-throw-statements": "off",
     },
