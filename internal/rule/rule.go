@@ -59,19 +59,23 @@ func ParseRule(rule string) (Expr, error) {
 	if err != nil {
 		return nil, ErrInvalidRule
 	}
-	return toExpr(expr)
+	return toExpr(expr, 0)
 }
 
-// toExpr converts the Go syntax tree; it recurses as deep as the rule nests,
-// which the parser bounds.
-func toExpr(expr ast.Expr) (Expr, error) {
+// toExpr converts the Go syntax tree. depth counts the operators and
+// parentheses around expr; going deeper than MaxRuleDepth stops the walk, so
+// the recursion never exceeds that depth.
+func toExpr(expr ast.Expr, depth int) (Expr, error) {
+	if depth > MaxRuleDepth {
+		return nil, fmt.Errorf("rule nested deeper than %d levels: %w", MaxRuleDepth, ErrInvalidRule)
+	}
 	switch node := expr.(type) {
 	case *ast.ParenExpr:
-		return toExpr(node.X)
+		return toExpr(node.X, depth+1)
 	case *ast.UnaryExpr:
-		return toNot(node)
+		return toNot(node, depth)
 	case *ast.BinaryExpr:
-		return toBinary(node)
+		return toBinary(node, depth)
 	case *ast.CallExpr:
 		return toMatcher(node)
 	default:
@@ -79,26 +83,26 @@ func toExpr(expr ast.Expr) (Expr, error) {
 	}
 }
 
-func toNot(unary *ast.UnaryExpr) (Expr, error) {
+func toNot(unary *ast.UnaryExpr, depth int) (Expr, error) {
 	if unary.Op != token.NOT {
 		return nil, ErrInvalidRule
 	}
-	operand, err := toExpr(unary.X)
+	operand, err := toExpr(unary.X, depth+1)
 	if err != nil {
 		return nil, err
 	}
 	return Not{Operand: operand}, nil
 }
 
-func toBinary(binary *ast.BinaryExpr) (Expr, error) {
+func toBinary(binary *ast.BinaryExpr, depth int) (Expr, error) {
 	if binary.Op != token.LAND && binary.Op != token.LOR {
 		return nil, ErrInvalidRule
 	}
-	left, err := toExpr(binary.X)
+	left, err := toExpr(binary.X, depth+1)
 	if err != nil {
 		return nil, err
 	}
-	right, err := toExpr(binary.Y)
+	right, err := toExpr(binary.Y, depth+1)
 	if err != nil {
 		return nil, err
 	}
