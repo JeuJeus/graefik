@@ -77,12 +77,17 @@ func TestCheckNeverExecutesTheDescription(t *testing.T) {
 	}
 }
 
-func TestPullRequestTemplateOffersTheTwoDocsOptionsTheCheckReads(t *testing.T) {
+func readPullRequestTemplate(t *testing.T) string {
+	t.Helper()
 	template, err := os.ReadFile(filepath.Join("..", ".github", "pull_request_template.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	untouched := string(template)
+	return string(template)
+}
+
+func TestPullRequestTemplateOffersTheTwoDocsOptionsTheCheckReads(t *testing.T) {
+	untouched := readPullRequestTemplate(t)
 	if passed, _ := runCheck(t, untouched); passed {
 		t.Fatal("the untouched template passes the check")
 	}
@@ -95,8 +100,13 @@ func TestPullRequestTemplateOffersTheTwoDocsOptionsTheCheckReads(t *testing.T) {
 			t.Errorf("ticking %q does not pass: %q", option, output)
 		}
 	}
+}
+
+func TestPullRequestTemplateDocsOptionNamesTheWebsiteAndLlmsTxt(t *testing.T) {
+	template := readPullRequestTemplate(t)
+
 	for _, mention := range []string{"website", "`llms.txt`"} {
-		if !strings.Contains(untouched, mention) {
+		if !strings.Contains(template, mention) {
 			t.Errorf("template's Docs section does not name %s", mention)
 		}
 	}
