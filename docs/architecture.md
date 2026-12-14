@@ -265,7 +265,7 @@ website/                     project website (plain HTML/CSS, assembled by scrip
 ```
 
 `scripts/build-website.sh` assembles the website for the `pages` workflow and
-copies in the screenshots, social preview and favicon, so git holds each image
+copies in the screenshots, link preview image and favicon, so git holds each image
 once. The README stays the source of truth; `website/page_test.go` checks the
 site's quick start, description and `llms.txt` against it.
 
