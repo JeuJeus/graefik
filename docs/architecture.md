@@ -270,8 +270,10 @@ absolute URLs on graefik.de) and that the quick start reads like the README.
 `website/browser/` tests the assembled site in Chromium (`npm run test:website`,
 served the way `scripts/build-website.sh` builds it for the deploy): the theme
 toggle (hidden without JavaScript, follows the system until chosen, remembered,
-ignores unknown stored values), no console errors or CSP violations, and no
-sideways scrolling at phone width.
+ignores unknown stored values), no console errors or CSP violations, no
+sideways scrolling at phone width, and the nav marking the section in view.
+That mark is CSS only (scroll-driven animations, behind `@supports`), so it
+needs no script; browsers without them show no mark.
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their
