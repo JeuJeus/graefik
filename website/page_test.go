@@ -6,6 +6,7 @@ package website_test
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"encoding/xml"
 	"html"
 	"io/fs"
@@ -312,5 +313,47 @@ func TestSitemapListsExactlyTheIndexablePages(t *testing.T) {
 	}
 	if want := indexablePageURLs(t); !slices.Equal(slices.Sorted(slices.Values(sitemap.URLs)), want) {
 		t.Errorf("sitemap lists %v, want the indexable pages %v", sitemap.URLs, want)
+	}
+}
+
+var jsonLDPattern = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
+
+// Structured data tells search engines and AI assistants what Graefik is.
+// Its facts come from the README, the source of truth.
+func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
+	blocks := jsonLDPattern.FindAllStringSubmatch(sitePages(t)["index.html"], -1)
+	if len(blocks) != 1 {
+		t.Fatalf("want exactly one JSON-LD block, got %d", len(blocks))
+	}
+	var data struct {
+		Type        string                 `json:"@type"`
+		Name        string                 `json:"name"`
+		Description string                 `json:"description"`
+		Category    string                 `json:"applicationCategory"`
+		System      string                 `json:"operatingSystem"`
+		License     string                 `json:"license"`
+		CodeRepo    string                 `json:"codeRepository"`
+		Screenshot  string                 `json:"screenshot"`
+		Offers      struct{ Price string } `json:"offers"`
+	}
+	if err := json.Unmarshal([]byte(blocks[0][1]), &data); err != nil {
+		t.Fatalf("JSON-LD is not valid JSON: %v", err)
+	}
+	readme := readSiteFile(t, "../README.md")
+	checks := map[string]bool{
+		"@type SoftwareApplication":   data.Type == "SoftwareApplication",
+		"name Graefik":                data.Name == "Graefik",
+		"description from the README": strings.Contains(strings.Join(strings.Fields(readme), " "), data.Description),
+		"application category":        data.Category != "",
+		"operating system":            data.System != "",
+		"AGPL license":                data.License == "https://spdx.org/licenses/AGPL-3.0-or-later.html",
+		"source code URL":             data.CodeRepo == "https://github.com/JeuJeus/graefik",
+		"screenshot on the site":      strings.HasPrefix(data.Screenshot, siteURL+"img/"),
+		"free of charge":              data.Offers.Price == "0",
+	}
+	for check, ok := range checks {
+		if !ok {
+			t.Errorf("JSON-LD: %s", check)
+		}
 	}
 }
