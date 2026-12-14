@@ -161,3 +161,27 @@ func decodePage[T any](body io.Reader) ([]T, error) {
 	}
 	return items, err
 }
+
+// Snapshot returns the four lists as the API serves them, for a snapshot file.
+func (c *Client) Snapshot(ctx context.Context, publicEntryPoints []string) (wire.Snapshot, error) {
+	routers, routersErr := fetchAll[wire.Router](ctx, c, "api/http/routers", "routers")
+	if routersErr != nil {
+		return wire.Snapshot{}, routersErr
+	}
+	entryPoints, entryPointsErr := fetchAll[wire.EntryPoint](ctx, c, "api/entrypoints", "entrypoints")
+	if entryPointsErr != nil {
+		return wire.Snapshot{}, entryPointsErr
+	}
+	middlewares, middlewaresErr := fetchAll[wire.Middleware](ctx, c, "api/http/middlewares", "middlewares")
+	if middlewaresErr != nil {
+		return wire.Snapshot{}, middlewaresErr
+	}
+	services, servicesErr := fetchAll[wire.Service](ctx, c, "api/http/services", "services")
+	if servicesErr != nil {
+		return wire.Snapshot{}, servicesErr
+	}
+	return wire.Snapshot{
+		Routers: routers, EntryPoints: entryPoints, Middlewares: middlewares, Services: services,
+		PublicEntryPoints: publicEntryPoints,
+	}, nil
+}
