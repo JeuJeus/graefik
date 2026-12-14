@@ -1,10 +1,12 @@
 package graph_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/JeuJeus/graefik/internal/rule"
 )
 
 // An invalid rule doesn't stop the graph: the router shows why its rule
@@ -25,6 +27,22 @@ func TestBuild_RouterWithInvalidRule_KeepsTheParseError(t *testing.T) {
 		if ruleError := findNode(t, got, routerNodeID(name)).RuleError; ruleError != "" {
 			t.Errorf("rule error of %s = %q, want none", name, ruleError)
 		}
+	}
+}
+
+// A rule nested deeper than the parser allows is refused like any other
+// invalid rule: the router keeps it and says why, nothing panics.
+func TestBuild_RouterWithRuleNestedTooDeep_ShowsItAsInvalid(t *testing.T) {
+	tooDeep := strings.Repeat("!", rule.MaxRuleDepth+1) + "Host(`a.example`)"
+	routers := []graph.Router{{Name: "deep@file", Rule: tooDeep}}
+
+	node := findNode(t, mustBuild(t, routers), routerNodeID("deep@file"))
+
+	if want := fmt.Sprintf("nested deeper than %d levels", rule.MaxRuleDepth); !strings.Contains(node.RuleError, want) {
+		t.Errorf("rule error = %q, want it to name the depth limit", node.RuleError)
+	}
+	if node.Rule != tooDeep {
+		t.Error("the router lost its rule")
 	}
 }
 

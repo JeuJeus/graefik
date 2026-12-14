@@ -29,7 +29,7 @@ type Request struct {
 }
 
 // Evaluate decides whether expr matches req, the way Traefik v3 does. It
-// recurses as deep as the rule nests, which ParseRule bounds.
+// recurses as deep as the rule nests, which MaxRuleDepth bounds.
 func Evaluate(expr Expr, req Request) Verdict {
 	switch e := expr.(type) {
 	case Matcher:
