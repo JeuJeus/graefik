@@ -6,6 +6,7 @@ package website_test
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -29,50 +30,67 @@ var deployedFrom = map[string]string{
 	"favicon.svg": "../internal/web/ui/favicon.svg",
 }
 
-func readPage(t *testing.T) string {
+// sitePages returns every page of the site, by file name.
+func sitePages(t *testing.T) map[string]string {
 	t.Helper()
-	page, err := os.ReadFile("index.html")
-	if err != nil {
-		t.Fatal(err)
+	site := os.DirFS(".")
+	names, err := fs.Glob(site, "*.html")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("no pages found: %v", err)
 	}
-	return string(page)
+	pages := make(map[string]string, len(names))
+	for _, name := range names {
+		page, err := fs.ReadFile(site, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pages[name] = string(page)
+	}
+	return pages
 }
 
-func contentSecurityPolicy(t *testing.T, page string) string {
+func contentSecurityPolicy(t *testing.T, name, page string) string {
 	t.Helper()
 	match := cspPattern.FindStringSubmatch(page)
 	if match == nil {
-		t.Fatal("no Content-Security-Policy meta element")
+		t.Fatalf("%s: no Content-Security-Policy meta element", name)
 	}
 	return match[1]
 }
 
 func TestInlineScriptsAreAllowedByTheirHash(t *testing.T) {
-	page := readPage(t)
-	csp := contentSecurityPolicy(t, page)
-	scripts := inlineScriptPattern.FindAllStringSubmatch(page, -1)
-	if len(scripts) == 0 {
-		t.Fatal("no inline script: the theme toggle is missing")
-	}
-	for _, script := range scripts {
-		digest := sha256.Sum256([]byte(script[1]))
-		source := "'sha256-" + base64.StdEncoding.EncodeToString(digest[:]) + "'"
-		if !strings.Contains(csp, source) {
-			t.Errorf("CSP %q does not allow the inline script, want %s", csp, source)
+	for name, page := range sitePages(t) {
+		csp := contentSecurityPolicy(t, name, page)
+		scripts := inlineScriptPattern.FindAllStringSubmatch(page, -1)
+		if len(scripts) == 0 {
+			t.Errorf("%s: no inline script: the theme toggle is missing", name)
+		}
+		for _, script := range scripts {
+			digest := sha256.Sum256([]byte(script[1]))
+			source := "'sha256-" + base64.StdEncoding.EncodeToString(digest[:]) + "'"
+			if !strings.Contains(csp, source) {
+				t.Errorf("%s: CSP %q does not allow the inline script, want %s", name, csp, source)
+			}
 		}
 	}
 }
 
 func TestPolicyRestrictsEverythingElseToTheSiteItself(t *testing.T) {
-	csp := contentSecurityPolicy(t, readPage(t))
+	for name, page := range sitePages(t) {
+		assertRestrictive(t, name, contentSecurityPolicy(t, name, page))
+	}
+}
+
+func assertRestrictive(t *testing.T, name, csp string) {
+	t.Helper()
 	for _, directive := range []string{"default-src 'self'", "base-uri 'none'", "form-action 'none'"} {
 		if !strings.Contains(csp, directive) {
-			t.Errorf("CSP %q lacks %q", csp, directive)
+			t.Errorf("%s: CSP %q lacks %q", name, csp, directive)
 		}
 	}
 	for _, loosening := range []string{"'unsafe-inline'", "'unsafe-eval'", "http:", "https:", "*"} {
 		if strings.Contains(csp, loosening) {
-			t.Errorf("CSP %q contains %q", csp, loosening)
+			t.Errorf("%s: CSP %q contains %q", name, csp, loosening)
 		}
 	}
 }
@@ -80,10 +98,12 @@ func TestPolicyRestrictsEverythingElseToTheSiteItself(t *testing.T) {
 // An empty alt marks a decorative image (the logo beside the name); the
 // screenshots carry the content, so they need a description.
 func TestImagesHaveAltText(t *testing.T) {
-	for _, img := range imgPattern.FindAllString(readPage(t), -1) {
-		alt := altPattern.FindStringSubmatch(img)
-		if alt == nil || (isScreenshot(img) && alt[1] == "") {
-			t.Errorf("image without alt text: %s", img)
+	for name, page := range sitePages(t) {
+		for _, img := range imgPattern.FindAllString(page, -1) {
+			alt := altPattern.FindStringSubmatch(img)
+			if alt == nil || (isScreenshot(img) && alt[1] == "") {
+				t.Errorf("%s: image without alt text: %s", name, img)
+			}
 		}
 	}
 }
@@ -93,14 +113,15 @@ func isScreenshot(img string) bool {
 }
 
 func TestReferencedImagesExistWhereTheDeployCopiesThemFrom(t *testing.T) {
-	page := readPage(t)
-	references := append(srcPattern.FindAllStringSubmatch(page, -1), iconPattern.FindAllStringSubmatch(page, -1)...)
-	if len(references) == 0 {
-		t.Fatal("the page references no images")
-	}
-	for _, reference := range references {
-		if _, err := os.Stat(repositoryPath(reference[1])); err != nil {
-			t.Errorf("%s: %v", reference[1], err)
+	for name, page := range sitePages(t) {
+		references := append(srcPattern.FindAllStringSubmatch(page, -1), iconPattern.FindAllStringSubmatch(page, -1)...)
+		if len(references) == 0 {
+			t.Errorf("%s: the page references no images", name)
+		}
+		for _, reference := range references {
+			if _, err := os.Stat(repositoryPath(reference[1])); err != nil {
+				t.Errorf("%s: %s: %v", name, reference[1], err)
+			}
 		}
 	}
 }
