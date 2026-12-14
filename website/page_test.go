@@ -6,6 +6,7 @@ package website_test
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"html"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -178,4 +179,27 @@ func unreachable(pages map[string]string, from, href string) string {
 		return "no such section"
 	}
 	return ""
+}
+
+var (
+	readmeComposePattern = regexp.MustCompile("(?s)```yaml\n(.*?)\n```")
+	quickStartPattern    = regexp.MustCompile(`(?s)<pre class="code"[^>]*><code>(.*?)</code></pre>`)
+	tagPattern           = regexp.MustCompile(`<[^>]+>`)
+)
+
+// The quick start is copied from the README, the source of truth; its
+// highlighting markup must not change what it says.
+func TestQuickStartReadsLikeTheReadme(t *testing.T) {
+	readme, err := os.ReadFile("../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := readmeComposePattern.FindStringSubmatch(string(readme))
+	got := quickStartPattern.FindStringSubmatch(sitePages(t)["index.html"])
+	if want == nil || got == nil {
+		t.Fatalf("compose snippet missing: README %t, page %t", want != nil, got != nil)
+	}
+	if text := html.UnescapeString(tagPattern.ReplaceAllString(got[1], "")); text != want[1] {
+		t.Errorf("quick start differs from the README:\n%s\nwant:\n%s", text, want[1])
+	}
 }
