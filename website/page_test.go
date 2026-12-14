@@ -261,3 +261,26 @@ func TestInvitesFeedbackAsAnIssue(t *testing.T) {
 		t.Error("index.html does not link to opening an issue")
 	}
 }
+
+func readSiteFile(t *testing.T, name string) string {
+	t.Helper()
+	content, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return string(content)
+}
+
+// Crawlers, AI crawlers included, may read everything; the sitemap tells
+// them where the pages are.
+func TestRobotsAllowsCrawlingAndNamesTheSitemap(t *testing.T) {
+	robots := readSiteFile(t, "robots.txt")
+	for _, want := range []string{"User-agent: *", "Sitemap: " + siteURL + "sitemap.xml"} {
+		if !strings.Contains(robots, want) {
+			t.Errorf("robots.txt lacks %q", want)
+		}
+	}
+	if regexp.MustCompile(`(?m)^Disallow:\s*\S`).MatchString(robots) {
+		t.Error("robots.txt disallows a path; the imprint stays out of the index via noindex instead")
+	}
+}
