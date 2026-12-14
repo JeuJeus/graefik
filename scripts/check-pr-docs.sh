@@ -3,11 +3,8 @@
 # The description arrives only in PR_BODY, never interpolated into a script.
 set -euo pipefail
 
-count_ticked() {
-  printf '%s\n' "${PR_BODY:-}" | tr -d '\r' | grep -cE "^- \[[xX]\] $1" || true
-}
-
-ticked=$(( $(count_ticked 'updated:') + $(count_ticked 'no claim in them changed') ))
+ticked=$(printf '%s\n' "${PR_BODY:-}" | tr -d '\r' |
+  grep -cE '^- \[[xX]\] (updated:|no claim in them changed)' || true)
 
 if (( ticked == 0 )); then
   echo "Docs: tick one of the two options in the pull request description" >&2
