@@ -1,0 +1,18 @@
+# Graefik
+
+> Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.
+
+Routing spread across labels and files is hard to follow. Traefik's dashboard shows each router on its own; Graefik shows them together, what is exposed, and where a request goes. Beside the graph, three tabs answer the questions: Exposure (what is exposed, and how is it guarded), Lanes (which router takes the request) and Trace (where a URL ends up).
+
+Start it as a Docker container next to Traefik, in the same Docker network, with Traefik's API enabled, and set `GRAEFIK_TRAEFIK_API_URL` to that API. Graefik never changes your routing. It has no login on purpose, so publish its port on localhost only or put it behind authentication. It is free software under the AGPL-3.0-or-later.
+
+## Documentation
+
+- [README](https://github.com/JeuJeus/graefik/blob/main/README.md): quick start, configuration, JSON API and development
+- [Architecture](https://github.com/JeuJeus/graefik/blob/main/docs/architecture.md): how the graph is built from the Traefik API
+- [Threat model](https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md): what Graefik protects against and what it leaves to you
+
+## Project
+
+- [Website](https://graefik.de/): overview with screenshots and the quick start
+- [Source code](https://github.com/JeuJeus/graefik): issues, releases and the container image
