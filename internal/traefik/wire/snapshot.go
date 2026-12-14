@@ -20,6 +20,8 @@ type snapshot struct {
 	EntryPoints []EntryPoint `json:"entrypoints"`
 	Middlewares []Middleware `json:"middlewares"`
 	Services    []Service    `json:"services"`
+	// PublicEntryPoints are the internet-facing ones; Traefik can't know it.
+	PublicEntryPoints []string `json:"publicEntrypoints"`
 }
 
 // DecodeSnapshot reads a routing snapshot saved from the Traefik API, with
@@ -34,6 +36,8 @@ func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
 		EntryPoints: toGraph(lists.EntryPoints),
 		Middlewares: toGraph(lists.Middlewares),
 		Services:    toGraph(lists.Services),
+
+		PublicEntryPoints: lists.PublicEntryPoints,
 	}, nil
 }
 

@@ -72,3 +72,14 @@ func TestWire_DoesNotDependOnNetHTTP(t *testing.T) {
 		t.Error("package wire depends on net/http")
 	}
 }
+
+func TestDecodeSnapshot_PublicEntryPoints_AreTakenFromTheSnapshot(t *testing.T) {
+	routing, err := wire.DecodeSnapshot(strings.NewReader(`{"publicEntrypoints": ["websecure"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(routing.PublicEntryPoints, []string{"websecure"}) {
+		t.Errorf("PublicEntryPoints = %v, want [websecure]", routing.PublicEntryPoints)
+	}
+}
