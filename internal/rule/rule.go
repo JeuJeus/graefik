@@ -42,7 +42,11 @@ func (Or) isExpr()  {}
 const MaxRuleLength = 16 << 10
 
 // MaxRuleDepth bounds how deeply ParseRule accepts a rule to nest: the
-// operators and parentheses around its deepest matcher.
+// operators and parentheses around its deepest matcher. Real rules nest a
+// handful of levels. A small fixed depth bounds every function that follows
+// the nesting on its own, whatever MaxRuleLength is. Traefik itself stops
+// only at go/parser's limit (100,000 levels), so a rule between 101 and that
+// still routes there while we show it as invalid; flagging it is accepted.
 const MaxRuleDepth = 100
 
 // ErrInvalidRule reports a rule Traefik's v3 syntax doesn't accept.

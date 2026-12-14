@@ -42,7 +42,7 @@ func matchesOf(r Router, ofMatcher func(rule.Matcher) Hosts) Hosts {
 	return matchesOfExpr(expr, ofMatcher)
 }
 
-// matchesOfExpr recurses as deep as the rule nests, which ParseRule bounds.
+// matchesOfExpr recurses as deep as the rule nests, which rule.MaxRuleDepth bounds.
 func matchesOfExpr(expr rule.Expr, ofMatcher func(rule.Matcher) Hosts) Hosts {
 	switch e := expr.(type) {
 	case rule.Matcher:
