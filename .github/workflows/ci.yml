@@ -105,6 +105,24 @@ jobs:
       - name: UI type check and unit tests
         run: npm test
 
+  # The project website in a real browser: theme toggle, CSP, phone width.
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm # ~/.npm only; npm ci still checks every package against the lockfile hashes
+      - run: npm ci # ignore-scripts via .npmrc
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Website browser tests
+        run: npm run test:website
+
   # Builds for every release platform; the release reuses its cache.
   image:
     runs-on: ubuntu-latest

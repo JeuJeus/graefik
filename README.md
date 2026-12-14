@@ -15,6 +15,9 @@ Routing spread across labels and files is hard to follow. Traefik's dashboard
 shows each router on its own; Graefik shows them together, what is exposed, and
 where a request goes.
 
+The [website](https://graefik.de/) gives the overview; this
+README is the source of truth for the details.
+
 ![Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first](res/img/screenshots/desktop-darkmode-exposure.png)
 
 Beside the graph, three tabs answer the questions you'd otherwise dig through
@@ -110,6 +113,7 @@ go test -race ./...           # Go tests
 npm test && npm run lint      # UI type check, tests, lint
 golangci-lint run             # Go lint incl. gosec
 go test -tags e2e ./e2e/...   # against a real Traefik (needs Docker)
+npm run test:website          # the project website (website/) in a browser
 ```
 
 Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).

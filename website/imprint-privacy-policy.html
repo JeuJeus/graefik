@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-AcQ52yV8vzCsoW/KtdRfttAxen5y6GCUJrlbfhyEyjo='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Imprint and privacy policy · Graefik</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script>
+(() => {
+  const key = "graefik-theme";
+  const root = document.documentElement;
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const isTheme = (value) => value === "light" || value === "dark";
+  const isDark = () => (root.dataset.theme ?? (systemDark.matches ? "dark" : "light")) === "dark";
+  // Storage can be blocked (private windows, site data off): the toggle then
+  // still works, it just isn't remembered.
+  const stored = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  const remember = (theme) => { try { localStorage.setItem(key, theme); } catch { /* see above */ } };
+  const saved = stored();
+  if (isTheme(saved)) root.dataset.theme = saved;
+  addEventListener("DOMContentLoaded", () => {
+    const toggle = document.getElementById("theme-toggle");
+    const announce = () => toggle.setAttribute("aria-pressed", String(isDark()));
+    toggle.addEventListener("click", () => {
+      const theme = isDark() ? "light" : "dark";
+      root.dataset.theme = theme;
+      remember(theme);
+      announce();
+    });
+    systemDark.addEventListener("change", announce);
+    announce();
+    toggle.hidden = false;
+  });
+})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html">
+      <img src="favicon.svg" width="28" height="28" alt="">
+      <span>Graefik</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#imprint">Imprint</a></li>
+        <li><a href="#privacy-policy">Privacy policy</a></li>
+        <li><a href="https://github.com/JeuJeus/graefik">Source code</a></li>
+      </ul>
+    </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
+      <span class="track" aria-hidden="true"></span>Dark mode
+    </button>
+  </div>
+</header>
+
+<main id="main" class="legal">
+  <h1 class="visually-hidden">Imprint and privacy policy</h1>
+  <div class="wrap back"><a href="index.html"><span aria-hidden="true">← </span>Back to the main page</a></div>
+
+  <section id="imprint" class="wrap" aria-labelledby="imprint-title">
+    <h2 id="imprint-title">Imprint</h2>
+
+    <p>Information according to § 5 DDG, represented by, responsible for the content according to § 18 (2) MStV:</p>
+
+    <!-- from human to human, not for scrapers. -->
+    <address data-tooltip="obfuscated (i.e. not copyable) to prevent scraping">
+      Julius Figge<br>
+      <span data-nosnippet class="cmV2ZXJzZQ YWRkcmVzcy1zdHJlZXQ"></span><br>
+      <span data-nosnippet class="cmV2ZXJzZQ YWRkcmVzcy1jaXR5Cg"></span><br>
+      <span data-nosnippet class="cmV2ZXJzZQ ZW1haWw"></span><br>
+      <span data-nosnippet class="cmV2ZXJzZQ cGhvbmUK"></span>
+    </address>
+
+    <h3>Disclaimer</h3>
+
+    <h4>Liability for content</h4>
+    <p>The contents of our pages have been created with the greatest care. However, we cannot assume any liability
+      for the correctness, completeness and topicality of the contents. As a service provider, we are responsible
+      for our own content on these pages in accordance with § 7 para. 1 DDG and general laws. However, according to
+      §§ 8 to 10 DDG, as a service provider we are not obliged to monitor transmitted or stored third-party
+      information or to investigate circumstances that indicate illegal activity. Obligations to remove or block
+      the use of information in accordance with general laws remain unaffected by this. Liability in this respect
+      is only possible from the time of knowledge of a specific infringement. As soon as we become aware of such
+      infringements, we will remove this content immediately.</p>
+
+    <h4>Liability for links</h4>
+    <p>Our website contains links to external third-party websites over whose content we have no influence.
+      Therefore, we cannot accept any liability for this third-party content. The respective provider or operator
+      of the pages is always responsible for the content of the linked pages. The linked pages were checked for
+      possible legal violations at the time of linking. Illegal content was not recognizable at the time of
+      linking. However, permanent monitoring of the content of the linked pages is not reasonable without concrete
+      evidence of an infringement. If we become aware of any legal infringements, we will remove such links
+      immediately.</p>
+
+    <h4>Copyright</h4>
+    <p>The content and works created by the site operator on these pages are subject to German copyright law.
+      The texts, code and images of this site are part of the Graefik repository and may be used under the
+      <a href="https://github.com/JeuJeus/graefik/blob/main/LICENSE">GNU Affero General Public License v3.0</a>
+      or any later version. Insofar as the content on this site was not created by the operator, the copyrights of
+      third parties are respected. In particular, third-party content is identified as such. Should you
+      nevertheless become aware of a copyright infringement, please inform us accordingly. If we become aware of
+      any infringements, we will remove such content immediately.</p>
+
+    <h4>Data protection</h4>
+    <p>The use of our website is possible without providing personal data. The use of contact data published in the
+      context of the imprint obligation by third parties for the sending of unsolicited advertising and
+      information material is hereby expressly prohibited. The operators of this website expressly reserve the
+      right to take legal action in the event of the unsolicited sending of advertising information, for example
+      through spam mails.</p>
+  </section>
+
+  <section id="privacy-policy" class="wrap" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Privacy policy</h2>
+
+    <h3>Hosting</h3>
+    <p>Our hosting provider records the following data in so-called log files, which your browser transmits:</p>
+    <ul>
+      <li>IP address</li>
+      <li>Address of the previously visited website (Referrer)</li>
+      <li>Date and time of the request</li>
+      <li>Time zone difference to Greenwich Mean Time</li>
+      <li>Content of the request</li>
+      <li>HTTP status code</li>
+      <li>Amount of data transferred</li>
+      <li>Website from which the request originates</li>
+      <li>Information about browser and operating system</li>
+    </ul>
+    <p>This is necessary to render our website and to ensure stability and security. This corresponds to our
+      legitimate interest pursuant to Art. 6(1) sentence 1 lit. f GDPR.</p>
+    <p>No tracking is performed, and we do not have direct access to these data.</p>
+    <p>We use the following hosting provider to make our website available:</p>
+    <address>
+      GitHub Inc.<br>
+      88 Colin P Kelly Jr St<br>
+      San Francisco, CA 94107<br>
+      United States
+    </address>
+    <p>This provider is the recipient of your personal data. This corresponds to our legitimate interest pursuant to
+      Art. 6(1) sentence 1 lit. f GDPR, so that we do not have to operate a server on our premises. Server
+      location is the USA.</p>
+    <p>Further information on objection and deletion options related to GitHub can be found at:
+      <a href="https://docs.github.com/en/free-pro-team@latest/github/site-policy/github-privacy-statement#github-pages">GitHub Privacy Statement</a>.</p>
+    <p>You have the right to object to the processing. Whether the objection is successful must be determined as
+      part of a balancing of interests.</p>
+    <p>The data will be deleted as soon as the purpose of the processing ceases to exist.</p>
+    <p>The processing of the data listed in this section is neither legally nor contractually required. The
+      functionality of the website cannot be guaranteed without this processing.</p>
+    <p>GitHub has implemented compliance measures for international data transfers. These are based on the
+      EU Standard Contractual Clauses (SCCs). More information:
+      <a href="https://docs.github.com/en/free-pro-team@latest/github/site-policy/github-data-protection-addendum#attachment-1--the-standard-contractual-clauses-processors">GitHub Data Protection Addendum</a>.</p>
+
+    <h3>Theme setting in your browser</h3>
+    <p>When you switch between light and dark mode, your browser remembers the choice in its local storage (key
+      <code>graefik-theme</code>, value <code>light</code> or <code>dark</code>). The value stays on your device and
+      is never transmitted to us or anyone else. Storing it is strictly necessary for the setting you asked for
+      (§ 25 (2) no. 2 TDDDG). You can delete it at any time with your browser's site data settings. The site uses
+      no cookies.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-columns">
+      <section aria-labelledby="footer-license">
+        <h2 id="footer-license">License</h2>
+        <p>Graefik is free software under the
+          <a href="https://github.com/JeuJeus/graefik/blob/main/LICENSE">GNU Affero General Public License v3.0</a>
+          or any later version.</p>
+      </section>
+      <section aria-labelledby="footer-name">
+        <h2 id="footer-name">The name</h2>
+        <p>German <i lang="de">Grafik</i> ('graphic') plus Traefik.</p>
+      </section>
+      <section aria-labelledby="footer-affiliation">
+        <h2 id="footer-affiliation">Affiliation</h2>
+        <p>Graefik is a personal and independent project. It is not affiliated with,
+          endorsed by or sponsored by Traefik Labs or any other company. Product names
+          and trademarks belong to their respective owners.</p>
+      </section>
+    </div>
+    <nav class="footer-links" aria-label="Legal and project">
+      <a href="imprint-privacy-policy.html#imprint">Imprint</a>
+      <a href="imprint-privacy-policy.html#privacy-policy">Privacy policy</a>
+      <a href="https://github.com/JeuJeus/graefik">Source code</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,109 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+const sitePages = ["/", "/imprint-privacy-policy.html"] as const;
+
+const toggleOf = (page: Page): Locator => page.locator("#theme-toggle");
+const rootOf = (page: Page): Locator => page.locator("html");
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("hides the theme toggle, which could not work", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(toggleOf(page)).toBeHidden();
+  });
+});
+
+test("follows the system's theme until the visitor chooses one", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+
+  await expect(toggleOf(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(rootOf(page)).not.toHaveAttribute("data-theme");
+});
+
+test("the toggle switches the theme and announces its state", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(toggleOf(page)).toHaveAttribute("aria-pressed", "false");
+
+  await toggleOf(page).press("Space");
+
+  await expect(rootOf(page)).toHaveAttribute("data-theme", "dark");
+  await expect(toggleOf(page)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("remembers the chosen theme on reload and on the other page", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await toggleOf(page).click();
+
+  await page.goto("/imprint-privacy-policy.html");
+
+  await expect(rootOf(page)).toHaveAttribute("data-theme", "dark");
+  await expect(toggleOf(page)).toHaveAttribute("aria-pressed", "true");
+});
+
+// Only the exact words light and dark count; anything else another script
+// left in the storage falls back to the system's theme.
+test("ignores a stored theme it does not know", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("graefik-theme", "<img src=x>");
+  });
+  await page.goto("/");
+
+  await expect(rootOf(page)).not.toHaveAttribute("data-theme");
+});
+
+sitePages.forEach((path) => {
+  // The CSP allows the inline script by its hash only: a changed script or
+  // anything injected shows up as a violation in the console.
+  test(`${path} runs without console errors or CSP violations`, async ({ page }) => {
+    await page.goto(path);
+    await expect(toggleOf(page)).toBeVisible();
+
+    const errors = (await page.consoleMessages()).filter((message) => message.type() === "error").map((message) => message.text());
+    expect(errors).toEqual([]);
+  });
+
+  test(`${path} fits a phone screen without sideways scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+
+    const scrollsSideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(scrollsSideways).toBe(false);
+  });
+});
+
+// The nav links that look current: drawn in the text colour instead of muted.
+const currentNavLinks = (page: Page): Promise<readonly string[]> =>
+  page.evaluate(() => {
+    const ink = getComputedStyle(document.body).color;
+    return [...document.querySelectorAll<HTMLAnchorElement>(".site-header nav a[href^='#']")]
+      .filter((link) => getComputedStyle(link).color === ink)
+      .map((link) => link.getAttribute("href") ?? "");
+  });
+
+([
+  ["/", "#tabs"],
+  ["/", "#start"],
+  ["/", "#security"],
+  ["/imprint-privacy-policy.html", "#imprint"],
+  ["/imprint-privacy-policy.html", "#privacy-policy"],
+] as const).forEach(([path, section]) => {
+  test(`${path} highlights the ${section} link while that section is in the middle of the screen`, async ({ page }) => {
+    await page.goto(path);
+    await page.locator(section).evaluate((element) => {
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+
+    await expect.poll(() => currentNavLinks(page)).toEqual([section]);
+  });
+});
+
+test("highlights no nav link above the first section", async ({ page }) => {
+  await page.goto("/");
+
+  await expect.poll(() => currentNavLinks(page)).toEqual([]);
+});
