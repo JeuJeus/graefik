@@ -14,12 +14,12 @@ func TestParseRule_SingleMatcher_IsAMatcherWithItsArguments(t *testing.T) {
 	assertParsed(t, `Header("X-Name", "a\"b")`, rule.Matcher{Name: "Header", Args: []string{"X-Name", `a"b`}})
 }
 
-// Rules are untrusted: an absurdly long one is refused before parsing.
+// Rules are untrusted: an absurdly long one is refused before parsing. The
+// rules are one long argument, not a long chain: a chain would nest too deep.
 func TestParseRule_LengthLimit_RefusesLongerRules(t *testing.T) {
-	host, orHost := "Host(`a.example`)", " || Host(`a.example`)"
-	repeats := (rule.MaxRuleLength - len(host)) / len(orHost)
-	atLimit := host + strings.Repeat(orHost, repeats)
-	overLimit := atLimit + orHost
+	const wrapper = "Host(``)"
+	atLimit := "Host(`" + strings.Repeat("a", rule.MaxRuleLength-len(wrapper)) + "`)"
+	overLimit := "Host(`" + strings.Repeat("a", rule.MaxRuleLength-len(wrapper)+1) + "`)"
 
 	if _, err := rule.ParseRule(atLimit); err != nil {
 		t.Errorf("ParseRule(%d bytes): unexpected error %v", len(atLimit), err)
