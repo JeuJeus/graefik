@@ -12,6 +12,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/samber/lo"
 )
 
 var (
@@ -133,4 +135,47 @@ func repositoryPath(sitePath string) string {
 		}
 	}
 	return sitePath
+}
+
+var hrefPattern = regexp.MustCompile(`\shref="([^"]+)"`)
+
+// German law (§ 5 DDG) and the GDPR want both one click away on every page.
+func TestEveryPageLinksToImprintAndPrivacyPolicy(t *testing.T) {
+	for name, page := range sitePages(t) {
+		for _, link := range []string{`href="imprint-privacy-policy.html#imprint"`, `href="imprint-privacy-policy.html#privacy-policy"`} {
+			if !strings.Contains(page, link) {
+				t.Errorf("%s lacks the link %s", name, link)
+			}
+		}
+	}
+}
+
+func TestLinksWithinTheSiteReachAnExistingPageAndSection(t *testing.T) {
+	pages := sitePages(t)
+	for name, page := range pages {
+		for _, href := range hrefPattern.FindAllStringSubmatch(page, -1) {
+			if !isWithinSite(href[1]) {
+				continue
+			}
+			if problem := unreachable(pages, name, href[1]); problem != "" {
+				t.Errorf("%s: %s: %s", name, href[1], problem)
+			}
+		}
+	}
+}
+
+func isWithinSite(href string) bool {
+	return !strings.Contains(href, "://") && (strings.HasPrefix(href, "#") || strings.Contains(href, ".html"))
+}
+
+func unreachable(pages map[string]string, from, href string) string {
+	file, section, _ := strings.Cut(href, "#")
+	target, found := pages[lo.Ternary(file == "", from, file)]
+	switch {
+	case !found:
+		return "no such page"
+	case section != "" && !strings.Contains(target, `id="`+section+`"`):
+		return "no such section"
+	}
+	return ""
 }
