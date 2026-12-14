@@ -25,6 +25,9 @@ concurrency:
 
 jobs:
   build:
+    # A manual dispatch can pick any branch; only main may publish. The deploy
+    # job needs this one, so it is skipped too.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
