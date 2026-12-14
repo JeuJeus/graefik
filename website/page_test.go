@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/samber/lo"
 )
@@ -442,5 +443,17 @@ func TestLlmsTxtNamesOnlyWhatTheReadmeNames(t *testing.T) {
 		if !strings.Contains(readme, code[1]) {
 			t.Errorf("llms.txt names %q, which the README doesn't", code[1])
 		}
+	}
+}
+
+// Discord shows the site name above the title; previews cut descriptions
+// at about 125 characters.
+func TestSharedLinkNamesTheSiteAndKeepsTheDescriptionShort(t *testing.T) {
+	tags := metaTags(sitePages(t)["index.html"])
+	if tags["og:site_name"] != "Graefik" {
+		t.Errorf("og:site_name = %q, want Graefik", tags["og:site_name"])
+	}
+	if length := utf8.RuneCountInString(tags["og:description"]); length > 125 {
+		t.Errorf("og:description has %d characters, previews cut at about 125", length)
 	}
 }
