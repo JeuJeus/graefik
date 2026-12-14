@@ -253,7 +253,7 @@ How the UI presents all this: [UI design](ui-design.md).
 ## Structure (ports & adapters)
 
 ```
-cmd/graefik/   main: config from env, wiring, server startup
+cmd/graefik/   main: config from env, wiring, server startup; `export-snapshot` writes a snapshot file
 internal/rule/               domain: parse router rules, evaluate them on a request (pure)
 internal/graph/              domain: build graph and findings from routing data (pure, no I/O)
 internal/graph/graphtest/    routing fixtures, imported only by tests

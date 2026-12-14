@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -28,10 +29,23 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, os.Getenv, logger); err != nil {
+	if err := runCommand(ctx, os.Args[1:], os.Getenv, os.Stdout, logger); err != nil {
 		logger.Error("exiting", "error", err)
 		os.Exit(1)
 	}
+}
+
+// runCommand does what the command line asks for; stdout carries only the
+// snapshot file, so redirecting it yields a clean file.
+func runCommand(ctx context.Context, args []string, getenv func(string) string, stdout io.Writer, logger *slog.Logger) error {
+	wanted, err := parseCommand(args)
+	if err != nil {
+		return err
+	}
+	if wanted == commandExportSnapshot {
+		return exportSnapshot(ctx, getenv, stdout)
+	}
+	return run(ctx, getenv, logger)
 }
 
 func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) error {

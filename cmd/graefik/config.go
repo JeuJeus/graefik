@@ -31,11 +31,7 @@ type config struct {
 // loadConfig reads the configuration through getenv (os.Getenv in production).
 // The API URL itself is validated by traefik.NewClient.
 func loadConfig(getenv func(string) string) (config, error) {
-	apiURL := getenv("GRAEFIK_TRAEFIK_API_URL")
-	if apiURL == "" {
-		return config{}, errors.New("GRAEFIK_TRAEFIK_API_URL is required")
-	}
-	timeout, err := parseTimeout(getenv("GRAEFIK_TRAEFIK_TIMEOUT"))
+	apiURL, timeout, err := loadTraefikAccess(getenv)
 	if err != nil {
 		return config{}, err
 	}
@@ -51,6 +47,17 @@ func loadConfig(getenv func(string) string) (config, error) {
 		AllowedHosts:      allowedHosts,
 		PublicEntryPoints: commaSeparated(getenv("GRAEFIK_PUBLIC_ENTRYPOINTS")),
 	}, nil
+}
+
+// loadTraefikAccess reads how to reach the Traefik API, which serving and
+// exporting a snapshot both need.
+func loadTraefikAccess(getenv func(string) string) (apiURL string, timeout time.Duration, err error) {
+	apiURL = getenv("GRAEFIK_TRAEFIK_API_URL")
+	if apiURL == "" {
+		return "", 0, errors.New("GRAEFIK_TRAEFIK_API_URL is required")
+	}
+	timeout, err = parseTimeout(getenv("GRAEFIK_TRAEFIK_TIMEOUT"))
+	return apiURL, timeout, err
 }
 
 // parseAllowedHosts reads the comma-separated GRAEFIK_ALLOWED_HOSTS. Unset, it

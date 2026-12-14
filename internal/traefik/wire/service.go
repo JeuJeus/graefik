@@ -34,6 +34,15 @@ func (s Service) ToGraph() graph.Service {
 	}
 }
 
+// withoutCredentials is the service with its server URLs stripped of user info.
+func (s Service) withoutCredentials() Service {
+	s.LoadBalancer.Servers = lo.FilterMap(s.LoadBalancer.Servers, func(sv server, _ int) (server, bool) {
+		stripped, ok := withoutCredentials(sv.URL)
+		return server{URL: stripped}, ok
+	})
+	return s
+}
+
 // withoutCredentials drops the user info of a server URL. A URL that doesn't
 // parse, or has no "//host" so that user info would hide in its opaque part,
 // is left out (ok false): its credentials can't be stripped reliably.

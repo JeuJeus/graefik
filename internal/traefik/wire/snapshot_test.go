@@ -1,6 +1,7 @@
 package wire_test
 
 import (
+	"encoding/json"
 	"errors"
 	"os/exec"
 	"slices"
@@ -70,5 +71,38 @@ func TestWire_DoesNotDependOnNetHTTP(t *testing.T) {
 
 	if slices.Contains(strings.Fields(string(output)), "net/http") {
 		t.Error("package wire depends on net/http")
+	}
+}
+
+func TestDecodeSnapshot_PublicEntryPoints_AreTakenFromTheSnapshot(t *testing.T) {
+	routing, err := wire.DecodeSnapshot(strings.NewReader(`{"publicEntrypoints": ["websecure"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(routing.PublicEntryPoints, []string{"websecure"}) {
+		t.Errorf("PublicEntryPoints = %v, want [websecure]", routing.PublicEntryPoints)
+	}
+}
+
+func TestWriteSnapshot_OfTheAPILists_DropsSecretsAndKeepsPrioritiesExact(t *testing.T) {
+	var lists wire.Snapshot
+	if err := json.Unmarshal([]byte(exampleSnapshot), &lists); err != nil {
+		t.Fatal(err)
+	}
+	var written strings.Builder
+
+	if err := wire.WriteSnapshot(&written, lists); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, secret := range []string{"hunter2", "secret"} {
+		if strings.Contains(written.String(), secret) {
+			t.Errorf("snapshot contains %q: %s", secret, written.String())
+		}
+	}
+	routing, err := wire.DecodeSnapshot(strings.NewReader(written.String()))
+	if err != nil || routing.Routers[0].Priority != 9223372036854775806 || routing.Services[0].Servers[0] != "http://10.0.0.5:8080" {
+		t.Errorf("decoded = %+v, err = %v, want the same routing as the input", routing, err)
 	}
 }

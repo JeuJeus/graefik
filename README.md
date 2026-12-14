@@ -66,6 +66,21 @@ Images: `ghcr.io/jeujeus/graefik` with tags `latest`, `X.Y` and
 `X.Y.Z` ([all versions](https://github.com/JeuJeus/graefik/pkgs/container/graefik)),
 for amd64 and arm64.
 
+## Export a snapshot
+
+`graefik export-snapshot` reads the same Traefik API once and writes its routers,
+entrypoints, middlewares and services as one JSON file to standard output. The
+file keeps the fields Graefik shows and no middleware secrets, and records
+`GRAEFIK_PUBLIC_ENTRYPOINTS`. It needs only `GRAEFIK_TRAEFIK_API_URL` (and
+optionally `GRAEFIK_TRAEFIK_TIMEOUT`), for example:
+
+```sh
+docker run --rm -e GRAEFIK_TRAEFIK_API_URL=http://traefik:8080 \
+  ghcr.io/jeujeus/graefik:latest export-snapshot > snapshot.json
+```
+
+(Run it on Traefik's Docker network, e.g. with `--network`.)
+
 ## API
 
 The graph is also served as JSON at `GET /api/graph`, and
