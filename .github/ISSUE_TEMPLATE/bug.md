@@ -4,8 +4,8 @@ about: Something Graefik shows or does is wrong
 labels: bug
 ---
 
-<!-- Security vulnerabilities: do not open a public issue; report them
-     privately under the repository's Security tab, "Report a vulnerability". -->
+Security vulnerabilities: do not open a public issue; report them
+     privately under the repository's Security tab, "Report a vulnerability".
 
 ## Steps to reproduce
 1.

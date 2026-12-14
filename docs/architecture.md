@@ -261,8 +261,10 @@ website/                     project website (plain HTML/CSS, no build step), de
 
 The website takes its screenshots from `res/img/screenshots/` and the UI's
 favicon when the `pages` workflow deploys it, so git holds each image once;
-`website/page_test.go` checks that those files exist, that images have alt
-text and that the CSP still allows the theme toggle's inline script by its hash.
+`website/page_test.go` checks, on every page, that those files exist, that
+images have alt text, that the CSP still allows the theme toggle's inline
+script by its hash, that the imprint and privacy policy are linked and that
+links within the site reach an existing page and section.
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their
