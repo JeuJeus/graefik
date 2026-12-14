@@ -9,6 +9,6 @@ root="$(dirname "$0")/.."
 
 rm -rf "$out"
 mkdir -p "$out/img"
-cp "$root"/website/*.html "$root"/website/*.css "$out/"
+cp "$root"/website/*.html "$root"/website/*.css "$root"/website/*.txt "$root"/website/*.xml "$out/"
 cp "$root"/res/img/screenshots/*.png "$out/img/"
 cp "$root"/internal/web/ui/favicon.svg "$root"/res/img/social-preview.png "$out/"

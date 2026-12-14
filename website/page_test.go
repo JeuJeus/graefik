@@ -6,11 +6,15 @@ package website_test
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
+	"encoding/xml"
 	"html"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -259,5 +263,184 @@ func TestScreenshotsOpenAtFullSize(t *testing.T) {
 func TestInvitesFeedbackAsAnIssue(t *testing.T) {
 	if !strings.Contains(sitePages(t)["index.html"], `href="https://github.com/JeuJeus/graefik/issues/new/choose"`) {
 		t.Error("index.html does not link to opening an issue")
+	}
+}
+
+// readRepositoryFile reads a file by its path from the repository root.
+func readRepositoryFile(t *testing.T, name string) string {
+	t.Helper()
+	content, err := fs.ReadFile(os.DirFS(".."), name)
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return string(content)
+}
+
+// Crawlers, AI crawlers included, may read everything; the sitemap tells
+// them where the pages are.
+func TestRobotsAllowsCrawlingAndNamesTheSitemap(t *testing.T) {
+	robots := readRepositoryFile(t, "website/robots.txt")
+	for _, want := range []string{"User-agent: *", "Sitemap: " + siteURL + "sitemap.xml"} {
+		if !strings.Contains(robots, want) {
+			t.Errorf("robots.txt lacks %q", want)
+		}
+	}
+	if regexp.MustCompile(`(?m)^Disallow:\s*\S`).MatchString(robots) {
+		t.Error("robots.txt disallows a path; the imprint stays out of the index via noindex instead")
+	}
+}
+
+var noindexPattern = regexp.MustCompile(`<meta name="robots" content="[^"]*noindex`)
+
+// indexablePageURLs lists the pages search engines may index, as the site
+// publishes them: the start page at the root, the others by file name.
+func indexablePageURLs(t *testing.T) []string {
+	t.Helper()
+	pages := sitePages(t)
+	names := lo.Filter(slices.Sorted(maps.Keys(pages)), func(name string, _ int) bool {
+		return !noindexPattern.MatchString(pages[name])
+	})
+	return lo.Map(names, func(name string, _ int) string {
+		return siteURL + lo.Ternary(name == "index.html", "", name)
+	})
+}
+
+func TestSitemapListsExactlyTheIndexablePages(t *testing.T) {
+	var sitemap struct {
+		URLs []string `xml:"url>loc"`
+	}
+	if err := xml.Unmarshal([]byte(readRepositoryFile(t, "website/sitemap.xml")), &sitemap); err != nil {
+		t.Fatalf("sitemap.xml is not valid XML: %v", err)
+	}
+	if want := indexablePageURLs(t); !slices.Equal(slices.Sorted(slices.Values(sitemap.URLs)), want) {
+		t.Errorf("sitemap lists %v, want the indexable pages %v", sitemap.URLs, want)
+	}
+}
+
+var jsonLDPattern = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
+
+// Structured data tells search engines and AI assistants what Graefik is.
+// Its facts come from the README, the source of truth.
+func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
+	blocks := jsonLDPattern.FindAllStringSubmatch(sitePages(t)["index.html"], -1)
+	if len(blocks) != 1 {
+		t.Fatalf("want exactly one JSON-LD block, got %d", len(blocks))
+	}
+	var data struct {
+		Type        string                 `json:"@type"`
+		Name        string                 `json:"name"`
+		Description string                 `json:"description"`
+		Category    string                 `json:"applicationCategory"`
+		System      string                 `json:"operatingSystem"`
+		License     string                 `json:"license"`
+		CodeRepo    string                 `json:"sameAs"`
+		Screenshot  string                 `json:"screenshot"`
+		Offers      struct{ Price string } `json:"offers"`
+	}
+	if err := json.Unmarshal([]byte(blocks[0][1]), &data); err != nil {
+		t.Fatalf("JSON-LD is not valid JSON: %v", err)
+	}
+	readme := readRepositoryFile(t, "README.md")
+	checks := map[string]bool{
+		"@type SoftwareApplication":   data.Type == "SoftwareApplication",
+		"name Graefik":                data.Name == "Graefik",
+		"description from the README": strings.Contains(strings.Join(strings.Fields(readme), " "), data.Description),
+		"application category":        data.Category != "",
+		"operating system":            data.System != "",
+		"AGPL license":                data.License == "https://spdx.org/licenses/AGPL-3.0-or-later.html",
+		"source code URL":             data.CodeRepo == "https://github.com/JeuJeus/graefik",
+		"screenshot on the site":      strings.HasPrefix(data.Screenshot, siteURL+"img/"),
+		"free of charge":              data.Offers.Price == "0",
+	}
+	for check, ok := range checks {
+		if !ok {
+			t.Errorf("JSON-LD: %s", check)
+		}
+	}
+}
+
+var (
+	llmsHeadingPattern = regexp.MustCompile(`\A# Graefik\n\n> (.+)\n`)
+	llmsLinkPattern    = regexp.MustCompile(`(?m)^- \[[^\]]+\]\((https://[^)]+)\)`)
+	llmsCodePattern    = regexp.MustCompile("`([^`]+)`")
+	// The llms.txt format asks for links to Markdown an assistant can read
+	// as is, so documents link to their raw files, not GitHub's HTML view.
+	repositoryRaw = "https://raw.githubusercontent.com/JeuJeus/graefik/main/"
+)
+
+// llms.txt gives AI assistants a short Markdown summary: H1 name, a
+// blockquote summary, then sections of links.
+func TestLlmsTxtSummarisesGraefik(t *testing.T) {
+	llms := readRepositoryFile(t, "website/llms.txt")
+	summary := llmsHeadingPattern.FindStringSubmatch(llms)
+	if summary == nil {
+		t.Fatalf("llms.txt must start with the H1 name and a blockquote summary:\n%s", llms)
+	}
+	if !strings.Contains(strings.Join(strings.Fields(readRepositoryFile(t, "README.md")), " "), summary[1]) {
+		t.Errorf("summary %q is not a sentence of the README", summary[1])
+	}
+	if !strings.Contains(llms, "\n## ") {
+		t.Error("llms.txt has no link section")
+	}
+}
+
+// Links into the repository must point to files that exist.
+func TestLlmsTxtLinksReachRepositoryFiles(t *testing.T) {
+	links := llmsLinkPattern.FindAllStringSubmatch(readRepositoryFile(t, "website/llms.txt"), -1)
+	if len(links) == 0 {
+		t.Error("llms.txt links to nothing")
+	}
+	for _, link := range links {
+		if strings.Contains(link[1], "/blob/") {
+			t.Errorf("llms.txt links to GitHub's HTML view, want the raw Markdown: %s", link[1])
+		}
+		if path, inRepository := strings.CutPrefix(link[1], repositoryRaw); inRepository {
+			if _, err := os.Stat(filepath.Join("..", path)); err != nil {
+				t.Errorf("llms.txt links to %s: %v", link[1], err)
+			}
+		}
+	}
+}
+
+var h1Pattern = regexp.MustCompile(`<h1[\s>]`)
+
+func TestEveryPageHasExactlyOneH1(t *testing.T) {
+	for name, page := range sitePages(t) {
+		if count := len(h1Pattern.FindAllString(page, -1)); count != 1 {
+			t.Errorf("%s: %d h1 elements, want 1", name, count)
+		}
+	}
+}
+
+// People search for these words; the start page's headings and screenshot
+// descriptions should use them where they are true.
+func TestStartPageSpeaksTheWordsPeopleSearchFor(t *testing.T) {
+	page := strings.ToLower(sitePages(t)["index.html"])
+	headings := regexp.MustCompile(`(?s)<h[1-3][^>]*>.*?</h[1-3]>`).FindAllString(page, -1)
+	altTexts := lo.Map(altPattern.FindAllStringSubmatch(page, -1), func(m []string, _ int) string { return m[1] })
+	for _, scope := range []struct {
+		name  string
+		text  string
+		words []string
+	}{
+		{"headings", strings.Join(headings, " "), []string{"traefik", "routing", "routers", "middlewares"}},
+		{"alt texts", strings.Join(altTexts, " "), []string{"traefik", "routing", "graph"}},
+	} {
+		for _, word := range scope.words {
+			if !strings.Contains(scope.text, word) {
+				t.Errorf("%s never mention %q", scope.name, word)
+			}
+		}
+	}
+}
+
+// Names an assistant would copy (configuration variables, commands) must be
+// ones the README, the source of truth, still uses.
+func TestLlmsTxtNamesOnlyWhatTheReadmeNames(t *testing.T) {
+	readme := readRepositoryFile(t, "README.md")
+	for _, code := range llmsCodePattern.FindAllStringSubmatch(readRepositoryFile(t, "website/llms.txt"), -1) {
+		if !strings.Contains(readme, code[1]) {
+			t.Errorf("llms.txt names %q, which the README doesn't", code[1])
+		}
 	}
 }

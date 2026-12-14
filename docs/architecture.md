@@ -259,21 +259,10 @@ internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; gene
 website/                     project website (plain HTML/CSS, no build step), deployed to GitHub Pages
 ```
 
-The website takes its screenshots from `res/img/screenshots/`, the social
-preview image and the UI's favicon when the `pages` workflow deploys it, so git holds each image once;
-`website/page_test.go` checks, on every page, that those files exist, that
-images have alt text, that the CSP still allows the theme toggle's inline
-script by its hash, that the imprint and privacy policy are linked, that
-links within the site reach an existing page and section, that screenshots
-link to their full-size file, that shared links get a preview (Open Graph,
-absolute URLs on graefik.de) and that the quick start reads like the README.
-`website/browser/` tests the assembled site in Chromium (`npm run test:website`,
-served the way `scripts/build-website.sh` builds it for the deploy): the theme
-toggle (hidden without JavaScript, follows the system until chosen, remembered,
-ignores unknown stored values), no console errors or CSP violations, no
-sideways scrolling at phone width, and the nav marking the section in view.
-That mark is CSS only (scroll-driven animations, behind `@supports`), so it
-needs no script; browsers without them show no mark.
+`scripts/build-website.sh` assembles the website for the `pages` workflow and
+copies in the screenshots, social preview and favicon, so git holds each image
+once. The README stays the source of truth; `website/page_test.go` checks the
+site's quick start, description and `llms.txt` against it.
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their

@@ -17,6 +17,21 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Graefik: Traefik routing as a live graph">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Graefik",
+  "url": "https://graefik.de/",
+  "description": "Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux (Docker image for amd64 and arm64)",
+  "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html",
+  "sameAs": "https://github.com/JeuJeus/graefik",
+  "screenshot": "https://graefik.de/img/desktop-darkmode-exposure.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script>
@@ -94,7 +109,7 @@
   </section>
 
   <section id="tabs" class="wrap" aria-labelledby="tabs-title">
-    <h2 id="tabs-title">Three questions, answered beside the graph</h2>
+    <h2 id="tabs-title">Three questions about your Traefik routers and middlewares, answered beside the graph</h2>
     <ul class="cards">
       <li>
         <h3><span class="chip tone-danger">Exposure</span>What is exposed, and how is it guarded?</h3>
@@ -122,12 +137,12 @@
     <h2 id="showcase-title" class="visually-hidden">Screenshots</h2>
     <figure class="shot">
       <a class="full-size" href="img/desktop-lightmode-lanes.png"><img src="img/desktop-lightmode-lanes.png" width="3840" height="1968" loading="lazy"
-           alt="The Lanes tab: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares"><span class="visually-hidden"> (full size)</span></a>
+           alt="Graefik's Lanes tab for Traefik routing: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares"><span class="visually-hidden"> (full size)</span></a>
       <figcaption>Lanes, in light mode</figcaption>
     </figure>
     <figure class="shot">
       <a class="full-size" href="img/desktop-lightmode-trace-shortcuts.png"><img src="img/desktop-lightmode-trace-shortcuts.png" width="3840" height="1968" loading="lazy"
-           alt="The help dialog over the Trace tab, listing the keyboard shortcuts and what each middleware chip means"><span class="visually-hidden"> (full size)</span></a>
+           alt="Graefik's Trace tab for Traefik routing, with the help dialog listing the keyboard shortcuts and what each middleware chip means"><span class="visually-hidden"> (full size)</span></a>
       <figcaption>Keys and legend</figcaption>
     </figure>
     <div class="devices">
