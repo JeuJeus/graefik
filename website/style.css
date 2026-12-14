@@ -170,6 +170,9 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 .footer-links a:hover { color: var(--ink); }
 
 /* Imprint and privacy policy */
+.legal .back { padding-top: clamp(1.5rem, 4vw, 2.5rem); margin-block: 0; font-size: 0.9375rem; }
+.legal .back a { text-decoration: none; }
+.legal .back a:hover { text-decoration: underline; }
 .legal section.wrap { padding-block: clamp(2rem, 5vw, 3.5rem) 0; }
 .legal section.wrap:last-child { padding-bottom: clamp(2.5rem, 7vw, 4.5rem); }
 .legal h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0 0 1.25rem; }
@@ -186,8 +189,8 @@ span.cmV2ZXJzZQ.YWRkcmVzcy1zdHJlZXQ::before { content: "15 eßarts"; }
 span.cmV2ZXJzZQ.YWRkcmVzcy1zdHJlZXQ::after { content: "dnikettiW"; }
 span.cmV2ZXJzZQ.YWRkcmVzcy1jaXR5Cg::before { content: "dlef"; }
 span.cmV2ZXJzZQ.YWRkcmVzcy1jaXR5Cg::after { content: "eleiB 51633"; }
-span.cmV2ZXJzZQ.ZW1haWw::before { content: "ue.eggif@"; }
-span.cmV2ZXJzZQ.ZW1haWw::after { content: "suiluj"; }
+span.cmV2ZXJzZQ.ZW1haWw::before { content: "ed.kifearg@"; }
+span.cmV2ZXJzZQ.ZW1haWw::after { content: "tcatnoc"; }
 span.cmV2ZXJzZQ.cGhvbmUK::before { content: "17163667"; }
 span.cmV2ZXJzZQ.cGhvbmUK::after { content: "751 94+"; }
 
