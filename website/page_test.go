@@ -8,9 +8,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
+	"fmt"
 	"html"
+	"image/png"
 	"io/fs"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -34,9 +37,9 @@ var (
 // The deploy copies these repository directories into the site, so the
 // images are never duplicated in git.
 var deployedFrom = map[string]string{
-	"img/":               "../res/img/screenshots/",
-	"favicon.svg":        "../internal/web/ui/favicon.svg",
-	"social-preview.png": "../res/img/social-preview.png",
+	"img/":           "../res/img/screenshots/",
+	"favicon.svg":    "../internal/web/ui/favicon.svg",
+	"og-preview.png": "../res/img/og-preview.png",
 }
 
 // siteURL is where the pages workflow publishes the site; link previews
@@ -455,5 +458,23 @@ func TestSharedLinkNamesTheSiteAndKeepsTheDescriptionShort(t *testing.T) {
 	}
 	if length := utf8.RuneCountInString(tags["og:description"]); length > 125 {
 		t.Errorf("og:description has %d characters, previews cut at about 125", length)
+	}
+}
+
+// Platforms crop or letterbox previews that are not about 1.91:1, and the
+// declared size has to be the real one.
+func TestSharedLinkImageHasThePreviewRatioAndTheDeclaredSize(t *testing.T) {
+	tags := metaTags(sitePages(t)["index.html"])
+	imagePath := strings.TrimPrefix(repositoryPath(strings.TrimPrefix(tags["og:image"], siteURL)), "../")
+	size, err := png.DecodeConfig(strings.NewReader(readRepositoryFile(t, imagePath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if declared := tags["og:image:width"] + "x" + tags["og:image:height"]; declared != fmt.Sprintf("%dx%d", size.Width, size.Height) {
+		t.Errorf("og:image size is declared as %s, the file is %dx%d", declared, size.Width, size.Height)
+	}
+	if ratio := float64(size.Width) / float64(size.Height); math.Abs(ratio-1.91) > 0.02 {
+		t.Errorf("og:image is %dx%d (%.2f:1), want about 1.91:1", size.Width, size.Height, ratio)
 	}
 }

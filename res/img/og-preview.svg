@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Link preview of graefik.de (1.91:1). The same artwork as social-preview.svg,
+       scaled to fit; keep the two in step when one changes. -->
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0V40M0 40H40" fill="none" stroke="#18212a" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#9aa7b3"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="630" fill="#12181e"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <g transform="translate(0 15) scale(0.9375)">
+
+    
+  <!-- Identity: the favicon at 4.25×, name, one-line description -->
+  <g transform="translate(72 64) scale(4.25)">
+    <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="#17202a" stroke="#33404c"/>
+    <path d="M8 0.5V31.5M16 0.5V31.5M24 0.5V31.5M0.5 8H31.5M0.5 16H31.5M0.5 24H31.5" stroke="#243039" stroke-width="1"/>
+    <path d="M1.5 16H6" stroke="#e4e9ee" stroke-width="2" stroke-linecap="round"/>
+    <g stroke-width="2.2" stroke-linecap="round">
+      <path d="M21 16L29.5 8.5" stroke="#8ab4ff"/>
+      <path d="M21 16H30" stroke="#7fd0a8"/>
+      <path d="M21 16L29.5 23.5" stroke="#e5b45a"/>
+    </g>
+    <path d="M21 8.5H9.5A3.5 3.5 0 0 0 6 12V20A3.5 3.5 0 0 0 9.5 23.5H17.5A3.5 3.5 0 0 0 21 20V16H14" fill="none" stroke="#e4e9ee" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="Inter, 'DejaVu Sans', sans-serif">
+    <text x="240" y="140" font-size="96" font-weight="700" fill="#e4e9ee" letter-spacing="-1">Graefik</text>
+    <text x="244" y="194" font-size="36" fill="#9aa7b3">Your Traefik routing as a live graph</text>
+  </g>
+
+  <path d="M72 264H1208" stroke="#33404c" stroke-width="2"/>
+
+  <!-- Example graph slice: entrypoint → routers with middleware chips → services -->
+  <g fill="none" stroke="#9aa7b3" stroke-width="2.5" marker-end="url(#arrow)">
+    <path d="M324 452C352 452 350 368 378 368"/>
+    <path d="M324 452H378"/>
+    <path d="M324 452C352 452 350 536 378 536"/>
+    <path d="M922 368H998"/>
+    <path d="M922 452H998"/>
+    <path d="M922 536H998"/>
+  </g>
+
+  <g font-family="Inter, 'DejaVu Sans', sans-serif">
+    <rect x="72" y="408" width="252" height="88" rx="6" fill="#e4e9ee"/>
+    <text x="92" y="444" font-size="26" font-weight="700" fill="#17202a">websecure :443</text>
+    <text x="92" y="478" font-size="22" fill="#3d4954">Internet</text>
+  </g>
+
+  <g font-family="'DejaVu Sans Mono', monospace" font-size="24" fill="#e4e9ee">
+    <rect x="380" y="340" width="540" height="56" rx="6" fill="#1a2129" stroke="#33404c" stroke-width="2.5"/>
+    <text x="400" y="377">shop.example.com</text>
+    <rect x="380" y="424" width="540" height="56" rx="6" fill="#1a2129" stroke="#33404c" stroke-width="2.5"/>
+    <text x="400" y="461">wiki.example.com</text>
+    <rect x="380" y="508" width="540" height="56" rx="6" fill="#1a2129" stroke="#ff8a7a" stroke-width="4"/>
+    <text x="400" y="545">admin.example.com</text>
+  </g>
+
+  <g font-family="Inter, 'DejaVu Sans', sans-serif" font-size="19" text-anchor="middle">
+    <rect x="700" y="353" width="110" height="30" rx="4" fill="#15302a" stroke="#7fd0a8" stroke-width="1.5"/>
+    <text x="755" y="374" fill="#7fd0a8">crowdsec</text>
+    <rect x="822" y="353" width="84" height="30" rx="4" fill="#7fd0a8" stroke="#7fd0a8" stroke-width="1.5"/>
+    <text x="864" y="374" fill="#1a2129" font-weight="700">login</text>
+
+    <rect x="738" y="437" width="72" height="30" rx="4" fill="#1a2129" stroke="#9aa7b3" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="774" y="458" fill="#9aa7b3">strip</text>
+    <rect x="822" y="437" width="84" height="30" rx="4" fill="#7fd0a8" stroke="#7fd0a8" stroke-width="1.5"/>
+    <text x="864" y="458" fill="#1a2129" font-weight="700">login</text>
+
+    <rect x="792" y="521" width="114" height="30" rx="4" fill="#3a1d1a" stroke="#ff8a7a" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="849" y="542" fill="#ff8a7a" font-weight="700">no login</text>
+  </g>
+
+  <g font-family="'DejaVu Sans Mono', monospace" font-size="22" fill="#e4e9ee">
+    <rect x="1000" y="340" width="208" height="56" rx="28" fill="#1a2129" stroke="#9aa7b3" stroke-width="2"/>
+    <text x="1022" y="376">shop@docker</text>
+    <rect x="1000" y="424" width="208" height="56" rx="28" fill="#1a2129" stroke="#9aa7b3" stroke-width="2"/>
+    <text x="1022" y="460">wiki@docker</text>
+    <rect x="1000" y="508" width="208" height="56" rx="28" fill="#1a2129" stroke="#9aa7b3" stroke-width="2"/>
+    <text x="1022" y="544">admin@docker</text>
+  </g>
+  </g>
+</svg>

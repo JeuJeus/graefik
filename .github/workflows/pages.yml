@@ -9,7 +9,7 @@ on:
       - website/**
       - res/img/screenshots/**
       - internal/web/ui/favicon.svg
-      - res/img/social-preview.png
+      - res/img/og-preview.png
       - scripts/build-website.sh
       - .github/workflows/pages.yml
   workflow_dispatch:
