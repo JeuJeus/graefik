@@ -260,6 +260,7 @@ internal/graph/graphtest/    routing fixtures, imported only by tests
 internal/trace/              domain: follow a request URL through the routing (pure, parses only)
 internal/response/           pure: the graph and trace as the JSON the UI reads (shared by the HTTP adapter and, later, the WebAssembly entry)
 internal/traefik/            adapter: read-only Traefik API client
+internal/traefik/wire/       pure: the Traefik API's JSON (field allowlists, conversion to the graph model), no net/http
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
 website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages
