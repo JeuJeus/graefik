@@ -75,3 +75,35 @@ sitePages.forEach((path) => {
     expect(scrollsSideways).toBe(false);
   });
 });
+
+// The nav links that look current: drawn in the text colour instead of muted.
+const currentNavLinks = (page: Page): Promise<readonly string[]> =>
+  page.evaluate(() => {
+    const ink = getComputedStyle(document.body).color;
+    return [...document.querySelectorAll<HTMLAnchorElement>(".site-header nav a[href^='#']")]
+      .filter((link) => getComputedStyle(link).color === ink)
+      .map((link) => link.getAttribute("href") ?? "");
+  });
+
+([
+  ["/", "#tabs"],
+  ["/", "#start"],
+  ["/", "#security"],
+  ["/imprint-privacy-policy.html", "#imprint"],
+  ["/imprint-privacy-policy.html", "#privacy-policy"],
+] as const).forEach(([path, section]) => {
+  test(`${path} highlights the ${section} link while that section is in the middle of the screen`, async ({ page }) => {
+    await page.goto(path);
+    await page.locator(section).evaluate((element) => {
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+
+    await expect.poll(() => currentNavLinks(page)).toEqual([section]);
+  });
+});
+
+test("highlights no nav link above the first section", async ({ page }) => {
+  await page.goto("/");
+
+  await expect.poll(() => currentNavLinks(page)).toEqual([]);
+});
