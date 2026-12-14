@@ -113,6 +113,7 @@ p { margin: 0 0 1rem; }
   border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.35);
 }
+.full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
 .hero-shot img { box-shadow: 0 2rem 4rem -2rem rgb(0 0 0 / 0.5); }
 
@@ -141,7 +142,7 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 :not(pre) > code { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0.05em 0.3em; }
 
 /* Quick start, security */
-#start p, .facts { max-width: var(--measure); }
+#start p, #feedback p, .facts { max-width: var(--measure); }
 .code {
   overflow-x: auto; margin: 0 0 1.25rem; padding: 1rem 1.25rem;
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);

@@ -211,7 +211,7 @@ func TestQuickStartReadsLikeTheReadme(t *testing.T) {
 
 var (
 	metaPattern       = regexp.MustCompile(`<meta (?:property|name)="([^"]+)" content="([^"]*)">`)
-	linkedImgPattern  = regexp.MustCompile(`<a href="([^"]+)"[^>]*>\s*<img src="([^"]+)"`)
+	linkedImgPattern  = regexp.MustCompile(`<a\s[^>]*href="([^"]+)"[^>]*>\s*<img src="([^"]+)"`)
 	screenshotPattern = regexp.MustCompile(`<img src="(img/[^"]+)"`)
 )
 
