@@ -14,4 +14,6 @@ Closes #<!-- issue number -->
 - Rejected findings: <!-- one line each, or "none" -->
 
 ## Docs
-- [ ] README, website (`website/`, including `llms.txt`), `docs/architecture.md` and `docs/threat-model.md` updated, or no claim in them changed
+<!-- Tick exactly one: the docs check fails otherwise. -->
+- [ ] updated: README, website (including `llms.txt`), `docs/architecture.md`, `docs/threat-model.md` as needed
+- [ ] no claim in them changed

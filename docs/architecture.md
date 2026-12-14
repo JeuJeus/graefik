@@ -228,6 +228,11 @@ How the UI presents all this: [UI design](ui-design.md).
 
 ## Known limits (accepted)
 
+- A router rule nested deeper than 100 levels (operators and parentheses around
+  its deepest matcher) is shown as invalid, though Traefik, which stops only at
+  `go/parser`'s limit, still routes it. The cap is intentional: it bounds every
+  function that follows a rule's nesting, independent of the 16 KiB length cap
+  (`rule.MaxRuleDepth`). Real rules nest a handful of levels.
 - Only a `login` middleware counts as protection. A private allow-list on a
   public entrypoint is not counted as one (a later feature).
 - The "tried before a login" finding compares root routers only; children are

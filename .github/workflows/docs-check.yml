@@ -1,0 +1,31 @@
+name: docs-check
+
+# Fails a pull request until its description ticks exactly one Docs option, so
+# the README and the website can't fall behind unnoticed. Editing the
+# description re-runs it: ticking a box passes without a new push.
+on:
+  pull_request: # the variant that runs with the base repository's token must never be used here
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: docs-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    # Dependabot pull requests have no template; a skipped required check counts as passed.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-pr-docs.sh
+        env:
+          # Only here, never inside a script: the description is attacker-controlled text.
+          PR_BODY: ${{ github.event.pull_request.body }}
