@@ -391,3 +391,35 @@ func TestLlmsTxtSummarisesGraefikAndLinksToTheDocs(t *testing.T) {
 		}
 	}
 }
+
+var h1Pattern = regexp.MustCompile(`<h1[\s>]`)
+
+func TestEveryPageHasExactlyOneH1(t *testing.T) {
+	for name, page := range sitePages(t) {
+		if count := len(h1Pattern.FindAllString(page, -1)); count != 1 {
+			t.Errorf("%s: %d h1 elements, want 1", name, count)
+		}
+	}
+}
+
+// People search for these words; the start page's headings and screenshot
+// descriptions should use them where they are true.
+func TestStartPageSpeaksTheWordsPeopleSearchFor(t *testing.T) {
+	page := strings.ToLower(sitePages(t)["index.html"])
+	headings := regexp.MustCompile(`(?s)<h[1-3][^>]*>.*?</h[1-3]>`).FindAllString(page, -1)
+	altTexts := lo.Map(altPattern.FindAllStringSubmatch(page, -1), func(m []string, _ int) string { return m[1] })
+	for _, scope := range []struct {
+		name  string
+		text  string
+		words []string
+	}{
+		{"headings", strings.Join(headings, " "), []string{"traefik", "routing", "routers", "middlewares"}},
+		{"alt texts", strings.Join(altTexts, " "), []string{"traefik", "routing", "graph"}},
+	} {
+		for _, word := range scope.words {
+			if !strings.Contains(scope.text, word) {
+				t.Errorf("%s never mention %q", scope.name, word)
+			}
+		}
+	}
+}
