@@ -11,19 +11,11 @@ import (
 	"github.com/JeuJeus/graefik/internal/trace"
 )
 
-// maxTraceURLLength bounds the traced URL: real URLs are far shorter, and
-// the rule evaluation shouldn't run on arbitrarily large input.
-const maxTraceURLLength = 2048
-
 // traceHandler traces where Traefik would route a URL arriving on an
 // entrypoint. It only parses the URL, never requests it (no SSRF).
 func traceHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.Duration) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		entryPoint, rawURL := r.URL.Query().Get("entrypoint"), r.URL.Query().Get("url")
-		if len(rawURL) > maxTraceURLLength {
-			http.Error(w, "URL too long", http.StatusBadRequest)
-			return
-		}
 		if snapshot, isFetched := snapshotOrBadGateway(w, r, shared, logger, fetchTimeout); isFetched {
 			writeTrace(w, r, logger, snapshot.Routing, entryPoint, rawURL)
 		}
@@ -37,6 +29,8 @@ func writeTrace(w http.ResponseWriter, r *http.Request, logger *slog.Logger, rou
 	switch {
 	case errors.Is(err, trace.ErrUnknownEntryPoint):
 		http.Error(w, "unknown entrypoint", http.StatusBadRequest)
+	case errors.Is(err, trace.ErrURLTooLong):
+		http.Error(w, "URL too long", http.StatusBadRequest)
 	case errors.Is(err, trace.ErrInvalidURL):
 		http.Error(w, "invalid URL", http.StatusBadRequest)
 	case err != nil:

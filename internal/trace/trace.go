@@ -44,6 +44,13 @@ type RouterStep struct {
 // ErrUnknownEntryPoint reports a traced entrypoint Traefik doesn't list.
 var ErrUnknownEntryPoint = errors.New("unknown entrypoint")
 
+// ErrURLTooLong reports a traced URL longer than MaxURLLength.
+var ErrURLTooLong = errors.New("URL too long")
+
+// MaxURLLength bounds the traced URL: real URLs are far shorter, and the
+// rule evaluation shouldn't run on arbitrarily large input.
+const MaxURLLength = 2048
+
 // Trace is the path a request takes through Traefik's routing.
 type Trace struct {
 	EntryPoint string
@@ -74,6 +81,9 @@ type Trace struct {
 // given entrypoint, one Trace per entrypoint it passes. It only parses rawURL,
 // never requests it.
 func Request(routing graph.Routing, entryPoint, rawURL string) ([]Trace, error) {
+	if len(rawURL) > MaxURLLength {
+		return nil, ErrURLTooLong
+	}
 	if !isListed(entryPoint, routing.EntryPoints) {
 		return nil, ErrUnknownEntryPoint
 	}
