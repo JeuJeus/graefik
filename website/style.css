@@ -80,6 +80,40 @@ p { margin: 0 0 1rem; }
 .site-header nav a { color: var(--muted); text-decoration: none; font-size: 0.9375rem; }
 .site-header nav a:hover { color: var(--ink); }
 
+/* The nav marks the section in the middle of the screen, in CSS alone: each
+   section is a view timeline, narrowed by its inset to a line across the
+   middle of the viewport, and its link animates to "current" while the
+   section crosses that line. Browsers without scroll-driven animations show
+   no mark. Firefox needs a duration, and animation-timeline after the
+   animation shorthand. Screenshots belong to Features, hence two timelines. */
+@supports (animation-timeline: view()) {
+  body { timeline-scope: --features, --screenshots, --start, --security, --imprint, --privacy; }
+  #tabs { view-timeline: --features block; }
+  .showcase { view-timeline: --screenshots block; }
+  #start { view-timeline: --start block; }
+  #security { view-timeline: --security block; }
+  #imprint { view-timeline: --imprint block; }
+  #privacy-policy { view-timeline: --privacy block; }
+  :is(#tabs, .showcase, #start, #security, #imprint, #privacy-policy) { view-timeline-inset: 50% 50%; }
+
+  .site-header nav a[href^="#"] { animation: nav-current 1ms linear; animation-timeline: none; }
+  .site-header nav a[href="#tabs"] {
+    animation: nav-current 1ms linear, nav-current 1ms linear;
+    animation-timeline: --features, --screenshots;
+  }
+  .site-header nav a[href="#start"] { animation-timeline: --start; }
+  .site-header nav a[href="#security"] { animation-timeline: --security; }
+  .site-header nav a[href="#imprint"] { animation-timeline: --imprint; }
+  .site-header nav a[href="#privacy-policy"] { animation-timeline: --privacy; }
+}
+@keyframes nav-current {
+  from, to {
+    color: var(--ink);
+    text-decoration: underline 2px var(--focus);
+    text-underline-offset: 0.4em;
+  }
+}
+
 .theme-toggle {
   display: inline-flex; align-items: center; gap: 0.5rem;
   font: inherit; font-size: 0.875rem; color: var(--muted);
