@@ -12,6 +12,7 @@ labels: enhancement
 
 ## Acceptance criteria
 - [ ] <!-- observable, testable behaviour -->
+- [ ] README and website (including `llms.txt`) describe the new behaviour, or no claim in them changes
 
 ## Out of scope
 - <!-- what this issue deliberately does not do -->
