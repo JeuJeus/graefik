@@ -114,11 +114,6 @@ go test -tags e2e ./e2e/...   # against a real Traefik (needs Docker)
 
 Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
 
-A pull request's description ticks exactly one Docs option: README, website
-(including `llms.txt`) and the docs are updated, or no claim in them changed. The
-`docs-check` workflow fails the pull request until one is ticked, and re-runs when the
-description is edited (`scripts/check-pr-docs.sh`).
-
 ## Screenshots
 
 ### Lanes, in light mode
