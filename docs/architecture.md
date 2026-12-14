@@ -261,7 +261,7 @@ internal/trace/              domain: follow a request URL through the routing (p
 internal/traefik/            adapter: read-only Traefik API client
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
-website/                     project website (plain HTML/CSS, no build step), deployed to GitHub Pages
+website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages
 ```
 
 `scripts/build-website.sh` assembles the website for the `pages` workflow and
