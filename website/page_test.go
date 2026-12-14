@@ -362,7 +362,10 @@ func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
 var (
 	llmsHeadingPattern = regexp.MustCompile(`\A# Graefik\n\n> (.+)\n`)
 	llmsLinkPattern    = regexp.MustCompile(`(?m)^- \[[^\]]+\]\((https://[^)]+)\)`)
-	repositoryBlob     = "https://github.com/JeuJeus/graefik/blob/main/"
+	llmsCodePattern    = regexp.MustCompile("`([^`]+)`")
+	// The llms.txt format asks for links to Markdown an assistant can read
+	// as is, so documents link to their raw files, not GitHub's HTML view.
+	repositoryRaw = "https://raw.githubusercontent.com/JeuJeus/graefik/main/"
 )
 
 // llms.txt gives AI assistants a short Markdown summary: H1 name, a
@@ -385,7 +388,10 @@ func TestLlmsTxtSummarisesGraefikAndLinksToTheDocs(t *testing.T) {
 		t.Error("llms.txt links to nothing")
 	}
 	for _, link := range links {
-		if path, inRepository := strings.CutPrefix(link[1], repositoryBlob); inRepository {
+		if strings.Contains(link[1], "/blob/") {
+			t.Errorf("llms.txt links to GitHub's HTML view, want the raw Markdown: %s", link[1])
+		}
+		if path, inRepository := strings.CutPrefix(link[1], repositoryRaw); inRepository {
 			if _, err := os.Stat(filepath.Join("..", path)); err != nil {
 				t.Errorf("llms.txt links to %s: %v", link[1], err)
 			}
@@ -421,6 +427,17 @@ func TestStartPageSpeaksTheWordsPeopleSearchFor(t *testing.T) {
 			if !strings.Contains(scope.text, word) {
 				t.Errorf("%s never mention %q", scope.name, word)
 			}
+		}
+	}
+}
+
+// Names an assistant would copy (configuration variables, commands) must be
+// ones the README, the source of truth, still uses.
+func TestLlmsTxtNamesOnlyWhatTheReadmeNames(t *testing.T) {
+	readme := readRepositoryFile(t, "README.md")
+	for _, code := range llmsCodePattern.FindAllStringSubmatch(readRepositoryFile(t, "website/llms.txt"), -1) {
+		if !strings.Contains(readme, code[1]) {
+			t.Errorf("llms.txt names %q, which the README doesn't", code[1])
 		}
 	}
 }
