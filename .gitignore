@@ -18,6 +18,8 @@ internal/web/ui/dist/
 
 # build output
 bin/
+# the assembled website (scripts/build-website.sh)
+_site/
 
 # Playwright output
 test-results/

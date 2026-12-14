@@ -16,13 +16,13 @@ const shell = [
 ].map((module) => `internal/web/ui/src/shell/${module}.ts`);
 const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
 const paneFolders = ["graph", "exposure", "lanes", "trace"];
-const browserTests = "e2e/browser/**/*.ts";
-const playwrightConfig = "playwright.config.ts";
+const browserTests = ["e2e/browser/**/*.ts", "website/browser/**/*.ts"];
+const playwrightConfigs = ["playwright.config.ts", "playwright.website.config.ts"];
 
 export default defineConfig(
   { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
   {
-    files: [uiSources, browserTests, playwrightConfig],
+    files: [uiSources, ...browserTests, ...playwrightConfigs],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -50,7 +50,7 @@ export default defineConfig(
   {
     // Imperative by nature: test registrations and the DOM/network shell.
     // Only the side-effect rules are relaxed; immutability rules stay on.
-    files: [unitTests, ...shell, themeScript, browserTests],
+    files: [unitTests, ...shell, themeScript, ...browserTests],
     rules: {
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",
@@ -60,7 +60,7 @@ export default defineConfig(
   {
     // DOM elements, Playwright's Page and Node Buffers are mutable by nature;
     // immutability of data is enforced in the functional core.
-    files: [...shell, browserTests],
+    files: [...shell, ...browserTests],
     rules: {
       "functional/prefer-immutable-types": "off",
     },
@@ -91,7 +91,7 @@ export default defineConfig(
   },
   {
     // Tests set up and assert step by step, so they may be a little longer.
-    files: [unitTests, browserTests],
+    files: [unitTests, ...browserTests],
     rules: {
       "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
     },
@@ -111,7 +111,7 @@ export default defineConfig(
   {
     // An entry point, not part of the functional core: failing fast with an
     // error is how a misconfigured test run reports itself.
-    files: [playwrightConfig],
+    files: [playwrightConfigs[0]],
     rules: {
       "functional/no-throw-statements": "off",
     },

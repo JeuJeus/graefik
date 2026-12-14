@@ -113,6 +113,7 @@ go test -race ./...           # Go tests
 npm test && npm run lint      # UI type check, tests, lint
 golangci-lint run             # Go lint incl. gosec
 go test -tags e2e ./e2e/...   # against a real Traefik (needs Docker)
+npm run test:website          # the project website (website/) in a browser
 ```
 
 Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
