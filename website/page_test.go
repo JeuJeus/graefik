@@ -357,3 +357,37 @@ func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
 		}
 	}
 }
+
+var (
+	llmsHeadingPattern = regexp.MustCompile(`\A# Graefik\n\n> (.+)\n`)
+	llmsLinkPattern    = regexp.MustCompile(`(?m)^- \[[^\]]+\]\((https://[^)]+)\)`)
+	repositoryBlob     = "https://github.com/JeuJeus/graefik/blob/main/"
+)
+
+// llms.txt gives AI assistants a short Markdown summary: H1 name, a
+// blockquote summary, then sections of links. Links into the repository must
+// point to files that exist.
+func TestLlmsTxtSummarisesGraefikAndLinksToTheDocs(t *testing.T) {
+	llms := readSiteFile(t, "llms.txt")
+	summary := llmsHeadingPattern.FindStringSubmatch(llms)
+	if summary == nil {
+		t.Fatalf("llms.txt must start with the H1 name and a blockquote summary:\n%s", llms)
+	}
+	if !strings.Contains(strings.Join(strings.Fields(readSiteFile(t, "../README.md")), " "), summary[1]) {
+		t.Errorf("summary %q is not a sentence of the README", summary[1])
+	}
+	if !strings.Contains(llms, "\n## ") {
+		t.Error("llms.txt has no link section")
+	}
+	links := llmsLinkPattern.FindAllStringSubmatch(llms, -1)
+	if len(links) == 0 {
+		t.Error("llms.txt links to nothing")
+	}
+	for _, link := range links {
+		if path, inRepository := strings.CutPrefix(link[1], repositoryBlob); inRepository {
+			if _, err := os.Stat(filepath.Join("..", path)); err != nil {
+				t.Errorf("llms.txt links to %s: %v", link[1], err)
+			}
+		}
+	}
+}
