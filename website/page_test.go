@@ -266,9 +266,10 @@ func TestInvitesFeedbackAsAnIssue(t *testing.T) {
 	}
 }
 
-func readSiteFile(t *testing.T, name string) string {
+// readRepositoryFile reads a file by its path from the repository root.
+func readRepositoryFile(t *testing.T, name string) string {
 	t.Helper()
-	content, err := os.ReadFile(name)
+	content, err := fs.ReadFile(os.DirFS(".."), name)
 	if err != nil {
 		t.Fatalf("%s: %v", name, err)
 	}
@@ -278,7 +279,7 @@ func readSiteFile(t *testing.T, name string) string {
 // Crawlers, AI crawlers included, may read everything; the sitemap tells
 // them where the pages are.
 func TestRobotsAllowsCrawlingAndNamesTheSitemap(t *testing.T) {
-	robots := readSiteFile(t, "robots.txt")
+	robots := readRepositoryFile(t, "website/robots.txt")
 	for _, want := range []string{"User-agent: *", "Sitemap: " + siteURL + "sitemap.xml"} {
 		if !strings.Contains(robots, want) {
 			t.Errorf("robots.txt lacks %q", want)
@@ -308,7 +309,7 @@ func TestSitemapListsExactlyTheIndexablePages(t *testing.T) {
 	var sitemap struct {
 		URLs []string `xml:"url>loc"`
 	}
-	if err := xml.Unmarshal([]byte(readSiteFile(t, "sitemap.xml")), &sitemap); err != nil {
+	if err := xml.Unmarshal([]byte(readRepositoryFile(t, "website/sitemap.xml")), &sitemap); err != nil {
 		t.Fatalf("sitemap.xml is not valid XML: %v", err)
 	}
 	if want := indexablePageURLs(t); !slices.Equal(slices.Sorted(slices.Values(sitemap.URLs)), want) {
@@ -339,7 +340,7 @@ func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
 	if err := json.Unmarshal([]byte(blocks[0][1]), &data); err != nil {
 		t.Fatalf("JSON-LD is not valid JSON: %v", err)
 	}
-	readme := readSiteFile(t, "../README.md")
+	readme := readRepositoryFile(t, "README.md")
 	checks := map[string]bool{
 		"@type SoftwareApplication":   data.Type == "SoftwareApplication",
 		"name Graefik":                data.Name == "Graefik",
@@ -368,12 +369,12 @@ var (
 // blockquote summary, then sections of links. Links into the repository must
 // point to files that exist.
 func TestLlmsTxtSummarisesGraefikAndLinksToTheDocs(t *testing.T) {
-	llms := readSiteFile(t, "llms.txt")
+	llms := readRepositoryFile(t, "website/llms.txt")
 	summary := llmsHeadingPattern.FindStringSubmatch(llms)
 	if summary == nil {
 		t.Fatalf("llms.txt must start with the H1 name and a blockquote summary:\n%s", llms)
 	}
-	if !strings.Contains(strings.Join(strings.Fields(readSiteFile(t, "../README.md")), " "), summary[1]) {
+	if !strings.Contains(strings.Join(strings.Fields(readRepositoryFile(t, "README.md")), " "), summary[1]) {
 		t.Errorf("summary %q is not a sentence of the README", summary[1])
 	}
 	if !strings.Contains(llms, "\n## ") {
