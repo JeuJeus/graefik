@@ -41,6 +41,10 @@ func (Or) isExpr()  {}
 // real rule, low enough to keep parsing cheap.
 const MaxRuleLength = 16 << 10
 
+// MaxRuleDepth bounds how deeply ParseRule accepts a rule to nest: the
+// operators and parentheses around its deepest matcher.
+const MaxRuleDepth = 100
+
 // ErrInvalidRule reports a rule Traefik's v3 syntax doesn't accept.
 var ErrInvalidRule = errors.New("invalid rule")
 

@@ -29,6 +29,27 @@ func TestParseRule_LengthLimit_RefusesLongerRules(t *testing.T) {
 	}
 }
 
+// Rules are untrusted: one nested deeper than MaxRuleDepth is refused, so
+// every function that follows a parsed rule's nesting is bounded by that
+// depth, not by the length limit.
+func TestParseRule_DepthLimit_RefusesDeeperRules(t *testing.T) {
+	host := "Host(`a.example`)"
+	nestings := map[string]func(levels int) string{
+		"!":  func(levels int) string { return strings.Repeat("!", levels) + host },
+		"()": func(levels int) string { return strings.Repeat("(", levels) + host + strings.Repeat(")", levels) },
+		"&&": func(levels int) string { return host + strings.Repeat(" && "+host, levels) },
+		"||": func(levels int) string { return host + strings.Repeat(" || "+host, levels) },
+	}
+	for name, nested := range nestings {
+		if _, err := rule.ParseRule(nested(rule.MaxRuleDepth)); err != nil {
+			t.Errorf("%s nested %d levels: unexpected error %v", name, rule.MaxRuleDepth, err)
+		}
+		if _, err := rule.ParseRule(nested(rule.MaxRuleDepth + 1)); !errors.Is(err, rule.ErrInvalidRule) {
+			t.Errorf("%s nested %d levels: error = %v, want ErrInvalidRule", name, rule.MaxRuleDepth+1, err)
+		}
+	}
+}
+
 func TestParseRule_Operators_FollowTraefikPrecedence(t *testing.T) {
 	host := rule.Matcher{Name: "Host", Args: []string{"a.example"}}
 	path := rule.Matcher{Name: "PathPrefix", Args: []string{"/api"}}
