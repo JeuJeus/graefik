@@ -7,6 +7,16 @@
 <meta name="referrer" content="no-referrer">
 <title>Graefik: your Traefik routing as a live graph</title>
 <meta name="description" content="Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.">
+<link rel="canonical" href="https://graefik.de/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://graefik.de/">
+<meta property="og:title" content="Graefik: your Traefik routing as a live graph">
+<meta property="og:description" content="Entrypoint → router → middlewares → service in one live graph, read-only from the Traefik API: what is exposed, and where a request goes.">
+<meta property="og:image" content="https://graefik.de/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Graefik: Traefik routing as a live graph">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script>
@@ -77,8 +87,8 @@
         <a class="button" href="https://github.com/JeuJeus/graefik">Source code on GitHub</a>
       </p>
       <figure class="shot hero-shot">
-        <img src="img/desktop-darkmode-exposure.png" width="3840" height="1968"
-             alt="Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first">
+        <a class="full-size" href="img/desktop-darkmode-exposure.png"><img src="img/desktop-darkmode-exposure.png" width="3840" height="1968"
+             alt="Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first"><span class="visually-hidden"> (full size)</span></a>
       </figure>
     </div>
   </section>
@@ -111,24 +121,24 @@
   <section class="wrap showcase" aria-labelledby="showcase-title">
     <h2 id="showcase-title" class="visually-hidden">Screenshots</h2>
     <figure class="shot">
-      <img src="img/desktop-lightmode-lanes.png" width="3840" height="1968" loading="lazy"
-           alt="The Lanes tab: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares">
+      <a class="full-size" href="img/desktop-lightmode-lanes.png"><img src="img/desktop-lightmode-lanes.png" width="3840" height="1968" loading="lazy"
+           alt="The Lanes tab: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares"><span class="visually-hidden"> (full size)</span></a>
       <figcaption>Lanes, in light mode</figcaption>
     </figure>
     <figure class="shot">
-      <img src="img/desktop-lightmode-trace-shortcuts.png" width="3840" height="1968" loading="lazy"
-           alt="The help dialog over the Trace tab, listing the keyboard shortcuts and what each middleware chip means">
+      <a class="full-size" href="img/desktop-lightmode-trace-shortcuts.png"><img src="img/desktop-lightmode-trace-shortcuts.png" width="3840" height="1968" loading="lazy"
+           alt="The help dialog over the Trace tab, listing the keyboard shortcuts and what each middleware chip means"><span class="visually-hidden"> (full size)</span></a>
       <figcaption>Keys and legend</figcaption>
     </figure>
     <div class="devices">
       <figure class="shot">
-        <img src="img/tablet-darkmode.png" width="2266" height="1488" loading="lazy"
-             alt="Graefik on a tablet: the graph beside the Lanes tab">
+        <a class="full-size" href="img/tablet-darkmode.png"><img src="img/tablet-darkmode.png" width="2266" height="1488" loading="lazy"
+             alt="Graefik on a tablet: the graph beside the Lanes tab"><span class="visually-hidden"> (full size)</span></a>
         <figcaption>Tablet</figcaption>
       </figure>
       <figure class="shot">
-        <img src="img/mobile-darkmode.png" width="786" height="1702" loading="lazy"
-             alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
+        <a class="full-size" href="img/mobile-darkmode.png"><img src="img/mobile-darkmode.png" width="786" height="1702" loading="lazy"
+             alt="Graefik on a phone: the graph above a details sheet with the Exposure tab"><span class="visually-hidden"> (full size)</span></a>
         <figcaption>Phone</figcaption>
       </figure>
     </div>
@@ -176,6 +186,13 @@
       <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md">threat model</a>.
       Found a vulnerability? Report it privately, see the
       <a href="https://github.com/JeuJeus/graefik/blob/main/SECURITY.md">security policy</a>.</p>
+  </section>
+
+  <section id="feedback" class="wrap" aria-labelledby="feedback-title">
+    <h2 id="feedback-title">Feedback</h2>
+    <p>Questions, ideas, or something Graefik shows wrong?
+      <a href="https://github.com/JeuJeus/graefik/issues/new/choose">Open an issue</a>:
+      feedback is welcome, especially from setups unlike the demo.</p>
   </section>
 </main>
 

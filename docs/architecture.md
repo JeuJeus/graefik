@@ -259,12 +259,14 @@ internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; gene
 website/                     project website (plain HTML/CSS, no build step), deployed to GitHub Pages
 ```
 
-The website takes its screenshots from `res/img/screenshots/` and the UI's
-favicon when the `pages` workflow deploys it, so git holds each image once;
+The website takes its screenshots from `res/img/screenshots/`, the social
+preview image and the UI's favicon when the `pages` workflow deploys it, so git holds each image once;
 `website/page_test.go` checks, on every page, that those files exist, that
 images have alt text, that the CSP still allows the theme toggle's inline
-script by its hash, that the imprint and privacy policy are linked and that
-links within the site reach an existing page and section.
+script by its hash, that the imprint and privacy policy are linked, that
+links within the site reach an existing page and section, that screenshots
+link to their full-size file, that shared links get a preview (Open Graph,
+absolute URLs on graefik.de) and that the quick start reads like the README.
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their
