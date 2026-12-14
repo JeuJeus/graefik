@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/samber/lo"
@@ -101,6 +102,18 @@ func TestTraceRequest_EntryPointTraefikDoesNotList_IsAnError(t *testing.T) {
 
 	if !errors.Is(err, trace.ErrUnknownEntryPoint) {
 		t.Errorf("error = %v, want ErrUnknownEntryPoint", err)
+	}
+}
+
+func TestTraceRequest_URLLongerThanTheLimit_IsAnError(t *testing.T) {
+	routing := graphtest.TracedRouting(graphtest.OrderedRouter("app@file", "Host(`app.example`)", 10))
+	prefix := "http://app.example/"
+
+	_, atLimit := trace.Request(routing, "web", prefix+strings.Repeat("a", trace.MaxURLLength-len(prefix)))
+	_, overLimit := trace.Request(routing, "web", prefix+strings.Repeat("a", trace.MaxURLLength-len(prefix)+1))
+
+	if atLimit != nil || !errors.Is(overLimit, trace.ErrURLTooLong) {
+		t.Errorf("errors = %v at the limit, %v over it, want nil and ErrURLTooLong", atLimit, overLimit)
 	}
 }
 
