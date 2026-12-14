@@ -266,7 +266,13 @@ images have alt text, that the CSP still allows the theme toggle's inline
 script by its hash, that the imprint and privacy policy are linked, that
 links within the site reach an existing page and section, that screenshots
 link to their full-size file, that shared links get a preview (Open Graph,
-absolute URLs on graefik.de) and that the quick start reads like the README.
+absolute URLs on graefik.de), that the quick start reads like the README,
+that each page has one `h1`, and that the start page's headings and alt texts use
+the words people search for. Search engines and AI assistants find the site through
+`robots.txt` (everything allowed, sitemap named), `sitemap.xml` (exactly the pages
+without `noindex`), a schema.org `SoftwareApplication` JSON-LD block on the start
+page and `llms.txt`; tests check each against the README and the repository files
+it links to.
 `website/browser/` tests the assembled site in Chromium (`npm run test:website`,
 served the way `scripts/build-website.sh` builds it for the deploy): the theme
 toggle (hidden without JavaScript, follows the system until chosen, remembered,
