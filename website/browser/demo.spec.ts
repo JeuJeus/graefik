@@ -406,7 +406,7 @@ test("the start page keeps its demo when a snapshot fails to load in it", async 
   await expect(page.locator("iframe.hero-demo")).toBeVisible();
 });
 
-test("loading invalid JSON opens an error popup that says so and can be dismissed", async ({ page }) => {
+test("loading an invalid snapshot opens an error popup that says so and can be dismissed", async ({ page }) => {
   await page.goto("/demo.html");
   await expect(page.locator("#status")).toHaveText(/reachable/);
 
@@ -414,9 +414,9 @@ test("loading invalid JSON opens an error popup that says so and can be dismisse
   await page.locator("#snapshot-text").fill("this is not a snapshot");
   await page.getByRole("button", { name: "Load snapshot" }).click();
 
-  const popup = page.getByRole("alertdialog", { name: "Invalid JSON" });
+  const popup = page.getByRole("alertdialog", { name: "Snapshot not loaded" });
   await expect(popup).toBeVisible();
-  await expect(popup).toContainText("not a valid Graefik snapshot");
+  await expect(popup).toContainText("not a valid snapshot");
   await expect(popup).not.toContainText("this is not a snapshot");
   await page.keyboard.press("Escape");
   await expect(popup).toBeHidden();

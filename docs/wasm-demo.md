@@ -79,7 +79,7 @@ flowchart LR
 - The demo bar looks like a browser's tab strip, so it is not mistaken for part
   of graefik. Its Load JSON opens the UI's snapshot dialog; Restore sample data
   reloads the page. A loaded snapshot the module rejects opens an error popup
-  titled "Invalid JSON" (a fixed message, never the text); the graph is
+  titled "Snapshot not loaded" (a fixed message, never the text); the graph is
   cleared, as for any failed load.
 - The start page frames the demo when the screen is at least 48rem wide and
   WebAssembly is available; otherwise it keeps the screenshot. The frame is
