@@ -5,4 +5,12 @@ export type VersionLabel = { readonly text: string; readonly releaseNotes?: stri
 
 const releases = "https://github.com/JeuJeus/graefik/releases/tag/";
 
-export const versionLabel = (version: string): VersionLabel => ({ text: version, releaseNotes: releases + version });
+// A SemVer 2 release tag, optionally a pre-release: nothing that could leave the releases path.
+const identifier = "(?:0|[1-9]\\d*)";
+const preRelease = "(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?";
+const releaseTag = new RegExp(`^v${identifier}\\.${identifier}\\.${identifier}${preRelease}$`);
+
+const isRelease = (version: string): boolean => releaseTag.test(version);
+
+export const versionLabel = (version: string): VersionLabel =>
+  isRelease(version) ? { text: version, releaseNotes: releases + version } : { text: version };

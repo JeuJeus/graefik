@@ -7,3 +7,13 @@ test("a release version links to its release notes", () => {
   assert.deepEqual(versionLabel("v1.2.3"), { text: "v1.2.3", releaseNotes: "https://github.com/JeuJeus/graefik/releases/tag/v1.2.3" });
   assert.deepEqual(versionLabel("v1.2.3-rc.1"), { text: "v1.2.3-rc.1", releaseNotes: "https://github.com/JeuJeus/graefik/releases/tag/v1.2.3-rc.1" });
 });
+
+// The version comes from the server: only an exact release tag goes into a link.
+test("dev and anything that is not a release tag are shown as text, never linked", () => {
+  const notReleases = ["dev", "1.2.3", "v1.2", "v1.2.3 ", "v1.2.3/../../evil", "v1.2.3?x", "javascript:alert(1)", "v01.2.3", ""];
+
+  assert.deepEqual(
+    notReleases.map(versionLabel),
+    notReleases.map((text) => ({ text })),
+  );
+});
