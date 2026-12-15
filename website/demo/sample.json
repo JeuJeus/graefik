@@ -1,0 +1,152 @@
+{
+  "publicEntrypoints": [
+    "websecure"
+  ],
+  "entrypoints": [
+    {
+      "name": "web",
+      "address": ":80",
+      "http": {
+        "redirections": {
+          "entryPoint": {
+            "to": "websecure",
+            "scheme": "https"
+          }
+        }
+      }
+    },
+    {
+      "name": "websecure",
+      "address": ":443",
+      "http": {
+        "middlewares": [
+          "lan-only@file"
+        ]
+      }
+    },
+    {
+      "name": "metrics",
+      "address": ":8082"
+    }
+  ],
+  "routers": [
+    {
+      "name": "web-to-websecure@internal",
+      "provider": "internal",
+      "using": [
+        "web"
+      ],
+      "rule": "HostRegexp(`^.+$`)",
+      "priority": 9223372036854775806,
+      "middlewares": [
+        "redirect-web-to-websecure@internal"
+      ],
+      "service": "noop@internal",
+      "status": "enabled"
+    },
+    {
+      "name": "app@docker",
+      "provider": "docker",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`app.example`) && PathPrefix(`/api`)",
+      "priority": 40,
+      "middlewares": [
+        "strip-api@docker",
+        "auth@file"
+      ],
+      "service": "app@docker",
+      "status": "enabled",
+      "tls": {}
+    },
+    {
+      "name": "legacy@file",
+      "provider": "file",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`legacy.example`",
+      "service": "missing@file",
+      "status": "disabled",
+      "error": [
+        "invalid rule"
+      ],
+      "tls": {}
+    },
+    {
+      "name": "blog@docker",
+      "provider": "docker",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`blog.example`)",
+      "priority": 20,
+      "service": "app@docker",
+      "status": "enabled",
+      "tls": {}
+    }
+  ],
+  "middlewares": [
+    {
+      "name": "lan-only@file",
+      "provider": "file",
+      "type": "ipallowlist",
+      "status": "enabled",
+      "ipAllowList": {
+        "sourceRange": [
+          "192.168.0.0/16",
+          "10.0.0.0/8"
+        ]
+      }
+    },
+    {
+      "name": "strip-api@docker",
+      "provider": "docker",
+      "type": "stripprefix",
+      "status": "enabled",
+      "stripPrefix": {
+        "prefixes": [
+          "/api"
+        ]
+      }
+    },
+    {
+      "name": "auth@file",
+      "provider": "file",
+      "type": "basicauth",
+      "status": "enabled",
+      "basicAuth": {
+        "users": [
+          "admin:SECRET-HASH"
+        ]
+      }
+    },
+    {
+      "name": "redirect-web-to-websecure@internal",
+      "provider": "internal",
+      "type": "redirectscheme",
+      "status": "enabled"
+    }
+  ],
+  "services": [
+    {
+      "name": "app@docker",
+      "status": "enabled",
+      "loadBalancer": {
+        "servers": [
+          {
+            "url": "http://172.18.0.5:8080"
+          },
+          {
+            "url": "http://user:SECRET-PASSWORD@172.18.0.6:8080"
+          }
+        ]
+      }
+    },
+    {
+      "name": "noop@internal",
+      "status": "enabled"
+    }
+  ]
+}
