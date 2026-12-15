@@ -1,0 +1,1 @@
+{"hops":[{"entryPoint":"entrypoint:websecure","tls":true,"outcome":"routed","routers":[{"router":"router:app@docker","middlewares":["strip-api@docker","auth@file"]}],"service":"service:app@docker","servers":["http://172.18.0.5:8080","http://172.18.0.6:8080"]}]}
