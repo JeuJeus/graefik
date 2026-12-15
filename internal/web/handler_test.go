@@ -503,6 +503,20 @@ func TestGetGraph_FirstClientLeaves_OthersStillGetGraph(t *testing.T) {
 }
 
 // options allows httptest's default host, example.com.
+func TestGetVersion_ReturnsTheBuiltVersionAsJSON(t *testing.T) {
+	opts := options()
+	opts.Version = "v1.2.3"
+
+	rec := get(t, web.NewHandler(staticSource(graph.Graph{}), discardLogger(), opts), "/api/version")
+
+	if ct := rec.Header().Get("Content-Type"); rec.Code != http.StatusOK || ct != "application/json" {
+		t.Fatalf("status = %d, Content-Type = %q; want 200, application/json", rec.Code, ct)
+	}
+	if got, want := rec.Body.String(), `{"version":"v1.2.3"}`+"\n"; got != want {
+		t.Errorf("body = %q, want %q", got, want)
+	}
+}
+
 func options() web.Options {
 	return web.Options{FetchTimeout: time.Minute, AllowedHosts: []string{"example.com"}}
 }
