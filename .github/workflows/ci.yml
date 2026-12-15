@@ -1,7 +1,8 @@
 name: ci
 
-# Every check is its own job, so they all run side by side: a job's steps run
-# one after another, jobs don't wait for each other.
+# Three jobs side by side, grouped by the tools they set up: every job is billed
+# in whole minutes and repeats checkout and setup, so fewer jobs cost less. A
+# job's steps run one after another and stop at the first failure.
 on:
   # A pull request's branch runs as the pull request only, not once more as a push.
   push:
@@ -23,37 +24,9 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
-  vet:
+  go:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
-      - name: Check formatting
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - run: go vet ./...
-
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
-      - run: go test -race ./...
-
-  lint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +36,9 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
       - name: Dockerfile builds with go.mod's toolchain
         run: scripts/check-go-version.sh
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
@@ -76,6 +52,7 @@ jobs:
         with:
           version: v2.15.0
           args: ./cmd/wasm/... ./internal/browser/... ./internal/graph/... ./internal/response/... ./internal/rule/... ./internal/trace/... ./internal/traefik/wire/...
+      - run: go test -race ./...
       - name: Known vulnerabilities in the Go code and its modules
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
       - name: Install gitleaks (checksum-verified)
@@ -90,28 +67,41 @@ jobs:
       - name: Scan git history for secrets
         run: ./gitleaks git --redact --verbose .
 
-  wasm:
-    # The website's module is built with TinyGo (scripts/tinygo/Dockerfile),
-    # the binary and the image with standard Go in the jobs beside this one.
+  # The UI's own checks, then the website's module - built with TinyGo
+  # (scripts/tinygo/Dockerfile), the binary and the image with standard Go -
+  # and the website, both in a real browser.
+  browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/prepare-ui
+      - name: Verify registry signatures and provenance
+        run: npm audit signatures
+      - name: Known vulnerabilities in the npm tooling
+        run: npm audit
+      - name: UI lint (typescript-eslint strict + functional)
+        run: npm run lint
+      - name: UI type check and unit tests
+        run: npm test
       - name: Core tests under TinyGo's WebAssembly, incl. the byte-for-byte answers of the browser build
         run: scripts/test-wasm.sh
       - name: The module builds
         run: scripts/build-wasm.sh "$RUNNER_TEMP/wasm"
-      - uses: ./.github/actions/prepare-ui
       - name: Install Chromium for the browser tests
         uses: ./.github/actions/install-chromium
       - name: The UI answers from the module, in a browser
         run: npm run test:wasm
+      - name: Website browser tests (theme toggle, CSP, phone width)
+        run: npm run test:website
 
+  # Everything that needs Docker: the app against a real Traefik, in a browser
+  # too, and the image - hardened next to Traefik, then for every release platform.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,94 +117,12 @@ jobs:
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v -skip '^TestGraph_AgainstRealTraefik/browser$' ./e2e/...
           go tool covdata percent -i="$GOCOVERDIR"
-
-  # The browser tests of the e2e fixture as a job of their own: a browser
-  # failure shows up here, not as a failed Go e2e step, and both run side by side.
-  e2e-browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
       - name: Install Chromium for the browser tests
         uses: ./.github/actions/install-chromium
       - name: Browser tests against the app and a real Traefik
         env:
           GRAEFIK_E2E_BROWSER: "1"
         run: go test -tags e2e -count=1 -v -run '^TestGraph_AgainstRealTraefik$/^browser$' ./e2e/...
-
-  ui:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm # ~/.npm only; npm ci still checks every package against the lockfile hashes
-      - run: npm ci # ignore-scripts via .npmrc
-      - name: Verify registry signatures and provenance
-        run: npm audit signatures
-      - name: Known vulnerabilities in the npm tooling
-        run: npm audit
-      - name: UI lint (typescript-eslint strict + functional)
-        run: npm run lint
-      - name: UI type check and unit tests
-        run: npm test
-
-  # The project website in a real browser: theme toggle, CSP, phone width.
-  website:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/prepare-ui # the demo's module builds in Docker (TinyGo)
-      - name: Install Chromium for the browser tests
-        uses: ./.github/actions/install-chromium
-      - name: Website browser tests
-        run: npm run test:website
-
-  # Builds for every release platform; the release reuses its cache.
-  image:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build the image for all release platforms (not pushed)
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: false
-          cache-from: type=gha
-          # All stages, so the release reuses npm ci and go build. Written only
-          # from main and tags: branch pushes would evict main's cache.
-          cache-to: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && 'type=gha,mode=max' || '' }}
-
-  # Runs beside the multi-platform build instead of after it: builds only the
-  # runner's platform, loaded into Docker for compose.
-  image-e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
       - id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the image for the runner's platform
@@ -229,3 +137,15 @@ jobs:
           GRAEFIK_E2E_IMAGE: "1"
           BUILDX_BUILDER: ${{ steps.buildx.outputs.name }} # compose builds on the same builder: cache hits
         run: go test -tags e2e -count=1 -run '^TestImage_' -v ./e2e/...
+      # Last, so the runner's platform comes from the builder's cache; the
+      # release reuses what this writes.
+      - name: Build the image for all release platforms (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          # All stages, so the release reuses npm ci and go build. Written only
+          # from main and tags: branch pushes would evict main's cache.
+          cache-to: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && 'type=gha,mode=max' || '' }}
