@@ -33,8 +33,10 @@ const redirectGap = 24;
 const serviceHeight = 24;
 const serviceStack: Stack = { x: 607, width: 185, height: serviceHeight, gap: 6 };
 
-export const columns = (graph: GraphJSON): Columns => {
-  const placedRows = rows(graph).map(placeRow);
+export const columns = (graph: GraphJSON): Columns => laidOut(graph, rows(graph));
+
+const laidOut = (graph: GraphJSON, inOrder: readonly Row[]): Columns => {
+  const placedRows = inOrder.map(placeRow);
   return {
     entryPoints: entryPointBoxes(graph, placedRows),
     rows: placedRows,

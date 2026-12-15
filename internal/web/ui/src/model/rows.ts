@@ -27,9 +27,18 @@ const nothingPlaced: Placed = { rows: [], seen: new Set() };
 const maxDepth = 32;
 
 export const rows = (graph: GraphJSON): readonly Row[] => {
+  const { blocks, unreached } = rowBlocks(graph);
+  return [...blocks.flatMap((block) => block.rows), ...unreached];
+};
+
+/** One entrypoint's rows, in the order Traefik tries them. */
+export type Block = { readonly entryPoint: NodeJSON; readonly rows: readonly Row[] };
+
+/** The rows by entrypoint, in the graph's column order, and the rows no entrypoint reaches. */
+export const rowBlocks = (graph: GraphJSON): { readonly blocks: readonly Block[]; readonly unreached: readonly Row[] } => {
   const view = rowView(graph);
-  const columns = entryPointsByZone(graph).flatMap((entryPoint) => columnRows(view, entryPoint).rows);
-  return [...columns, ...unreachedRows(view, columns)];
+  const blocks = entryPointsByZone(graph).map((entryPoint) => ({ entryPoint, rows: columnRows(view, entryPoint).rows }));
+  return { blocks, unreached: unreachedRows(view, blocks.flatMap((block) => block.rows)) };
 };
 
 const rowView = (graph: GraphJSON): RowView => {
