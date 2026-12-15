@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { versionLabel } from "./version.ts";
+import { parseVersionJSON, versionLabel } from "./version.ts";
 
 test("a release version links to its release notes", () => {
   assert.deepEqual(versionLabel("v1.2.3"), { text: "v1.2.3", releaseNotes: "https://github.com/JeuJeus/graefik/releases/tag/v1.2.3" });
@@ -16,4 +16,9 @@ test("dev and anything that is not a release tag are shown as text, never linked
     notReleases.map(versionLabel),
     notReleases.map((text) => ({ text })),
   );
+});
+
+test("the version is read from the server's answer, nothing from an answer of another shape", () => {
+  assert.equal(parseVersionJSON({ version: "v1.2.3" }), "v1.2.3");
+  assert.deepEqual([parseVersionJSON({}), parseVersionJSON({ version: 1 }), parseVersionJSON(null), parseVersionJSON("v1.2.3")], [undefined, undefined, undefined, undefined]);
 });

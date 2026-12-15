@@ -14,3 +14,9 @@ const isRelease = (version: string): boolean => releaseTag.test(version);
 
 export const versionLabel = (version: string): VersionLabel =>
   isRelease(version) ? { text: version, releaseNotes: releases + version } : { text: version };
+
+/** The version in GET /api/version's answer, or undefined for any other shape. */
+export const parseVersionJSON = (json: unknown): string | undefined => {
+  const version: unknown = typeof json === "object" && json !== null ? Reflect.get(json, "version") : undefined;
+  return typeof version === "string" ? version : undefined;
+};
