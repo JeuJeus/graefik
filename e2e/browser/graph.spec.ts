@@ -1092,6 +1092,27 @@ test("on a phone the footer's lines come into view only at the end of a long tab
   await expect(sheetAbout).not.toBeInViewport();
 });
 
+// Where a line's text is, not its box: a block spans the width whatever its alignment.
+const textBoxOf = (line: Locator): Promise<{ x: number; y: number; width: number; height: number }> =>
+  line.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+
+test("on a phone the sheet's two footer lines are centred, with room between them", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, chain);
+
+  const sheetAbout = page.locator("#panel .about");
+  await sheetAbout.scrollIntoViewIfNeeded();
+  const [named, links] = [await textBoxOf(sheetAbout.locator(".identity")), await textBoxOf(sheetAbout.locator(".project-links"))];
+  expect(named.x + named.width / 2, "name centred").toBeCloseTo(200, 0);
+  expect(links.x + links.width / 2, "links centred").toBeCloseTo(200, 0);
+  expect(links.y - (named.y + named.height), "room between the lines").toBeGreaterThanOrEqual(6);
+});
+
 // On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
 test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });

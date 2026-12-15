@@ -645,8 +645,13 @@ kbd {
     overflow-y: visible;
   }
 
+  /* Stacked and centred: the two lines read as one closing note. */
   .sheet-body > .about {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
     padding: 10px 16px 16px;
     border-top: 1px solid var(--line);
   }
