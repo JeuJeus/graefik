@@ -1258,6 +1258,31 @@ const chooseTheme = async (page: Page, label: string): Promise<boolean> => {
   return isDark(page);
 };
 
+const boxesOf = (elements: Locator): Promise<readonly string[]> =>
+  elements.evaluateAll((all) =>
+    all.map((element) => {
+      const box = element.getBoundingClientRect();
+      return [box.left, box.top, box.width].map(Math.round).join(" ");
+    }),
+  );
+
+// "system", "light" and "dark" differ in length; the button is as wide as the
+// longest, so the items beside it do not jump when the theme changes.
+[700, 1400].forEach((width) => {
+  test(`at ${String(width)}px the header items keep their places as the theme changes`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openLoaded(page);
+
+    const system = await boxesOf(page.locator("header > :visible"));
+    await chooseTheme(page, "Theme: light");
+    const light = await boxesOf(page.locator("header > :visible"));
+    await chooseTheme(page, "Theme: dark");
+    const dark = await boxesOf(page.locator("header > :visible"));
+
+    expect([light, dark]).toEqual([system, system]);
+  });
+});
+
 test("the theme button cycles system, light, dark and the page follows", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await openLoaded(page);

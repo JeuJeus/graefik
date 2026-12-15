@@ -45,7 +45,8 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   and plain box borders reach 3:1 against its background (WCAG 1.4.11).
 - The theme button in the header overrides the system: each click goes
   from "Theme: system" to "Theme: light", "Theme: dark" and back. The
-  button names the theme chosen, not the one it switches to. The choice
+  button names the theme chosen, not the one it switches to, and keeps the
+  width of its longest label so the header does not move. The choice
   is kept in the browser, and applied before the page is first drawn, so
   a reload never flashes the system's theme first. A browser that refuses
   the page its storage still switches the theme, for that visit only.
