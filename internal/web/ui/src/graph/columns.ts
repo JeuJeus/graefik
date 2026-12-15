@@ -102,7 +102,11 @@ type Wish = { readonly id: string; readonly tops: readonly number[]; readonly ga
 
 const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Placed[] => {
   const entryPoints = graph.nodes.filter((node) => node.kind === "entrypoint");
-  const rowsOf = Map.groupBy(placedRows, (placed) => placed.row.entryPoint);
+  // An entrypoint draws its lines to its root rows only; children hang off their parents.
+  const rowsOf = Map.groupBy(
+    placedRows.filter((placed) => placed.row.depth === 0),
+    (placed) => placed.row.entryPoint,
+  );
   const own = new Map(entryPoints.map((node) => [node.id, (rowsOf.get(node.id) ?? []).map((placed) => centreY(placed.box) - entryPointHeight / 2)] as const));
   const wishes = entryPoints.map((node) => {
     const tops = own.get(node.id) ?? [];

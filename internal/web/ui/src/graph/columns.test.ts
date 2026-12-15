@@ -291,3 +291,18 @@ test("the same routing in a different order gets the same layout, swapped boxes 
     assert.deepEqual(byId(columns(reordered)), byId(columns(fixture)));
   });
 });
+
+// Its only line runs to the parent; the children hang off the parent.
+test("an entrypoint sits level with its root rows, not the middle of their children", () => {
+  const children = ["c1", "c2", "c3", "c4"];
+  const family: GraphJSON = {
+    nodes: [entrypoint("web"), router("root"), ...children.map(router)],
+    edges: [edge("entrypoint:web", "router:root"), ...children.map((name) => edge("router:root", `router:${name}`))],
+  };
+
+  const placed = columns(family);
+  const root = placed.rows[0]?.box;
+  assert.ok(root);
+
+  assert.equal(centreY(boxOf(placed, "entrypoint:web")), centreY(root));
+});
