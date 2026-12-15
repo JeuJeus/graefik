@@ -10,7 +10,7 @@ import { type Model, modelOf } from "../model/model.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
 import { renderFindings, renderHosts } from "./exposure-pane.ts";
-import { filterOnInput, helpOnClick, themeOnClick } from "./header.ts";
+import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./header.ts";
 import { renderLanes } from "./lanes-pane.ts";
 import { findPage, type Page } from "./page.ts";
 import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
@@ -40,6 +40,7 @@ const mount = (page: Page): Promise<void> => {
   actOnKeys(page, state);
   helpOnClick(page);
   themeOnClick(page);
+  followStoredTheme(page);
   expandSheetOnClick(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);
