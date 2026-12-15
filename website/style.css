@@ -153,6 +153,11 @@ p { margin: 0 0 1rem; }
 }
 .full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
+.hero-demo {
+  display: block; width: 100%; height: min(80vh, 46rem);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 2rem 4rem -2rem rgb(0 0 0 / 0.5);
+}
 .hero-shot img { box-shadow: 0 2rem 4rem -2rem rgb(0 0 0 / 0.5); }
 
 .showcase { display: grid; gap: 2.5rem; }

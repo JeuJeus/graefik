@@ -1,0 +1,14 @@
+/* The demo bar sits above graefik's own header and looks unlike it: a solid band. */
+body { grid-template-rows: auto auto minmax(0, 1fr); }
+#snapshot-open { display: none; } /* the bar's Load JSON opens the dialog instead */
+#demo-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  padding: 6px 20px; background: #1d4ed8; color: #fff; font-size: 13px;
+}
+#demo-bar strong { text-transform: uppercase; letter-spacing: 0.06em; }
+#demo-bar a { color: #fff; margin-left: auto; }
+#demo-bar button {
+  padding: 2px 10px; border: 1px solid #fff; border-radius: 4px;
+  background: transparent; color: #fff; font: inherit; cursor: pointer;
+}
+#demo-bar button:disabled { opacity: 0.6; cursor: default; }
