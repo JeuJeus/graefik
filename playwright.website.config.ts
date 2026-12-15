@@ -15,6 +15,8 @@ export default defineConfig({
     command: `npm run build && scripts/build-website.sh _site && python3 -m http.server ${String(port)} --bind 127.0.0.1 --directory _site`,
     url: `http://127.0.0.1:${String(port)}/`,
     reuseExistingServer: false,
+    // The module builds in the TinyGo image: a cold run pulls it first.
+    timeout: 300_000,
     stderr: "ignore", // python's log of every request
   },
 });

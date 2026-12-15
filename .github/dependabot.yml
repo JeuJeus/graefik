@@ -4,9 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  # Base images of the Dockerfile and e2e/compose.yaml, pinned by digest.
+  # Base images of the Dockerfile and e2e/compose.yaml, and the TinyGo
+  # toolchain of the website's module (scripts/tinygo), pinned by digest.
   - package-ecosystem: docker
-    directories: [/, /e2e]
+    directories: [/, /e2e, /scripts/tinygo]
     schedule:
       interval: weekly
   - package-ecosystem: gomod

@@ -86,14 +86,21 @@ flowchart LR
 
 ## Build and test
 
-`scripts/build-website.sh` assembles the site, including the compiled UI, the
-module and its `wasm_exec.js` (which must come from the same Go toolchain). The
-pages workflow therefore needs Go and Node.
+The binary and the Docker image use standard Go. The demo's module uses
+TinyGo: about 0.7 MB gzipped instead of 1.9 MB, for the same answers.
 
-- `npm run test:website`: the assembled site in Chromium
-- `npm run test:wasm`: the UI against the module, without the site
+- `scripts/build-wasm.sh <dir>`: the module and TinyGo's `wasm_exec.js`
+- `scripts/test-wasm.sh`: the core packages' tests under TinyGo
+- `npm run test:wasm`: the UI against the module, in Chromium
+- `npm run test:website`: the assembled site (`scripts/build-website.sh`)
 
-## Open point
+The build scripts run TinyGo in Docker, in the image pinned in
+`scripts/tinygo/Dockerfile`, so the only thing to install is Docker.
+Dependabot proposes new TinyGo versions there; CI's `wasm` job tests each one.
+A new TinyGo can lag a new Go release by a few weeks, so a Go update may wait
+for it.
 
-The demo uses standard Go (about 1.9 MB gzipped). TinyGo would halve that but
-overflowed its fixed stack on deeply nested rules; #64 decides.
+TinyGo's stacks do not grow. The build gives them 256 KB. The rule parser
+refuses deep nesting before it recurses, and parent routers and chain
+middlewares are walked without recursion, so a hostile snapshot cannot
+overflow them.

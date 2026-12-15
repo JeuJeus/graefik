@@ -276,10 +276,11 @@ state and hands it to the module untouched. `npm run test:wasm` runs browser
 tests of that against `e2e/wasm/server.mjs`, which serves the binary's page and
 headers plus `'wasm-unsafe-eval'`, without Traefik or the Go server.
 
-`scripts/build-wasm.sh <dir>` builds the browser module (`GOOS=js GOARCH=wasm`,
-standard Go) and copies the toolchain's matching `wasm_exec.js` next to it;
-`scripts/test-wasm.sh` runs the core packages' tests under Node, with a minimal
-environment because Go's Wasm runner rejects a large one. The module must not
+`scripts/build-wasm.sh <dir>` builds the browser module with TinyGo and copies
+its matching `wasm_exec.js` next to it; `scripts/test-wasm.sh` runs the core
+packages' tests under TinyGo's Wasm. Both run in the pinned image of
+`scripts/tinygo/Dockerfile` (`scripts/tinygo.sh`, Docker only); the binary and
+the container image stay on standard Go (docs/wasm-demo.md). The module must not
 contain `net/http` (about 2 MB; a test checks the dependencies), which is why
 `internal/response` and `internal/browser` spell out the status codes.
 `internal/browser`'s golden files hold the native answers for an example

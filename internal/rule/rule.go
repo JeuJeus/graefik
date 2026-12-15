@@ -7,8 +7,12 @@ import (
 	"fmt"
 	"go/ast"
 	"go/parser"
+	"go/scanner"
 	"go/token"
+	"slices"
 	"strconv"
+
+	"github.com/samber/lo"
 )
 
 // Expr is a parsed router rule (Traefik v3 syntax): a Matcher, or Not, And
@@ -59,6 +63,9 @@ func ParseRule(rule string) (Expr, error) {
 	if len(rule) > MaxRuleLength {
 		return nil, fmt.Errorf("rule longer than %d bytes: %w", MaxRuleLength, ErrInvalidRule)
 	}
+	if err := checkNesting(rule); err != nil {
+		return nil, err
+	}
 	expr, err := parser.ParseExpr(rule)
 	if err != nil {
 		return nil, ErrInvalidRule
@@ -66,12 +73,73 @@ func ParseRule(rule string) (Expr, error) {
 	return toExpr(expr, 0)
 }
 
+// errTooDeep reports a rule nested deeper than MaxRuleDepth.
+var errTooDeep = fmt.Errorf("rule nested deeper than %d levels: %w", MaxRuleDepth, ErrInvalidRule)
+
+// checkNesting refuses, before go/parser sees it, a rule that is too deep or
+// holds a token no rule contains: go/parser recurses as deep as its input
+// nests, and a stack that does not grow (a WebAssembly build's) would
+// overflow long before the length limit. With only a rule's tokens left,
+// that recursion follows the parentheses and the open negations, which this
+// counts. The count never exceeds a valid rule's depth by more than the
+// innermost matcher's own parentheses, so no rule toExpr accepts is refused.
+func checkNesting(rule string) error {
+	var tokens scanner.Scanner
+	tokens.Init(token.NewFileSet().AddFile("", -1, len(rule)), []byte(rule), nil, 0)
+	openNegations := []int{0} // per open parenthesis, outermost first
+	for depth := 0; depth <= MaxRuleDepth+1; depth = nestingOf(openNegations) {
+		_, tok, literal := tokens.Scan()
+		switch {
+		case tok == token.EOF:
+			return nil
+		case !isRuleToken(tok, literal), tok == token.RPAREN && len(openNegations) == 1:
+			return ErrInvalidRule
+		}
+		openNegations = afterToken(openNegations, tok)
+	}
+	return errTooDeep
+}
+
+func isRuleToken(tok token.Token, literal string) bool {
+	switch tok {
+	case token.IDENT, token.STRING, token.LPAREN, token.RPAREN, token.COMMA, token.NOT, token.LAND, token.LOR:
+		return true
+	case token.SEMICOLON:
+		return literal == "\n" // inserted by the scanner at the end, as go/parser accepts
+	default:
+		return false
+	}
+}
+
+// afterToken returns the open negations after tok: a parenthesis opens a
+// level or closes the innermost, a negation stays open until the next
+// operator or closing parenthesis on its level.
+func afterToken(openNegations []int, tok token.Token) []int {
+	innermost := len(openNegations) - 1
+	switch tok {
+	case token.LPAREN:
+		return append(slices.Clone(openNegations), 0)
+	case token.RPAREN:
+		return openNegations[:innermost]
+	case token.NOT:
+		return append(slices.Clone(openNegations[:innermost]), openNegations[innermost]+1)
+	case token.LAND, token.LOR:
+		return append(slices.Clone(openNegations[:innermost]), 0)
+	default:
+		return openNegations
+	}
+}
+
+func nestingOf(openNegations []int) int {
+	return len(openNegations) - 1 + lo.Sum(openNegations)
+}
+
 // toExpr converts the Go syntax tree. depth counts the operators and
 // parentheses around expr; going deeper than MaxRuleDepth stops the walk, so
 // the recursion never exceeds that depth.
 func toExpr(expr ast.Expr, depth int) (Expr, error) {
 	if depth > MaxRuleDepth {
-		return nil, fmt.Errorf("rule nested deeper than %d levels: %w", MaxRuleDepth, ErrInvalidRule)
+		return nil, errTooDeep
 	}
 	switch node := expr.(type) {
 	case *ast.ParenExpr:
