@@ -22,4 +22,4 @@ export const versionLabel = (version: string): VersionLabel =>
 
 /** The version in GET /api/version's answer, or undefined for any other shape. */
 export const parseVersionJSON = (json: unknown): string | undefined =>
-  isVersionJSON(json) ? json.version : undefined;
+  isVersionJSON(json) && json.version !== "" ? json.version : undefined;

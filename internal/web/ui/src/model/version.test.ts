@@ -22,3 +22,8 @@ test("the version is read from the server's answer, nothing from an answer of an
   assert.equal(parseVersionJSON({ version: "v1.2.3" }), "v1.2.3");
   assert.deepEqual([parseVersionJSON({}), parseVersionJSON({ version: 1 }), parseVersionJSON(null), parseVersionJSON("v1.2.3")], [undefined, undefined, undefined, undefined]);
 });
+
+// An empty version would leave "Graefik ," behind: it counts as none.
+test("an empty version is no version", () => {
+  assert.equal(parseVersionJSON({ version: "" }), undefined);
+});
