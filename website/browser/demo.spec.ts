@@ -257,8 +257,10 @@ test("the demo page says so when the module cannot be loaded, instead of loading
   await page.route(MODULE, (route) => route.abort());
   await page.goto("/demo.html");
 
-  await expect(page.getByRole("alert").filter({ hasText: "could not be loaded" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Loading the demo" })).toBeHidden();
+  const card = page.locator("#demo-card");
+  await expect(card).toHaveText(/The demo didn't load\./);
+  await expect(card).not.toContainText("Loading");
+  await expect(card.getByRole("button", { name: "Try again" })).toBeFocused();
 });
 
 test("the start page keeps the screenshot under a loading indicator until the demo has drawn its graph", async ({ page }) => {
@@ -278,16 +280,17 @@ test("the start page keeps the screenshot under a loading indicator until the de
   await expect(stage.locator("img")).toHaveCount(0);
 });
 
-test("the start page keeps the screenshot and offers the demo full screen when the module cannot be loaded", async ({ page }) => {
+test("the start page keeps the screenshot and offers to try again when the module cannot be loaded", async ({ page }) => {
   await page.route(MODULE, (route) => route.abort());
   await page.goto("/");
 
-  const failure = page.locator(".hero-shot").getByRole("alert");
-  await expect(failure).toContainText("could not be loaded");
-  await expect(failure.getByRole("link", { name: /full screen/ })).toHaveAttribute("href", "demo.html");
+  const failure = page.locator(".hero-shot .demo-card");
+  await expect(failure).toContainText("The live demo didn't load.");
+  await expect(failure).not.toContainText("Loading");
+  await expect(failure.getByRole("link")).toHaveCount(0); // the full-screen page runs the same module
+  await expect(failure.getByRole("button", { name: "Try again" })).toBeFocused();
   await expect(page.locator(".hero-shot img")).toBeVisible();
   await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/); // the message stands out as the indicator did
-  await expect(page.locator(".hero-shot").getByRole("status")).toBeHidden();
   await expect(page.locator("iframe")).toHaveCount(0);
 });
 
@@ -334,13 +337,13 @@ test("the start page blurs the screenshot while the demo loads, so the indicator
   await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/);
 });
 
-test("the start page's Retry loads the demo again after a failure", async ({ page }) => {
+test("the start page's Try again loads the demo again after a failure", async ({ page }) => {
   await page.route(MODULE, (route) => route.abort());
   await page.goto("/");
-  await expect(page.locator(".hero-shot").getByRole("alert")).toBeVisible();
+  await expect(page.locator(".hero-shot .demo-card")).toContainText("didn't load");
   await page.unroute(MODULE);
 
-  await page.locator(".hero-shot").getByRole("button", { name: "Retry" }).click();
+  await page.locator(".hero-shot").getByRole("button", { name: "Try again" }).click();
 
   await expect(page.frameLocator("iframe.hero-demo").locator("#status")).toHaveText(/reachable/);
 });
@@ -355,13 +358,50 @@ test("the demo page blurs everything, its bar included, while it loads", async (
   expect(coverBox?.y).toBeLessThanOrEqual(barBox?.y ?? 0);
 });
 
-test("the demo page's Retry loads it again after a failure", async ({ page }) => {
+test("the demo page's Try again loads it again after a failure", async ({ page }) => {
   await page.route(MODULE, (route) => route.abort());
   await page.goto("/demo.html");
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator("#demo-card")).toContainText("didn't load");
   await page.unroute(MODULE);
 
-  await page.getByRole("button", { name: "Retry" }).click();
+  await page.getByRole("button", { name: "Try again" }).click();
 
   await expect(page.locator("#status")).toHaveText(/reachable/);
+});
+
+test("the demo page says so when loading stalls instead of spinning forever", async ({ page }) => {
+  await page.clock.install();
+  await holdModule(page);
+  await page.goto("/demo.html");
+  await expect(page.locator("#demo-card")).toContainText("Loading the demo");
+
+  await page.clock.fastForward(60_000);
+
+  await expect(page.locator("#demo-card")).toContainText("The demo didn't load.");
+});
+
+test("the demo page does not report a failure for a snapshot that fails to load later", async ({ page }) => {
+  await page.goto("/demo.html");
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+
+  await page.getByRole("button", { name: "Load JSON" }).click();
+  await page.locator("#snapshot-text").fill("this is not a snapshot");
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+
+  await expect(page.locator("#status")).toHaveText("Routing data unavailable");
+  await expect(page.locator("#demo-loading")).toBeHidden();
+});
+
+test("the start page keeps its demo when a snapshot fails to load in it", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.frameLocator("iframe.hero-demo");
+  await expect(demo.locator("#status")).toHaveText(/reachable/);
+
+  await demo.getByRole("button", { name: "Load JSON" }).click();
+  await demo.locator("#snapshot-text").fill("this is not a snapshot");
+  // The dialog lies outside the small frame's viewport, where a real click cannot reach it.
+  await demo.getByRole("button", { name: "Load snapshot" }).dispatchEvent("click");
+
+  await expect(demo.locator("#status")).toHaveText("Routing data unavailable");
+  await expect(page.locator("iframe.hero-demo")).toBeVisible();
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-XxvP7DQShLHxVpaNoP8/zdgA8QBiCvmjkmDE1H0Cuow='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-I8I0STYpjrtKYUTzv+IELsrBH7c6bwQSLPaqli+iySo='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Graefik: your Traefik routing as a live graph</title>
 <meta name="description" content="Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.">
@@ -87,10 +87,14 @@
           frame.classList.add("ready");
         } else if (event.data === "graefik-demo-failed") {
           frame.remove();
-          stage.dataset.state = "failed";
+          stage.querySelector(".demo-message").textContent = "The live demo didn't load.";
+          stage.querySelector(".demo-spinner").hidden = true;
+          retry.hidden = false;
+          retry.focus({ preventScroll: true });
         }
       });
-      stage.querySelector(".retry").addEventListener("click", () => location.reload());
+      const retry = stage.querySelector(".retry");
+      retry.addEventListener("click", () => location.reload());
       stage.append(frame);
     });
   }
@@ -142,8 +146,7 @@
         <div class="demo-stage">
         <a class="full-size" href="img/desktop-darkmode-exposure.png"><img src="img/desktop-darkmode-exposure.png" width="3840" height="1968"
              alt="Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first"><span class="visually-hidden"> (full size)</span></a>
-          <p class="demo-loading" role="status"><span class="demo-spinner" aria-hidden="true"></span>Loading the live demo…</p>
-          <p class="demo-failed" role="alert">The live demo could not be loaded. <a href="demo.html" target="_blank" rel="noopener">Open it full screen ↗</a> <button class="retry button" type="button">Retry</button></p>
+          <p class="demo-card" role="status"><span class="demo-spinner" aria-hidden="true"></span><span class="demo-message">Loading the live demo…</span><button class="retry button" type="button" hidden>Try again</button></p>
         </div>
         <figcaption>The real Graefik runs in your browser too, compiled to WebAssembly, on sample data instead of a Traefik instance.
           <a href="demo.html" target="_blank" rel="noopener">Open the live demo full screen ↗</a></figcaption>

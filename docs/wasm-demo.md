@@ -84,12 +84,16 @@ flowchart LR
   created only after the page's `load` event, so the module does not compete
   with the page. Until the demo has drawn its graph the screenshot stays, at the
   demo's size so nothing jumps, under a loading indicator; the demo tells the
-  page by `postMessage` (same origin) when it is ready or failed. On failure
-  the indicator gives way to a message with the link to the full-screen demo
-  and a Retry button that reloads the page. The screenshot is blurred while
-  loading and after a failure, so the indicator and the message stand out.
+  page by `postMessage` (same origin) when it is ready or failed. Only the
+  demo's first answer counts: a snapshot that fails to load later does not turn
+  the working demo into a failure. A load that stalls fails after 45 seconds.
+  On failure the card says the demo didn't load and offers Try again, which
+  reloads the page and takes focus; it has no full-screen link, since that page
+  runs the same module. The card is one `role="status"` element whose text
+  changes, so screen readers announce both states. The screenshot is blurred
+  while loading and after a failure, so the card stands out.
   The demo page on its own blurs everything, its bar included, behind the same
-  indicator and failure message.
+  card.
 - Site and demo share the stored theme (`graefik-theme`, same origin) and
   follow each other's changes through the `storage` event.
 

@@ -11,23 +11,35 @@ document.getElementById("demo-restore").addEventListener("click", () => location
 
 // The indicator covers the page until the status line says what the graph
 // holds, or that it cannot be had; the line starts empty and reads "Loading…"
-// while a snapshot is fetched.
+// while a snapshot is fetched. Only the first answer counts: later "Routing
+// data unavailable" is a snapshot that did not load, and the demo still works.
+const LOAD_TIMEOUT_MS = 45_000; // a stalled download fires no event
 const status = document.getElementById("status");
-const loading = document.getElementById("demo-loading");
-const failed = document.getElementById("demo-failed");
+const cover = document.getElementById("demo-loading");
+const message = document.getElementById("demo-message");
+const retry = document.getElementById("demo-retry");
 const stateOf = (text) => (text === "" || text === "Loading…" ? "loading" : text === "Routing data unavailable" ? "failed" : "ready");
-const showState = () => {
-  const state = stateOf(status.textContent);
-  loading.hidden = state === "ready";
-  document.getElementById("demo-loading-text").hidden = state === "failed";
-  failed.hidden = state !== "failed";
-  tellStartPage(state);
-};
 // In the start page's frame: it swaps the screenshot for this page once it is ready.
 const tellStartPage = (state) => {
-  if (state !== "loading" && parent !== window) parent.postMessage(`graefik-demo-${state}`, location.origin);
+  if (parent !== window) parent.postMessage(`graefik-demo-${state}`, location.origin);
 };
-new MutationObserver(showState).observe(status, { childList: true, characterData: true, subtree: true });
-showState();
-
-document.getElementById("demo-retry").addEventListener("click", () => location.reload());
+const settle = (state) => {
+  observer.disconnect();
+  clearTimeout(timer);
+  if (state === "ready") cover.hidden = true;
+  else showFailure();
+  tellStartPage(state);
+};
+const showFailure = () => {
+  message.textContent = "The demo didn't load.";
+  cover.querySelector(".demo-spinner").hidden = true;
+  retry.hidden = false;
+  retry.focus({ preventScroll: true });
+};
+const observer = new MutationObserver(() => {
+  const state = stateOf(status.textContent);
+  if (state !== "loading") settle(state);
+});
+const timer = setTimeout(() => settle("failed"), LOAD_TIMEOUT_MS);
+observer.observe(status, { childList: true, characterData: true, subtree: true });
+retry.addEventListener("click", () => location.reload());
