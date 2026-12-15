@@ -15,7 +15,8 @@ import { renderLanes } from "./lanes-pane.ts";
 import { findPage, type Page } from "./page.ts";
 import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
 import { actOnKeys } from "./shortcuts.ts";
-import { type Answer, isOk, type Source } from "./source.ts";
+import { showSnapshotButton, loadSnapshotOnClick } from "./snapshot-pane.ts";
+import { type Answer, isOk, loadWasm, type Source, wasmSource } from "./source.ts";
 import { initialState, noGraph, type PanelElements, type Ref } from "./state.ts";
 import { renderEntryPoints, renderTrace, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
 import { fitToWindow, panAndPinchOnPointers, refitOnResize, zoomOnWheel } from "./view.ts";
@@ -43,7 +44,21 @@ const mount = (page: Page): Promise<void> => {
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });
-  return load(page, state);
+  const wasmURL = document.querySelector<HTMLMetaElement>("meta[name=graefik-wasm]")?.content;
+  return wasmURL === undefined ? load(page, state) : startWithWasm(page, state, wasmURL);
+};
+
+const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
+  await useWasm(page, state, url).catch(reportFailure);
+  page.status.textContent = "Load a snapshot to see its routing";
+};
+
+// The page asked for the module: the UI answers from it, on a snapshot the visitor loads.
+const useWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
+  const api = await loadWasm(url);
+  state.current = { ...state.current, source: wasmSource(api, () => state.current.snapshot) };
+  showSnapshotButton(page);
+  loadSnapshotOnClick(page, state, () => load(page, state));
 };
 
 // One load at a time (refresh disabled while loading), so a slower earlier

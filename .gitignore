@@ -24,3 +24,4 @@ _site/
 # Playwright output
 test-results/
 playwright-report/
+_wasm/

@@ -30,3 +30,22 @@ export const httpSource: Source = {
 
 /** Whether the answer is a success, as Response.ok for an HTTP one. */
 export const isOk = (answer: Answer): boolean => answer.status >= 200 && answer.status < 300;
+
+// wasm_exec.js, which the page loads before the UI, defines Go.
+type GoRuntime = { readonly importObject: WebAssembly.Imports; readonly run: (instance: WebAssembly.Instance) => Promise<void> };
+declare const Go: new () => GoRuntime;
+
+const isWasmApi = (candidate: unknown): candidate is WasmApi =>
+  typeof candidate === "object" &&
+  candidate !== null &&
+  typeof Reflect.get(candidate, "graph") === "function" &&
+  typeof Reflect.get(candidate, "trace") === "function";
+
+/** Starts the module at url; it binds graefik.graph and graefik.trace on the page. */
+export const loadWasm = async (url: string): Promise<WasmApi> => {
+  const go = new Go();
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(url), go.importObject);
+  void go.run(instance); // runs for as long as the page lives
+  const api: unknown = Reflect.get(globalThis, "graefik");
+  return isWasmApi(api) ? api : Promise.reject(new Error("the module did not bind graefik"));
+};

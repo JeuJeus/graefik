@@ -11,14 +11,14 @@ const unitTests = "internal/web/ui/src/**/*.test.ts";
 // DOM and network access live only in these shell modules; keys, tabs and
 // theme next to them are pure and keep every rule.
 const shell = [
-  ...["app", "dom", "drawing", "exposure-pane", "header", "lanes-pane", "source"],
+  ...["app", "dom", "drawing", "exposure-pane", "header", "lanes-pane", "snapshot-pane", "source"],
   ...["page", "panes", "shortcuts", "state", "trace-pane", "view"],
 ].map((module) => `internal/web/ui/src/shell/${module}.ts`);
 const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
 const paneFolders = ["graph", "exposure", "lanes", "trace"];
-const browserTests = ["e2e/browser/**/*.ts", "website/browser/**/*.ts"];
+const browserTests = ["e2e/browser/**/*.ts", "e2e/wasm/**/*.ts", "website/browser/**/*.ts"];
 const playwrightConfig = "playwright.config.ts";
-const playwrightConfigs = [playwrightConfig, "playwright.website.config.ts"];
+const playwrightConfigs = [playwrightConfig, "playwright.website.config.ts", "playwright.wasm.config.ts"];
 
 export default defineConfig(
   { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
@@ -55,6 +55,8 @@ export default defineConfig(
     rules: {
       // A shell function may take no input: it reads the page or the network.
       "functional/functional-parameters": ["error", { enforceParameterCount: false }],
+      // The Go runtime of wasm_exec.js is data and behaviour in one.
+      "functional/no-mixed-types": "off",
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",
       "@typescript-eslint/no-floating-promises": "off",
@@ -77,7 +79,7 @@ export default defineConfig(
     rules: {
       "functional/immutable-data": [
         "error",
-        { ignoreAccessorPattern: ["**.textContent", "**.disabled", "**.value", "**.selectedIndex", "**.current"] },
+        { ignoreAccessorPattern: ["**.textContent", "**.disabled", "**.value", "**.selectedIndex", "**.current", "**.hidden"] },
       ],
     },
   },

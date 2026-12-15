@@ -11,6 +11,8 @@ import { httpSource, type Source } from "./source.ts";
 export type State = {
   // Where the graph and the traces come from.
   readonly source: Source;
+  // The snapshot text the Wasm source answers from, as loaded; never parsed here.
+  readonly snapshot: string;
   readonly model: Model;
   readonly drawn: Scene;
   // Drawn node → its key, drawn edge or label → the keys of its ends, host
@@ -47,6 +49,7 @@ export const noGraph: Model = modelOf({ nodes: [], edges: [] });
 
 export const initialState: State = {
   source: httpSource,
+  snapshot: "",
   model: noGraph,
   drawn: scene(noGraph.graph),
   nodeKeys: new Map(),

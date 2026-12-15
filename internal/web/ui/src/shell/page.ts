@@ -12,6 +12,12 @@ export type Page = {
   readonly help: HTMLDialogElement;
   readonly helpKeys: HTMLElement;
   readonly helpClose: HTMLButtonElement;
+  readonly snapshotOpen: HTMLButtonElement;
+  readonly snapshot: HTMLDialogElement;
+  readonly snapshotText: HTMLTextAreaElement;
+  readonly snapshotFile: HTMLInputElement;
+  readonly snapshotLoad: HTMLButtonElement;
+  readonly snapshotClose: HTMLButtonElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
   readonly lanesTab: HTMLElement;
@@ -38,6 +44,7 @@ export const findPage = (document: Document): Page | undefined => {
   const candidates = {
     ...findHeader(document),
     ...findHelp(document),
+    ...findSnapshot(document),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
     lanesTab: document.querySelector<HTMLElement>("#tab-lanes"),
@@ -68,6 +75,15 @@ const findHelp = (document: Document) => ({
   help: document.querySelector<HTMLDialogElement>("#help-dialog"),
   helpKeys: document.querySelector<HTMLElement>("#help-keys"),
   helpClose: document.querySelector<HTMLButtonElement>("#help-close"),
+});
+
+const findSnapshot = (document: Document) => ({
+  snapshotOpen: document.querySelector<HTMLButtonElement>("#snapshot-open"),
+  snapshot: document.querySelector<HTMLDialogElement>("#snapshot-dialog"),
+  snapshotText: document.querySelector<HTMLTextAreaElement>("#snapshot-text"),
+  snapshotFile: document.querySelector<HTMLInputElement>("#snapshot-file"),
+  snapshotLoad: document.querySelector<HTMLButtonElement>("#snapshot-load"),
+  snapshotClose: document.querySelector<HTMLButtonElement>("#snapshot-close"),
 });
 
 const findExposurePane = (document: Document) => ({
