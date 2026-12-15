@@ -158,6 +158,7 @@ func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
 
 	t.Run("serves the graph read from Traefik", checkServesGraph(appURL))
 	t.Run("serves the UI with a Content Security Policy", checkServesUI(appURL))
+	t.Run("reports the version it was built as", checkServesVersion(appURL, "v0.0.0-e2e"))
 	t.Run("runs as a non-root user", checkNonRootImage)
 }
 
