@@ -140,6 +140,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
+	t.Run("a build without a release version reports dev", checkServesVersion(appURL, "dev"))
 	t.Run("browser", runBrowserTests(appURL))
 	t.Run("Traefik API facts", runAPIFactChecks(traefikURL))
 }
@@ -165,6 +166,18 @@ func checkServesGraph(appURL string) func(*testing.T) {
 		var routingGraph graphJSON
 		getJSON(t, appURL+"/api/graph", &routingGraph)
 		node(t, routingGraph, "router:delorean@file")
+	}
+}
+
+func checkServesVersion(appURL, want string) func(*testing.T) {
+	return func(t *testing.T) {
+		var got struct {
+			Version string `json:"version"`
+		}
+		getJSON(t, appURL+"/api/version", &got)
+		if got.Version != want {
+			t.Errorf("version = %q, want %q", got.Version, want)
+		}
 	}
 }
 

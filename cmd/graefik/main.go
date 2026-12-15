@@ -22,6 +22,10 @@ import (
 	"github.com/JeuJeus/graefik/internal/web"
 )
 
+// version is what the binary was built as: the release build sets the tag
+// (-ldflags "-X main.version=v1.2.3"); any other build is dev.
+var version = "dev"
+
 // graphFetchTimeout bounds one GET /api/graph, all Traefik pages included.
 const graphFetchTimeout = 30 * time.Second
 
@@ -60,6 +64,7 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 	handler := web.NewHandler(newSource(client, cfg.PublicEntryPoints), logger, web.Options{
 		FetchTimeout: graphFetchTimeout,
 		AllowedHosts: cfg.AllowedHosts,
+		Version:      version,
 	})
 	listener, err := listen(ctx, cfg.ListenAddr, logger)
 	if err != nil {
