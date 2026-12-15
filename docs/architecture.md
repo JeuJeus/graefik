@@ -246,9 +246,10 @@ How the UI presents all this: [UI design](ui-design.md).
 - `prefer-immutable-types` is off for the UI sources: the pinned
   `is-immutable-type` has a cache bug (user-confirmed); revisit when it is fixed.
   a click focuses the box first.
-- The phone layout is chosen by three media queries (coarse pointer or narrow,
-  tablet width, no hover) and its header is tuned to one font; the phone graph
-  keeps the whole-graph fit (user-confirmed).
+- The phone layout is chosen by media queries (narrow, no hover; the header
+  by width alone: compact buttons up to 1000px or on touch, the two-row header
+  below 768px), and the header's row count does not depend on the status text
+  or the font; the phone graph keeps the whole-graph fit (user-confirmed).
 
 ## Structure (ports & adapters)
 
