@@ -498,11 +498,15 @@ func TestDemoAndGitHubLinksOpenInANewTab(t *testing.T) {
 			if href == nil || !opensBeside(href[1]) {
 				continue
 			}
-			if !strings.Contains(anchor, ` target="_blank"`) || !strings.Contains(anchor, ` rel="noopener"`) {
+			if !opensInANewTab(anchor) {
 				t.Errorf("%s: %s does not open in a new tab", name, href[1])
 			}
 		}
 	}
+}
+
+func opensInANewTab(anchor string) bool {
+	return strings.Contains(anchor, ` target="_blank"`) && strings.Contains(anchor, ` rel="noopener"`)
 }
 
 func opensBeside(href string) bool {
