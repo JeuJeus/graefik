@@ -1194,6 +1194,8 @@ const headerAndPanelText = (page: Page): readonly Locator[] => [
   page.locator("#findings li").first(),
   ...[0, 1, 2].map((index) => page.locator("#findings .level").nth(index)),
   hostName(page, "app.example"),
+  page.getByRole("contentinfo").getByRole("listitem").first(),
+  page.getByRole("contentinfo").getByRole("link"),
 ];
 
 // A finding in each tone: app's red row, a warning on a service, a note on other's plain row.
