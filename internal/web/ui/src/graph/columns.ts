@@ -55,20 +55,29 @@ const centreY = (box: Box): number => box.y + box.height / 2;
 const mean = (values: readonly number[]): number | undefined =>
   values.length === 0 ? undefined : values.reduce((sum, value) => sum + value, 0) / values.length;
 
-// Where an item would like to be (its top), before spreading apart.
-type Wish = { readonly id: string; readonly y: number };
+// Where an item would like to be (its top), if anywhere in particular.
+// A box may need more room below it than its column's gap.
+type Wish = { readonly id: string; readonly y: number | undefined; readonly roomBelow?: number };
+type Place = Wish & { readonly y: number };
 
 const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Placed[] => {
   const entryPoints = graph.nodes.filter((node) => node.kind === "entrypoint");
   const own = new Map(entryPoints.map((node) => [node.id, ownWish(node, placedRows)] as const));
-  const wishes = entryPoints.map((node) => ({ id: node.id, y: own.get(node.id) ?? redirectWish(node, own) ?? bottomOf(placedRows) }));
-  return spreadOut(wishes, entryPointStack);
+  const wishes = entryPoints.map((node) => ({
+    id: node.id,
+    y: own.get(node.id) ?? redirectWish(node, own),
+    ...(isRedirecting(node) ? { roomBelow: redirectGap } : {}),
+  }));
+  return placedColumn(wishes, entryPointStack, bottomOf(placedRows));
 };
 
 const ownWish = (node: NodeJSON, placedRows: readonly PlacedRow[]): number | undefined => {
   const centre = mean(placedRows.filter((placed) => placed.row.entryPoint === node.id).map((placed) => centreY(placed.box)));
   return centre === undefined ? undefined : centre - entryPointHeight / 2;
 };
+
+// Redirects everything to another entrypoint, drawn as a line between them.
+const isRedirecting = (node: NodeJSON): boolean => (node.redirectTo ?? "") !== "";
 
 // An entrypoint without rows of its own redirects everything: above its target.
 const redirectWish = (node: NodeJSON, own: ReadonlyMap<string, number | undefined>): number | undefined => {
@@ -85,20 +94,25 @@ const serviceBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): reado
     (edge) => edge.to,
   );
   const services = graph.nodes.filter((node) => node.kind === "service").map((node) => node.id);
-  const wishes = services.flatMap((id) => {
+  const wishes = services.map((id) => {
     const centre = mean((users.get(id) ?? []).flatMap((edge) => rowCentres.get(edge.from) ?? []).map((placed) => centreY(placed.box)));
-    return centre === undefined ? [] : [{ id, y: centre - serviceHeight / 2 }];
+    return { id, y: centre === undefined ? undefined : centre - serviceHeight / 2 };
   });
-  const placed = settled(wishes, serviceStack);
-  const unused = services.filter((id) => !users.has(id));
-  return [...placed, ...linedUp(unused, serviceStack, restTop(placed, serviceStack, bottomOf(placedRows)))];
+  return placedColumn(wishes, serviceStack, bottomOf(placedRows));
+};
+
+// Boxes that want a place settle near it; the others line up below them and the rows.
+const placedColumn = (wishes: readonly Wish[], stack: Stack, floor: number): readonly Placed[] => {
+  const placed = settled(wishes.flatMap((wish) => (wish.y === undefined ? [] : [{ ...wish, y: wish.y }])), stack);
+  const rest = wishes.filter((wish) => wish.y === undefined).map((wish) => wish.id);
+  return [...placed, ...linedUp(rest, stack, restTop(placed, stack, floor))];
 };
 
 // Top to bottom by wish (ties by id, so the API's order doesn't matter), each
 // as near its wish as its neighbours let it be.
-const settled = (wishes: readonly Wish[], stack: Stack): readonly Placed[] => {
+const settled = (wishes: readonly Place[], stack: Stack): readonly Placed[] => {
   const ordered = wishes.toSorted((a, b) => a.y - b.y || a.id.localeCompare(b.id));
-  const tops = stacked(ordered.map((wish) => wish.y), stack.height + stack.gap);
+  const tops = stacked(ordered.map((wish) => ({ top: wish.y, space: stack.height + (wish.roomBelow ?? stack.gap) })));
   return ordered.map((wish, i) => boxIn(stack, wish.id, tops[i] ?? wish.y));
 };
 
@@ -113,14 +127,3 @@ const linedUp = (ids: readonly string[], stack: Stack, top: number): readonly Pl
   ids.toSorted((a, b) => a.localeCompare(b)).map((id, i) => boxIn(stack, id, top + i * (stack.height + stack.gap)));
 
 const boxIn = (stack: Stack, id: string, y: number): Placed => ({ id, box: { x: stack.x, y, width: stack.width, height: stack.height } });
-
-// Top to bottom by wish (ties by id, so the API's order doesn't matter);
-// each item where it wishes, or just below the one above.
-const spreadOut = (wishes: readonly Wish[], stack: Stack): readonly Placed[] =>
-  wishes
-    .toSorted((a, b) => a.y - b.y || a.id.localeCompare(b.id))
-    .reduce<readonly Placed[]>((placed, wish) => {
-      const above = placed.at(-1)?.box;
-      const y = above === undefined ? wish.y : Math.max(wish.y, above.y + above.height + stack.gap);
-      return [...placed, { id: wish.id, box: { x: stack.x, y, width: stack.width, height: stack.height } }];
-    }, []);

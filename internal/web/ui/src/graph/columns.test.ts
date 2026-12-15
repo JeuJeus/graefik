@@ -152,3 +152,32 @@ test("services that want the same place share it, one just above it and one just
   assert.equal(centreY(middle) + centreY(shared), 2 * centreY(b));
   assert.equal(overlaps([middle, shared]), false);
 });
+
+// An entrypoint box is taller than a row: one per row would push the next ones ever further down.
+test("entrypoints that crowd each other move apart around the middle of their rows", () => {
+  const twoEntryPoints: GraphJSON = {
+    nodes: [entrypoint("one"), entrypoint("two"), router("a"), router("b")],
+    edges: [edge("entrypoint:one", "router:a"), edge("entrypoint:two", "router:b")],
+  };
+
+  const placed = columns(twoEntryPoints);
+  const [one, two] = [boxOf(placed, "entrypoint:one"), boxOf(placed, "entrypoint:two")];
+  const [a, b] = rowBoxes(placed);
+  assert.ok(a && b);
+
+  assert.equal(centreY(one) + centreY(two), centreY(a) + centreY(b));
+  assert.equal(overlaps([one, two]), false);
+});
+
+// Crowded by the entrypoint below it, the target moves up; the redirecting one must move with it.
+test("an entrypoint that only redirects keeps room for the redirects line above its target", () => {
+  const crowded: GraphJSON = {
+    nodes: [entrypoint("plain", { redirectTo: "entrypoint:web" }), entrypoint("web"), entrypoint("x"), router("a"), router("b")],
+    edges: [edge("entrypoint:web", "router:a"), edge("entrypoint:x", "router:b")],
+  };
+
+  const placed = columns(crowded);
+  const [plain, web] = [boxOf(placed, "entrypoint:plain"), boxOf(placed, "entrypoint:web")];
+
+  assert.ok(web.y - (plain.y + plain.height) >= 24, `only ${String(web.y - (plain.y + plain.height))}px between them`);
+});

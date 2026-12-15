@@ -8,13 +8,21 @@ type Crowd = { readonly total: number; readonly count: number };
 
 const meanOf = (crowd: Crowd): number => crowd.total / crowd.count;
 
-/** The tops of the boxes, in order, for the tops they want. */
-export const stacked = (wishes: readonly number[], pitch: number): readonly number[] => {
-  // Taking each box's pitch off its wish leaves a sequence that must not fall:
-  // the closest such sequence averages each run that would.
-  const crowds = wishes.map((wish, i) => wish - i * pitch).reduce<readonly Crowd[]>((soFar, wish) => joined(soFar, { total: wish, count: 1 }), []);
-  return crowds.flatMap((crowd) => Array.from({ length: crowd.count }, () => meanOf(crowd))).map((y, i) => y + i * pitch);
+/** A box: the top it wants, and how far below its top the next box's may start. */
+export type Wanted = { readonly top: number; readonly space: number };
+
+/** The tops of the boxes, in order. */
+export const stacked = (boxes: readonly Wanted[]): readonly number[] => {
+  const offsets = offsetsOf(boxes);
+  // Taking each box's offset off its wish leaves a sequence that must not
+  // fall: the closest such sequence averages each run that would.
+  const crowds = boxes.map((box, i) => box.top - (offsets[i] ?? 0)).reduce<readonly Crowd[]>((soFar, wish) => joined(soFar, { total: wish, count: 1 }), []);
+  return crowds.flatMap((crowd) => Array.from({ length: crowd.count }, () => meanOf(crowd))).map((y, i) => y + (offsets[i] ?? 0));
 };
+
+// How far each box's top is below the first's when all are packed tight.
+const offsetsOf = (boxes: readonly Wanted[]): readonly number[] =>
+  boxes.slice(0, -1).reduce<readonly number[]>((offsets, box) => [...offsets, (offsets.at(-1) ?? 0) + box.space], [0]);
 
 // The next crowd joins those before it that want to be further down.
 const joined = (crowds: readonly Crowd[], next: Crowd): readonly Crowd[] => {
