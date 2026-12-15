@@ -273,8 +273,14 @@ span.cmV2ZXJzZQ.cGhvbmUK::after { content: "751 94+"; }
 @media (max-width: 40rem) {
   .label-long { display: none; }
   .label-short { display: inline; }
-  .actions { gap: 0.5rem; }
-  .actions .button { padding-inline: 0.625rem; }
+  /* One row whatever the phone's font (DejaVu Sans is about 12% wider than
+     Noto Sans): slightly smaller labels, and should they still not fit, the
+     buttons shrink and cut their label rather than wrap. */
+  .actions { flex-wrap: nowrap; gap: 0.5rem; }
+  .actions .button {
+    flex: 0 1 auto; min-width: 0; padding-inline: 0.625rem; font-size: 0.9375rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .devices { flex-direction: column; align-items: stretch; }
   .devices .shot { flex: none; }
   .devices .shot:last-child { max-width: 14rem; margin-inline: auto; }
