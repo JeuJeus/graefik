@@ -18,7 +18,9 @@ const sum = (values: readonly number[]): number => values.reduce((total, value) 
 
 // Two links cross when one leaves above the other and arrives below it. In
 // leaving order (ties by arrival), that is every pair whose arrivals are out
-// of order; counted by merge sort, as thousands of links are common.
+// of order; counted half by half, as thousands of links are common: each
+// half's own, then for each value of the second half the first half's
+// greater ones, found by binary search in the sorted first half.
 const crossingsWithin = (layer: readonly Link[]): number =>
   outOfOrder(layer.toSorted((a, b) => a.from - b.from || a.to - b.to).map((link) => link.to)).count;
 
@@ -67,6 +69,9 @@ const serviceLinks = (graph: GraphJSON, placed: Columns): readonly Link[] => {
     (edge) => edge.from,
   );
   return placed.rows.flatMap(({ row, box }) =>
-    (servicesOf.get(row.router) ?? []).map((edge) => ({ from: centreY(box), to: services.get(edge.to) ?? centreY(box) })),
+    (servicesOf.get(row.router) ?? []).flatMap((edge) => {
+      const to = services.get(edge.to);
+      return to === undefined ? [] : [{ from: centreY(box), to }];
+    }),
   );
 };

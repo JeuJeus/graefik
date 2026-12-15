@@ -379,8 +379,5 @@ const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
 /** The entrypoints in the order the graph draws them, top to bottom. */
 export const drawnEntryPoints = (graph: GraphJSON, drawn: Scene): readonly NodeJSON[] => {
   const byId = new Map(graph.nodes.filter((node) => node.kind === "entrypoint").map((node) => [node.id, node]));
-  return drawn.nodes
-    .filter((node) => byId.has(node.id))
-    .toSorted((a, b) => a.box.y - b.box.y)
-    .flatMap((node) => byId.get(node.id) ?? []);
+  return drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((node) => byId.get(node.id) ?? []);
 };

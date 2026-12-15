@@ -35,7 +35,9 @@ export const rows = (graph: GraphJSON): readonly Row[] => {
 export type Block = { readonly entryPoint: NodeJSON; readonly rows: readonly Row[] };
 
 /** The rows by entrypoint, in the graph's column order, and the rows no entrypoint reaches. */
-export const rowBlocks = (graph: GraphJSON): { readonly blocks: readonly Block[]; readonly unreached: readonly Row[] } => {
+export type RowBlocks = { readonly blocks: readonly Block[]; readonly unreached: readonly Row[] };
+
+export const rowBlocks = (graph: GraphJSON): RowBlocks => {
   const view = rowView(graph);
   const blocks = entryPointsByZone(graph).map((entryPoint) => ({ entryPoint, rows: columnRows(view, entryPoint).rows }));
   return { blocks, unreached: unreachedRows(view, blocks.flatMap((block) => block.rows)) };

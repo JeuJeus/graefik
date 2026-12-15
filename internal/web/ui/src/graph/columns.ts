@@ -42,8 +42,8 @@ export const columns = (graph: GraphJSON): Columns => {
     const placed = laidOut(graph, [...inOrder.flatMap((block) => block.rows), ...unreached]);
     return { blocks: inOrder, placed, cost: layoutCost(graph, placed) };
   };
-  const trials = Math.floor(rowsLaidOutAtMost / Math.max(1, unreached.length + withRows.reduce((sum, block) => sum + block.rows.length, 0)));
-  return hasSwappable(withRows) ? swappedBlocks({ best: attempt(withRows), trialsLeft: trials }, attempt).placed : attempt(withRows).placed;
+  const rowCount = unreached.length + withRows.flatMap((block) => block.rows).length;
+  return swappedBlocks({ best: attempt(withRows), trialsLeft: Math.floor(rowsLaidOutAtMost / Math.max(1, rowCount)) }, attempt).placed;
 };
 
 // Each order tried lays all rows out again; this bounds the work however
@@ -55,13 +55,10 @@ type Trial = { readonly blocks: readonly Block[]; readonly placed: Columns; read
 type Search = { readonly best: Trial; readonly trialsLeft: number };
 type Attempt = (inOrder: readonly Block[]) => Trial;
 
-const isSameZone = (a: Block | undefined, b: Block | undefined): boolean =>
-  a !== undefined && b !== undefined && (a.entryPoint.zone ?? "unknown") === (b.entryPoint.zone ?? "unknown");
-
-const hasSwappable = (blocks: readonly Block[]): boolean => blocks.some((block, i) => isSameZone(block, blocks[i + 1]));
+const isSameZone = (a: Block, b: Block): boolean => (a.entryPoint.zone ?? "unknown") === (b.entryPoint.zone ?? "unknown");
 
 // Neighbouring entrypoints of a zone swap, rows and all, while that crosses
-// fewer links, or as many but shorter ones.
+// fewer links, or as many but shorter ones. Without two of a zone, nothing is tried.
 const swappedBlocks = (search: Search, attempt: Attempt): Trial => {
   const next = search.best.blocks.slice(1).reduce<Search>((soFar, _, i) => trySwap(soFar, i, attempt), search);
   return next.best === search.best || next.trialsLeft <= 0 ? next.best : swappedBlocks(next, attempt);
@@ -97,10 +94,11 @@ const placeRow = (row: Row, index: number): PlacedRow => {
 const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 // Where a box would like to be: a top for each of its links, none if it
-// wants no place in particular. It may need more room below it than its
-// column's gap. A service's links are where the rows that use it sit, to
-// cross as few of them as it can.
-type Wish = { readonly id: string; readonly tops: readonly number[]; readonly roomBelow?: number; readonly links?: readonly number[] };
+// wants no place in particular, and the room it needs below it. A
+// service's links are where the rows that use it sit, ascending, to cross
+// as few of them as it can; an entrypoint's rows lie next to each other and
+// cross no other's, so it has none to untangle.
+type Wish = { readonly id: string; readonly tops: readonly number[]; readonly gapBelow: number; readonly links: readonly number[] };
 
 const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Placed[] => {
   const entryPoints = graph.nodes.filter((node) => node.kind === "entrypoint");
@@ -108,7 +106,7 @@ const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): re
   const own = new Map(entryPoints.map((node) => [node.id, (rowsOf.get(node.id) ?? []).map((placed) => centreY(placed.box) - entryPointHeight / 2)] as const));
   const wishes = entryPoints.map((node) => {
     const tops = own.get(node.id) ?? [];
-    return { id: node.id, tops: tops.length > 0 ? tops : redirectTops(node, own), ...(isRedirecting(node) ? { roomBelow: redirectGap } : {}) };
+    return { id: node.id, tops: tops.length > 0 ? tops : redirectTops(node, own), gapBelow: isRedirecting(node) ? redirectGap : entryPointStack.gap, links: [] };
   });
   return placedColumn(wishes, entryPointStack, bottomOf(placedRows));
 };
@@ -129,8 +127,11 @@ const serviceBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): reado
   );
   const services = graph.nodes.filter((node) => node.kind === "service").map((node) => node.id);
   const wishes = services.map((id) => {
-    const links = (users.get(id) ?? []).flatMap((edge) => rowCentres.get(edge.from) ?? []).map((placed) => centreY(placed.box));
-    return { id, tops: links.map((link) => link - serviceHeight / 2), links };
+    const links = (users.get(id) ?? [])
+      .flatMap((edge) => rowCentres.get(edge.from) ?? [])
+      .map((placed) => centreY(placed.box))
+      .toSorted((a, b) => a - b);
+    return { id, tops: links.map((link) => link - serviceHeight / 2), gapBelow: serviceStack.gap, links };
   });
   return placedColumn(wishes, serviceStack, bottomOf(placedRows));
 };
@@ -147,8 +148,8 @@ const placedColumn = (wishes: readonly Wish[], stack: Stack, floor: number): rea
 // its neighbours let it be.
 const settled = (wishes: readonly Wish[], stack: Stack): readonly Placed[] => {
   const byAverage = wishes.toSorted((a, b) => mean(a.tops) - mean(b.tops) || a.id.localeCompare(b.id));
-  const ordered = untangled(byAverage.map((wish) => ({ ...wish, links: wish.links ?? [] })));
-  const tops = stacked(ordered.map((wish) => ({ tops: wish.tops, space: stack.height + (wish.roomBelow ?? stack.gap) })));
+  const ordered = untangled(byAverage);
+  const tops = stacked(ordered.map((wish) => ({ tops: wish.tops, space: stack.height + wish.gapBelow })));
   return ordered.map((wish, i) => boxIn(stack, wish.id, tops[i] ?? 0));
 };
 
