@@ -167,7 +167,7 @@ later version (`AGPL-3.0-or-later`).
 
 ## Name and affiliation
 
-The name is German *Grafik* ('graphic') plus Traefik. Graefik is a personal and
-independent project. It is not affiliated with, endorsed by or sponsored by
+The name is German *Grafik* ('graphic') plus Traefik. Graefik is an early
+version, not meant for production use, and a personal and independent project. It is not affiliated with, endorsed by or sponsored by
 Traefik Labs or any other company. Product names and trademarks belong to their
 respective owners.
