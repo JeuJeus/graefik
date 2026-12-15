@@ -28,6 +28,11 @@ export const httpSource: Source = {
   trace: (entryPoint, url) => fetch(`/api/trace?${new URLSearchParams({ entrypoint: entryPoint, url }).toString()}`).then(answerOf),
 };
 
+// fetchText rejects on any failure, an HTTP status included, so an error page
+// never passes for a snapshot or a version.
+export const fetchText = (url: string): Promise<string> =>
+  fetch(url).then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${String(response.status)}`))));
+
 /** Whether the answer is a success, as Response.ok for an HTTP one. */
 export const isOk = (answer: Answer): boolean => answer.status >= 200 && answer.status < 300;
 

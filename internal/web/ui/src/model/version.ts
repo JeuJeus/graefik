@@ -1,4 +1,9 @@
 // What the footer says about the running version, and where it may link.
+import { isString, shaped } from "./checks.ts";
+
+type VersionJSON = { readonly version: string };
+
+const isVersionJSON = (value: unknown): value is VersionJSON => shaped({ version: isString })(value);
 
 /** The version as shown; releaseNotes only for a release. */
 export type VersionLabel = { readonly text: string; readonly releaseNotes?: string };
@@ -16,7 +21,5 @@ export const versionLabel = (version: string): VersionLabel =>
   isRelease(version) ? { text: version, releaseNotes: releases + version } : { text: version };
 
 /** The version in GET /api/version's answer, or undefined for any other shape. */
-export const parseVersionJSON = (json: unknown): string | undefined => {
-  const version: unknown = typeof json === "object" && json !== null ? Reflect.get(json, "version") : undefined;
-  return typeof version === "string" ? version : undefined;
-};
+export const parseVersionJSON = (json: unknown): string | undefined =>
+  isVersionJSON(json) ? json.version : undefined;

@@ -502,7 +502,6 @@ func TestGetGraph_FirstClientLeaves_OthersStillGetGraph(t *testing.T) {
 	}
 }
 
-// options allows httptest's default host, example.com.
 func TestGetVersion_ReturnsTheBuiltVersionAsJSON(t *testing.T) {
 	opts := options()
 	opts.Version = "v1.2.3"
@@ -517,6 +516,7 @@ func TestGetVersion_ReturnsTheBuiltVersionAsJSON(t *testing.T) {
 	}
 }
 
+// options allows httptest's default host, example.com.
 func options() web.Options {
 	return web.Options{FetchTimeout: time.Minute, AllowedHosts: []string{"example.com"}}
 }
