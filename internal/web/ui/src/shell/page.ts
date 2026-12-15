@@ -18,6 +18,8 @@ export type Page = {
   readonly snapshotFile: HTMLInputElement;
   readonly snapshotLoad: HTMLButtonElement;
   readonly snapshotClose: HTMLButtonElement;
+  readonly snapshotError: HTMLDialogElement;
+  readonly snapshotErrorClose: HTMLButtonElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
   readonly lanesTab: HTMLElement;
@@ -84,6 +86,8 @@ const findSnapshot = (document: Document) => ({
   snapshotFile: document.querySelector<HTMLInputElement>("#snapshot-file"),
   snapshotLoad: document.querySelector<HTMLButtonElement>("#snapshot-load"),
   snapshotClose: document.querySelector<HTMLButtonElement>("#snapshot-close"),
+  snapshotError: document.querySelector<HTMLDialogElement>("#snapshot-error"),
+  snapshotErrorClose: document.querySelector<HTMLButtonElement>("#snapshot-error-close"),
 });
 
 const findExposurePane = (document: Document) => ({

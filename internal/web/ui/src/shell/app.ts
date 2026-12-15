@@ -46,7 +46,11 @@ const mount = (page: Page): Promise<void> => {
     load(page, state);
   });
   const wasmURL = document.querySelector<HTMLMetaElement>("meta[name=graefik-wasm]")?.content;
-  return wasmURL === undefined ? load(page, state) : startWithWasm(page, state, wasmURL);
+  return wasmURL === undefined ? loadOnly(page, state) : startWithWasm(page, state, wasmURL);
+};
+
+const loadOnly = async (page: Page, state: Ref): Promise<void> => {
+  await load(page, state);
 };
 
 const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
@@ -81,7 +85,7 @@ const useWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
 
 // One load at a time (refresh disabled while loading), so a slower earlier
 // response cannot overwrite a newer one.
-const load = async (page: Page, state: Ref): Promise<void> => {
+const load = async (page: Page, state: Ref): Promise<boolean> => {
   page.status.textContent = "Loading…"; // set synchronously, before the first await
   page.refresh.disabled = true;
   const graph = await fetchGraph(state.current.source).catch(reportFailure);
@@ -89,6 +93,7 @@ const load = async (page: Page, state: Ref): Promise<void> => {
   const model = graph === undefined ? noGraph : modelOf(graph);
   show(page, state, model); // old data must not pass for current
   page.status.replaceChildren(...(graph === undefined ? ["Routing data unavailable"] : summaryParts(summary(model))));
+  return graph !== undefined;
 };
 
 // The alarm in strong, which the stylesheet makes red.

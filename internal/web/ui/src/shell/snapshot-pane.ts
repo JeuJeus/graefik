@@ -6,9 +6,16 @@ export const showSnapshotButton = (page: Page): void => {
   page.snapshotOpen.hidden = false;
 };
 
+const closeErrorOnClick = (page: Page): void => {
+  page.snapshotErrorClose.addEventListener("click", () => {
+    page.snapshotError.close();
+  });
+};
+
 // reload draws the snapshot just stored in the state. The text is only held
 // and handed to the module, never parsed here.
-export const loadSnapshotOnClick = (page: Page, state: Ref, reload: () => Promise<void>): void => {
+export const loadSnapshotOnClick = (page: Page, state: Ref, reload: () => Promise<boolean>): void => {
+  closeErrorOnClick(page);
   page.snapshotOpen.addEventListener("click", () => {
     page.snapshot.showModal();
   });
@@ -28,8 +35,15 @@ export const loadSnapshotOnClick = (page: Page, state: Ref, reload: () => Promis
   });
 };
 
-const loadText = (page: Page, state: Ref, reload: () => Promise<void>): void => {
+const loadText = (page: Page, state: Ref, reload: () => Promise<boolean>): void => {
   state.current = { ...state.current, snapshot: page.snapshotText.value };
   page.snapshot.close();
-  void reload();
+  void reload().then((loaded) => {
+    showErrorUnless(page, loaded);
+  });
+};
+
+const showErrorUnless = (page: Page, loaded: boolean): void => {
+  if (loaded) return;
+  page.snapshotError.showModal();
 };

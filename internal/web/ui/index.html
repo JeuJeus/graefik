@@ -49,6 +49,11 @@
     <button id="snapshot-load" type="button">Load snapshot</button>
     <button id="snapshot-close" type="button">Close</button>
   </dialog>
+  <dialog id="snapshot-error" class="error-dialog" role="alertdialog" aria-labelledby="snapshot-error-title" aria-describedby="snapshot-error-text">
+    <h2 id="snapshot-error-title"><span aria-hidden="true">⚠</span> Invalid JSON</h2>
+    <p id="snapshot-error-text">The loaded text is not a valid Graefik snapshot, so nothing was loaded. Check that it is the complete output of <code>graefik export-snapshot</code>.</p>
+    <button id="snapshot-error-close" type="button" autofocus>Close</button>
+  </dialog>
   <div id="layout">
     <main id="graph">
       <div id="legend" aria-hidden="true">
