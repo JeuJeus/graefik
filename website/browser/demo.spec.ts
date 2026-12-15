@@ -325,3 +325,42 @@ test("the loading indicator stands still for visitors who prefer reduced motion"
 
   await expect(page.locator(".demo-spinner")).toHaveCSS("animation-name", "none");
 });
+
+test("the start page blurs the screenshot while the demo loads, so the indicator stands out", async ({ page }) => {
+  await holdModule(page);
+  await page.goto("/");
+
+  await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/);
+});
+
+test("the start page's Retry loads the demo again after a failure", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator(".hero-shot").getByRole("alert")).toBeVisible();
+  await page.unroute(MODULE);
+
+  await page.locator(".hero-shot").getByRole("button", { name: "Retry" }).click();
+
+  await expect(page.frameLocator("iframe.hero-demo").locator("#status")).toHaveText(/reachable/);
+});
+
+test("the demo page blurs everything, its bar included, while it loads", async ({ page }) => {
+  await holdModule(page);
+  await page.goto("/demo.html");
+
+  const cover = page.locator("#demo-loading");
+  await expect(cover).toHaveCSS("backdrop-filter", /blur/);
+  const [coverBox, barBox] = [await cover.boundingBox(), await page.locator("#demo-bar").boundingBox()];
+  expect(coverBox?.y).toBeLessThanOrEqual(barBox?.y ?? 0);
+});
+
+test("the demo page's Retry loads it again after a failure", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/demo.html");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.unroute(MODULE);
+
+  await page.getByRole("button", { name: "Retry" }).click();
+
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+});

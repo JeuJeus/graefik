@@ -162,6 +162,11 @@ p { margin: 0 0 1rem; }
 .demo-ahead .demo-stage { position: relative; height: min(80vh, 46rem); }
 .demo-ahead .demo-stage .full-size, .demo-ahead .demo-stage img { width: 100%; height: 100%; }
 .demo-ahead .demo-stage img { object-fit: cover; object-position: top left; }
+/* Blurred while loading, so the indicator stands out; the clipping keeps the
+   blur from fading the picture's edges into the page. */
+.demo-ahead .demo-stage .full-size { overflow: hidden; }
+.demo-ahead .demo-stage:not([data-state="failed"]) img { filter: blur(6px); transform: scale(1.03); }
+.demo-failed .retry { padding: 0.25rem 0.75rem; font-size: 0.875rem; }
 .hero-demo {
   position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; visibility: hidden;
   border: 2px solid light-dark(var(--muted), var(--line)); border-radius: var(--radius); /* dark: no bright rim around the dark chrome */

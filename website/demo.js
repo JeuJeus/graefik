@@ -29,3 +29,5 @@ const tellStartPage = (state) => {
 };
 new MutationObserver(showState).observe(status, { childList: true, characterData: true, subtree: true });
 showState();
+
+document.getElementById("demo-retry").addEventListener("click", () => location.reload());
