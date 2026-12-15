@@ -242,7 +242,7 @@ const holdModule = async (page: Page): Promise<PromiseWithResolvers<void>> => {
 };
 
 test("the demo page settles even when the graph was drawn before its script ran", async ({ page }) => {
-  const statusShown = Promise.withResolvers<void>();
+  const statusShown: PromiseWithResolvers<void> = Promise.withResolvers();
   await page.route("**/demo.js", async (route) => {
     await statusShown.promise;
     await route.continue();
