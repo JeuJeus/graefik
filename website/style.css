@@ -157,11 +157,37 @@ p { margin: 0 0 1rem; }
 }
 .full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
+/* With the live demo on its way, the stage has the demo's size from the start,
+   so the page does not jump when the demo takes the screenshot's place. */
+.demo-ahead .demo-stage { position: relative; height: min(80vh, 46rem); }
+.demo-ahead .demo-stage .full-size, .demo-ahead .demo-stage img { width: 100%; height: 100%; }
+.demo-ahead .demo-stage img { object-fit: cover; object-position: top left; }
+/* Blurred while loading and after a failure, so the message stands out; the clipping keeps the
+   blur from fading the picture's edges into the page. */
+.demo-ahead .demo-stage .full-size { overflow: hidden; }
+.demo-ahead .demo-stage img { filter: blur(6px); transform: scale(1.03); }
 .hero-demo {
-  display: block; width: 100%; height: min(80vh, 46rem);
+  position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; visibility: hidden;
   border: 2px solid light-dark(var(--muted), var(--line)); border-radius: var(--radius); /* dark: no bright rim around the dark chrome */
   box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4);
 }
+.hero-demo.ready { visibility: visible; }
+.demo-card { display: none; }
+.demo-ahead .demo-card {
+  position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: calc(100% - 2rem);
+  display: flex; align-items: center; gap: 0.625rem; padding: 0.625rem 1rem;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 0.5rem 1.5rem -0.5rem rgb(0 0 0 / 0.4);
+}
+.demo-card [hidden] { display: none; }
+.demo-card .retry { padding: 0.25rem 0.75rem; font-size: 0.875rem; }
+.demo-spinner {
+  flex: none; width: 1rem; height: 1rem; border-radius: 50%;
+  border: 2px solid var(--line); border-top-color: var(--muted);
+  animation: demo-spin 0.9s linear infinite;
+}
+@keyframes demo-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .demo-spinner { animation: none; } }
 .hero-shot img { box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4); }
 /* Below the shadow, so the caption stays clear of it. */
 .hero-shot figcaption { margin-top: 1.25rem; }

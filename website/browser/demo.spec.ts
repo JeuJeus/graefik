@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 test("the demo shows its sample at once, labelled as a demo, with a link to the repository", async ({ page }) => {
   await page.goto("/demo.html");
@@ -224,4 +224,184 @@ test("the demo page carries its own Content Security Policy", async ({ page }) =
   const policy = page.locator('head meta[http-equiv="Content-Security-Policy"]');
   await expect(policy).toHaveCount(1);
   await expect(policy).toHaveAttribute("content", /script-src 'self' 'wasm-unsafe-eval';.*connect-src 'self'/);
+});
+
+const hasLoaded = (): boolean => performance.getEntriesByType("navigation").some((entry) => (entry as PerformanceNavigationTiming).loadEventEnd > 0);
+
+const MODULE = "**/wasm/graefik.wasm";
+
+// Holds the module back until the test lets it through, so the page can be
+// looked at while it is still loading.
+const holdModule = async (page: Page): Promise<PromiseWithResolvers<void>> => {
+  const held: PromiseWithResolvers<void> = Promise.withResolvers();
+  await page.route(MODULE, async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  return held;
+};
+
+test("the demo page shows a loading indicator until the graph is drawn", async ({ page }) => {
+  const held = await holdModule(page);
+  await page.goto("/demo.html");
+  const indicator = page.getByRole("status").filter({ hasText: "Loading the demo" });
+  await expect(indicator).toBeVisible();
+
+  held.resolve();
+
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+  await expect(indicator).toBeHidden();
+});
+
+test("the demo page says so when the module cannot be loaded, instead of loading forever", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/demo.html");
+
+  const card = page.locator("#demo-card");
+  await expect(card).toHaveText(/The demo didn't load\./);
+  await expect(card).not.toContainText("Loading");
+  await expect(card.getByRole("button", { name: "Try again" })).toBeFocused();
+});
+
+test("the start page keeps the screenshot under a loading indicator until the demo has drawn its graph", async ({ page }) => {
+  const held = await holdModule(page);
+  await page.goto("/");
+  const stage = page.locator(".hero-shot");
+  const indicator = stage.getByRole("status").filter({ hasText: "Loading the live demo" });
+  await expect(indicator).toBeVisible();
+  await expect(stage.locator("img")).toBeVisible();
+  await expect(page.locator("iframe.hero-demo")).toBeHidden();
+
+  held.resolve();
+
+  await expect(page.frameLocator("iframe.hero-demo").locator("#status")).toHaveText(/reachable/);
+  await expect(page.locator("iframe.hero-demo")).toBeVisible();
+  await expect(indicator).toBeHidden();
+  await expect(stage.locator("img")).toHaveCount(0);
+});
+
+test("the start page keeps the screenshot and offers to try again when the module cannot be loaded", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/");
+
+  const failure = page.locator(".hero-shot .demo-card");
+  await expect(failure).toContainText("The live demo didn't load.");
+  await expect(failure).not.toContainText("Loading");
+  await expect(failure.getByRole("link")).toHaveCount(0); // the full-screen page runs the same module
+  await expect(failure.getByRole("button", { name: "Try again" })).toBeFocused();
+  await expect(page.locator(".hero-shot img")).toBeVisible();
+  await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/); // the message stands out as the indicator did
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+test("the demo's module is requested only after the start page has loaded", async ({ page }) => {
+  const pageWasLoaded = Promise.withResolvers<boolean>();
+  await page.route(MODULE, async (route) => {
+    pageWasLoaded.resolve(await page.evaluate(hasLoaded));
+    await route.continue();
+  });
+
+  await page.goto("/");
+
+  expect(await pageWasLoaded.promise).toBe(true);
+});
+
+test("the demo takes the screenshot's place at the same size, so the page does not jump", async ({ page }) => {
+  const held = await holdModule(page);
+  await page.goto("/");
+  const stage = page.locator(".demo-stage");
+  await expect(stage.getByRole("status")).toBeVisible();
+  const before = await stage.boundingBox();
+  const below = page.locator("#tabs");
+  const positionBefore = await below.boundingBox();
+
+  held.resolve();
+  await expect(page.locator("iframe.hero-demo")).toBeVisible();
+
+  expect(await stage.boundingBox()).toEqual(before);
+  expect(await below.boundingBox()).toEqual(positionBefore);
+});
+
+test("the loading indicator stands still for visitors who prefer reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await holdModule(page);
+  await page.goto("/");
+
+  await expect(page.locator(".demo-spinner")).toHaveCSS("animation-name", "none");
+});
+
+test("the start page blurs the screenshot while the demo loads, so the indicator stands out", async ({ page }) => {
+  await holdModule(page);
+  await page.goto("/");
+
+  await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/);
+});
+
+test("the start page's Try again loads the demo again after a failure", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator(".hero-shot .demo-card")).toContainText("didn't load");
+  await page.unroute(MODULE);
+
+  await page.locator(".hero-shot").getByRole("button", { name: "Try again" }).click();
+
+  await expect(page.frameLocator("iframe.hero-demo").locator("#status")).toHaveText(/reachable/);
+});
+
+test("the demo page blurs everything, its bar included, while it loads", async ({ page }) => {
+  await holdModule(page);
+  await page.goto("/demo.html");
+
+  const cover = page.locator("#demo-loading");
+  await expect(cover).toHaveCSS("backdrop-filter", /blur/);
+  const [coverBox, barBox] = [await cover.boundingBox(), await page.locator("#demo-bar").boundingBox()];
+  expect(coverBox?.y).toBeLessThanOrEqual(barBox?.y ?? 0);
+});
+
+test("the demo page's Try again loads it again after a failure", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/demo.html");
+  await expect(page.locator("#demo-card")).toContainText("didn't load");
+  await page.unroute(MODULE);
+
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+});
+
+test("the demo page says so when loading stalls instead of spinning forever", async ({ page }) => {
+  await page.clock.install();
+  await holdModule(page);
+  await page.goto("/demo.html");
+  await expect(page.locator("#demo-card")).toContainText("Loading the demo");
+
+  await page.clock.fastForward(60_000);
+
+  await expect(page.locator("#demo-card")).toContainText("The demo didn't load.");
+});
+
+test("the demo page does not report a failure for a snapshot that fails to load later", async ({ page }) => {
+  await page.goto("/demo.html");
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+
+  await page.getByRole("button", { name: "Load JSON" }).click();
+  await page.locator("#snapshot-text").fill("this is not a snapshot");
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+
+  await expect(page.locator("#status")).toHaveText("Routing data unavailable");
+  await expect(page.locator("#demo-loading")).toBeHidden();
+});
+
+test("the start page keeps its demo when a snapshot fails to load in it", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.frameLocator("iframe.hero-demo");
+  await expect(demo.locator("#status")).toHaveText(/reachable/);
+
+  await demo.getByRole("button", { name: "Load JSON" }).click();
+  await demo.locator("#snapshot-text").fill("this is not a snapshot");
+  // The dialog lies outside the small frame's viewport, where a real click cannot reach it.
+  await demo.getByRole("button", { name: "Load snapshot" }).dispatchEvent("click");
+
+  await expect(demo.locator("#status")).toHaveText("Routing data unavailable");
+  await expect(page.locator("iframe.hero-demo")).toBeVisible();
 });
