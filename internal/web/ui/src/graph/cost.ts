@@ -28,8 +28,14 @@ const outOfOrder = (values: readonly number[]): Sorted => {
   if (values.length < 2) return { values, count: 0 };
   const half = Math.floor(values.length / 2);
   const [first, second] = [outOfOrder(values.slice(0, half)), outOfOrder(values.slice(half))];
-  const across = sum(second.values.map((value) => first.values.length - countAtMost(first.values, value, { low: 0, high: first.values.length })));
+  const across = crossingsBetween(first.values, second.values);
   return { values: [...first.values, ...second.values].toSorted((a, b) => a - b), count: first.count + second.count + across };
+};
+
+/** How many links of a box above cross those of a box below it: pairs that leave in the other order. */
+export const crossingsBetween = (upper: readonly number[], lower: readonly number[]): number => {
+  const ascending = upper.toSorted((a, b) => a - b);
+  return sum(lower.map((value) => ascending.length - countAtMost(ascending, value, { low: 0, high: ascending.length })));
 };
 
 type Range = { readonly low: number; readonly high: number };

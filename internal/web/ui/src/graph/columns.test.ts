@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { EdgeJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
 import { type Columns, columns } from "./columns.ts";
+import { layoutCost } from "./cost.ts";
 import type { Box } from "./viewport.ts";
 
 const entrypoint = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({
@@ -180,4 +181,18 @@ test("an entrypoint that only redirects keeps room for the redirects line above 
   const [plain, web] = [boxOf(placed, "entrypoint:plain"), boxOf(placed, "entrypoint:web")];
 
   assert.ok(web.y - (plain.y + plain.height) >= 24, `only ${String(web.y - (plain.y + plain.height))}px between them`);
+});
+
+// The average of its rows puts "many" below "one", which crosses both of its upper links;
+// above, only its lowest one crosses.
+test("a service goes above its neighbour when that crosses fewer links", () => {
+  const names = Array.from({ length: 10 }, (_, i) => `r${String(i)}`);
+  const uses = (row: number, name: string): EdgeJSON => edge(`router:r${String(row)}`, `service:${name}`);
+  const tangled: GraphJSON = {
+    nodes: [entrypoint("web"), ...names.map(router), service("many"), service("one")],
+    edges: [...names.map((name) => edge("entrypoint:web", `router:${name}`)), uses(0, "many"), uses(1, "many"), uses(9, "many"), uses(3, "one")],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: names.map((name) => `router:${name}`) }],
+  };
+
+  assert.equal(layoutCost(tangled, columns(tangled)).crossings, 1);
 });

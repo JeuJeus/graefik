@@ -3,6 +3,7 @@
 // connect to, spread apart where they would overlap.
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { type Row, rowKey, rows } from "../model/rows.ts";
+import { untangled } from "./order.ts";
 import { stacked } from "./stack.ts";
 import type { Box } from "./viewport.ts";
 
@@ -57,7 +58,8 @@ const mean = (values: readonly number[]): number | undefined =>
 
 // Where an item would like to be (its top), if anywhere in particular.
 // A box may need more room below it than its column's gap.
-type Wish = { readonly id: string; readonly y: number | undefined; readonly roomBelow?: number };
+// A service's links are where the rows that use it sit, to cross as few of them as it can.
+type Wish = { readonly id: string; readonly y: number | undefined; readonly roomBelow?: number; readonly links?: readonly number[] };
 type Place = Wish & { readonly y: number };
 
 const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Placed[] => {
@@ -95,8 +97,9 @@ const serviceBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): reado
   );
   const services = graph.nodes.filter((node) => node.kind === "service").map((node) => node.id);
   const wishes = services.map((id) => {
-    const centre = mean((users.get(id) ?? []).flatMap((edge) => rowCentres.get(edge.from) ?? []).map((placed) => centreY(placed.box)));
-    return { id, y: centre === undefined ? undefined : centre - serviceHeight / 2 };
+    const links = (users.get(id) ?? []).flatMap((edge) => rowCentres.get(edge.from) ?? []).map((placed) => centreY(placed.box));
+    const centre = mean(links);
+    return { id, y: centre === undefined ? undefined : centre - serviceHeight / 2, links };
   });
   return placedColumn(wishes, serviceStack, bottomOf(placedRows));
 };
@@ -108,10 +111,10 @@ const placedColumn = (wishes: readonly Wish[], stack: Stack, floor: number): rea
   return [...placed, ...linedUp(rest, stack, restTop(placed, stack, floor))];
 };
 
-// Top to bottom by wish (ties by id, so the API's order doesn't matter), each
-// as near its wish as its neighbours let it be.
+// Top to bottom by wish (ties by id, so the API's order doesn't matter) and
+// crossing few links, each as near its wish as its neighbours let it be.
 const settled = (wishes: readonly Place[], stack: Stack): readonly Placed[] => {
-  const ordered = wishes.toSorted((a, b) => a.y - b.y || a.id.localeCompare(b.id));
+  const ordered = untangled(wishes.toSorted((a, b) => a.y - b.y || a.id.localeCompare(b.id)).map((wish) => ({ ...wish, links: wish.links ?? [] })));
   const tops = stacked(ordered.map((wish) => ({ top: wish.y, space: stack.height + (wish.roomBelow ?? stack.gap) })));
   return ordered.map((wish, i) => boxIn(stack, wish.id, tops[i] ?? wish.y));
 };
