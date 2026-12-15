@@ -100,6 +100,7 @@ Dependabot proposes new TinyGo versions there; CI's `wasm` job tests each one.
 A new TinyGo can lag a new Go release by a few weeks, so a Go update may wait
 for it.
 
-TinyGo's stacks do not grow. The build gives them 256 KB, and the rule parser
-refuses deep nesting before it recurses, so a hostile rule cannot overflow
-them.
+TinyGo's stacks do not grow. The build gives them 256 KB. The rule parser
+refuses deep nesting before it recurses, and parent routers and chain
+middlewares are walked without recursion, so a hostile snapshot cannot
+overflow them.
