@@ -5,9 +5,12 @@ import { noSelection, type Selection } from "../graph/selection.ts";
 import type { Point, Viewport } from "../graph/viewport.ts";
 import { type Model, modelOf } from "../model/model.ts";
 import type { TraceRequest } from "../trace/trace.ts";
+import { httpSource, type Source } from "./source.ts";
 
 /** What the shell keeps between events: replaced as a whole, never changed in place. */
 export type State = {
+  // Where the graph and the traces come from.
+  readonly source: Source;
   readonly model: Model;
   readonly drawn: Scene;
   // Drawn node → its key, drawn edge or label → the keys of its ends, host
@@ -43,6 +46,7 @@ export type Ref = { current: State };
 export const noGraph: Model = modelOf({ nodes: [], edges: [] });
 
 export const initialState: State = {
+  source: httpSource,
   model: noGraph,
   drawn: scene(noGraph.graph),
   nodeKeys: new Map(),

@@ -53,6 +53,8 @@ export default defineConfig(
     // Only the side-effect rules are relaxed; immutability rules stay on.
     files: [unitTests, ...shell, themeScript, ...browserTests],
     rules: {
+      // A shell function may take no input: it reads the page or the network.
+      "functional/functional-parameters": ["error", { enforceParameterCount: false }],
       "functional/no-expression-statements": "off",
       "functional/no-return-void": "off",
       "@typescript-eslint/no-floating-promises": "off",

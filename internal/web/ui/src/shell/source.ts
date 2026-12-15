@@ -27,3 +27,6 @@ export const httpSource: Source = {
   graph: () => fetch("/api/graph").then(answerOf),
   trace: (entryPoint, url) => fetch(`/api/trace?${new URLSearchParams({ entrypoint: entryPoint, url }).toString()}`).then(answerOf),
 };
+
+/** Whether the answer is a success, as Response.ok for an HTTP one. */
+export const isOk = (answer: Answer): boolean => answer.status >= 200 && answer.status < 300;

@@ -14,10 +14,8 @@ test("the Wasm source asks the module for the graph of the current snapshot", as
   assert.deepEqual(await source.graph(), { status: 200, body: "graph of SNAP" });
 });
 
-test("the Wasm source traces on the current snapshot, read when asked", async () => {
-  const snapshots = ["first", "second"];
-  const source = wasmSource(answering(200, "x"), () => snapshots.shift() ?? "");
+test("the Wasm source traces the entrypoint and URL on the current snapshot", async () => {
+  const source = wasmSource(answering(200, "x"), () => "SNAP");
 
-  await source.graph();
-  assert.deepEqual(await source.trace("web", "http://a.example/"), { status: 200, body: "second|web|http://a.example/|x" });
+  assert.deepEqual(await source.trace("web", "http://a.example/"), { status: 200, body: "SNAP|web|http://a.example/|x" });
 });

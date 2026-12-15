@@ -18,6 +18,7 @@ import { chipList, classed, parentElement, textElement } from "./dom.ts";
 import { lightAndFocus } from "./drawing.ts";
 import type { Page } from "./page.ts";
 import { selectTab } from "./panes.ts";
+import { type Answer, isOk, type Source } from "./source.ts";
 import type { Ref } from "./state.ts";
 
 export const traceWayOnClick = (page: Page, state: Ref): void => {
@@ -76,12 +77,11 @@ export const traceOnSubmit = (page: Page, state: Ref): void => {
 // The latest trace wins: a host card can start one while another is on its
 // way, so a slower earlier answer, or one for a graph since replaced, is dropped.
 const trace = async (page: Page, state: Ref): Promise<void> => {
-  const query = new URLSearchParams({ entrypoint: chosenEntryPoint(page, state) ?? "", url: page.traceURL.value });
   const run = state.current.traceRun + 1;
   state.current = { ...state.current, traceRun: run };
   page.traceStatus.textContent = "Tracing…";
   page.traceButton.disabled = true;
-  const traced = await fetchTrace(`/api/trace?${query.toString()}`);
+  const traced = await fetchTrace(state.current.source, chosenEntryPoint(page, state) ?? "", page.traceURL.value);
   if (state.current.traceRun !== run) return;
   page.traceButton.disabled = false;
   const failure = typeof traced === "string";
@@ -91,14 +91,15 @@ const trace = async (page: Page, state: Ref): Promise<void> => {
 };
 
 // The trace, or why there is none; the console says more, for debugging.
-const fetchTrace = (url: string): Promise<TraceJSON | string> =>
-  fetch(url)
+const fetchTrace = (source: Source, entryPoint: string, url: string): Promise<TraceJSON | string> =>
+  source
+    .trace(entryPoint, url)
     .then(traceOrFailure)
     .catch((reason: unknown) => failed(String(reason), undefined));
 
-const traceOrFailure = async (response: Response): Promise<TraceJSON | string> => {
-  if (!response.ok) return failed(`HTTP ${String(response.status)}`, response.status);
-  return parseTraceJSON(await response.json()) ?? failed("unexpected shape of the trace JSON", undefined);
+const traceOrFailure = (answer: Answer): TraceJSON | string => {
+  if (!isOk(answer)) return failed(`HTTP ${String(answer.status)}`, answer.status);
+  return parseTraceJSON(JSON.parse(answer.body)) ?? failed("unexpected shape of the trace JSON", undefined);
 };
 
 const failed = (reason: string, status: number | undefined): string => {
