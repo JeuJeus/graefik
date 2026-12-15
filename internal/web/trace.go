@@ -1,7 +1,6 @@
 package web
 
 import (
-	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -26,17 +25,14 @@ func traceHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.D
 // that never echoes the input back.
 func writeTrace(w http.ResponseWriter, r *http.Request, logger *slog.Logger, routing graph.Routing, entryPoint, rawURL string) {
 	hops, err := trace.Request(routing, entryPoint, rawURL)
-	switch {
-	case errors.Is(err, trace.ErrUnknownEntryPoint):
-		http.Error(w, "unknown entrypoint", http.StatusBadRequest)
-	case errors.Is(err, trace.ErrURLTooLong):
-		http.Error(w, "URL too long", http.StatusBadRequest)
-	case errors.Is(err, trace.ErrInvalidURL):
-		http.Error(w, "invalid URL", http.StatusBadRequest)
-	case err != nil:
+	if status, message, isBadInput := response.TraceRefusal(err); isBadInput {
+		http.Error(w, message, status)
+		return
+	}
+	if err != nil {
 		logger.ErrorContext(r.Context(), "trace request", "error", err)
 		http.Error(w, "trace failed", http.StatusInternalServerError)
-	default:
-		writeJSON(w, r, logger, response.TraceOf(hops))
+		return
 	}
+	writeJSON(w, r, logger, response.TraceOf(hops))
 }

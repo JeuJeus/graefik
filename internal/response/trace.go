@@ -1,6 +1,9 @@
 package response
 
 import (
+	"errors"
+	"net/http"
+
 	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/trace"
@@ -48,4 +51,20 @@ func toHopResponse(h trace.Trace, _ int) hopResponse {
 // TraceOf is the JSON form of a trace's hops.
 func TraceOf(hops []trace.Trace) Trace {
 	return Trace{Hops: lo.Map(hops, toHopResponse)}
+}
+
+// TraceRefusal is the status and fixed message for a trace that failed on
+// bad input. It never echoes the input back. ok is false for any other error,
+// which is the server's to report.
+func TraceRefusal(err error) (status int, message string, ok bool) {
+	switch {
+	case errors.Is(err, trace.ErrUnknownEntryPoint):
+		return http.StatusBadRequest, "unknown entrypoint", true
+	case errors.Is(err, trace.ErrURLTooLong):
+		return http.StatusBadRequest, "URL too long", true
+	case errors.Is(err, trace.ErrInvalidURL):
+		return http.StatusBadRequest, "invalid URL", true
+	default:
+		return 0, "", false
+	}
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/response"
+	"github.com/JeuJeus/graefik/internal/trace"
 	"github.com/JeuJeus/graefik/internal/traefik/wire"
 )
 
@@ -60,4 +61,21 @@ func answered(body any) Answer {
 		return refused(http.StatusInternalServerError, "encoding failed")
 	}
 	return Answer{Status: http.StatusOK, Body: encoded.String()}
+}
+
+// Trace is where a request for rawURL on entryPoint ends up, as GET /api/trace
+// serves it.
+func Trace(snapshotText, entryPoint, rawURL string) Answer {
+	routing, refusal := decodeSnapshot(snapshotText)
+	if refusal != nil {
+		return *refusal
+	}
+	hops, err := trace.Request(routing, entryPoint, rawURL)
+	if status, message, isBadInput := response.TraceRefusal(err); isBadInput {
+		return refused(status, message)
+	}
+	if err != nil {
+		return refused(http.StatusInternalServerError, "trace failed")
+	}
+	return answered(response.TraceOf(hops))
 }
