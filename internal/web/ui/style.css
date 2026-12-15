@@ -312,6 +312,15 @@ kbd {
   display: none;
 }
 
+/* Beside the graph each pane scrolls on its own; the footer says the hints. */
+.sheet-body {
+  display: contents;
+}
+
+.sheet-body > .hints {
+  display: none;
+}
+
 /* Exposure: findings, then host cards with their ways in and gates. */
 #hidden-note {
   margin: 12px 0 0;
@@ -620,6 +629,26 @@ kbd {
 
   body > footer {
     display: none; /* the graph and the sheet keep its height */
+  }
+
+  /* The sheet scrolls as one, so the hints follow the open tab's content. */
+  .sheet-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .sheet-body > .pane {
+    flex: 1 0 auto;
+    overflow-y: visible;
+  }
+
+  .sheet-body > .hints {
+    display: flex;
+    padding: 10px 16px 16px;
+    border-top: 1px solid var(--line);
   }
 
   #panel {

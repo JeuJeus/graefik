@@ -1035,6 +1035,32 @@ test("the footer links the repository in a new tab, without handing it the page"
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
 
+// On a phone a footer would take the graph's room: the hints close the sheet instead, scrolling with it.
+(["Exposure", "Lanes", "Trace"] as const).forEach((tab) => {
+  test(`on a phone the hints end the sheet's ${tab} content, and no footer sits below the page`, async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await openWith(page, manyHosts);
+    await page.getByRole("tab", { name: tab }).click();
+
+    const sheetHints = page.locator("#panel .hints");
+    await expect(sheetHints.getByRole("listitem")).toHaveText(hints);
+    const content = await boxOf(page.getByRole("tabpanel"));
+    expect((await boxOf(sheetHints)).y, "after the tab's content").toBeGreaterThanOrEqual(content.y + content.height);
+    await sheetHints.scrollIntoViewIfNeeded();
+    await expect(sheetHints).toBeInViewport();
+    await expect(page.getByRole("contentinfo")).toBeHidden();
+  });
+});
+
+test("on a phone the hints come into view only at the end of a long tab", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, manyHosts);
+
+  const sheetHints = page.locator("#panel .hints");
+  await expect(sheetHints.getByRole("listitem")).toHaveText(hints);
+  await expect(sheetHints).not.toBeInViewport();
+});
+
 // On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
 test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
