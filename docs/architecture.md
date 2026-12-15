@@ -265,7 +265,7 @@ internal/traefik/            adapter: read-only Traefik API client
 internal/traefik/wire/       pure: the Traefik API's JSON (field allowlists, conversion to the graph model), no net/http
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
-website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages
+website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages; with the live demo built from the UI and the Wasm module (docs/wasm-demo.md)
 ```
 
 The UI reads through a source seam (`shell/source.ts`): HTTP (`/api`, the

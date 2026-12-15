@@ -8,6 +8,8 @@ Graefik runs as a container next to Traefik, in the same Docker network, with Tr
 
 ## Docs
 
+- [Live demo](https://graefik.de/demo.html): the real UI in the browser on sample data or a snapshot from `graefik export-snapshot`; runs locally in the page via WebAssembly, no Traefik needed
+
 - [README](https://raw.githubusercontent.com/JeuJeus/graefik/main/README.md): quick start, configuration, JSON API, development
 - [Threat model](https://raw.githubusercontent.com/JeuJeus/graefik/main/docs/threat-model.md): what Graefik protects, and what it leaves to the deployment
 
