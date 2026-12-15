@@ -45,9 +45,12 @@ func TestUI_IndexPageShowsNameAndFavicon(t *testing.T) {
 	body := get(t, handler, "/").Body.String()
 
 	for name, want := range map[string]string{
-		"title":        "<title>Graefik</title>",
-		"heading":      "<h1>Graefik</h1>",
-		"favicon link": `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`,
+		"title":              "<title>Graefik</title>",
+		"heading":            "<h1>Graefik</h1>",
+		"favicon link":       `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`,
+		"manifest link":      `<link rel="manifest" href="/ui/manifest.webmanifest">`,
+		"light theme colour": `<meta name="theme-color" content="#f8fafb" media="(prefers-color-scheme: light)">`,
+		"dark theme colour":  `<meta name="theme-color" content="#1a2129" media="(prefers-color-scheme: dark)">`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("index page has no %s: %s", name, want)
