@@ -133,25 +133,24 @@ test("a graph with thousands of routers is laid out in columns within a second",
   assert.ok(performance.now() - start < 1000, "layout took a second or more");
 });
 
-// Pushing the later one down would leave it below its rows, and the next ones further still.
-test("services that want the same place share it, one just above it and one just below", () => {
-  const around: GraphJSON = {
-    nodes: [entrypoint("web"), ...["a", "b", "c"].map(router), service("middle"), service("shared")],
-    edges: [
-      ...["a", "b", "c"].map((name) => edge("entrypoint:web", `router:${name}`)),
-      edge("router:a", "service:shared"),
-      edge("router:b", "service:middle"),
-      edge("router:c", "service:shared"),
-    ],
-    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:a", "router:b", "router:c"] }],
+// Both average to c's row. Only "middle" loses by moving: far's rows lie above and below,
+// so anywhere between them its links are as long in sum. Pushed down, or sharing the place
+// half each, "middle" would leave its row.
+test("of services that crowd each other, the one that loses most by moving keeps its place", () => {
+  const routers = ["a", "b", "c", "d", "e"];
+  const uses = (name: string, target: string): EdgeJSON => edge(`router:${name}`, `service:${target}`);
+  const crowded: GraphJSON = {
+    nodes: [entrypoint("web"), ...routers.map(router), service("far"), service("middle")],
+    edges: [...routers.map((name) => edge("entrypoint:web", `router:${name}`)), uses("a", "far"), uses("e", "far"), uses("c", "middle")],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: routers.map((name) => `router:${name}`) }],
   };
 
-  const placed = columns(around);
-  const [middle, shared, b] = [boxOf(placed, "service:middle"), boxOf(placed, "service:shared"), placed.rows[1]?.box];
-  assert.ok(b);
+  const placed = columns(crowded);
+  const c = placed.rows[2]?.box;
+  assert.ok(c);
 
-  assert.equal(centreY(middle) + centreY(shared), 2 * centreY(b));
-  assert.equal(overlaps([middle, shared]), false);
+  assert.equal(centreY(boxOf(placed, "service:middle")), centreY(c));
+  assert.equal(overlaps(placed.services.map((item) => item.box)), false);
 });
 
 // An entrypoint box is taller than a row: one per row would push the next ones ever further down.
