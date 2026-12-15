@@ -75,7 +75,7 @@ test.describe("without JavaScript", () => {
 
 test("the embedded demo leaves the wheel to the page until it is clicked", async ({ page }) => {
   await page.goto("/");
-  const cover = page.getByRole("button", { name: "Click to use the live demo" });
+  const cover = page.getByRole("button", { name: "Try it live" });
   await expect(cover).toBeVisible();
 
   await cover.hover();
@@ -158,4 +158,30 @@ test("Demo in the navigation scrolls to the embedded demo on the page", async ({
 
   await expect(page).toHaveURL(/#demo$/);
   await expect(page.locator("#demo iframe.hero-demo")).toBeInViewport();
+});
+
+test("the site's theme toggle switches the embedded demo too", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const demo = page.frameLocator("iframe.hero-demo");
+  await expect(demo.locator("#status")).toHaveText(/reachable/);
+
+  await page.locator("#theme-toggle").click();
+
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(demo.locator("#theme-name")).toHaveText("dark");
+});
+
+test("the demo's theme button switches the site around it too", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const demo = page.frameLocator("iframe.hero-demo");
+  await expect(demo.locator("#status")).toHaveText(/reachable/);
+  await page.getByRole("button", { name: "Try it live" }).click();
+
+  await demo.getByRole("button", { name: "Theme: system" }).click(); // system → light
+  await demo.getByRole("button", { name: "Theme: light" }).click(); // light → dark
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-pressed", "true");
 });
