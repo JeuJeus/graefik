@@ -241,6 +241,20 @@ const holdModule = async (page: Page): Promise<PromiseWithResolvers<void>> => {
   return held;
 };
 
+test("the demo page settles even when the graph was drawn before its script ran", async ({ page }) => {
+  const statusShown: PromiseWithResolvers<void> = Promise.withResolvers();
+  await page.route("**/demo.js", async (route) => {
+    await statusShown.promise;
+    await route.continue();
+  });
+  await page.goto("/demo.html", { waitUntil: "commit" });
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+
+  statusShown.resolve();
+
+  await expect(page.getByRole("status").filter({ hasText: "Loading the demo" })).toBeHidden();
+});
+
 test("the demo page shows a loading indicator until the graph is drawn", async ({ page }) => {
   const held = await holdModule(page);
   await page.goto("/demo.html");
