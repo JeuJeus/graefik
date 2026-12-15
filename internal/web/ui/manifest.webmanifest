@@ -1,0 +1,15 @@
+{
+  "name": "Graefik",
+  "short_name": "Graefik",
+  "description": "Traefik routing as a graph: entrypoints, routers, middlewares and services.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1a2129",
+  "theme_color": "#1a2129",
+  "icons": [
+    {"src": "/ui/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/ui/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/ui/favicon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
