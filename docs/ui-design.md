@@ -173,9 +173,9 @@ many whole middlewares as fit, then ", +N"; its accessible name lists them all.
 
 ## Lanes tab
 
-One list per entrypoint, in the order Traefik tries the routers (plain,
-then TLS, each route noting TLS), with priority, rule and chips. Notes say
-where the order is undefined (same priority) or rests only on the assumed
+One list per entrypoint (by zone, then name), in the order Traefik tries
+the routers (plain, then TLS, each route noting TLS), with priority, rule
+and chips. Notes say where the order is undefined (same priority) or rests only on the assumed
 provider precedence. An entrypoint that redirects everything has a lane too,
 saying where first ("Redirects everything to web"); disabled routers come
 last, under a "Disabled" heading.
