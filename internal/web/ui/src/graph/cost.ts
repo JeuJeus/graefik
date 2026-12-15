@@ -2,7 +2,7 @@
 // that run far up or down.
 import type { GraphJSON } from "../model/graph.ts";
 import type { Columns } from "./columns.ts";
-import type { Box } from "./viewport.ts";
+import { centreY } from "./viewport.ts";
 
 /** A line between two neighbouring columns: the y where it leaves and where it arrives. */
 export type Link = { readonly from: number; readonly to: number };
@@ -51,8 +51,6 @@ const countAtMost = (ascending: readonly number[], value: number, { low, high }:
 
 // The links the graph draws as curves: entrypoint to root row, row to service.
 export const layoutCost = (graph: GraphJSON, placed: Columns): Cost => costOf([entryPointLinks(placed), serviceLinks(graph, placed)]);
-
-const centreY = (box: Box): number => box.y + box.height / 2;
 
 const entryPointLinks = (placed: Columns): readonly Link[] => {
   const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, centreY(item.box)]));

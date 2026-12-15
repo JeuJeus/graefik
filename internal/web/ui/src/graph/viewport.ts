@@ -5,6 +5,9 @@ export type Box = { readonly x: number; readonly y: number; readonly width: numb
 export type Point = { readonly x: number; readonly y: number };
 export type Size = { readonly width: number; readonly height: number };
 
+/** Where a box's middle is, top to bottom. */
+export const centreY = (box: Box): number => box.y + box.height / 2;
+
 const padding = 40;
 // Beyond this, nodes and labels would be blown up.
 const maxScale = 1.5;

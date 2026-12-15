@@ -1,12 +1,13 @@
 // Pure: the graph's three columns: entrypoints, router rows, services. Rows
 // stack in the middle; entrypoints and services sit next to the rows they
 // connect to, spread apart where they would overlap.
+import { isRedirecting } from "../model/entrypoints.ts";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { type Block, type Row, rowBlocks, rowKey } from "../model/rows.ts";
 import { type Cost, layoutCost } from "./cost.ts";
 import { untangled } from "./order.ts";
 import { stacked } from "./stack.ts";
-import type { Box } from "./viewport.ts";
+import { type Box, centreY } from "./viewport.ts";
 
 // A row's id is its rowKey; an entrypoint's or service's, its node id.
 export type Placed = { readonly id: string; readonly box: Box };
@@ -93,8 +94,6 @@ const placeRow = (row: Row, index: number): PlacedRow => {
   };
 };
 
-const centreY = (box: Box): number => box.y + box.height / 2;
-
 const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 // Where a box would like to be: a top for each of its links, none if it
@@ -113,9 +112,6 @@ const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): re
   });
   return placedColumn(wishes, entryPointStack, bottomOf(placedRows));
 };
-
-// Redirects everything to another entrypoint, drawn as a line between them.
-const isRedirecting = (node: NodeJSON): boolean => (node.redirectTo ?? "") !== "";
 
 // An entrypoint without rows of its own redirects everything: above its target.
 const redirectTops = (node: NodeJSON, own: ReadonlyMap<string, readonly number[]>): readonly number[] => {

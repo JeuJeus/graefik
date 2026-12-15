@@ -4,7 +4,7 @@
 import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
 import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
-import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
+import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
@@ -142,8 +142,6 @@ const middlewaresOf = (node: NodeJSON, box: Box, graph: GraphJSON): string => {
   const characters = Math.floor((box.width - 2 * 8) / characterWidths.sub);
   return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, graph) : namesWithin(names, characters);
 };
-
-const isRedirecting = (node: NodeJSON): boolean => node.redirectTo !== undefined && node.redirectTo !== "";
 
 const fullMiddlewaresOf = (node: NodeJSON, graph: GraphJSON): string => {
   if (isRedirecting(node)) return `redirect to ${nameOfNode(graph, node.redirectTo ?? "")}`;
