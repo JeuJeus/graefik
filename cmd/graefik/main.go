@@ -23,7 +23,8 @@ import (
 )
 
 // version is what the binary was built as: the release build sets the tag
-// (-ldflags "-X main.version=v1.2.3"); any other build is dev.
+// (-ldflags "-X main.version=v1.2.3"); any other build is dev. A var, not a
+// const, only because -X can set nothing else; nothing assigns it at run time.
 var version = "dev"
 
 // graphFetchTimeout bounds one GET /api/graph, all Traefik pages included.
