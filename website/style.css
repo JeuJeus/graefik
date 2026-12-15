@@ -156,20 +156,30 @@ p { margin: 0 0 1rem; }
 .demo-embed { position: relative; }
 /* Until clicked, the cover takes the wheel and touches, so the page scrolls. */
 .demo-cover {
-  position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-  padding: 0 0 1.5rem; border: 0; border-radius: var(--radius); background: transparent; cursor: pointer;
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius); cursor: pointer;
+  background: color-mix(in srgb, var(--ground) 45%, transparent); backdrop-filter: blur(1.5px);
+  transition: background 0.15s;
 }
 .demo-cover span {
-  padding: 0.5rem 1rem; border-radius: 999px; background: var(--ink); color: var(--paper);
-  font: inherit; font-weight: 600; box-shadow: 0 0.5rem 1.5rem -0.5rem rgb(0 0 0 / 0.5);
+  display: inline-flex; align-items: center; gap: 0.75rem; padding: 1rem 1.75rem;
+  border-radius: 999px; background: var(--focus); color: var(--paper);
+  font: inherit; font-size: 1.25rem; font-weight: 700;
+  box-shadow: 0 1rem 2.5rem -0.75rem rgb(0 0 0 / 0.6); transition: transform 0.15s;
 }
-.demo-cover:hover span, .demo-cover:focus-visible span { outline: 2px solid var(--paper); outline-offset: 2px; }
+.demo-cover span::before { content: "\25B6" / ""; font-size: 0.875em; }
+.demo-cover:hover { background: color-mix(in srgb, var(--ground) 25%, transparent); }
+.demo-cover:hover span, .demo-cover:focus-visible span { transform: scale(1.05); }
+.demo-cover:focus-visible span { outline: 3px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .demo-cover, .demo-cover span { transition: none; } }
 .hero-demo {
   display: block; width: 100%; height: min(80vh, 46rem);
   border: 2px solid var(--muted); border-radius: var(--radius);
-  box-shadow: 0 2rem 4rem -2rem rgb(0 0 0 / 0.5);
+  box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4);
 }
-.hero-shot img { box-shadow: 0 2rem 4rem -2rem rgb(0 0 0 / 0.5); }
+.hero-shot img { box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4); }
+/* Below the shadow, so the caption stays clear of it. */
+.hero-shot figcaption { margin-top: 1.25rem; }
 
 .showcase { display: grid; gap: 2.5rem; }
 .devices { display: grid; grid-template-columns: 3fr 1fr; gap: 1.5rem; align-items: end; }
