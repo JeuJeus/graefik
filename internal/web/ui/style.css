@@ -39,11 +39,11 @@ header h1::before {
   background: url("favicon.svg") center / contain no-repeat;
 }
 
-/* The status takes the room left and wraps within it, so the controls stay
-   on the title's line on a desktop. Its share is in ch, so it widens with a
-   wider font and keeps to two lines whichever font the system has. */
+/* The status takes the room the controls leave and wraps within it, in as
+   many lines as its text needs, so the controls stay on the title's line
+   whichever font the system has. */
 #status {
-  flex: 1 1 40ch;
+  flex: 1 1 24ch;
   margin: 0;
   font-size: 13px;
   color: var(--muted);
@@ -118,13 +118,14 @@ kbd {
   font: 600 12px/1 var(--mono);
 }
 
-/* Phones: title and status, then the search, then the buttons, each a line;
-   the buttons a little closer and the theme button naming only the theme,
-   so they fit one. */
-@media (pointer: coarse), (max-width: 640px) {
+/* Tablets and phones: the buttons a little closer and shortened to what they
+   do (Findings, the theme's name), so the title, status, search and buttons
+   still fit one row from about 768px; the search starts small. 1000px is
+   about where the full labels stop fitting beside the status. */
+@media (pointer: coarse), (max-width: 1000px) {
   header {
     padding: 8px 12px;
-    column-gap: 8px;
+    gap: 8px;
   }
 
   header button {
@@ -136,10 +137,6 @@ kbd {
     font-size: inherit;
   }
 
-  #status {
-    flex: initial;
-  }
-
   .wide-only {
     display: none;
   }
@@ -148,13 +145,56 @@ kbd {
     text-transform: capitalize;
   }
 
-  .search {
-    flex-basis: 100%;
-    max-width: none;
+  /* The alarm moves to the next line whole, never breaking inside. */
+  #status strong {
+    white-space: nowrap;
   }
 
+  .search {
+    flex-basis: 5rem;
+  }
+
+  /* Only the key stays visible; the word stays for assistive technology, as .sr-only. */
+  .keys-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Phones: the title and the status are one row, the search and the buttons
+   the other. The status leaves the title only its room, so the search
+   cannot fit beside them and wraps. */
+@media (max-width: 767px) {
+  header {
+    padding: 10px 16px;
+    gap: 6px;
+  }
+
+  header h1 {
+    gap: 8px;
+    margin-right: 6px;
+  }
+
+  header button,
   .search input {
-    width: 100%;
+    font-size: 14px;
+  }
+
+  header button {
+    padding: 4px;
+  }
+
+  #status {
+    flex-basis: calc(100% - 8rem);
+  }
+
+  .search {
+    flex-basis: 3rem;
+    max-width: none;
   }
 }
 
