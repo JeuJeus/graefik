@@ -7,8 +7,10 @@
 body { grid-template-rows: auto auto minmax(0, 1fr); }
 #snapshot-open { display: none; } /* the bar's Load JSON opens the dialog instead */
 #demo-bar {
-  --chrome-strip: color-mix(in srgb, var(--line) 72%, var(--ink));
-  --chrome-bar: color-mix(in srgb, var(--line) 55%, var(--paper));
+  /* Light: towards ink, darker than the page. Dark: towards black, darker
+     still, so the chrome never lights up above a dark page. */
+  --chrome-strip: light-dark(color-mix(in srgb, var(--line) 72%, var(--ink)), color-mix(in srgb, var(--ground) 55%, black));
+  --chrome-bar: light-dark(color-mix(in srgb, var(--line) 55%, var(--paper)), color-mix(in srgb, var(--paper) 70%, black));
   position: relative; z-index: 1; min-width: 0; color: var(--ink); /* min-width: the cut caption must not widen the page */
   font: 12px system-ui, sans-serif;
   box-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.35);
@@ -17,7 +19,7 @@ body { grid-template-rows: auto auto minmax(0, 1fr); }
   display: flex; align-items: flex-end; gap: 4px; padding: 7px 12px 0; background: var(--chrome-strip);
 }
 .demo-dots { display: flex; gap: 6px; align-self: center; margin-right: 10px; }
-.demo-dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--chrome-bar); }
+.demo-dots i { width: 11px; height: 11px; border-radius: 50%; background: light-dark(var(--chrome-bar), var(--line)); }
 .demo-tab {
   display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px;
   border-radius: 8px 8px 0 0; background: var(--chrome-bar); font-weight: 600;
