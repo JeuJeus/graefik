@@ -162,6 +162,20 @@ func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
 	t.Run("runs as a non-root user", checkNonRootImage)
 }
 
+// A VERSION that holds more than a release tag would put its rest into
+// -ldflags as further linker flags; the build must refuse it.
+func TestImage_BuildRefusesAVersionThatAddsLinkerFlags(t *testing.T) {
+	if os.Getenv("GRAEFIK_E2E_IMAGE") != "1" {
+		t.Skip("set GRAEFIK_E2E_IMAGE=1 to build and test the Docker image")
+	}
+	for _, version := range []string{"v1.0.0 -X main.version=x", "v1.0.0\n-X main.version=x", "dev\n"} {
+		build := exec.CommandContext(t.Context(), "docker", "build", "-q", "--target", "build", "--build-arg", "VERSION="+version, "..")
+		if out, err := build.CombinedOutput(); err == nil {
+			t.Errorf("VERSION %q: build succeeded, want it refused\n%s", version, out)
+		}
+	}
+}
+
 func checkServesGraph(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
 		var routingGraph graphJSON
