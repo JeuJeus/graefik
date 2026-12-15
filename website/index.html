@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-ByaxUk1DmluP8WX9ZxLmDYbm+keQu+dz6TWizwtZ5Io='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-n8GEZXwlzsW1tT8Xcbs/AUpYD9SftbihmdhSoaZRkRQ='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Graefik: your Traefik routing as a live graph</title>
 <meta name="description" content="Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.">
@@ -58,18 +58,36 @@
       announce();
     });
     systemDark.addEventListener("change", announce);
+    // The embedded demo stores its theme under the same key: follow it there.
+    addEventListener("storage", (event) => {
+      if (event.key !== key) return;
+      if (isTheme(event.newValue)) root.dataset.theme = event.newValue;
+      else delete root.dataset.theme;
+      announce();
+    });
     announce();
     toggle.hidden = false;
   });
-  // The screenshot is the fallback: with WebAssembly the live demo takes its place.
-  if (typeof WebAssembly === "object") {
+  // The screenshot is the fallback: with WebAssembly and room for the app,
+  // the live demo takes its place. Until clicked, a cover leaves the wheel and
+  // touches to the page, since the app zooms on them.
+  if (typeof WebAssembly === "object" && matchMedia("(min-width: 48rem)").matches) {
     addEventListener("DOMContentLoaded", () => {
       const frame = document.createElement("iframe");
       frame.className = "hero-demo";
       frame.src = "demo.html";
       frame.title = "Live demo of Graefik on sample data";
-      frame.loading = "lazy";
-      document.querySelector(".hero-shot").replaceChildren(frame);
+      const label = document.createElement("span");
+      label.textContent = "Click to use the live demo";
+      const cover = document.createElement("button");
+      cover.type = "button";
+      cover.className = "demo-cover";
+      cover.append(label);
+      cover.addEventListener("click", () => { cover.remove(); frame.focus(); });
+      const embed = document.createElement("div");
+      embed.className = "demo-embed";
+      embed.append(frame, cover);
+      document.querySelector(".hero-shot .full-size").replaceWith(embed);
     });
   }
 })();
@@ -86,6 +104,7 @@
     </a>
     <nav aria-label="Sections">
       <ul>
+        <li><a href="demo.html">Demo</a></li>
         <li><a href="#tabs">Features</a></li>
         <li><a href="#start">Quick start</a></li>
         <li><a href="#security">Security</a></li>
@@ -101,7 +120,7 @@
 <main id="main">
   <section class="hero" id="top" aria-labelledby="pitch">
     <div class="wrap">
-      <p class="eyebrow">For Traefik v3 · read-only · open source</p>
+      <p class="eyebrow">For Traefik v3 · read-only · open source · try it live below</p>
       <h1 id="pitch">See your Traefik routing as one live graph.</h1>
       <p class="lede">
         Graefik draws entrypoint → router → middlewares → service, read-only from
@@ -111,11 +130,14 @@
       </p>
       <p class="actions">
         <a class="button primary" href="#start">Quick start</a>
+        <a class="button" href="demo.html">Try the live demo</a>
         <a class="button" href="https://github.com/JeuJeus/graefik">Source code on GitHub</a>
       </p>
       <figure class="shot hero-shot">
         <a class="full-size" href="img/desktop-darkmode-exposure.png"><img src="img/desktop-darkmode-exposure.png" width="3840" height="1968"
              alt="Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first"><span class="visually-hidden"> (full size)</span></a>
+        <figcaption>The real Graefik runs in your browser too, compiled to WebAssembly, on sample data instead of a Traefik.
+          <a href="demo.html">Open the live demo full screen ↗</a></figcaption>
       </figure>
     </div>
   </section>

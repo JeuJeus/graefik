@@ -182,8 +182,17 @@ func isWithinSite(href string) bool {
 	return !strings.Contains(href, "://") && (strings.HasPrefix(href, "#") || strings.Contains(href, ".html"))
 }
 
+// generatedPages are pages the deploy builds rather than copies from website/:
+// links may reach them, but not their sections, which this test can't see.
+var generatedPages = map[string]string{
+	"demo.html": "scripts/build-demo-page.mjs, from the UI's own page",
+}
+
 func unreachable(pages map[string]string, from, href string) string {
 	file, section, _ := strings.Cut(href, "#")
+	if _, generated := generatedPages[file]; generated {
+		return lo.Ternary(section == "", "", "a section of a generated page")
+	}
 	target, found := pages[lo.Ternary(file == "", from, file)]
 	switch {
 	case !found:

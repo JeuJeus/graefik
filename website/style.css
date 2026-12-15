@@ -153,6 +153,17 @@ p { margin: 0 0 1rem; }
 }
 .full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
+.demo-embed { position: relative; }
+/* Until clicked, the cover takes the wheel and touches, so the page scrolls. */
+.demo-cover {
+  position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+  padding: 0 0 1.5rem; border: 0; border-radius: var(--radius); background: transparent; cursor: pointer;
+}
+.demo-cover span {
+  padding: 0.5rem 1rem; border-radius: 999px; background: var(--ink); color: var(--paper);
+  font: inherit; font-weight: 600; box-shadow: 0 0.5rem 1.5rem -0.5rem rgb(0 0 0 / 0.5);
+}
+.demo-cover:hover span, .demo-cover:focus-visible span { outline: 2px solid var(--paper); outline-offset: 2px; }
 .hero-demo {
   display: block; width: 100%; height: min(80vh, 46rem);
   border: 2px solid var(--muted); border-radius: var(--radius);

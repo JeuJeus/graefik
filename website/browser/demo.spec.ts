@@ -72,3 +72,66 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 });
+
+test("the embedded demo leaves the wheel to the page until it is clicked", async ({ page }) => {
+  await page.goto("/");
+  const cover = page.getByRole("button", { name: "Click to use the live demo" });
+  await expect(cover).toBeVisible();
+
+  await cover.hover();
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+
+  await cover.click();
+  await expect(cover).toHaveCount(0);
+});
+
+test("the start page says the demo is the real application, and where to open it full screen", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.locator(".eyebrow")).toContainText("try it live");
+  await expect(page.locator(".hero .actions").getByRole("link", { name: "Try the live demo" })).toHaveAttribute("href", "demo.html");
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Demo" })).toHaveAttribute("href", "demo.html");
+  const caption = page.locator(".hero-shot figcaption");
+  await expect(caption).toContainText(/the real Graefik/i);
+  await expect(caption).toContainText("WebAssembly");
+  await expect(caption.getByRole("link", { name: /Open the live demo/ })).toHaveAttribute("href", "demo.html");
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the start page keeps the screenshot and offers the demo full screen", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(page.locator(".hero-shot img")).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(page.locator(".hero-shot figcaption").getByRole("link", { name: /Open the live demo/ })).toBeVisible();
+  });
+});
+
+test("the site's theme toggle switches the embedded demo too", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const demo = page.frameLocator("iframe.hero-demo");
+  await expect(demo.locator("#status")).toHaveText(/reachable/);
+
+  await page.locator("#theme-toggle").click();
+
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(demo.locator("#theme-name")).toHaveText("dark");
+});
+
+test("the demo's theme button switches the site around it too", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const demo = page.frameLocator("iframe.hero-demo");
+  await expect(demo.locator("#status")).toHaveText(/reachable/);
+  await page.getByRole("button", { name: "Click to use the live demo" }).click();
+
+  await demo.getByRole("button", { name: "Theme: system" }).click(); // system → light
+  await demo.getByRole("button", { name: "Theme: light" }).click(); // light → dark
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-pressed", "true");
+});

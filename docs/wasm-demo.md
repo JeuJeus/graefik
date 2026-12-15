@@ -167,8 +167,21 @@ flowchart LR
   there); Restore sample data reloads the page; the repository link opens in a
   new tab, since the start page's policy blocks navigating its frame.
 - The start page's script replaces the hero screenshot with a frame of the demo
-  when `WebAssembly` exists; without JavaScript or WebAssembly the screenshot
-  stays. The README links to the live demo, the demo bar to the repository.
+  when `WebAssembly` exists and the screen is at least 48rem wide. Phones and
+  visitors without JavaScript or WebAssembly keep the screenshot; the caption
+  under it links to the demo full screen either way.
+- Until clicked, a cover over the frame ("Click to use the live demo") leaves
+  the wheel and touches to the page: the app zooms on them, and the frame fills
+  most of the screen, so scrolling past would otherwise zoom the graph.
+- Outside the frame the start page says what it is: the eyebrow ("try it live
+  below"), a "Try the live demo" button, a "Demo" item in the navigation, and
+  the caption ("The real Graefik runs in your browser too, compiled to
+  WebAssembly …"). The README links to the live demo, the demo bar to the
+  repository.
+- The site and the demo keep one theme. Both store it under `graefik-theme` on
+  the same origin, so they start alike, and each follows the other's changes
+  through the `storage` event (the site has light and dark, the app also
+  system, which the site shows as the system's theme).
 
 ```mermaid
 flowchart LR
