@@ -131,3 +131,24 @@ test("a graph with thousands of routers is laid out in columns within a second",
 
   assert.ok(performance.now() - start < 1000, "layout took a second or more");
 });
+
+// Pushing the later one down would leave it below its rows, and the next ones further still.
+test("services that want the same place share it, one just above it and one just below", () => {
+  const around: GraphJSON = {
+    nodes: [entrypoint("web"), ...["a", "b", "c"].map(router), service("middle"), service("shared")],
+    edges: [
+      ...["a", "b", "c"].map((name) => edge("entrypoint:web", `router:${name}`)),
+      edge("router:a", "service:shared"),
+      edge("router:b", "service:middle"),
+      edge("router:c", "service:shared"),
+    ],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: ["router:a", "router:b", "router:c"] }],
+  };
+
+  const placed = columns(around);
+  const [middle, shared, b] = [boxOf(placed, "service:middle"), boxOf(placed, "service:shared"), placed.rows[1]?.box];
+  assert.ok(b);
+
+  assert.equal(centreY(middle) + centreY(shared), 2 * centreY(b));
+  assert.equal(overlaps([middle, shared]), false);
+});
