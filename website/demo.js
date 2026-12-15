@@ -6,3 +6,5 @@ const sync = () => { load.disabled = open.hidden; };
 load.addEventListener("click", () => open.click());
 new MutationObserver(sync).observe(open, { attributes: true, attributeFilter: ["hidden"] });
 sync();
+// The sample is what the page starts with, so starting again restores it.
+document.getElementById("demo-restore").addEventListener("click", () => location.reload());

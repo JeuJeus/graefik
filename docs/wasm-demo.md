@@ -160,9 +160,12 @@ flowchart LR
   `index.html`, so the markup exists once. A `<meta name="graefik-wasm">`
   switches the UI to the module, a `<meta name="graefik-sample">` names the
   sample snapshot (`website/demo/sample.json`) it shows at once.
-- **"Load JSON" is in a labelled demo bar outside the app**, in a different
-  colour, so it is not mistaken for a feature of the product. It opens the
-  snapshot dialog of the UI; the app's own Snapshot button is hidden there.
+- **"Load JSON" is in a demo bar outside the app**, drawn like a browser's tab
+  strip, so it is not mistaken for a feature of the product. A caption says this
+  is the full application in WebAssembly on a stub of Traefik's API. Load JSON
+  opens the snapshot dialog of the UI (its own Snapshot button is hidden
+  there); Restore sample data reloads the page; the repository link opens in a
+  new tab, since the start page's policy blocks navigating its frame.
 - The start page's script replaces the hero screenshot with a frame of the demo
   when `WebAssembly` exists; without JavaScript or WebAssembly the screenshot
   stays. The README links to the live demo, the demo bar to the repository.
