@@ -126,3 +126,17 @@ test("the tablet and phone screenshots are equally tall, side by side", async ({
   expect(spread(boxes.map((box) => box.height))).toBeLessThanOrEqual(1);
   expect(spread(boxes.map((box) => box.top))).toBeLessThanOrEqual(1);
 });
+
+// The outline matches the navigation: Features holds the three questions,
+// their cards and the screenshots; the demo has a heading for screen readers.
+test("the start page's headings follow the navigation", async ({ page }) => {
+  await page.goto("/");
+
+  const features = page.locator("section#tabs");
+  await expect(features.getByRole("heading", { level: 2 })).toHaveText("Features");
+  await expect(features.getByRole("heading", { level: 3, name: /^Three questions/ })).toBeVisible();
+  await expect(features.getByRole("heading", { level: 4 })).toHaveText([/Exposure/, /Lanes/, /Trace/]);
+  await expect(features.getByRole("heading", { level: 3, name: "Screenshots" })).toHaveClass(/visually-hidden/);
+  await expect(features.locator(".devices")).toHaveCount(1);
+  await expect(page.locator("#demo").getByRole("heading", { level: 2, name: "Live demo" })).toHaveClass(/visually-hidden/);
+});

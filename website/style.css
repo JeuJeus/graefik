@@ -85,23 +85,19 @@ p { margin: 0 0 1rem; }
    middle of the viewport, and its link animates to "current" while the
    section crosses that line. Browsers without scroll-driven animations show
    no mark. Firefox needs a duration, and animation-timeline after the
-   animation shorthand. Screenshots belong to Features, hence two timelines. */
+   animation shorthand. */
 @supports (animation-timeline: view()) {
-  body { timeline-scope: --demo, --features, --screenshots, --start, --security, --imprint, --privacy; }
+  body { timeline-scope: --demo, --features, --start, --security, --imprint, --privacy; }
   #demo { view-timeline: --demo block; }
   #tabs { view-timeline: --features block; }
-  .showcase { view-timeline: --screenshots block; }
   #start { view-timeline: --start block; }
   #security { view-timeline: --security block; }
   #imprint { view-timeline: --imprint block; }
   #privacy-policy { view-timeline: --privacy block; }
-  :is(#demo, #tabs, .showcase, #start, #security, #imprint, #privacy-policy) { view-timeline-inset: 50% 50%; }
+  :is(#demo, #tabs, #start, #security, #imprint, #privacy-policy) { view-timeline-inset: 50% 50%; }
 
   .site-header nav a[href^="#"] { animation: nav-current 1ms linear; animation-timeline: none; }
-  .site-header nav a[href="#tabs"] {
-    animation: nav-current 1ms linear, nav-current 1ms linear;
-    animation-timeline: --features, --screenshots;
-  }
+  .site-header nav a[href="#tabs"] { animation-timeline: --features; }
   .site-header nav a[href="#demo"] { animation-timeline: --demo; }
   .site-header nav a[href="#start"] { animation-timeline: --start; }
   .site-header nav a[href="#security"] { animation-timeline: --security; }
@@ -170,7 +166,11 @@ p { margin: 0 0 1rem; }
 /* Below the shadow, so the caption stays clear of it. */
 .hero-shot figcaption { margin-top: 1.25rem; }
 
-.showcase { display: grid; gap: 2.5rem; }
+/* Features: the questions as a lead under the heading, the cards' own
+   headings one level down, then the screenshots. */
+.features-lead { max-width: var(--measure); font-size: clamp(1.125rem, 1.8vw, 1.375rem); margin: 0 0 1.25rem; }
+.cards h4 { font-size: 1.0625rem; line-height: 1.2; text-wrap: balance; margin: 0 0 0.5rem; }
+.showcase { display: grid; gap: 2.5rem; margin-top: clamp(2rem, 5vw, 3.5rem); }
 /* Side by side at one height, whatever their proportions: each screenshot
    grows by its width-to-height ratio, from its size in the HTML
    (page_test.go keeps the two in step). */
