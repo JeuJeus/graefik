@@ -268,6 +268,14 @@ internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; gene
 website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages
 ```
 
+The UI reads through a source seam (`shell/source.ts`): HTTP (`/api`, the
+binary's default) or the module. A page switches to the module with
+`<meta name="graefik-wasm" content="<module URL>">` and `wasm_exec.js` loaded
+before the UI; then a Snapshot dialog (paste or file) holds the text in the
+state and hands it to the module untouched. `npm run test:wasm` runs browser
+tests of that against `e2e/wasm/server.mjs`, which serves the binary's page and
+headers plus `'wasm-unsafe-eval'`, without Traefik or the Go server.
+
 `scripts/build-wasm.sh <dir>` builds the browser module (`GOOS=js GOARCH=wasm`,
 standard Go) and copies the toolchain's matching `wasm_exec.js` next to it;
 `scripts/test-wasm.sh` runs the core packages' tests under Node, with a minimal

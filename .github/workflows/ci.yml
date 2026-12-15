@@ -89,6 +89,11 @@ jobs:
         run: scripts/test-wasm.sh
       - name: The module builds
         run: scripts/build-wasm.sh "$RUNNER_TEMP/wasm"
+      - uses: ./.github/actions/prepare-ui
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+      - name: The UI answers from the module, in a browser
+        run: npm run test:wasm
 
   e2e:
     runs-on: ubuntu-latest
