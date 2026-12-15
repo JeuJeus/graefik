@@ -770,12 +770,13 @@ const traceOn = async (page: Page, entryPoint: string, url: string): Promise<voi
   await page.getByRole("button", { name: "Trace", exact: true }).click();
 };
 
-test("the Trace tab offers the graph's entrypoints", async ({ page }) => {
+// lan has no routers, so the graph draws it below web, though it comes first by name.
+test("the Trace tab offers the graph's entrypoints, top to bottom as drawn", async ({ page }) => {
   await openWith(page, { ...chain, nodes: [...chain.nodes, { id: "entrypoint:lan", kind: "entrypoint", name: "lan" }] });
 
   await page.getByRole("tab", { name: "Trace" }).click();
 
-  await expect(page.getByLabel("Entrypoint").locator("option")).toHaveText([/lan/, /web/]);
+  await expect(page.getByLabel("Entrypoint").locator("option")).toHaveText([/web/, /lan/]);
 });
 
 test("a trace that finds no router is shown as a warning, one stopped on purpose as a note", async ({ page }) => {
