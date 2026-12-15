@@ -994,7 +994,9 @@ test("on a wide screen the graph takes about two thirds, the panel the rest on i
   expect((await panel.boundingBox())?.x ?? 0, "panel right of the graph").toBeGreaterThanOrEqual(await widthOf(graph));
 });
 
-const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+type Box = { x: number; y: number; width: number; height: number };
+
+const boxOf = async (locator: Locator): Promise<Box> => {
   const box = await locator.boundingBox();
   expect(box, "not drawn").not.toBeNull();
   return box ?? { x: 0, y: 0, width: 0, height: 0 };
@@ -1018,9 +1020,22 @@ const projectLinks = [
   ["Report an issue", "https://github.com/JeuJeus/graefik/issues/new/choose"],
 ] as const;
 
+// A link out of the page: a new tab that gets neither the page nor its address.
+const expectOpensInNewTab = async (link: Locator, href: string): Promise<void> => {
+  await expect(link).toHaveAttribute("href", href);
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+};
+
+const expectProjectLinks = async (links: Locator): Promise<void> => {
+  await Promise.all(projectLinks.map(([name, href]) => expectOpensInNewTab(links.filter({ hasText: name }), href)));
+};
+
+// The page footer and the sheet's copy of it must say the same.
 const expectAbout = async (about: Locator): Promise<void> => {
   await expect(about.locator(".identity")).toHaveText(identity);
   await expect(about.getByRole("link")).toHaveText(projectLinks.map(([name]) => name));
+  await expectProjectLinks(about.getByRole("link"));
 };
 
 // What Graefik is and where to go, said once and quietly, without taking the graph's room.
@@ -1043,15 +1058,7 @@ test("from a tablet up, a footer below the graph and the panel names Graefik on 
 test("the footer's links open the source and a new issue in a new tab, without handing them the page", async ({ page }) => {
   await openWith(page, chain);
 
-  const links = page.getByRole("contentinfo").getByRole("link");
-  await Promise.all(
-    projectLinks.map(async ([name, href]) => {
-      const link = links.filter({ hasText: name });
-      await expect(link).toHaveAttribute("href", href);
-      await expect(link).toHaveAttribute("target", "_blank");
-      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    }),
-  );
+  await expectProjectLinks(page.getByRole("contentinfo").getByRole("link"));
 });
 
 test("a release version links to its release notes", async ({ page }) => {
@@ -1060,10 +1067,7 @@ test("a release version links to its release notes", async ({ page }) => {
 
   const footer = page.getByRole("contentinfo");
   await expect(footer.locator(".identity")).toHaveText("Graefik v1.2.3, not affiliated with Traefik Labs");
-  const release = footer.getByRole("link", { name: "v1.2.3" });
-  await expect(release).toHaveAttribute("href", "https://github.com/JeuJeus/graefik/releases/tag/v1.2.3");
-  await expect(release).toHaveAttribute("target", "_blank");
-  await expect(release).toHaveAttribute("rel", "noopener noreferrer");
+  await expectOpensInNewTab(footer.getByRole("link", { name: "v1.2.3" }), "https://github.com/JeuJeus/graefik/releases/tag/v1.2.3");
 });
 
 // On a phone a footer would take the graph's room: the same lines close the sheet instead, scrolling with it.
@@ -1093,7 +1097,7 @@ test("on a phone the footer's lines come into view only at the end of a long tab
 });
 
 // Where a line's text is, not its box: a block spans the width whatever its alignment.
-const textBoxOf = (line: Locator): Promise<{ x: number; y: number; width: number; height: number }> =>
+const textBoxOf = (line: Locator): Promise<Box> =>
   line.evaluate((node) => {
     const range = document.createRange();
     range.selectNodeContents(node);
