@@ -131,6 +131,7 @@ jobs:
           context: .
           load: true
           tags: graefik:e2e
+          build-args: VERSION=v0.0.0-e2e # as e2e/compose.yaml builds it, so compose hits this build
           cache-from: type=gha
       - name: Run the image hardened next to a real Traefik
         env:
@@ -145,6 +146,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: false
+          # The release's VERSION on a tag, so the release reuses this go build;
+          # otherwise the runner's build above, so amd64 reuses that one.
+          build-args: VERSION=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.0.0-e2e' }}
           cache-from: type=gha
           # All stages, so the release reuses npm ci and go build. Written only
           # from main and tags: branch pushes would evict main's cache.
