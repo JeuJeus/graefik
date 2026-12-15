@@ -36,10 +36,12 @@ const showFailure = () => {
   retry.hidden = false;
   retry.focus({ preventScroll: true });
 };
-const observer = new MutationObserver(() => {
+const settleIfAnswered = () => {
   const state = stateOf(status.textContent);
   if (state !== "loading") settle(state);
-});
+};
+const observer = new MutationObserver(settleIfAnswered);
 const timer = setTimeout(() => settle("failed"), LOAD_TIMEOUT_MS);
 observer.observe(status, { childList: true, characterData: true, subtree: true });
+settleIfAnswered(); // the module may have answered before this deferred script ran
 retry.addEventListener("click", () => location.reload());
