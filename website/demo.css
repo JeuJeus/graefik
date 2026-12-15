@@ -11,7 +11,10 @@ body { grid-template-rows: auto auto minmax(0, 1fr); }
   border-radius: 8px 8px 0 0; background: var(--paper); font-weight: 600;
 }
 /* The repository as a second, inactive tab: it opens in a tab of the real browser. */
-.demo-tab.other { background: transparent; color: var(--muted); font-weight: 400; text-decoration: none; }
+.demo-tab.other {
+  background: color-mix(in srgb, var(--paper) 45%, var(--line)); color: var(--muted);
+  border: 1px solid var(--muted); border-bottom: 0; font-weight: 400; text-decoration: none;
+}
 .demo-tab.other:hover, .demo-tab.other:focus-visible { background: var(--paper); color: var(--ink); }
 .demo-tab i { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
 #demo-bar p { flex: 1 1 18rem; margin: 0; padding-bottom: 6px; color: var(--muted); }
