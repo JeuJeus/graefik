@@ -80,7 +80,13 @@ flowchart LR
   of graefik. Its Load JSON opens the UI's snapshot dialog; Restore sample data
   reloads the page.
 - The start page frames the demo when the screen is at least 48rem wide and
-  WebAssembly is available; otherwise it keeps the screenshot.
+  WebAssembly is available; otherwise it keeps the screenshot. The frame is
+  created only after the page's `load` event, so the module does not compete
+  with the page. Until the demo has drawn its graph the screenshot stays, at the
+  demo's size so nothing jumps, under a loading indicator; the demo tells the
+  page by `postMessage` (same origin) when it is ready or failed. On failure
+  the indicator gives way to a message with the link to the full-screen demo.
+  The demo page on its own shows the same indicator over its page.
 - Site and demo share the stored theme (`graefik-theme`, same origin) and
   follow each other's changes through the `storage` event.
 

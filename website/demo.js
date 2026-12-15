@@ -21,6 +21,11 @@ const showState = () => {
   loading.hidden = state === "ready";
   document.getElementById("demo-loading-text").hidden = state === "failed";
   failed.hidden = state !== "failed";
+  tellStartPage(state);
+};
+// In the start page's frame: it swaps the screenshot for this page once it is ready.
+const tellStartPage = (state) => {
+  if (state !== "loading" && parent !== window) parent.postMessage(`graefik-demo-${state}`, location.origin);
 };
 new MutationObserver(showState).observe(status, { childList: true, characterData: true, subtree: true });
 showState();

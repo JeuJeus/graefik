@@ -226,26 +226,28 @@ test("the demo page carries its own Content Security Policy", async ({ page }) =
   await expect(policy).toHaveAttribute("content", /script-src 'self' 'wasm-unsafe-eval';.*connect-src 'self'/);
 });
 
+const hasLoaded = (): boolean => performance.getEntriesByType("navigation").some((entry) => (entry as PerformanceNavigationTiming).loadEventEnd > 0);
+
 const MODULE = "**/wasm/graefik.wasm";
 
 // Holds the module back until the test lets it through, so the page can be
 // looked at while it is still loading.
-const holdModule = async (page: Page): Promise<() => void> => {
-  const held = Promise.withResolvers<void>();
+const holdModule = async (page: Page): Promise<PromiseWithResolvers<void>> => {
+  const held: PromiseWithResolvers<void> = Promise.withResolvers();
   await page.route(MODULE, async (route) => {
     await held.promise;
     await route.continue();
   });
-  return held.resolve;
+  return held;
 };
 
 test("the demo page shows a loading indicator until the graph is drawn", async ({ page }) => {
-  const release = await holdModule(page);
+  const held = await holdModule(page);
   await page.goto("/demo.html");
   const indicator = page.getByRole("status").filter({ hasText: "Loading the demo" });
   await expect(indicator).toBeVisible();
 
-  release();
+  held.resolve();
 
   await expect(page.locator("#status")).toHaveText(/reachable/);
   await expect(indicator).toBeHidden();
@@ -257,4 +259,69 @@ test("the demo page says so when the module cannot be loaded, instead of loading
 
   await expect(page.getByRole("alert").filter({ hasText: "could not be loaded" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Loading the demo" })).toBeHidden();
+});
+
+test("the start page keeps the screenshot under a loading indicator until the demo has drawn its graph", async ({ page }) => {
+  const held = await holdModule(page);
+  await page.goto("/");
+  const stage = page.locator(".hero-shot");
+  const indicator = stage.getByRole("status").filter({ hasText: "Loading the live demo" });
+  await expect(indicator).toBeVisible();
+  await expect(stage.locator("img")).toBeVisible();
+  await expect(page.locator("iframe.hero-demo")).toBeHidden();
+
+  held.resolve();
+
+  await expect(page.frameLocator("iframe.hero-demo").locator("#status")).toHaveText(/reachable/);
+  await expect(page.locator("iframe.hero-demo")).toBeVisible();
+  await expect(indicator).toBeHidden();
+  await expect(stage.locator("img")).toHaveCount(0);
+});
+
+test("the start page keeps the screenshot and offers the demo full screen when the module cannot be loaded", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/");
+
+  const failure = page.locator(".hero-shot").getByRole("alert");
+  await expect(failure).toContainText("could not be loaded");
+  await expect(failure.getByRole("link", { name: /full screen/ })).toHaveAttribute("href", "demo.html");
+  await expect(page.locator(".hero-shot img")).toBeVisible();
+  await expect(page.locator(".hero-shot").getByRole("status")).toBeHidden();
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+test("the demo's module is requested only after the start page has loaded", async ({ page }) => {
+  const pageWasLoaded = Promise.withResolvers<boolean>();
+  await page.route(MODULE, async (route) => {
+    pageWasLoaded.resolve(await page.evaluate(hasLoaded));
+    await route.continue();
+  });
+
+  await page.goto("/");
+
+  expect(await pageWasLoaded.promise).toBe(true);
+});
+
+test("the demo takes the screenshot's place at the same size, so the page does not jump", async ({ page }) => {
+  const held = await holdModule(page);
+  await page.goto("/");
+  const stage = page.locator(".demo-stage");
+  await expect(stage.getByRole("status")).toBeVisible();
+  const before = await stage.boundingBox();
+  const below = page.locator("#tabs");
+  const positionBefore = await below.boundingBox();
+
+  held.resolve();
+  await expect(page.locator("iframe.hero-demo")).toBeVisible();
+
+  expect(await stage.boundingBox()).toEqual(before);
+  expect(await below.boundingBox()).toEqual(positionBefore);
+});
+
+test("the loading indicator stands still for visitors who prefer reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await holdModule(page);
+  await page.goto("/");
+
+  await expect(page.locator(".demo-spinner")).toHaveCSS("animation-name", "none");
 });
