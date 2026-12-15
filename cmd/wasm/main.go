@@ -6,10 +6,10 @@
 package main
 
 import (
-	"net/http"
 	"syscall/js"
 
 	"github.com/JeuJeus/graefik/internal/browser"
+	"github.com/JeuJeus/graefik/internal/response"
 )
 
 func main() {
@@ -56,7 +56,7 @@ func stringArguments(args []js.Value, count int) ([]string, bool) {
 }
 
 func invalidCall() browser.Answer {
-	return browser.Answer{Status: http.StatusBadRequest, Body: "invalid call\n"}
+	return browser.Answer{Status: response.StatusBadRequest, Body: "invalid call\n"}
 }
 
 func toJS(answer browser.Answer) any {

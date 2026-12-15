@@ -6,13 +6,19 @@ package browser
 import (
 	"encoding/json"
 	"errors"
-	"net/http"
 	"strings"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/response"
 	"github.com/JeuJeus/graefik/internal/trace"
 	"github.com/JeuJeus/graefik/internal/traefik/wire"
+)
+
+// HTTP statuses, spelled out because net/http would add about 2 MB to the module.
+const (
+	statusOK                    = 200
+	statusRequestEntityTooLarge = 413
+	statusInternalServerError   = 500
 )
 
 // Answer is what the HTTP adapter would have answered: a status and a body.
@@ -29,7 +35,7 @@ func Graph(snapshotText string) Answer {
 	}
 	routingGraph, err := graph.Build(routing)
 	if err != nil {
-		return refused(http.StatusBadRequest, "invalid snapshot")
+		return refused(response.StatusBadRequest, "invalid snapshot")
 	}
 	return answered(response.GraphOf(routingGraph))
 }
@@ -40,10 +46,10 @@ func decodeSnapshot(snapshotText string) (graph.Routing, *Answer) {
 	routing, err := wire.DecodeSnapshot(strings.NewReader(snapshotText))
 	switch {
 	case errors.Is(err, wire.ErrSnapshotTooLarge):
-		refusal := refused(http.StatusRequestEntityTooLarge, "snapshot too large")
+		refusal := refused(statusRequestEntityTooLarge, "snapshot too large")
 		return graph.Routing{}, &refusal
 	case err != nil:
-		refusal := refused(http.StatusBadRequest, "invalid snapshot")
+		refusal := refused(response.StatusBadRequest, "invalid snapshot")
 		return graph.Routing{}, &refusal
 	}
 	return routing, nil
@@ -58,9 +64,9 @@ func refused(status int, message string) Answer {
 func answered(body any) Answer {
 	var encoded strings.Builder
 	if err := json.NewEncoder(&encoded).Encode(body); err != nil {
-		return refused(http.StatusInternalServerError, "encoding failed")
+		return refused(statusInternalServerError, "encoding failed")
 	}
-	return Answer{Status: http.StatusOK, Body: encoded.String()}
+	return Answer{Status: statusOK, Body: encoded.String()}
 }
 
 // Trace is where a request for rawURL on entryPoint ends up, as GET /api/trace
@@ -75,7 +81,7 @@ func Trace(snapshotText, entryPoint, rawURL string) Answer {
 		return refused(status, message)
 	}
 	if err != nil {
-		return refused(http.StatusInternalServerError, "trace failed")
+		return refused(statusInternalServerError, "trace failed")
 	}
 	return answered(response.TraceOf(hops))
 }

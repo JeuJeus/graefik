@@ -2,7 +2,6 @@ package response
 
 import (
 	"errors"
-	"net/http"
 
 	"github.com/samber/lo"
 
@@ -53,17 +52,21 @@ func TraceOf(hops []trace.Trace) Trace {
 	return Trace{Hops: lo.Map(hops, toHopResponse)}
 }
 
+// StatusBadRequest is HTTP's 400, spelled out so that nothing here imports
+// net/http, which the browser build cannot afford.
+const StatusBadRequest = 400
+
 // TraceRefusal is the status and fixed message for a trace that failed on
 // bad input. It never echoes the input back. ok is false for any other error,
 // which is the server's to report.
 func TraceRefusal(err error) (status int, message string, ok bool) {
 	switch {
 	case errors.Is(err, trace.ErrUnknownEntryPoint):
-		return http.StatusBadRequest, "unknown entrypoint", true
+		return StatusBadRequest, "unknown entrypoint", true
 	case errors.Is(err, trace.ErrURLTooLong):
-		return http.StatusBadRequest, "URL too long", true
+		return StatusBadRequest, "URL too long", true
 	case errors.Is(err, trace.ErrInvalidURL):
-		return http.StatusBadRequest, "invalid URL", true
+		return StatusBadRequest, "invalid URL", true
 	default:
 		return 0, "", false
 	}
