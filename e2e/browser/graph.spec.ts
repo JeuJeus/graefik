@@ -1367,35 +1367,53 @@ test("on a phone the header's buttons share one line, the theme button naming on
   expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
 });
 
-const middlesOf = (elements: Locator): Promise<readonly number[]> =>
-  elements.evaluateAll((all) =>
-    all.map((element) => {
-      const box = element.getBoundingClientRect();
-      return Math.round(box.top + box.height / 2);
-    }),
-  );
-
-// On a desktop the header is one bar: title, status, search and buttons side by side.
-[1100, 1400].forEach((width) => {
-  test(`at ${String(width)}px the header keeps everything on one line`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await openLoaded(page);
-
-    const middles = await middlesOf(page.locator("header > :visible"));
-    expect(Math.max(...middles) - Math.min(...middles), `vertical middles ${middles.join(" ")}`).toBeLessThanOrEqual(2);
+// The rows an element's children are laid out in: boxes that overlap vertically share one.
+const rowsOf = (elements: Locator): Promise<number> =>
+  elements.evaluateAll((all) => {
+    const boxes = all.map((element) => element.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return boxes.reduce(
+      (state, box) => (box.top < state.bottom ? { rows: state.rows, bottom: Math.max(state.bottom, box.bottom) } : { rows: state.rows + 1, bottom: box.bottom }),
+      { rows: 0, bottom: -Infinity },
+    ).rows;
   });
-});
 
-// Between phone and desktop the header wraps as a whole rather than squeezing
-// its parts: no button breaks its label, the status keeps to two lines.
-[800, 1024].forEach((width) => {
-  test(`at ${String(width)}px the header wraps without breaking a label`, async ({ page }) => {
+const hasNothingRunningOff = (element: Locator): Promise<boolean> =>
+  element.evaluate((node) => node.scrollWidth <= node.clientWidth);
+
+// From a tablet up the header is one bar: title, status, search and buttons
+// side by side, no label broken, the status within two lines.
+[768, 900, 1024, 1100, 1400].forEach((width) => {
+  test(`at ${String(width)}px the header is one row without breaking a label`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
 
+    expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(1);
     expect(new Set(await heightsOf(page.locator("header button:visible"))).size, "buttons of one height").toBe(1);
     expect(await linesOf(page.locator("#status")), "status lines").toBeLessThanOrEqual(2);
-    expect(await page.locator("header").evaluate((node) => node.scrollWidth <= node.clientWidth), "nothing runs off").toBe(true);
+    expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
+  });
+});
+
+// On a phone (touch, so the help button reads Legend) the title with the
+// status is one row, the search and buttons the other.
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  [390, 412].forEach((width) => {
+    test(`at ${String(width)}px the header takes two rows`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openLoaded(page);
+
+      expect(await rowsOf(page.locator("header > :visible")), "header rows").toBeLessThanOrEqual(2);
+      expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
+    });
+
+    test(`at ${String(width)}px the red part of the status stays on one line`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openLoaded(page);
+
+      expect(await linesOf(page.locator("#status strong")), "lines of the red part").toBe(1);
+    });
   });
 });
 

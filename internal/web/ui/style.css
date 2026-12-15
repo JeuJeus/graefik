@@ -118,13 +118,13 @@ kbd {
   font: 600 12px/1 var(--mono);
 }
 
-/* Phones: title and status, then the search, then the buttons, each a line;
-   the buttons a little closer and the theme button naming only the theme,
-   so they fit one. */
-@media (pointer: coarse), (max-width: 640px) {
+/* Tablets and phones: the buttons a little closer and shortened to what they
+   do (Findings, the theme's name), so the title, status, search and buttons
+   still fit one row from about 768px; the search starts small. */
+@media (pointer: coarse), (max-width: 1000px) {
   header {
     padding: 8px 12px;
-    column-gap: 8px;
+    gap: 8px;
   }
 
   header button {
@@ -136,10 +136,6 @@ kbd {
     font-size: inherit;
   }
 
-  #status {
-    flex: initial;
-  }
-
   .wide-only {
     display: none;
   }
@@ -149,12 +145,43 @@ kbd {
   }
 
   .search {
-    flex-basis: 100%;
-    max-width: none;
+    flex-basis: 3rem;
   }
 
-  .search input {
-    width: 100%;
+  /* Only the key stays visible; the word stays for assistive technology, as .sr-only. */
+  .keys-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Phones: the title and the status are one row, the search and the buttons
+   the other. The status leaves the title only its room, so the search
+   cannot fit beside them and wraps. */
+@media (pointer: coarse), (max-width: 640px) {
+  header {
+    gap: 6px;
+  }
+
+  header button {
+    padding: 4px 5px;
+  }
+
+  #status {
+    flex-basis: calc(100% - 8rem);
+  }
+
+  /* The alarm is one phrase: on the narrow status it moves to the next line
+     whole, never breaks inside. */
+  #status strong {
+    white-space: nowrap;
+  }
+
+  .search {
+    max-width: none;
   }
 }
 
