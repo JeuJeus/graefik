@@ -50,7 +50,19 @@ const mount = (page: Page): Promise<void> => {
 
 const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
   await useWasm(page, state, url).catch(reportFailure);
-  page.status.textContent = "Load a snapshot to see its routing";
+  const sampleURL = document.querySelector<HTMLMetaElement>("meta[name=graefik-sample]")?.content;
+  if (sampleURL === undefined) {
+    page.status.textContent = "Load a snapshot to see its routing";
+    return;
+  }
+  await showSample(page, state, sampleURL);
+};
+
+// The sample is a snapshot the page ships; like a loaded one it is only held and handed to the module.
+const showSample = async (page: Page, state: Ref, url: string): Promise<void> => {
+  const snapshot = await fetch(url).then((response) => response.text()).catch(reportFailure);
+  state.current = { ...state.current, snapshot: snapshot ?? "" };
+  await load(page, state);
 };
 
 // The page asked for the module: the UI answers from it, on a snapshot the visitor loads.

@@ -14,12 +14,15 @@ const types = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg
 const csp =
   "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
   "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const sampleTag = '<meta name="graefik-sample" content="/sample.json">';
 const moduleTags = '<meta name="graefik-wasm" content="/wasm/graefik.wasm"><script src="/wasm/wasm_exec.js"></script>';
 
 const insideOf = (root, requested) => join(root, normalize(`/${requested}`));
 
 const fileFor = (path) => {
   if (path === "/") return { file: join(uiRoot, "index.html"), page: true };
+  if (path === "/with-sample") return { file: join(uiRoot, "index.html"), page: true, sample: true };
+  if (path === "/sample.json") return { file: "internal/browser/testdata/snapshot.json" };
   if (path.startsWith("/ui/")) return { file: insideOf(uiRoot, path.slice(4)) };
   if (path.startsWith("/wasm/")) return { file: insideOf(wasmRoot, path.slice(6)) };
   return undefined;
@@ -32,7 +35,7 @@ const serve = async (request, response) => {
     response.writeHead(404).end("not found\n");
     return;
   }
-  const body = found.page === true ? content.toString().replace("</head>", `${moduleTags}</head>`) : content;
+  const body = found.page === true ? content.toString().replace("</head>", `${moduleTags}${found.sample === true ? sampleTag : ""}</head>`) : content;
   response.writeHead(200, { "Content-Type": types[extname(found.file)] ?? "application/octet-stream", "Content-Security-Policy": csp, "Cache-Control": "no-store" });
   response.end(body);
 };

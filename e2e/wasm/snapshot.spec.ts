@@ -74,3 +74,10 @@ test("a snapshot that does not parse says so and keeps nothing of the input", as
   await expect(page.locator("#status")).toHaveText("Routing data unavailable");
   await expect(page.locator("b")).toHaveCount(0);
 });
+
+test("a page with a sample shows it at once, without any snapshot loaded", async ({ page }) => {
+  await page.goto("/with-sample");
+
+  await expect(page.locator("#status")).toHaveText(/hosts? reachable from the internet/);
+  await expect(page.locator("#graph g.node").first()).toBeVisible();
+});
