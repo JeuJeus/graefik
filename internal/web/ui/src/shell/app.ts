@@ -10,6 +10,7 @@ import { type Model, modelOf } from "../model/model.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
 import { renderFindings, renderHosts } from "./exposure-pane.ts";
+import { showVersion } from "./footer.ts";
 import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./header.ts";
 import { renderLanes } from "./lanes-pane.ts";
 import { findPage, type Page } from "./page.ts";
@@ -49,8 +50,9 @@ const mount = (page: Page): Promise<void> => {
   return wasmURL === undefined ? loadOnly(page, state) : startWithWasm(page, state, wasmURL);
 };
 
+// Served by graefik: the graph and the version come from its API.
 const loadOnly = async (page: Page, state: Ref): Promise<void> => {
-  await load(page, state);
+  await Promise.all([load(page, state), showVersion(document)]);
 };
 
 const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void> => {

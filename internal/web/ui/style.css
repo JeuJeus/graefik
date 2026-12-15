@@ -312,12 +312,12 @@ kbd {
   display: none;
 }
 
-/* Beside the graph each pane scrolls on its own; the footer says the hints. */
+/* Beside the graph each pane scrolls on its own; the footer says what the sheet ends with. */
 .sheet-body {
   display: contents;
 }
 
-.sheet-body > .hints {
+.sheet-body > .about {
   display: none;
 }
 
@@ -631,7 +631,7 @@ kbd {
     display: none; /* the graph and the sheet keep its height */
   }
 
-  /* The sheet scrolls as one, so the hints follow the open tab's content. */
+  /* The sheet scrolls as one, so the footer's lines follow the open tab's content. */
   .sheet-body {
     display: flex;
     flex: 1;
@@ -645,7 +645,7 @@ kbd {
     overflow-y: visible;
   }
 
-  .sheet-body > .hints {
+  .sheet-body > .about {
     display: flex;
     padding: 10px 16px 16px;
     border-top: 1px solid var(--line);
@@ -691,29 +691,42 @@ h2 {
   font-size: 1rem;
 }
 
-/* What Graefik is: quiet, one line where it fits, wrapping between hints. */
+/* What Graefik is on the left, where to go on the right; stacked when narrow. */
 footer {
   padding: 6px 20px;
   border-top: 1px solid var(--line);
   background: var(--paper);
 }
 
-.hints {
+.about {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  justify-content: space-between;
+  gap: 2px 24px;
   font-size: 12px;
   color: var(--muted);
 }
 
-.hints a {
+.about p {
+  margin: 0;
+}
+
+.about .product {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+
+.about a {
   color: var(--ink);
 }
 
-.hints a:focus-visible {
+.about a:focus-visible {
   outline: 2px solid var(--focus);
 }
 

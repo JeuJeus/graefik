@@ -1011,54 +1011,85 @@ test("a legend above the graph names the kinds of boxes", async ({ page }) => {
   expect((await boxOf(legend)).y, "above the drawing").toBeLessThan((await boxOf(drawing(page))).y);
 });
 
-const hints = ["Early version, not for production use", "Independent project, not affiliated with Traefik Labs", "Open source (AGPL-3.0-or-later), contributions welcome on GitHub"];
+// A build without a release version, as the app under test is.
+const identity = "Graefik dev, not affiliated with Traefik Labs";
+const projectLinks = [
+  ["Source (AGPL-3.0)", "https://github.com/JeuJeus/graefik"],
+  ["Report an issue", "https://github.com/JeuJeus/graefik/issues/new/choose"],
+] as const;
 
-// What Graefik is, said once and quietly, without taking the graph's room.
-test("from a tablet up, a footer below the graph and the panel says what Graefik is, and nothing scrolls the page", async ({ page }) => {
+const expectAbout = async (about: Locator): Promise<void> => {
+  await expect(about.locator(".identity")).toHaveText(identity);
+  await expect(about.getByRole("link")).toHaveText(projectLinks.map(([name]) => name));
+};
+
+// What Graefik is and where to go, said once and quietly, without taking the graph's room.
+test("from a tablet up, a footer below the graph and the panel names Graefik on the left, its links on the right, and nothing scrolls the page", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 700 });
   await openWith(page, chain);
 
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByRole("listitem")).toHaveText(hints);
+  await expectAbout(footer);
   const [graph, panel, below] = [await boxOf(page.locator("#graph")), await boxOf(page.locator("#panel")), await boxOf(footer)];
   expect(below.y, "below the graph and the panel").toBeGreaterThanOrEqual(Math.max(graph.y + graph.height, panel.y + panel.height));
   expect(below.y + below.height, "at the bottom of the window").toBeCloseTo(700, 0);
   expect(await page.evaluate(() => document.documentElement.scrollHeight), "no page scroll").toBe(700);
+  const [named, links] = [await boxOf(footer.locator(".identity")), await boxOf(footer.locator(".project-links"))];
+  expect(named.x, "name on the left").toBeCloseTo(20, 0);
+  expect(links.x + links.width, "links on the right").toBeCloseTo(980, 0);
+  expect(links.y, "on one line").toBeCloseTo(named.y, 0);
 });
 
-test("the footer links the repository in a new tab, without handing it the page", async ({ page }) => {
+test("the footer's links open the source and a new issue in a new tab, without handing them the page", async ({ page }) => {
   await openWith(page, chain);
 
-  const link = page.getByRole("contentinfo").getByRole("link", { name: "GitHub" });
-  await expect(link).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
-  await expect(link).toHaveAttribute("target", "_blank");
-  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  const links = page.getByRole("contentinfo").getByRole("link");
+  await Promise.all(
+    projectLinks.map(async ([name, href]) => {
+      const link = links.filter({ hasText: name });
+      await expect(link).toHaveAttribute("href", href);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }),
+  );
 });
 
-// On a phone a footer would take the graph's room: the hints close the sheet instead, scrolling with it.
+test("a release version links to its release notes", async ({ page }) => {
+  await page.route("**/api/version", (route) => route.fulfill({ json: { version: "v1.2.3" } }));
+  await openWith(page, chain);
+
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.locator(".identity")).toHaveText("Graefik v1.2.3, not affiliated with Traefik Labs");
+  const release = footer.getByRole("link", { name: "v1.2.3" });
+  await expect(release).toHaveAttribute("href", "https://github.com/JeuJeus/graefik/releases/tag/v1.2.3");
+  await expect(release).toHaveAttribute("target", "_blank");
+  await expect(release).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+// On a phone a footer would take the graph's room: the same lines close the sheet instead, scrolling with it.
 (["Exposure", "Lanes", "Trace"] as const).forEach((tab) => {
-  test(`on a phone the hints end the sheet's ${tab} content, and no footer sits below the page`, async ({ page }) => {
+  test(`on a phone the footer's lines end the sheet's ${tab} content, and no footer sits below the page`, async ({ page }) => {
     await page.setViewportSize({ width: 400, height: 800 });
     await openWith(page, manyHosts);
     await page.getByRole("tab", { name: tab }).click();
 
-    const sheetHints = page.locator("#panel .hints");
-    await expect(sheetHints.getByRole("listitem")).toHaveText(hints);
+    const sheetAbout = page.locator("#panel .about");
+    await expectAbout(sheetAbout);
     const content = await boxOf(page.getByRole("tabpanel"));
-    expect((await boxOf(sheetHints)).y, "after the tab's content").toBeGreaterThanOrEqual(content.y + content.height);
-    await sheetHints.scrollIntoViewIfNeeded();
-    await expect(sheetHints).toBeInViewport();
+    expect((await boxOf(sheetAbout)).y, "after the tab's content").toBeGreaterThanOrEqual(content.y + content.height);
+    await sheetAbout.scrollIntoViewIfNeeded();
+    await expect(sheetAbout).toBeInViewport();
     await expect(page.getByRole("contentinfo")).toBeHidden();
   });
 });
 
-test("on a phone the hints come into view only at the end of a long tab", async ({ page }) => {
+test("on a phone the footer's lines come into view only at the end of a long tab", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await openWith(page, manyHosts);
 
-  const sheetHints = page.locator("#panel .hints");
-  await expect(sheetHints.getByRole("listitem")).toHaveText(hints);
-  await expect(sheetHints).not.toBeInViewport();
+  const sheetAbout = page.locator("#panel .about");
+  await expectAbout(sheetAbout);
+  await expect(sheetAbout).not.toBeInViewport();
 });
 
 // On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
@@ -1194,8 +1225,8 @@ const headerAndPanelText = (page: Page): readonly Locator[] => [
   page.locator("#findings li").first(),
   ...[0, 1, 2].map((index) => page.locator("#findings .level").nth(index)),
   hostName(page, "app.example"),
-  page.getByRole("contentinfo").getByRole("listitem").first(),
-  page.getByRole("contentinfo").getByRole("link"),
+  page.getByRole("contentinfo").locator(".identity"),
+  page.getByRole("contentinfo").getByRole("link").first(),
 ];
 
 // A finding in each tone: app's red row, a warning on a service, a note on other's plain row.
