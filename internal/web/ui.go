@@ -11,8 +11,10 @@ import (
 // next to them can never end up in the binary. ui/dist holds only what
 // tsconfig.build.json compiles (no tests).
 //
-//go:embed ui/index.html ui/favicon.svg ui/dist/*/*.js ui/style.css
+//go:embed ui/index.html ui/favicon.svg ui/icon-192.png ui/icon-512.png ui/manifest.webmanifest ui/dist/*/*.js ui/style.css
 var uiFiles embed.FS
+
+const manifestPath = "ui/manifest.webmanifest"
 
 // registerUI serves the page at / and its files at /ui/... — files only, no
 // directory listings.
@@ -26,6 +28,10 @@ func registerUI(mux *http.ServeMux) {
 		if info, err := fs.Stat(uiFiles, name); err != nil || info.IsDir() {
 			http.NotFound(w, r)
 			return
+		}
+		if name == manifestPath {
+			// The standard library's table has no entry for .webmanifest.
+			w.Header().Set("Content-Type", "application/manifest+json")
 		}
 		files.ServeHTTP(w, r)
 	})

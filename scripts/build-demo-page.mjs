@@ -24,6 +24,8 @@ const insert = (page, [anchor, replacement]) => {
 const page = [
   ["<title>Graefik</title>", "<title>Graefik demo</title>"],
   ['<meta charset="utf-8">', `<meta charset="utf-8">\n${policy}`],
+  // The demo is a page of the website, not an app of its own: the site has no manifest to link.
+  ['  <link rel="manifest" href="/ui/manifest.webmanifest" crossorigin="use-credentials">\n', ""],
   ["</head>", `${head}\n</head>`],
   ["<body>", `<body>\n${readFileSync(barFile, "utf8")}`],
 ].reduce(insert, readFileSync(uiIndex, "utf8"));

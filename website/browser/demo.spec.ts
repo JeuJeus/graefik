@@ -436,3 +436,10 @@ test("loading an invalid snapshot opens an error popup that says so and can be d
   await expect(popup).toBeHidden();
   await expect(page.getByRole("button", { name: "Load JSON" })).toBeFocused();
 });
+
+test("the demo is not installable: it has no manifest link, since the site has no manifest", async ({ page }) => {
+  await page.goto("/demo.html");
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+});

@@ -57,7 +57,10 @@ services:
       - no-new-privileges:true
 ```
 
-Open <http://127.0.0.1:9000/>.
+Open <http://127.0.0.1:9000/>. Chromium-based browsers can install it as an app
+with its own window and icon (from `127.0.0.1`, `localhost` or over HTTPS).
+Installing stores no routing data: there is no service worker and no cache, the
+app shows live data like the tab does.
 
 No Traefik at hand? Clone the repository and run `make demo` (needs Go, Node and
 Docker): it starts a Traefik with example routes and Graefik against it.
