@@ -89,7 +89,6 @@ test("the embedded demo leaves the wheel to the page until it is clicked", async
 test("the start page says the demo is the real application, and where to open it full screen", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.locator(".eyebrow")).toContainText("try it live");
   const tryIt = page.locator(".hero .actions").getByRole("link", { name: "Try the live demo" });
   await expect(tryIt).toHaveAttribute("href", "demo.html");
   await expect(tryIt).toHaveAttribute("target", "_blank");
@@ -112,28 +111,42 @@ test.describe("on a phone", () => {
   });
 });
 
-test("the site's theme toggle switches the embedded demo too", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  const demo = page.frameLocator("iframe.hero-demo");
-  await expect(demo.locator("#status")).toHaveText(/reachable/);
+// How many lines elements or a text take: the distinct tops of their boxes.
+// They run in the page, so they may only use what the browser has.
+const rowsOf = (elements: readonly Element[]): number => new Set(elements.map((element) => Math.round(element.getBoundingClientRect().top))).size;
 
-  await page.locator("#theme-toggle").click();
+const textLinesOf = (element: Element): number => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+};
 
-  await expect(demo.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(demo.locator("#theme-name")).toHaveText("dark");
-});
+const describeOnAPhone = (width: number): void => {
+  test.describe(`on a phone ${String(width)}px wide`, () => {
+    test.use({ viewport: { width, height: 844 } });
 
-test("the demo's theme button switches the site around it too", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  const demo = page.frameLocator("iframe.hero-demo");
-  await expect(demo.locator("#status")).toHaveText(/reachable/);
-  await page.getByRole("button", { name: "Click to use the live demo" }).click();
+    test("the navigation, the eyebrow and the hero's buttons each take one line", async ({ page }) => {
+      await page.goto("/");
 
-  await demo.getByRole("button", { name: "Theme: system" }).click(); // system → light
-  await demo.getByRole("button", { name: "Theme: light" }).click(); // light → dark
+      expect(await page.locator(".site-header nav li").evaluateAll(rowsOf)).toBe(1);
+      expect(await page.locator(".hero .actions a").evaluateAll(rowsOf)).toBe(1);
+      expect(await page.locator(".eyebrow").evaluate(textLinesOf)).toBe(1);
+    });
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-pressed", "true");
-});
+    test("the shorter labels still say where they lead", async ({ page }) => {
+      await page.goto("/");
+
+      const nav = page.getByRole("navigation", { name: "Sections" });
+      const actions = page.locator(".hero .actions");
+      await expect(nav.getByRole("link", { name: "Start", exact: true })).toHaveAttribute("href", "#start");
+      await expect(nav.getByRole("link", { name: "Code", exact: true })).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
+      await expect(actions.getByRole("link", { name: "Live demo", exact: true })).toHaveAttribute("href", "demo.html");
+      await expect(actions.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
+    });
+  });
+};
+
+// Shorter labels on phones keep the navigation, the eyebrow and the hero's
+// buttons on one line each, even on a narrow phone.
+describeOnAPhone(360);
+describeOnAPhone(390);

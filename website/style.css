@@ -262,7 +262,14 @@ span.cmV2ZXJzZQ.cGhvbmUK::after { content: "751 94+"; }
 }
 [data-tooltip]:hover::after { opacity: 1; }
 
+/* Phones get shorter labels, so the navigation and the hero's buttons keep one line each. */
+.label-short { display: none; }
+
 @media (max-width: 40rem) {
+  .label-long { display: none; }
+  .label-short { display: inline; }
+  .actions { gap: 0.5rem; }
+  .actions .button { padding-inline: 0.625rem; }
   .devices { grid-template-columns: 1fr; }
   .devices .shot:last-child { max-width: 14rem; margin-inline: auto; }
   .bar { gap: 0.5rem 1rem; }
