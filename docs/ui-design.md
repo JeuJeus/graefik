@@ -28,15 +28,16 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   the API's address, which it doesn't need otherwise.
 - From a tablet up (about 768px wide) the header is one row: its
   controls are set at 14px beside the 13px status, the status wraps within
-  the room left (two lines at most), and the search narrows down to a few
-  characters. Below about 1000px the buttons shorten to what they do, so
+  the room left, in as many lines as its text needs (the text is dynamic: it
+  grows with the hosts and findings, and never pushes the controls onto
+  another row), and the search keeps at least a few characters. Below about 1000px the buttons shorten to what they do, so
   they fit: **Findings** (accessible name still "Findings only"), the theme
   button shows only the theme ("Dark", its name still "Theme: dark") and the
   help only `?` (its name still "? Keys"). No button breaks its label. On a
-  phone the header is two rows: the title with the status, then the search
-  and the buttons (from 390px wide; narrower they wrap). The red part of the
-  status moves to the next line whole instead of breaking inside, as "1
-  without a login".
+  phone, and below about 768px with a mouse too, the header is two rows: the
+  title with the status, then the search and the buttons (from 390px wide;
+  narrower they wrap). The red part of the status moves to the next line
+  whole instead of breaking inside, as "1 without a login".
 - A legend above the graph names the kinds of boxes.
 - Colours come from one palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps

@@ -145,8 +145,18 @@ kbd {
     text-transform: capitalize;
   }
 
+  /* The status takes what the controls leave, in as many lines as its text
+     needs, and the alarm moves to the next line whole, never breaking inside. */
+  #status {
+    flex-basis: 24ch;
+  }
+
+  #status strong {
+    white-space: nowrap;
+  }
+
   .search {
-    flex-basis: 3rem;
+    flex-basis: 5rem;
   }
 
   /* Only the key stays visible; the word stays for assistive technology, as .sr-only. */
@@ -162,7 +172,7 @@ kbd {
 /* Phones: the title and the status are one row, the search and the buttons
    the other. The status leaves the title only its room, so the search
    cannot fit beside them and wraps. */
-@media (pointer: coarse), (max-width: 640px) {
+@media (pointer: coarse), (max-width: 767px) {
   header {
     gap: 6px;
   }
@@ -175,13 +185,8 @@ kbd {
     flex-basis: calc(100% - 8rem);
   }
 
-  /* The alarm is one phrase: on the narrow status it moves to the next line
-     whole, never breaks inside. */
-  #status strong {
-    white-space: nowrap;
-  }
-
   .search {
+    flex-basis: 3rem;
     max-width: none;
   }
 }

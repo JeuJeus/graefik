@@ -1382,7 +1382,7 @@ const hasNothingRunningOff = (element: Locator): Promise<boolean> =>
   element.evaluate((node) => node.scrollWidth <= node.clientWidth);
 
 // From a tablet up the header is one bar: title, status, search and buttons
-// side by side, no label broken, the status within two lines.
+// side by side, no label broken, the status within three lines.
 [768, 900, 1024, 1100, 1400].forEach((width) => {
   test(`at ${String(width)}px the header is one row without breaking a label`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
@@ -1390,8 +1390,59 @@ const hasNothingRunningOff = (element: Locator): Promise<boolean> =>
 
     expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(1);
     expect(new Set(await heightsOf(page.locator("header button:visible"))).size, "buttons of one height").toBe(1);
-    expect(await linesOf(page.locator("#status")), "status lines").toBeLessThanOrEqual(2);
+    expect(await linesOf(page.locator("#status")), "status lines").toBeLessThanOrEqual(3);
     expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
+  });
+});
+
+// The status is dynamic: with hundreds of hosts and findings it is longer. It
+// may take more lines, but never pushes the controls onto more rows.
+const manyPublicHosts = {
+  nodes: [
+    { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" },
+    ...Array.from({ length: 480 }, (_, i) => ({
+      id: `router:p${String(i)}`,
+      kind: "router",
+      name: `p${String(i)}`,
+      status: "enabled",
+      hosts: [`p${String(i)}.example`],
+      ways: [{ entryPoint: "entrypoint:web", guard: "none" }],
+    })),
+  ],
+  edges: Array.from({ length: 480 }, (_, i) => ({ from: "entrypoint:web", to: `router:p${String(i)}` })),
+};
+
+const expectHeaderRows = async (page: Page, rows: number): Promise<void> => {
+  await openWith(page, manyPublicHosts as GraphJSON);
+  await expect(page.locator("#status")).toContainText("480 hosts");
+  expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(rows);
+  expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
+};
+
+test("with a long status the header is still one row from a tablet up, its search readable and the red part whole", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+
+  await expectHeaderRows(page, 1);
+  expect((await page.locator(".search").boundingBox())?.width ?? 0, "search width").toBeGreaterThanOrEqual(110);
+  expect(await linesOf(page.locator("#status strong")), "lines of the red part").toBe(1);
+});
+
+test("with a long status the header is still two rows below a tablet", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+
+  await expectHeaderRows(page, 2);
+});
+
+// Below a tablet the header is the phone's two rows, with a mouse too: the
+// title with the status, then the search and all buttons on one line, none
+// left alone on a row of its own.
+[641, 700, 767].forEach((width) => {
+  test(`at ${String(width)}px the header is two rows with the buttons on one line`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openLoaded(page);
+
+    expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(2);
+    expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
   });
 });
 
