@@ -15,6 +15,7 @@
     <p id="status" role="status"></p>
     <label class="search"><kbd class="keys-only">/</kbd><input id="search" type="search" aria-keyshortcuts="/" placeholder="Filter hosts" aria-label="Filter hosts"></label>
     <button id="findings-only" type="button" aria-keyshortcuts="f" aria-pressed="false">Findings only</button>
+    <button id="snapshot-open" type="button" hidden>Snapshot</button>
     <button id="refresh" type="button" aria-keyshortcuts="r">Reload</button>
     <button id="theme" type="button" aria-keyshortcuts="d" aria-label="Theme: system"><span class="wide-only">Theme: </span><span id="theme-name">system</span></button>
     <button id="help" type="button" aria-keyshortcuts="?"><span class="keys-only"><kbd>?</kbd> Keys</span><span class="touch-only">Legend</span></button>
@@ -39,6 +40,14 @@
       </ul>
     </section>
     <button id="help-close" type="button">Close</button>
+  </dialog>
+  <dialog id="snapshot-dialog" aria-labelledby="snapshot-title">
+    <h2 id="snapshot-title">Snapshot</h2>
+    <p>The output of <code>graefik export-snapshot</code>. It is read in this page and goes nowhere.</p>
+    <textarea id="snapshot-text" rows="10" aria-label="Snapshot text" spellcheck="false"></textarea>
+    <label>Or a file <input id="snapshot-file" type="file" accept="application/json,.json"></label>
+    <button id="snapshot-load" type="button">Load snapshot</button>
+    <button id="snapshot-close" type="button">Close</button>
   </dialog>
   <div id="layout">
     <main id="graph">

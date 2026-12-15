@@ -10,7 +10,8 @@
     "build": "tsc -p tsconfig.build.json",
     "ui": "npm run build",
     "test:browser": "playwright test",
-    "test:website": "playwright test -c playwright.website.config.ts"
+    "test:website": "playwright test -c playwright.website.config.ts",
+    "test:wasm": "playwright test -c playwright.wasm.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -8,4 +8,4 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 
 mkdir -p "$out"
 GOOS=js GOARCH=wasm go build -C "$root" -trimpath -ldflags="-s -w" -o "$(cd "$out" && pwd)/graefik.wasm" ./cmd/wasm
-cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
+cp -f "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"

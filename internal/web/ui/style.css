@@ -169,7 +169,8 @@ kbd {
 }
 
 /* The help in the palette, its Close button as the header's. */
-#help-dialog {
+#help-dialog,
+#snapshot-dialog {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
@@ -181,7 +182,8 @@ kbd {
   margin: 1rem 0 0.5rem;
 }
 
-#help-dialog::backdrop {
+#help-dialog::backdrop,
+#snapshot-dialog::backdrop {
   background: rgb(0 0 0 / 30%);
 }
 
@@ -791,3 +793,11 @@ svg.has-selection .edge-label:not(.lit) {
 .node text.pill-text { font: 11px system-ui, sans-serif; fill: var(--muted); }
 .node .pill.role-login + text.pill-text { fill: var(--paper); font-weight: 650; }
 .node .pill.gap-danger + text.pill-text { fill: var(--danger); font-weight: 650; }
+
+#snapshot-dialog textarea {
+  display: block;
+  box-sizing: border-box;
+  width: min(60ch, 80vw);
+  margin-bottom: 0.5rem;
+  font-family: ui-monospace, monospace;
+}
