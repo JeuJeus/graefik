@@ -39,11 +39,11 @@ header h1::before {
   background: url("favicon.svg") center / contain no-repeat;
 }
 
-/* The status takes the room left and wraps within it, so the controls stay
-   on the title's line on a desktop. Its share is in ch, so it widens with a
-   wider font and keeps to two lines whichever font the system has. */
+/* The status takes the room the controls leave and wraps within it, in as
+   many lines as its text needs, so the controls stay on the title's line
+   whichever font the system has. */
 #status {
-  flex: 1 1 40ch;
+  flex: 1 1 24ch;
   margin: 0;
   font-size: 13px;
   color: var(--muted);
@@ -145,12 +145,7 @@ kbd {
     text-transform: capitalize;
   }
 
-  /* The status takes what the controls leave, in as many lines as its text
-     needs, and the alarm moves to the next line whole, never breaking inside. */
-  #status {
-    flex-basis: 24ch;
-  }
-
+  /* The alarm moves to the next line whole, never breaking inside. */
   #status strong {
     white-space: nowrap;
   }
@@ -182,6 +177,11 @@ kbd {
   header h1 {
     gap: 8px;
     margin-right: 6px;
+  }
+
+  header button,
+  .search input {
+    font-size: 14px;
   }
 
   header button {
