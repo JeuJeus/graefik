@@ -34,7 +34,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   they fit: **Findings** (accessible name still "Findings only"), the theme
   button shows only the theme ("Dark", its name still "Theme: dark") and the
   help only `?` (its name still "? Keys"). No button breaks its label. On a
-  phone, and below about 768px with a mouse too, the header is two rows: the
+  phone, below about 768px wide (touch or mouse), the header is two rows: the
   title with the status, then the search and the buttons (from 390px wide;
   narrower they wrap). The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".

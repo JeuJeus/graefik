@@ -166,13 +166,14 @@ kbd {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
 /* Phones: the title and the status are one row, the search and the buttons
    the other. The status leaves the title only its room, so the search
    cannot fit beside them and wraps. */
-@media (pointer: coarse), (max-width: 767px) {
+@media (max-width: 767px) {
   header {
     padding: 10px 16px;
     gap: 6px;

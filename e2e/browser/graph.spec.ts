@@ -1446,6 +1446,21 @@ test("with a long status the header is still two rows below a tablet", async ({ 
   });
 });
 
+// A tablet with touch gets the tablet's one row too, not the phone's two.
+test.describe("on a touch tablet", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  [768, 1024].forEach((width) => {
+    test(`at ${String(width)}px the header is one row`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openLoaded(page);
+
+      expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(1);
+      expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
+    });
+  });
+});
+
 // On a phone (touch, so the help button reads Legend) the title with the
 // status is one row, the search and buttons the other.
 test.describe("on a phone", () => {
@@ -1456,7 +1471,7 @@ test.describe("on a phone", () => {
       await page.setViewportSize({ width, height: 800 });
       await openLoaded(page);
 
-      expect(await rowsOf(page.locator("header > :visible")), "header rows").toBeLessThanOrEqual(2);
+      expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(2);
       expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
     });
 
