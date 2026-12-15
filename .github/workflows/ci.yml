@@ -87,7 +87,7 @@ jobs:
         run: scripts/build-wasm.sh "$RUNNER_TEMP/wasm"
       - uses: ./.github/actions/prepare-ui
       - name: Install Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/install-chromium
       - name: The UI answers from the module, in a browser
         run: npm run test:wasm
 
@@ -102,16 +102,33 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
-      - name: Install Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
-      - name: End-to-end test against a real Traefik (incl. browser)
+      - name: End-to-end test against a real Traefik
         env:
           GOCOVERDIR: ${{ runner.temp }}/e2e-cover
-          GRAEFIK_E2E_BROWSER: "1"
         run: |
           mkdir -p "$GOCOVERDIR"
-          go test -tags e2e -count=1 -v ./e2e/...
+          go test -tags e2e -count=1 -v -skip '^TestGraph_AgainstRealTraefik/browser$' ./e2e/...
           go tool covdata percent -i="$GOCOVERDIR"
+
+  # The browser tests of the e2e fixture as a job of their own: a browser
+  # failure shows up here, not as a failed Go e2e step, and both run side by side.
+  e2e-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: ./.github/actions/prepare-ui # go:embed needs the generated files
+      - name: Install Chromium for the browser tests
+        uses: ./.github/actions/install-chromium
+      - name: Browser tests against the app and a real Traefik
+        env:
+          GRAEFIK_E2E_BROWSER: "1"
+        run: go test -tags e2e -count=1 -v -run '^TestGraph_AgainstRealTraefik$/^browser$' ./e2e/...
 
   ui:
     runs-on: ubuntu-latest
@@ -142,7 +159,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/prepare-ui # the demo's module builds in Docker (TinyGo)
       - name: Install Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/install-chromium
       - name: Website browser tests
         run: npm run test:website
 
