@@ -108,3 +108,21 @@ test("highlights no nav link above the first section", async ({ page }) => {
 
   await expect.poll(() => currentNavLinks(page)).toEqual([]);
 });
+
+// The tablet and phone screenshots stand side by side at the same height,
+// whatever their proportions, as long as there is room for both.
+// Runs in the page, so it may only use what the browser has.
+const imageBoxes = (images: readonly Element[]): readonly { readonly top: number; readonly height: number }[] =>
+  images.map((image) => ({ top: Math.round(image.getBoundingClientRect().top), height: Math.round(image.getBoundingClientRect().height) }));
+
+const spread = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
+
+test("the tablet and phone screenshots are equally tall, side by side", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const boxes = await page.locator(".devices img").evaluateAll(imageBoxes);
+  expect(boxes).toHaveLength(2);
+  expect(spread(boxes.map((box) => box.height))).toBeLessThanOrEqual(1);
+  expect(spread(boxes.map((box) => box.top))).toBeLessThanOrEqual(1);
+});

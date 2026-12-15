@@ -153,8 +153,10 @@ p { margin: 0 0 1rem; }
 
 /* Screenshots */
 .shot { margin: 0; }
+/* An inset outline, not a border: it takes no space, so a screenshot's box
+   keeps the picture's exact proportions (the devices row relies on that). */
 .shot img {
-  border: 1px solid var(--line); border-radius: var(--radius);
+  outline: 1px solid var(--line); outline-offset: -1px; border-radius: var(--radius);
   box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.35);
 }
 .full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
@@ -169,7 +171,13 @@ p { margin: 0 0 1rem; }
 .hero-shot figcaption { margin-top: 1.25rem; }
 
 .showcase { display: grid; gap: 2.5rem; }
-.devices { display: grid; grid-template-columns: 3fr 1fr; gap: 1.5rem; align-items: end; }
+/* Side by side at one height, whatever their proportions: each screenshot
+   grows by its width-to-height ratio, from its size in the HTML
+   (page_test.go keeps the two in step). */
+.devices { display: flex; gap: 1.5rem; align-items: flex-end; }
+.devices .shot { flex: 1 1 0; min-width: 0; }
+.devices .shot:first-child { flex-grow: calc(2266 / 1488); }
+.devices .shot:last-child { flex-grow: calc(786 / 1702); }
 
 /* Feature cards */
 .cards {
@@ -267,7 +275,8 @@ span.cmV2ZXJzZQ.cGhvbmUK::after { content: "751 94+"; }
   .label-short { display: inline; }
   .actions { gap: 0.5rem; }
   .actions .button { padding-inline: 0.625rem; }
-  .devices { grid-template-columns: 1fr; }
+  .devices { flex-direction: column; align-items: stretch; }
+  .devices .shot { flex: none; }
   .devices .shot:last-child { max-width: 14rem; margin-inline: auto; }
   .bar { gap: 0.5rem 1rem; }
   .site-header nav { margin-inline-start: 0; order: 3; width: 100%; }
