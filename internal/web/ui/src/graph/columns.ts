@@ -2,7 +2,8 @@
 // stack in the middle; entrypoints and services sit next to the rows they
 // connect to, spread apart where they would overlap.
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-import { type Row, rowKey, rows } from "../model/rows.ts";
+import { type Block, type Row, rowBlocks, rowKey } from "../model/rows.ts";
+import { type Cost, layoutCost } from "./cost.ts";
 import { untangled } from "./order.ts";
 import { stacked } from "./stack.ts";
 import type { Box } from "./viewport.ts";
@@ -33,7 +34,46 @@ const redirectGap = 24;
 const serviceHeight = 24;
 const serviceStack: Stack = { x: 607, width: 185, height: serviceHeight, gap: 6 };
 
-export const columns = (graph: GraphJSON): Columns => laidOut(graph, rows(graph));
+export const columns = (graph: GraphJSON): Columns => {
+  const { blocks, unreached } = rowBlocks(graph);
+  const withRows = blocks.filter((block) => block.rows.length > 0);
+  const attempt = (inOrder: readonly Block[]): Trial => {
+    const placed = laidOut(graph, [...inOrder.flatMap((block) => block.rows), ...unreached]);
+    return { blocks: inOrder, placed, cost: layoutCost(graph, placed) };
+  };
+  const trials = Math.floor(rowsLaidOutAtMost / Math.max(1, unreached.length + withRows.reduce((sum, block) => sum + block.rows.length, 0)));
+  return hasSwappable(withRows) ? swappedBlocks({ best: attempt(withRows), trialsLeft: trials }, attempt).placed : attempt(withRows).placed;
+};
+
+// Each order tried lays all rows out again; this bounds the work however
+// many entrypoints and rows the data has.
+const rowsLaidOutAtMost = 50_000;
+
+// An order of the entrypoints' rows, laid out, and what that costs.
+type Trial = { readonly blocks: readonly Block[]; readonly placed: Columns; readonly cost: Cost };
+type Search = { readonly best: Trial; readonly trialsLeft: number };
+type Attempt = (inOrder: readonly Block[]) => Trial;
+
+const isSameZone = (a: Block | undefined, b: Block | undefined): boolean =>
+  a !== undefined && b !== undefined && (a.entryPoint.zone ?? "unknown") === (b.entryPoint.zone ?? "unknown");
+
+const hasSwappable = (blocks: readonly Block[]): boolean => blocks.some((block, i) => isSameZone(block, blocks[i + 1]));
+
+// Neighbouring entrypoints of a zone swap, rows and all, while that crosses
+// fewer links, or as many but shorter ones.
+const swappedBlocks = (search: Search, attempt: Attempt): Trial => {
+  const next = search.best.blocks.slice(1).reduce<Search>((soFar, _, i) => trySwap(soFar, i, attempt), search);
+  return next.best === search.best || next.trialsLeft <= 0 ? next.best : swappedBlocks(next, attempt);
+};
+
+const trySwap = (search: Search, i: number, attempt: Attempt): Search => {
+  const [upper, lower] = [search.best.blocks[i], search.best.blocks[i + 1]];
+  if (search.trialsLeft <= 0 || upper === undefined || lower === undefined || !isSameZone(upper, lower)) return search;
+  const candidate = attempt(search.best.blocks.with(i, lower).with(i + 1, upper));
+  return { best: isCheaper(candidate.cost, search.best.cost) ? candidate : search.best, trialsLeft: search.trialsLeft - 1 };
+};
+
+const isCheaper = (a: Cost, b: Cost): boolean => a.crossings < b.crossings || (a.crossings === b.crossings && a.travel < b.travel);
 
 const laidOut = (graph: GraphJSON, inOrder: readonly Row[]): Columns => {
   const placedRows = inOrder.map(placeRow);
@@ -66,7 +106,8 @@ type Place = Wish & { readonly y: number };
 
 const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Placed[] => {
   const entryPoints = graph.nodes.filter((node) => node.kind === "entrypoint");
-  const own = new Map(entryPoints.map((node) => [node.id, ownWish(node, placedRows)] as const));
+  const rowsOf = Map.groupBy(placedRows, (placed) => placed.row.entryPoint);
+  const own = new Map(entryPoints.map((node) => [node.id, ownWish(rowsOf.get(node.id) ?? [])] as const));
   const wishes = entryPoints.map((node) => ({
     id: node.id,
     y: own.get(node.id) ?? redirectWish(node, own),
@@ -75,8 +116,8 @@ const entryPointBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): re
   return placedColumn(wishes, entryPointStack, bottomOf(placedRows));
 };
 
-const ownWish = (node: NodeJSON, placedRows: readonly PlacedRow[]): number | undefined => {
-  const centre = mean(placedRows.filter((placed) => placed.row.entryPoint === node.id).map((placed) => centreY(placed.box)));
+const ownWish = (ownRows: readonly PlacedRow[]): number | undefined => {
+  const centre = mean(ownRows.map((placed) => centreY(placed.box)));
   return centre === undefined ? undefined : centre - entryPointHeight / 2;
 };
 

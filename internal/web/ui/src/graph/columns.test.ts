@@ -196,3 +196,58 @@ test("a service goes above its neighbour when that crosses fewer links", () => {
 
   assert.equal(layoutCost(tangled, columns(tangled)).crossings, 1);
 });
+
+// In name order, b's row sits between the two rows that use x.
+test("entrypoints of a zone, and their rows, go in the order that crosses fewest links", () => {
+  const shared: GraphJSON = {
+    nodes: [...["a", "b", "c"].map((name) => entrypoint(name)), ...["a1", "b1", "c1"].map(router), service("x"), service("y")],
+    edges: [
+      ...["a", "b", "c"].map((name) => edge(`entrypoint:${name}`, `router:${name}1`)),
+      edge("router:a1", "service:x"),
+      edge("router:b1", "service:y"),
+      edge("router:c1", "service:x"),
+    ],
+  };
+
+  assert.equal(layoutCost(shared, columns(shared)).crossings, 0);
+});
+
+// Fewest crossings would put a lan entrypoint between the two Internet ones, and a's rows the other way round.
+test("however the entrypoints of a zone are ordered, zones keep their order and rows Traefik's", () => {
+  const zones: GraphJSON = {
+    nodes: [
+      ...[entrypoint("a"), entrypoint("b"), entrypoint("c", { zone: "lan" }), entrypoint("d", { zone: "lan" })],
+      ...["a1", "a2", "b1", "c1", "d1"].map(router),
+      ...[service("x"), service("y")],
+    ],
+    edges: [
+      ...["a1", "a2", "b1", "c1", "d1"].map((name) => edge(`entrypoint:${name.slice(0, 1)}`, `router:${name}`)),
+      ...["a2", "c1"].map((name) => edge(`router:${name}`, "service:x")),
+      ...["a1", "b1", "d1"].map((name) => edge(`router:${name}`, "service:y")),
+    ],
+    routerOrders: [{ entryPoint: "entrypoint:a", routers: ["router:a1", "router:a2"] }],
+  };
+
+  const order = columns(zones).rows.map((placed) => placed.row.router.replace("router:", ""));
+
+  assert.deepEqual(order.filter((name) => name.startsWith("a")), ["a1", "a2"], "a's rows in Traefik's order");
+  assert.deepEqual(order.map((name) => (name < "c" ? "Internet" : "LAN")), ["Internet", "Internet", "Internet", "LAN", "LAN"]);
+});
+
+// Ordering a zone's entrypoints lays the graph out again and again: the data must not decide how often.
+test("thousands of routers on a hundred entrypoints of one zone are laid out within a second", () => {
+  const entryPoints = Array.from({ length: 100 }, (_, i) => `e${String(i)}`);
+  const routersOf = (name: string): readonly string[] => Array.from({ length: 30 }, (_, i) => `${name}r${String(i)}`);
+  const services = Array.from({ length: 50 }, (_, i) => `s${String(i)}`);
+  const large: GraphJSON = {
+    nodes: [...entryPoints.map((name) => entrypoint(name)), ...entryPoints.flatMap(routersOf).map(router), ...services.map(service)],
+    edges: entryPoints.flatMap((name, e) =>
+      routersOf(name).flatMap((routerName, r) => [edge(`entrypoint:${name}`, `router:${routerName}`), edge(`router:${routerName}`, `service:s${String((e * 7 + r * 13) % 50)}`)]),
+    ),
+  };
+
+  const start = performance.now();
+  columns(large);
+
+  assert.ok(performance.now() - start < 1000, "layout took a second or more");
+});
