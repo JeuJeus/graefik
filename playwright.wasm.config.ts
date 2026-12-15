@@ -16,5 +16,7 @@ export default defineConfig({
     command: "npm run build && scripts/build-wasm.sh _wasm && node e2e/wasm/server.mjs",
     url: `http://127.0.0.1:${String(port)}/`,
     reuseExistingServer: false,
+    // The module builds in the TinyGo image: a cold run pulls it first.
+    timeout: 300_000,
   },
 });

@@ -140,10 +140,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod # the demo's module is built from the Go core
-      - uses: ./.github/actions/prepare-ui
+      - uses: ./.github/actions/prepare-ui # the demo's module builds in Docker (TinyGo)
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
       - name: Website browser tests
