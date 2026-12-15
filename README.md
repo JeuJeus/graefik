@@ -1,7 +1,6 @@
 # <img src="internal/web/ui/favicon.svg" width="40" height="40" alt=""> Graefik
 
 [![ci](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml)
-[![security](https://github.com/JeuJeus/graefik/actions/workflows/security.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/security.yml)
 [![image](https://img.shields.io/github/v/tag/JeuJeus/graefik?sort=semver&label=ghcr.io&logo=docker)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)
 [![Traefik v3](https://img.shields.io/badge/Traefik-v3-24a1c1?logo=traefikproxy)](https://doc.traefik.io/traefik/)
 [![platforms: amd64 | arm64](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-lightgrey?logo=linux)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)

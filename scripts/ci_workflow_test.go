@@ -1,0 +1,47 @@
+package scripts_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func readCIWorkflow(t *testing.T) string {
+	t.Helper()
+	workflow, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "ci.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(workflow)
+}
+
+// A push to a pull request's branch would run once for the push and once for
+// the pull request; the pull request run checks the merge result, so it is the one to keep.
+func TestCIWorkflowRunsOnPushesToMainOnly(t *testing.T) {
+	if !strings.Contains(readCIWorkflow(t), "  push:\n    branches: [main]\n") {
+		t.Error("ci runs on pushes to branches other than main")
+	}
+}
+
+// The security checks are steps of ci, not a workflow of their own: each job
+// costs a rounded-up minute and its own setup.
+func TestCIWorkflowRunsTheSecurityChecks(t *testing.T) {
+	workflow := readCIWorkflow(t)
+
+	for _, check := range []string{"./gitleaks git", "govulncheck", "run: npm audit\n", "npm audit signatures"} {
+		if !strings.Contains(workflow, check) {
+			t.Errorf("ci does not run %q", check)
+		}
+	}
+	if !strings.Contains(workflow, "fetch-depth: 0") {
+		t.Error("ci does not check out the whole history for the secret scan")
+	}
+}
+
+// New vulnerabilities appear without code changes.
+func TestCIWorkflowRunsWeekly(t *testing.T) {
+	if !strings.Contains(readCIWorkflow(t), "  schedule:\n    - cron:") {
+		t.Error("ci has no weekly schedule")
+	}
+}
