@@ -118,6 +118,20 @@ kbd {
   font: 600 12px/1 var(--mono);
 }
 
+/* The theme button is as wide as its longest label, "system", so the items
+   beside it do not jump when the theme changes. The pseudo-element is no
+   text of the page: it only reserves the width. */
+#theme-name {
+  display: inline-grid;
+  justify-items: center;
+}
+
+#theme-name::after {
+  content: "system";
+  height: 0;
+  visibility: hidden;
+}
+
 /* Tablets and phones: the buttons a little closer and shortened to what they
    do (Findings, the theme's name), so the title, status, search and buttons
    still fit one row from about 768px; the search starts small. 1000px is
