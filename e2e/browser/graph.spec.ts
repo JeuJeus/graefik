@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
 import type { GraphJSON } from "../../internal/web/ui/src/model/graph.ts";
+import { openApp } from "./open.ts";
 
 // A load has finished well: Reload is back and the status is neither empty,
 // loading nor the failure, whatever summary it shows.
@@ -10,7 +11,7 @@ const expectLoaded = async (page: Page): Promise<void> => {
 };
 
 const openLoaded = async (page: Page): Promise<void> => {
-  await page.goto("/");
+  await openApp(page, "/");
   await expectLoaded(page);
 };
 
@@ -20,7 +21,7 @@ const refreshGraph = async (page: Page): Promise<void> => {
 };
 
 test("loads and draws the routing graph", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page, "/");
 
   await expect(page.locator("#status")).toHaveText(/^\d+ hosts? reachable from the internet, \d+ without a login(; \d+ of unknown reach)?\. \d+ findings?\.$/);
   await expect(nodesOf(page).first()).toBeVisible();
@@ -82,7 +83,7 @@ test("shows Loading… while the graph is fetched", async ({ page }) => {
     await route.continue();
   });
 
-  await page.goto("/");
+  await openApp(page, "/");
 
   await expect(page.locator("#status")).toHaveText("Loading…");
   await expectLoaded(page);
@@ -1058,7 +1059,7 @@ const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, 
   test(`reports unavailable routing data when ${failure}`, async ({ page }) => {
     await page.route("**/api/graph", handle);
 
-    await page.goto("/");
+    await openApp(page, "/");
 
     await expect(page.locator("#status")).toHaveText("Routing data unavailable");
     await expect.poll(() => warnings(page)).toContainEqual(expect.stringContaining(reason));
