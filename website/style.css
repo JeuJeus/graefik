@@ -85,22 +85,20 @@ p { margin: 0 0 1rem; }
    middle of the viewport, and its link animates to "current" while the
    section crosses that line. Browsers without scroll-driven animations show
    no mark. Firefox needs a duration, and animation-timeline after the
-   animation shorthand. Screenshots belong to Features, hence two timelines. */
+   animation shorthand. */
 @supports (animation-timeline: view()) {
-  body { timeline-scope: --features, --screenshots, --start, --security, --imprint, --privacy; }
+  body { timeline-scope: --demo, --features, --start, --security, --imprint, --privacy; }
+  #demo { view-timeline: --demo block; }
   #tabs { view-timeline: --features block; }
-  .showcase { view-timeline: --screenshots block; }
   #start { view-timeline: --start block; }
   #security { view-timeline: --security block; }
   #imprint { view-timeline: --imprint block; }
   #privacy-policy { view-timeline: --privacy block; }
-  :is(#tabs, .showcase, #start, #security, #imprint, #privacy-policy) { view-timeline-inset: 50% 50%; }
+  :is(#demo, #tabs, #start, #security, #imprint, #privacy-policy) { view-timeline-inset: 50% 50%; }
 
   .site-header nav a[href^="#"] { animation: nav-current 1ms linear; animation-timeline: none; }
-  .site-header nav a[href="#tabs"] {
-    animation: nav-current 1ms linear, nav-current 1ms linear;
-    animation-timeline: --features, --screenshots;
-  }
+  .site-header nav a[href="#tabs"] { animation-timeline: --features; }
+  .site-header nav a[href="#demo"] { animation-timeline: --demo; }
   .site-header nav a[href="#start"] { animation-timeline: --start; }
   .site-header nav a[href="#security"] { animation-timeline: --security; }
   .site-header nav a[href="#imprint"] { animation-timeline: --imprint; }
@@ -132,7 +130,11 @@ p { margin: 0 0 1rem; }
 .theme-toggle:hover { color: var(--ink); }
 
 /* Hero */
-.hero { padding-block: clamp(2.5rem, 8vw, 5rem) 0; }
+/* Below the demo as much space as between the other sections: their padding
+   twice, plus the margin their last paragraph or list keeps. */
+.hero { padding-block: clamp(1.5rem, 4vw, 2.5rem) calc(clamp(1.5rem, 4vw, 2.75rem) + 1rem); }
+/* Where the start page frames the live demo, a button to it would only point down. */
+@media (min-width: 48rem) { .actions .phone-demo { display: none; } }
 .eyebrow { color: var(--muted); font: 0.8125rem var(--mono); letter-spacing: 0.02em; }
 .hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); max-width: 26ch; margin: 0 0 1.25rem; letter-spacing: -0.02em; }
 .lede { max-width: var(--measure); color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); }
@@ -147,16 +149,35 @@ p { margin: 0 0 1rem; }
 
 /* Screenshots */
 .shot { margin: 0; }
+/* An inset outline, not a border: it takes no space, so a screenshot's box
+   keeps the picture's exact proportions (the devices row relies on that). */
 .shot img {
-  border: 1px solid var(--line); border-radius: var(--radius);
+  outline: 1px solid var(--line); outline-offset: -1px; border-radius: var(--radius);
   box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.35);
 }
 .full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
-.hero-shot img { box-shadow: 0 2rem 4rem -2rem rgb(0 0 0 / 0.5); }
+.hero-demo {
+  display: block; width: 100%; height: min(80vh, 46rem);
+  border: 2px solid light-dark(var(--muted), var(--line)); border-radius: var(--radius); /* dark: no bright rim around the dark chrome */
+  box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4);
+}
+.hero-shot img { box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4); }
+/* Below the shadow, so the caption stays clear of it. */
+.hero-shot figcaption { margin-top: 1.25rem; }
 
-.showcase { display: grid; gap: 2.5rem; }
-.devices { display: grid; grid-template-columns: 3fr 1fr; gap: 1.5rem; align-items: end; }
+/* Features: the questions as a lead under the heading, the cards' own
+   headings one level down, then the screenshots. */
+.features-lead { max-width: var(--measure); font-size: clamp(1.125rem, 1.8vw, 1.375rem); margin: 0 0 1.25rem; }
+.cards h4 { font-size: 1.0625rem; line-height: 1.2; text-wrap: balance; margin: 0 0 0.5rem; }
+.showcase { display: grid; gap: 2.5rem; margin-top: clamp(2rem, 5vw, 3.5rem); }
+/* Side by side at one height, whatever their proportions: each screenshot
+   grows by its width-to-height ratio, from its size in the HTML
+   (page_test.go keeps the two in step). */
+.devices { display: flex; gap: 1.5rem; align-items: flex-end; }
+.devices .shot { flex: 1 1 0; min-width: 0; }
+.devices .shot:first-child { flex-grow: calc(2266 / 1488); }
+.devices .shot:last-child { flex-grow: calc(786 / 1702); }
 
 /* Feature cards */
 .cards {
@@ -246,8 +267,22 @@ span.cmV2ZXJzZQ.cGhvbmUK::after { content: "751 94+"; }
 }
 [data-tooltip]:hover::after { opacity: 1; }
 
+/* Phones get shorter labels, so the navigation and the hero's buttons keep one line each. */
+.label-short { display: none; }
+
 @media (max-width: 40rem) {
-  .devices { grid-template-columns: 1fr; }
+  .label-long { display: none; }
+  .label-short { display: inline; }
+  /* One row whatever the phone's font (DejaVu Sans is about 12% wider than
+     Noto Sans): slightly smaller labels, and should they still not fit, the
+     buttons shrink and cut their label rather than wrap. */
+  .actions { flex-wrap: nowrap; gap: 0.5rem; }
+  .actions .button {
+    flex: 0 1 auto; min-width: 0; padding-inline: 0.625rem; font-size: 0.9375rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .devices { flex-direction: column; align-items: stretch; }
+  .devices .shot { flex: none; }
   .devices .shot:last-child { max-width: 14rem; margin-inline: auto; }
   .bar { gap: 0.5rem 1rem; }
   .site-header nav { margin-inline-start: 0; order: 3; width: 100%; }

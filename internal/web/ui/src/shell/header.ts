@@ -48,6 +48,15 @@ export const themeOnClick = (page: Page): void => {
   });
 };
 
+// Another page of the same site changed the stored theme (another tab, or the
+// website around the demo's frame): follow it, so both show the same.
+export const followStoredTheme = (page: Page): void => {
+  page.theme.ownerDocument.defaultView?.addEventListener("storage", (event) => {
+    if (event.key !== themeStorageKey) return;
+    showTheme(page, themeOf(event.newValue));
+  });
+};
+
 // Refused storage only means the theme lasts this visit.
 const keepTheme = (theme: Theme): void => {
   try {

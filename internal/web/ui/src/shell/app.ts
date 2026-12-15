@@ -10,7 +10,7 @@ import { type Model, modelOf } from "../model/model.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
 import { renderFindings, renderHosts } from "./exposure-pane.ts";
-import { filterOnInput, helpOnClick, themeOnClick } from "./header.ts";
+import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./header.ts";
 import { renderLanes } from "./lanes-pane.ts";
 import { findPage, type Page } from "./page.ts";
 import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
@@ -40,6 +40,7 @@ const mount = (page: Page): Promise<void> => {
   actOnKeys(page, state);
   helpOnClick(page);
   themeOnClick(page);
+  followStoredTheme(page);
   expandSheetOnClick(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);
@@ -50,8 +51,25 @@ const mount = (page: Page): Promise<void> => {
 
 const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
   await useWasm(page, state, url).catch(reportFailure);
-  page.status.textContent = "Load a snapshot to see its routing";
+  const sampleURL = document.querySelector<HTMLMetaElement>("meta[name=graefik-sample]")?.content;
+  if (sampleURL === undefined) {
+    page.status.textContent = "Load a snapshot to see its routing";
+    return;
+  }
+  await showSample(page, state, sampleURL);
 };
+
+// The sample is a snapshot the page ships; like a loaded one it is only held and handed to the module.
+const showSample = async (page: Page, state: Ref, url: string): Promise<void> => {
+  const snapshot = await fetchText(url).catch(reportFailure);
+  state.current = { ...state.current, snapshot: snapshot ?? "" };
+  await load(page, state);
+};
+
+// fetchText rejects on any failure, an HTTP status included, so an error page
+// never passes for a snapshot.
+const fetchText = (url: string): Promise<string> =>
+  fetch(url).then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${String(response.status)}`))));
 
 // The page asked for the module: the UI answers from it, on a snapshot the visitor loads.
 const useWasm = async (page: Page, state: Ref, url: string): Promise<void> => {

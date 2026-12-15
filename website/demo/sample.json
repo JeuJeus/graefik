@@ -1,0 +1,291 @@
+{
+  "publicEntrypoints": [
+    "websecure"
+  ],
+  "entrypoints": [
+    {
+      "name": "web",
+      "address": ":80",
+      "http": {
+        "redirections": {
+          "entryPoint": {
+            "to": "websecure",
+            "scheme": "https"
+          }
+        }
+      }
+    },
+    {
+      "name": "websecure",
+      "address": ":443"
+    },
+    {
+      "name": "lan",
+      "address": ":8443",
+      "http": {
+        "middlewares": [
+          "lan-only@file"
+        ]
+      }
+    },
+    {
+      "name": "metrics",
+      "address": ":8082"
+    }
+  ],
+  "routers": [
+    {
+      "name": "web-to-websecure@internal",
+      "provider": "internal",
+      "using": [
+        "web"
+      ],
+      "rule": "HostRegexp(`^.+$`)",
+      "priority": 9223372036854775806,
+      "service": "noop@internal",
+      "status": "enabled",
+      "middlewares": [
+        "redirect-web-to-websecure@internal"
+      ]
+    },
+    {
+      "name": "app@docker",
+      "provider": "docker",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`app.example`) && PathPrefix(`/api`)",
+      "priority": 40,
+      "service": "app@docker",
+      "status": "enabled",
+      "middlewares": [
+        "strip-api@docker",
+        "auth@file"
+      ],
+      "tls": {}
+    },
+    {
+      "name": "app-lan@docker",
+      "provider": "docker",
+      "using": [
+        "lan"
+      ],
+      "rule": "Host(`app.example`) && PathPrefix(`/api`)",
+      "priority": 40,
+      "service": "app@docker",
+      "status": "enabled",
+      "middlewares": [
+        "strip-api@docker"
+      ],
+      "tls": {}
+    },
+    {
+      "name": "grafana@docker",
+      "provider": "docker",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`grafana.example`)",
+      "priority": 30,
+      "service": "grafana@docker",
+      "status": "enabled",
+      "middlewares": [
+        "sso@docker"
+      ],
+      "tls": {}
+    },
+    {
+      "name": "blog@docker",
+      "provider": "docker",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`blog.example`)",
+      "priority": 20,
+      "service": "blog@docker",
+      "status": "enabled",
+      "tls": {}
+    },
+    {
+      "name": "wiki@file",
+      "provider": "file",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`wiki.example`)",
+      "priority": 25,
+      "service": "wiki@file",
+      "status": "enabled",
+      "middlewares": [
+        "sso@docker"
+      ],
+      "tls": {}
+    },
+    {
+      "name": "wiki-old@file",
+      "provider": "file",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`wiki.example`) && PathPrefix(`/`)",
+      "priority": 25,
+      "service": "wiki@file",
+      "status": "enabled",
+      "middlewares": [
+        "sso@docker"
+      ],
+      "tls": {}
+    },
+    {
+      "name": "nas@file",
+      "provider": "file",
+      "using": [
+        "lan"
+      ],
+      "rule": "Host(`nas.home`)",
+      "priority": 10,
+      "service": "nas@file",
+      "status": "enabled",
+      "tls": {}
+    },
+    {
+      "name": "legacy@file",
+      "provider": "file",
+      "using": [
+        "websecure"
+      ],
+      "rule": "Host(`legacy.example`",
+      "service": "missing@file",
+      "status": "disabled",
+      "error": [
+        "invalid rule"
+      ],
+      "tls": {}
+    }
+  ],
+  "middlewares": [
+    {
+      "name": "lan-only@file",
+      "provider": "file",
+      "type": "ipallowlist",
+      "status": "enabled",
+      "ipAllowList": {
+        "sourceRange": [
+          "192.168.0.0/16",
+          "10.0.0.0/8"
+        ]
+      }
+    },
+    {
+      "name": "strip-api@docker",
+      "provider": "docker",
+      "type": "stripprefix",
+      "status": "enabled",
+      "stripPrefix": {
+        "prefixes": [
+          "/api"
+        ]
+      }
+    },
+    {
+      "name": "auth@file",
+      "provider": "file",
+      "type": "basicauth",
+      "status": "enabled"
+    },
+    {
+      "name": "sso@docker",
+      "provider": "docker",
+      "type": "forwardauth",
+      "status": "enabled"
+    },
+    {
+      "name": "redirect-web-to-websecure@internal",
+      "provider": "internal",
+      "type": "redirectscheme",
+      "status": "enabled"
+    }
+  ],
+  "services": [
+    {
+      "name": "app@docker",
+      "provider": "docker",
+      "status": "enabled",
+      "loadBalancer": {
+        "servers": [
+          {
+            "url": "http://172.18.0.5:8080"
+          },
+          {
+            "url": "http://172.18.0.6:8080"
+          }
+        ]
+      }
+    },
+    {
+      "name": "grafana@docker",
+      "provider": "docker",
+      "status": "enabled",
+      "loadBalancer": {
+        "servers": [
+          {
+            "url": "http://172.18.0.7:3000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "blog@docker",
+      "provider": "docker",
+      "status": "enabled",
+      "loadBalancer": {
+        "servers": [
+          {
+            "url": "http://172.18.0.8:2368"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wiki@file",
+      "provider": "file",
+      "status": "enabled",
+      "loadBalancer": {
+        "servers": [
+          {
+            "url": "http://192.168.1.20:3000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nas@file",
+      "provider": "file",
+      "status": "enabled",
+      "loadBalancer": {
+        "servers": [
+          {
+            "url": "http://192.168.1.10:5000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "backup@docker",
+      "provider": "docker",
+      "status": "enabled",
+      "loadBalancer": {
+        "servers": [
+          {
+            "url": "http://172.18.0.9:8200"
+          }
+        ]
+      }
+    },
+    {
+      "name": "noop@internal",
+      "provider": "internal",
+      "status": "enabled"
+    }
+  ]
+}

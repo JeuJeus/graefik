@@ -182,8 +182,17 @@ func isWithinSite(href string) bool {
 	return !strings.Contains(href, "://") && (strings.HasPrefix(href, "#") || strings.Contains(href, ".html"))
 }
 
+// generatedPages are pages the deploy builds rather than copies from website/:
+// links may reach them, but not their sections, which this test can't see.
+var generatedPages = map[string]string{
+	"demo.html": "scripts/build-demo-page.mjs, from the UI's own page",
+}
+
 func unreachable(pages map[string]string, from, href string) string {
 	file, section, _ := strings.Cut(href, "#")
+	if _, generated := generatedPages[file]; generated {
+		return lo.Ternary(section == "", "", "a section of a generated page")
+	}
 	target, found := pages[lo.Ternary(file == "", from, file)]
 	switch {
 	case !found:
@@ -476,5 +485,56 @@ func TestSharedLinkImageHasThePreviewRatioAndTheDeclaredSize(t *testing.T) {
 	}
 	if ratio := float64(size.Width) / float64(size.Height); math.Abs(ratio-1.91) > 0.02 {
 		t.Errorf("og:image is %dx%d (%.2f:1), want about 1.91:1", size.Width, size.Height, ratio)
+	}
+}
+
+var anchorPattern = regexp.MustCompile(`<a\s[^>]*>`)
+
+// The demo and GitHub are places to look at beside the site, not instead of it.
+func TestDemoAndGitHubLinksOpenInANewTab(t *testing.T) {
+	for name, page := range sitePages(t) {
+		for _, anchor := range anchorPattern.FindAllString(page, -1) {
+			href := hrefPattern.FindStringSubmatch(anchor)
+			if href == nil || !opensBeside(href[1]) {
+				continue
+			}
+			if !opensInANewTab(anchor) {
+				t.Errorf("%s: %s does not open in a new tab", name, href[1])
+			}
+		}
+	}
+}
+
+func opensInANewTab(anchor string) bool {
+	return strings.Contains(anchor, ` target="_blank"`) && strings.Contains(anchor, ` rel="noopener"`)
+}
+
+func opensBeside(href string) bool {
+	return href == "demo.html" || strings.HasPrefix(href, "https://github.com/") || strings.HasPrefix(href, "https://docs.github.com/")
+}
+
+var (
+	devicesPattern   = regexp.MustCompile(`(?s)<div class="devices">(.*?)</div>`)
+	imageSizePattern = regexp.MustCompile(`<img [^>]*width="(\d+)" height="(\d+)"`)
+	flexRatioPattern = regexp.MustCompile(`\.devices \.shot:(?:first|last)-child \{ flex-grow: calc\((\d+) / (\d+)\); \}`)
+)
+
+// The devices row sets each screenshot's share of the width from its
+// proportions, so both stand equally tall: they must be the pictures' own.
+func TestDevicesRowGrowsByTheScreenshotsProportions(t *testing.T) {
+	style, err := os.ReadFile("style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	devices := devicesPattern.FindStringSubmatch(sitePages(t)["index.html"])
+	if devices == nil {
+		t.Fatal("the start page has no devices row")
+	}
+
+	sizes := lo.Map(imageSizePattern.FindAllStringSubmatch(devices[1], -1), func(match []string, _ int) string { return match[1] + "/" + match[2] })
+	ratios := lo.Map(flexRatioPattern.FindAllStringSubmatch(string(style), -1), func(match []string, _ int) string { return match[1] + "/" + match[2] })
+
+	if len(sizes) != 2 || !slices.Equal(sizes, ratios) {
+		t.Errorf("screenshot sizes %v, flex ratios in style.css %v", sizes, ratios)
 	}
 }

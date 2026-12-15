@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-AcQ52yV8vzCsoW/KtdRfttAxen5y6GCUJrlbfhyEyjo='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-U9Of0dgM2+YFNXLVhYV4tNGLTYw68ZOHj3Pq/D7sd+8='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Graefik: your Traefik routing as a live graph</title>
 <meta name="description" content="Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.">
@@ -58,9 +58,27 @@
       announce();
     });
     systemDark.addEventListener("change", announce);
+    // The embedded demo stores its theme under the same key: follow it there.
+    addEventListener("storage", (event) => {
+      if (event.key !== key) return;
+      if (isTheme(event.newValue)) root.dataset.theme = event.newValue;
+      else delete root.dataset.theme;
+      announce();
+    });
     announce();
     toggle.hidden = false;
   });
+  // The screenshot is the fallback: with WebAssembly and room for the app,
+  // the live demo takes its place.
+  if (typeof WebAssembly === "object" && matchMedia("(min-width: 48rem)").matches) {
+    addEventListener("DOMContentLoaded", () => {
+      const frame = document.createElement("iframe");
+      frame.className = "hero-demo";
+      frame.src = "demo.html";
+      frame.title = "Live demo of Graefik on sample data";
+      document.querySelector(".hero-shot .full-size").replaceWith(frame);
+    });
+  }
 })();
 </script>
 </head>
@@ -75,10 +93,11 @@
     </a>
     <nav aria-label="Sections">
       <ul>
+        <li><a href="#demo">Demo</a></li>
         <li><a href="#tabs">Features</a></li>
-        <li><a href="#start">Quick start</a></li>
+        <li><a href="#start"><span class="label-long">Quick start</span><span class="label-short">Start</span></a></li>
         <li><a href="#security">Security</a></li>
-        <li><a href="https://github.com/JeuJeus/graefik">Source code</a></li>
+        <li><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener"><span class="label-long">Source code</span><span class="label-short">Code</span></a></li>
       </ul>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" hidden>
@@ -100,31 +119,36 @@
       </p>
       <p class="actions">
         <a class="button primary" href="#start">Quick start</a>
-        <a class="button" href="https://github.com/JeuJeus/graefik">Source code on GitHub</a>
+        <a class="button phone-demo" href="demo.html" target="_blank" rel="noopener"><span class="label-long">Try the live demo</span><span class="label-short">Live demo</span></a>
+        <a class="button" href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener"><span class="label-long">Source code on GitHub</span><span class="label-short">GitHub</span></a>
       </p>
-      <figure class="shot hero-shot">
+      <figure class="shot hero-shot" id="demo">
+        <h2 class="visually-hidden">Live demo</h2>
         <a class="full-size" href="img/desktop-darkmode-exposure.png"><img src="img/desktop-darkmode-exposure.png" width="3840" height="1968"
              alt="Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first"><span class="visually-hidden"> (full size)</span></a>
+        <figcaption>The real Graefik runs in your browser too, compiled to WebAssembly, on sample data instead of a Traefik instance.
+          <a href="demo.html" target="_blank" rel="noopener">Open the live demo full screen ↗</a></figcaption>
       </figure>
     </div>
   </section>
 
   <section id="tabs" class="wrap" aria-labelledby="tabs-title">
-    <h2 id="tabs-title">Three questions about your Traefik routers and middlewares, answered beside the graph</h2>
+    <h2 id="tabs-title">Features</h2>
+    <h3 class="features-lead">Three questions about your Traefik routers and middlewares, answered beside the graph</h3>
     <ul class="cards">
       <li>
-        <h3><span class="chip tone-danger">Exposure</span>What is exposed, and how is it guarded?</h3>
+        <h4><span class="chip tone-danger">Exposure</span>What is exposed, and how is it guarded?</h4>
         <p>Every host, worst first, with its ways in (Internet, LAN or unknown),
           which middlewares protect it, which hosts have no login at all, and the
           findings grouped by kind.</p>
       </li>
       <li>
-        <h3><span class="chip tone-note">Lanes</span>Which router takes the request?</h3>
+        <h4><span class="chip tone-note">Lanes</span>Which router takes the request?</h4>
         <p>Each entrypoint's routers in the order Traefik tries them, with priority
           and rule, and a note where that order is undefined.</p>
       </li>
       <li>
-        <h3><span class="chip tone-ok">Trace</span>Where does this URL end up?</h3>
+        <h4><span class="chip tone-ok">Trace</span>Where does this URL end up?</h4>
         <p>The verdict (service, 404, redirect, rejected), the path to it, and the
           routers that might take the request instead.</p>
       </li>
@@ -132,10 +156,8 @@
     <p class="in-step">Graph and tabs stay in step: select a router, host, finding or
       trace and its part of the graph lights up. Search and filter hosts in the
       header; press <kbd>?</kbd> for the keyboard shortcuts.</p>
-  </section>
-
-  <section class="wrap showcase" aria-labelledby="showcase-title">
-    <h2 id="showcase-title" class="visually-hidden">Screenshots</h2>
+    <div class="showcase">
+    <h3 class="visually-hidden">Screenshots</h3>
     <figure class="shot">
       <a class="full-size" href="img/desktop-lightmode-lanes.png"><img src="img/desktop-lightmode-lanes.png" width="3840" height="1968" loading="lazy"
            alt="Graefik's Lanes tab for Traefik routing: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares"><span class="visually-hidden"> (full size)</span></a>
@@ -157,6 +179,7 @@
              alt="Graefik on a phone: the graph above a details sheet with the Exposure tab"><span class="visually-hidden"> (full size)</span></a>
         <figcaption>Phone</figcaption>
       </figure>
+    </div>
     </div>
   </section>
 
@@ -180,7 +203,7 @@
       repository and run <code>make demo</code>: it starts a Traefik with example
       routes and Graefik against it.</p>
     <p class="note">Configuration, the JSON API and development live in the
-      <a href="https://github.com/JeuJeus/graefik#readme">README</a>, the source
+      <a href="https://github.com/JeuJeus/graefik#readme" target="_blank" rel="noopener">README</a>, the source
       of truth for every detail.</p>
   </section>
 
@@ -199,15 +222,15 @@
         build provenance.</li>
     </ul>
     <p class="note">Details in the
-      <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md">threat model</a>.
+      <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md" target="_blank" rel="noopener">threat model</a>.
       Found a vulnerability? Report it privately, see the
-      <a href="https://github.com/JeuJeus/graefik/blob/main/SECURITY.md">security policy</a>.</p>
+      <a href="https://github.com/JeuJeus/graefik/blob/main/SECURITY.md" target="_blank" rel="noopener">security policy</a>.</p>
   </section>
 
   <section id="feedback" class="wrap" aria-labelledby="feedback-title">
     <h2 id="feedback-title">Feedback</h2>
     <p>Questions, ideas, or something Graefik shows wrong?
-      <a href="https://github.com/JeuJeus/graefik/issues/new/choose">Open an issue</a>:
+      <a href="https://github.com/JeuJeus/graefik/issues/new/choose" target="_blank" rel="noopener">Open an issue</a>:
       feedback is welcome, especially from setups unlike the demo.</p>
   </section>
 </main>
@@ -218,7 +241,7 @@
       <section aria-labelledby="footer-license">
         <h2 id="footer-license">License</h2>
         <p>Graefik is free software under the
-          <a href="https://github.com/JeuJeus/graefik/blob/main/LICENSE">GNU Affero General Public License v3.0</a>
+          <a href="https://github.com/JeuJeus/graefik/blob/main/LICENSE" target="_blank" rel="noopener">GNU Affero General Public License v3.0</a>
           or any later version.</p>
       </section>
       <section aria-labelledby="footer-name">
@@ -235,7 +258,7 @@
     <nav class="footer-links" aria-label="Legal and project">
       <a href="imprint-privacy-policy.html#imprint">Imprint</a>
       <a href="imprint-privacy-policy.html#privacy-policy">Privacy policy</a>
-      <a href="https://github.com/JeuJeus/graefik">Source code</a>
+      <a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener">Source code</a>
     </nav>
   </div>
 </footer>

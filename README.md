@@ -15,7 +15,7 @@ Routing spread across labels and files is hard to follow. Traefik's dashboard
 shows each router on its own; Graefik shows them together, what is exposed, and
 where a request goes.
 
-The [website](https://graefik.de/) gives the overview; this
+Try it without Traefik: the [live demo](https://graefik.de/demo.html) runs in your browser on sample data or a snapshot you load ([how it works](docs/wasm-demo.md)). The [website](https://graefik.de/) gives the overview; this
 README is the source of truth for the details.
 
 ![Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first](res/img/screenshots/desktop-darkmode-exposure.png)

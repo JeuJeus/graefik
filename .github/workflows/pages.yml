@@ -1,5 +1,6 @@
 # Deploys the project website (website/) to GitHub Pages. The screenshots and
-# the favicon are copied in from the repository here, so git holds them once.
+# the favicon are copied in from the repository here, so git holds them once;
+# the live demo is built here too: the UI and the Go core as WebAssembly.
 name: pages
 
 on:
@@ -7,6 +8,12 @@ on:
     branches: [main]
     paths:
       - website/**
+      - internal/web/ui/**
+      - internal/browser/**
+      - internal/response/**
+      - cmd/wasm/**
+      - scripts/build-wasm.sh
+      - scripts/build-demo-page.mjs
       - res/img/screenshots/**
       - internal/web/ui/favicon.svg
       - res/img/og-preview.png
@@ -34,6 +41,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: ./.github/actions/prepare-ui # the UI the demo runs
       - name: Assemble the site
         run: scripts/build-website.sh _site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

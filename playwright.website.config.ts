@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${String(port)}`, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
   webServer: {
-    command: `scripts/build-website.sh _site && python3 -m http.server ${String(port)} --bind 127.0.0.1 --directory _site`,
+    command: `npm run build && scripts/build-website.sh _site && python3 -m http.server ${String(port)} --bind 127.0.0.1 --directory _site`,
     url: `http://127.0.0.1:${String(port)}/`,
     reuseExistingServer: false,
     stderr: "ignore", // python's log of every request

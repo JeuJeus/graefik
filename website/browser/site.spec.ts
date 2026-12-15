@@ -86,6 +86,7 @@ const currentNavLinks = (page: Page): Promise<readonly string[]> =>
   });
 
 ([
+  ["/", "#demo"],
   ["/", "#tabs"],
   ["/", "#start"],
   ["/", "#security"],
@@ -106,4 +107,36 @@ test("highlights no nav link above the first section", async ({ page }) => {
   await page.goto("/");
 
   await expect.poll(() => currentNavLinks(page)).toEqual([]);
+});
+
+// The tablet and phone screenshots stand side by side at the same height,
+// whatever their proportions, as long as there is room for both.
+// Runs in the page, so it may only use what the browser has.
+const imageBoxes = (images: readonly Element[]): readonly { readonly top: number; readonly height: number }[] =>
+  images.map((image) => ({ top: Math.round(image.getBoundingClientRect().top), height: Math.round(image.getBoundingClientRect().height) }));
+
+const spread = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
+
+test("the tablet and phone screenshots are equally tall, side by side", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const boxes = await page.locator(".devices img").evaluateAll(imageBoxes);
+  expect(boxes).toHaveLength(2);
+  expect(spread(boxes.map((box) => box.height))).toBeLessThanOrEqual(1);
+  expect(spread(boxes.map((box) => box.top))).toBeLessThanOrEqual(1);
+});
+
+// The outline matches the navigation: Features holds the three questions,
+// their cards and the screenshots; the demo has a heading for screen readers.
+test("the start page's headings follow the navigation", async ({ page }) => {
+  await page.goto("/");
+
+  const features = page.locator("section#tabs");
+  await expect(features.getByRole("heading", { level: 2 })).toHaveText("Features");
+  await expect(features.getByRole("heading", { level: 3, name: /^Three questions/ })).toBeVisible();
+  await expect(features.getByRole("heading", { level: 4 })).toHaveText([/Exposure/, /Lanes/, /Trace/]);
+  await expect(features.getByRole("heading", { level: 3, name: "Screenshots" })).toHaveClass(/visually-hidden/);
+  await expect(features.locator(".devices")).toHaveCount(1);
+  await expect(page.locator("#demo").getByRole("heading", { level: 2, name: "Live demo" })).toHaveClass(/visually-hidden/);
 });
