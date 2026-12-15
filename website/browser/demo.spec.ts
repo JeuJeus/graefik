@@ -216,3 +216,12 @@ const describeSectionGaps = (width: number): void => {
 
 describeSectionGaps(1440);
 describeSectionGaps(390);
+
+// The demo page is built from the UI's page; its policy must survive that.
+test("the demo page carries its own Content Security Policy", async ({ page }) => {
+  await page.goto("/demo.html");
+
+  const policy = page.locator('head meta[http-equiv="Content-Security-Policy"]');
+  await expect(policy).toHaveCount(1);
+  await expect(policy).toHaveAttribute("content", /script-src 'self' 'wasm-unsafe-eval';.*connect-src 'self'/);
+});
