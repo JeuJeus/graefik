@@ -61,10 +61,15 @@ const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void>
 
 // The sample is a snapshot the page ships; like a loaded one it is only held and handed to the module.
 const showSample = async (page: Page, state: Ref, url: string): Promise<void> => {
-  const snapshot = await fetch(url).then((response) => response.text()).catch(reportFailure);
+  const snapshot = await fetchText(url).catch(reportFailure);
   state.current = { ...state.current, snapshot: snapshot ?? "" };
   await load(page, state);
 };
+
+// fetchText rejects on any failure, an HTTP status included, so an error page
+// never passes for a snapshot.
+const fetchText = (url: string): Promise<string> =>
+  fetch(url).then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${String(response.status)}`))));
 
 // The page asked for the module: the UI answers from it, on a snapshot the visitor loads.
 const useWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
