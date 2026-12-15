@@ -155,25 +155,6 @@ p { margin: 0 0 1rem; }
 }
 .full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
-.demo-embed { position: relative; }
-/* Until clicked, the cover takes the wheel and touches, so the page scrolls. */
-.demo-cover {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius); cursor: pointer;
-  background: color-mix(in srgb, var(--ground) 45%, transparent); backdrop-filter: blur(1.5px);
-  transition: background 0.15s;
-}
-.demo-cover span {
-  display: inline-flex; align-items: center; gap: 0.75rem; padding: 1rem 1.75rem;
-  border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--paper); /* as Quick start */
-  font: inherit; font-size: 1.25rem; font-weight: 700;
-  box-shadow: 0 1rem 2.5rem -0.75rem rgb(0 0 0 / 0.6); transition: transform 0.15s;
-}
-.demo-cover span::before { content: "\25B6" / ""; font-size: 0.875em; }
-.demo-cover:hover { background: color-mix(in srgb, var(--ground) 25%, transparent); }
-.demo-cover:hover span, .demo-cover:focus-visible span { transform: scale(1.05); }
-.demo-cover:focus-visible span { outline: 3px solid var(--ink); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .demo-cover, .demo-cover span { transition: none; } }
 .hero-demo {
   display: block; width: 100%; height: min(80vh, 46rem);
   border: 2px solid var(--muted); border-radius: var(--radius);

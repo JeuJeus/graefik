@@ -80,8 +80,7 @@ flowchart LR
   of graefik. Its Load JSON opens the UI's snapshot dialog; Restore sample data
   reloads the page.
 - The start page frames the demo when the screen is at least 48rem wide and
-  WebAssembly is available; otherwise it keeps the screenshot. A cover over
-  the frame takes the wheel until clicked, since the app zooms on it.
+  WebAssembly is available; otherwise it keeps the screenshot.
 - Site and demo share the stored theme (`graefik-theme`, same origin) and
   follow each other's changes through the `storage` event.
 

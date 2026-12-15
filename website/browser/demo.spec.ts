@@ -73,25 +73,17 @@ test.describe("without JavaScript", () => {
   });
 });
 
-test("the embedded demo leaves the wheel to the page until it is clicked", async ({ page }) => {
+test("the embedded demo is live at once, with nothing to click first", async ({ page }) => {
   await page.goto("/");
-  const cover = page.getByRole("button", { name: "Try it live" });
-  await expect(cover).toBeVisible();
 
-  await cover.hover();
-  await page.mouse.wheel(0, 600);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-
-  await cover.click();
-  await expect(cover).toHaveCount(0);
+  await expect(page.frameLocator("iframe.hero-demo").locator("#status")).toHaveText(/reachable/);
+  await expect(page.locator(".hero-shot button")).toHaveCount(0);
 });
 
 test("the start page says the demo is the real application, and where to open it full screen", async ({ page }) => {
   await page.goto("/");
 
-  const tryIt = page.locator(".hero .actions").getByRole("link", { name: "Try the live demo" });
-  await expect(tryIt).toHaveAttribute("href", "demo.html");
-  await expect(tryIt).toHaveAttribute("target", "_blank");
+  await expect(page.locator(".hero .actions a")).toHaveText([/Quick start/, /Source code on GitHub/]);
   const caption = page.locator(".hero-shot figcaption");
   await expect(caption).toContainText(/the real Graefik/i);
   await expect(caption).toContainText("WebAssembly");
@@ -139,7 +131,6 @@ const describeOnAPhone = (width: number): void => {
       const actions = page.locator(".hero .actions");
       await expect(nav.getByRole("link", { name: "Start", exact: true })).toHaveAttribute("href", "#start");
       await expect(nav.getByRole("link", { name: "Code", exact: true })).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
-      await expect(actions.getByRole("link", { name: "Live demo", exact: true })).toHaveAttribute("href", "demo.html");
       await expect(actions.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
     });
   });
@@ -177,7 +168,6 @@ test("the demo's theme button switches the site around it too", async ({ page })
   await page.goto("/");
   const demo = page.frameLocator("iframe.hero-demo");
   await expect(demo.locator("#status")).toHaveText(/reachable/);
-  await page.getByRole("button", { name: "Try it live" }).click();
 
   await demo.getByRole("button", { name: "Theme: system" }).click(); // system → light
   await demo.getByRole("button", { name: "Theme: light" }).click(); // light → dark
