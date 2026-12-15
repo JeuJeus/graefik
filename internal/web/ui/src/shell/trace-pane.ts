@@ -1,8 +1,7 @@
 // The Trace pane: the form, the request to the API and its answer.
 import { noSelection, selectTrace } from "../graph/selection.ts";
 import { entryPointOptionText } from "../model/entrypoints.ts";
-import type { GraphJSON } from "../model/graph.ts";
-import { entryPointsByZone } from "../model/rows.ts";
+import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { type HopJSON, parseTraceJSON, type TraceJSON } from "../model/trace-json.ts";
 import {
   hopNotes,
@@ -52,9 +51,8 @@ export const traceSelectedHost = (page: Page, state: Ref): void => {
 };
 
 // The entrypoints a URL can be traced on, keeping the one chosen if it is still there.
-export const renderEntryPoints = (page: Page, state: Ref, graph: GraphJSON): readonly string[] => {
+export const renderEntryPoints = (page: Page, state: Ref, entryPoints: readonly NodeJSON[]): readonly string[] => {
   const chosen = chosenEntryPoint(page, state);
-  const entryPoints = entryPointsByZone(graph);
   const options = entryPoints.map((node) => {
     const option = textElement(page.traceEntryPoint.ownerDocument, "option", entryPointOptionText(node));
     option.toggleAttribute("selected", node.name === chosen);

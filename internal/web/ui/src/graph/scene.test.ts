@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { rowKey } from "../model/rows.ts";
-import { type Part, scene, type SceneEdge, type SceneNode } from "./scene.ts";
+import { drawnEntryPoints, type Part, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 
 const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };
 const app: NodeJSON = {
@@ -373,4 +373,20 @@ test("an entrypoint box is named by everything it shows, its middlewares in full
   const busy: NodeJSON = { id: "entrypoint:busy", kind: "entrypoint", name: "busy", address: ":80", zone: "public", middlewares: ["allow@file", "auth@file", "headers@file", "compress@file"] };
 
   assert.equal(nodeOf({ nodes: [busy], edges: [] }, busy.id).label, "busy :80, Internet, allow@file, auth@file, headers@file, compress@file");
+});
+
+// Drawn above the entrypoint it redirects to, "first" is not first by name.
+test("the entrypoints are listed as the graph draws them, top to bottom", () => {
+  const entryPoint = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone: "public", ...fields });
+  const graph: GraphJSON = {
+    nodes: [entryPoint("a"), entryPoint("b"), entryPoint("first", { redirectTo: "entrypoint:b" }), app],
+    edges: [{ from: "entrypoint:b", to: "router:app@docker" }],
+  };
+  const drawn = scene(graph);
+  const topOf = (id: string): number => drawn.nodes.find((node) => node.id === id)?.box.y ?? Number.NaN;
+
+  const listed = drawnEntryPoints(graph, drawn).map((node) => node.id);
+
+  assert.deepEqual(listed, ["entrypoint:first", "entrypoint:b", "entrypoint:a"]);
+  assert.deepEqual(listed, listed.toSorted((one, other) => topOf(one) - topOf(other)));
 });

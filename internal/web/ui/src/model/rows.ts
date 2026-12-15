@@ -70,8 +70,8 @@ const rankOf = (node: NodeJSON): number => {
   return rank < 0 ? zoneRank.length : rank;
 };
 
-/** The entrypoints in the graph's column order: public, LAN, unknown, each by name. */
-export const entryPointsByZone = (graph: GraphJSON): readonly NodeJSON[] =>
+// The entrypoints by zone: public, LAN, unknown, each by name.
+const entryPointsByZone = (graph: GraphJSON): readonly NodeJSON[] =>
   graph.nodes
     .filter((node) => node.kind === "entrypoint")
     .toSorted((a, b) => rankOf(a) - rankOf(b) || a.name.localeCompare(b.name));
