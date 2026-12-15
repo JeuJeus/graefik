@@ -1,8 +1,8 @@
 /* Styles live here only: the CSP forbids inline styles. */
-/* Header takes what it needs, the rest of the viewport goes to the layout. */
+/* Header and footer take what they need, the rest of the viewport goes to the layout. */
 body {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100vh;
   margin: 0;
   background: var(--ground);
@@ -618,6 +618,10 @@ kbd {
     position: relative; /* the expanded sheet rises within it, under the header */
   }
 
+  body > footer {
+    display: none; /* the graph and the sheet keep its height */
+  }
+
   #panel {
     border-left: 0;
     border-top: 2px solid var(--ink);
@@ -656,6 +660,24 @@ kbd {
 
 h2 {
   font-size: 1rem;
+}
+
+/* What Graefik is: quiet, one line where it fits, wrapping between hints. */
+footer {
+  padding: 6px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */

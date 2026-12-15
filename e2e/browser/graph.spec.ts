@@ -1011,6 +1011,21 @@ test("a legend above the graph names the kinds of boxes", async ({ page }) => {
   expect((await boxOf(legend)).y, "above the drawing").toBeLessThan((await boxOf(drawing(page))).y);
 });
 
+const hints = ["Early version, not for production use", "Independent project, not affiliated with Traefik Labs", "Open source (AGPL-3.0-or-later), contributions welcome on GitHub"];
+
+// What Graefik is, said once and quietly, without taking the graph's room.
+test("from a tablet up, a footer below the graph and the panel says what Graefik is, and nothing scrolls the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await openWith(page, chain);
+
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("listitem")).toHaveText(hints);
+  const [graph, panel, below] = [await boxOf(page.locator("#graph")), await boxOf(page.locator("#panel")), await boxOf(footer)];
+  expect(below.y, "below the graph and the panel").toBeGreaterThanOrEqual(Math.max(graph.y + graph.height, panel.y + panel.height));
+  expect(below.y + below.height, "at the bottom of the window").toBeCloseTo(700, 0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight), "no page scroll").toBe(700);
+});
+
 // On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
 test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
