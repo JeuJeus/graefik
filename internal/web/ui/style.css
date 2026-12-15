@@ -170,7 +170,8 @@ kbd {
 
 /* The help in the palette, its Close button as the header's. */
 #help-dialog,
-#snapshot-dialog {
+#snapshot-dialog,
+#snapshot-error {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
@@ -183,7 +184,8 @@ kbd {
 }
 
 #help-dialog::backdrop,
-#snapshot-dialog::backdrop {
+#snapshot-dialog::backdrop,
+#snapshot-error::backdrop {
   background: rgb(0 0 0 / 30%);
 }
 
@@ -800,4 +802,16 @@ svg.has-selection .edge-label:not(.lit) {
   width: min(60ch, 80vw);
   margin-bottom: 0.5rem;
   font-family: ui-monospace, monospace;
+}
+
+/* The error is marked by its icon and heading as well as by the colour. */
+#snapshot-error {
+  border: 2px solid var(--danger);
+  background: var(--danger-soft);
+  max-width: min(60ch, 90vw);
+}
+
+#snapshot-error h2 {
+  margin-top: 0;
+  color: var(--danger);
 }

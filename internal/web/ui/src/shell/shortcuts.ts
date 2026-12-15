@@ -13,7 +13,7 @@ type KeyAction = (page: Page, state: Ref) => void;
 
 export const actOnKeys = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.addEventListener("keydown", (event) => {
-    if (page.help.open) return; // the dialog has the keys; Escape closes it
+    if (page.help.open || page.snapshotError.open) return; // the dialog has the keys; Escape closes it
     const action = actionFor(pressOf(event));
     if (action === undefined) return;
     event.preventDefault(); // "/" would open the browser's quick find
