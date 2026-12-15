@@ -80,24 +80,36 @@
         <button type="button" role="tab" id="tab-lanes" aria-selected="false" aria-controls="pane-lanes" tabindex="-1">Lanes</button>
         <button type="button" role="tab" id="tab-trace" aria-selected="false" aria-controls="pane-trace" tabindex="-1">Trace</button>
       </div>
-      <div class="pane" role="tabpanel" id="pane-exposure" aria-labelledby="tab-exposure">
-        <p id="hidden-note" role="status" hidden></p>
-        <h2>Hosts, worst first</h2>
-        <div id="hosts"></div>
-        <h2>Findings</h2>
-        <ul id="findings"></ul>
-      </div>
-      <div class="pane" role="tabpanel" id="pane-lanes" aria-labelledby="tab-lanes" hidden></div>
-      <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden>
-        <form id="trace-form">
-          <label>Entrypoint <select id="trace-entrypoint"></select></label>
-          <label>URL <input id="trace-url" type="url" required placeholder="https://app.example/path"></label>
-          <button type="submit">Trace</button>
-        </form>
-        <p id="trace-status" role="status"></p>
-        <div id="trace-result"></div>
+      <div class="sheet-body">
+        <div class="pane" role="tabpanel" id="pane-exposure" aria-labelledby="tab-exposure">
+          <p id="hidden-note" role="status" hidden></p>
+          <h2>Hosts, worst first</h2>
+          <div id="hosts"></div>
+          <h2>Findings</h2>
+          <ul id="findings"></ul>
+        </div>
+        <div class="pane" role="tabpanel" id="pane-lanes" aria-labelledby="tab-lanes" hidden></div>
+        <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden>
+          <form id="trace-form">
+            <label>Entrypoint <select id="trace-entrypoint"></select></label>
+            <label>URL <input id="trace-url" type="url" required placeholder="https://app.example/path"></label>
+            <button type="submit">Trace</button>
+          </form>
+          <p id="trace-status" role="status"></p>
+          <div id="trace-result"></div>
+        </div>
+        <div class="about">
+          <p class="identity"><span class="product">Graefik<span class="version"></span></span>, not affiliated with Traefik Labs</p>
+          <p class="project-links"><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener noreferrer">Source (AGPL-3.0-or-later)</a> <a href="https://github.com/JeuJeus/graefik/issues/new/choose" target="_blank" rel="noopener noreferrer">Report an issue</a></p>
+        </div>
       </div>
     </aside>
   </div>
+  <footer>
+    <div class="about">
+      <p class="identity"><span class="product">Graefik<span class="version"></span></span>, not affiliated with Traefik Labs</p>
+      <p class="project-links"><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener noreferrer">Source (AGPL-3.0-or-later)</a> <a href="https://github.com/JeuJeus/graefik/issues/new/choose" target="_blank" rel="noopener noreferrer">Report an issue</a></p>
+    </div>
+  </footer>
 </body>
 </html>

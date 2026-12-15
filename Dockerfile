@@ -25,8 +25,15 @@ RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
 COPY --from=ui /src/internal/web/ui/dist/ internal/web/ui/dist/
+# The release workflow passes its tag; checked first, since a space in it
+# would smuggle more flags into -ldflags. The form is the one the UI links
+# (src/model/version.ts), so a tag that builds also links its release notes.
+# grep -z reads the value as one record: a newline in it can't hide the rest.
+ARG VERSION=dev
+RUN printf '%s' "$VERSION" | grep -Eqzx 'dev|v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?' \
+    || { echo "VERSION must be dev or vX.Y.Z[-pre], got: $VERSION" >&2; exit 1; }
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" \
+    GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=$VERSION" \
       -o /out/graefik ./cmd/graefik
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5

@@ -88,6 +88,9 @@ docker run --rm -e GRAEFIK_TRAEFIK_API_URL=http://traefik:8080 \
 The graph is also served as JSON at `GET /api/graph`, and
 `GET /api/trace?entrypoint=<name>&url=<http(s) URL>` traces where Traefik would
 route a request for that URL (the URL is only parsed, never requested).
+`GET /api/version` reports the version Graefik was built as: the release tag
+(`v1.2.3`) in a release image, `dev` in any other build. The UI shows it in its
+footer, linked to the release notes, so anyone who may open the UI sees it.
 
 ## Configuration
 

@@ -31,6 +31,8 @@ type Options struct {
 	FetchTimeout time.Duration
 	// AllowedHosts are the host names (without port) requests may be addressed to.
 	AllowedHosts []string
+	// Version is the version the binary was built as: a release tag, or dev.
+	Version string
 }
 
 // NewHandler returns the HTTP handler of the application.
@@ -39,6 +41,7 @@ func NewHandler(source Source, logger *slog.Logger, opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/graph", graphHandler(shared, logger, opts.FetchTimeout))
 	mux.Handle("GET /api/trace", traceHandler(shared, logger, opts.FetchTimeout))
+	mux.Handle("GET /api/version", versionHandler(opts.Version, logger))
 	registerUI(mux)
 	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, mux))
 }
@@ -51,6 +54,15 @@ func graphHandler(shared *sharedSource, logger *slog.Logger, fetchTimeout time.D
 		if snapshot, isFetched := snapshotOrBadGateway(w, r, shared, logger, fetchTimeout); isFetched {
 			writeJSON(w, r, logger, response.GraphOf(snapshot.Graph))
 		}
+	}
+}
+
+// versionHandler serves the version the binary was built as, so the UI can say it.
+func versionHandler(version string, logger *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, r, logger, struct {
+			Version string `json:"version"`
+		}{version})
 	}
 }
 

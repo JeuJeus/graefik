@@ -10,13 +10,14 @@ import { type Model, modelOf } from "../model/model.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
 import { renderFindings, renderHosts } from "./exposure-pane.ts";
+import { showVersion } from "./footer.ts";
 import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./header.ts";
 import { renderLanes } from "./lanes-pane.ts";
 import { findPage, type Page } from "./page.ts";
 import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
 import { actOnKeys } from "./shortcuts.ts";
 import { showSnapshotButton, loadSnapshotOnClick } from "./snapshot-pane.ts";
-import { type Answer, isOk, loadWasm, type Source, wasmSource } from "./source.ts";
+import { type Answer, fetchText, isOk, loadWasm, type Source, wasmSource } from "./source.ts";
 import { initialState, noGraph, type PanelElements, type Ref } from "./state.ts";
 import { renderEntryPoints, renderTrace, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
 import { fitToWindow, panAndPinchOnPointers, refitOnResize, zoomOnWheel } from "./view.ts";
@@ -49,8 +50,9 @@ const mount = (page: Page): Promise<void> => {
   return wasmURL === undefined ? loadOnly(page, state) : startWithWasm(page, state, wasmURL);
 };
 
+// Served by graefik: the graph and the version come from its API.
 const loadOnly = async (page: Page, state: Ref): Promise<void> => {
-  await load(page, state);
+  await Promise.all([load(page, state), showVersion(document)]);
 };
 
 const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
@@ -69,11 +71,6 @@ const showSample = async (page: Page, state: Ref, url: string): Promise<void> =>
   state.current = { ...state.current, snapshot: snapshot ?? "" };
   await load(page, state);
 };
-
-// fetchText rejects on any failure, an HTTP status included, so an error page
-// never passes for a snapshot.
-const fetchText = (url: string): Promise<string> =>
-  fetch(url).then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${String(response.status)}`))));
 
 // The page asked for the module: the UI answers from it, on a snapshot the visitor loads.
 const useWasm = async (page: Page, state: Ref, url: string): Promise<void> => {

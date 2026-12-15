@@ -1,8 +1,8 @@
 /* Styles live here only: the CSP forbids inline styles. */
-/* Header takes what it needs, the rest of the viewport goes to the layout. */
+/* Header and footer take what they need, the rest of the viewport goes to the layout. */
 body {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100vh;
   margin: 0;
   background: var(--ground);
@@ -312,6 +312,15 @@ kbd {
   display: none;
 }
 
+/* Beside the graph each pane scrolls on its own, and the page footer below says what the sheet ends with on a phone. */
+.sheet-body {
+  display: contents;
+}
+
+.sheet-body > .about {
+  display: none;
+}
+
 /* Exposure: findings, then host cards with their ways in and gates. */
 #hidden-note {
   margin: 12px 0 0;
@@ -618,6 +627,35 @@ kbd {
     position: relative; /* the expanded sheet rises within it, under the header */
   }
 
+  body > footer {
+    display: none; /* the graph and the sheet keep its height */
+  }
+
+  /* The sheet scrolls as one, so the footer's lines follow the open tab's content. */
+  .sheet-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .sheet-body > .pane {
+    flex: 1 0 auto;
+    overflow-y: visible;
+  }
+
+  /* Stacked and centred: the two lines read as one closing note. */
+  .sheet-body > .about {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    padding: 10px 16px 16px;
+    border-top: 1px solid var(--line);
+  }
+
   #panel {
     border-left: 0;
     border-top: 2px solid var(--ink);
@@ -656,6 +694,45 @@ kbd {
 
 h2 {
   font-size: 1rem;
+}
+
+/* What Graefik is on the left, where to go on the right; stacked when narrow. */
+body > footer {
+  padding: 6px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 24px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.about p {
+  margin: 0;
+}
+
+.about .product {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+
+.about a {
+  color: var(--ink);
+}
+
+.about a:focus-visible {
+  outline: 2px solid var(--focus);
 }
 
 /* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */

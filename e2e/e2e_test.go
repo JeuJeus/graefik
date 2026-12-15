@@ -140,6 +140,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
 	t.Run("request for a foreign host (DNS rebinding) is rejected", checkForeignHostRejected(appURL))
+	t.Run("a build without a release version reports dev", checkServesVersion(appURL, "dev"))
 	t.Run("browser", runBrowserTests(appURL))
 	t.Run("Traefik API facts", runAPIFactChecks(traefikURL))
 }
@@ -157,7 +158,22 @@ func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
 
 	t.Run("serves the graph read from Traefik", checkServesGraph(appURL))
 	t.Run("serves the UI with a Content Security Policy", checkServesUI(appURL))
+	t.Run("reports the version it was built as", checkServesVersion(appURL, "v0.0.0-e2e"))
 	t.Run("runs as a non-root user", checkNonRootImage)
+}
+
+// A VERSION that holds more than a release tag would put its rest into
+// -ldflags as further linker flags; the build must refuse it.
+func TestImage_BuildRefusesAVersionThatAddsLinkerFlags(t *testing.T) {
+	if os.Getenv("GRAEFIK_E2E_IMAGE") != "1" {
+		t.Skip("set GRAEFIK_E2E_IMAGE=1 to build and test the Docker image")
+	}
+	for _, version := range []string{"v1.0.0 -X main.version=x", "v1.0.0\n-X main.version=x", "dev\n"} {
+		build := exec.CommandContext(t.Context(), "docker", "build", "-q", "--target", "build", "--build-arg", "VERSION="+version, "..")
+		if out, err := build.CombinedOutput(); err == nil {
+			t.Errorf("VERSION %q: build succeeded, want it refused\n%s", version, out)
+		}
+	}
 }
 
 func checkServesGraph(appURL string) func(*testing.T) {
@@ -165,6 +181,18 @@ func checkServesGraph(appURL string) func(*testing.T) {
 		var routingGraph graphJSON
 		getJSON(t, appURL+"/api/graph", &routingGraph)
 		node(t, routingGraph, "router:delorean@file")
+	}
+}
+
+func checkServesVersion(appURL, want string) func(*testing.T) {
+	return func(t *testing.T) {
+		var got struct {
+			Version string `json:"version"`
+		}
+		getJSON(t, appURL+"/api/version", &got)
+		if got.Version != want {
+			t.Errorf("version = %q, want %q", got.Version, want)
+		}
 	}
 }
 

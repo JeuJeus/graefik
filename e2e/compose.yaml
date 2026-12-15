@@ -32,7 +32,10 @@ services:
   # The release image, run hardened as the README recommends (GRAEFIK_E2E_IMAGE=1).
   app:
     profiles: [image]
-    build: ..
+    build:
+      context: ..
+      args:
+        VERSION: v0.0.0-e2e # as the release workflow passes its tag
     image: graefik:e2e
     environment:
       GRAEFIK_TRAEFIK_API_URL: http://traefik:8080
