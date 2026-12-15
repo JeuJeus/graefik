@@ -92,7 +92,6 @@ test("the start page says the demo is the real application, and where to open it
   const tryIt = page.locator(".hero .actions").getByRole("link", { name: "Try the live demo" });
   await expect(tryIt).toHaveAttribute("href", "demo.html");
   await expect(tryIt).toHaveAttribute("target", "_blank");
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Demo" })).toHaveAttribute("href", "demo.html");
   const caption = page.locator(".hero-shot figcaption");
   await expect(caption).toContainText(/the real Graefik/i);
   await expect(caption).toContainText("WebAssembly");
@@ -150,3 +149,13 @@ const describeOnAPhone = (width: number): void => {
 // buttons on one line each, even on a narrow phone.
 describeOnAPhone(360);
 describeOnAPhone(390);
+
+test("Demo in the navigation scrolls to the embedded demo on the page", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => { scrollTo(0, document.body.scrollHeight); });
+
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Demo" }).click();
+
+  await expect(page).toHaveURL(/#demo$/);
+  await expect(page.locator("#demo iframe.hero-demo")).toBeInViewport();
+});

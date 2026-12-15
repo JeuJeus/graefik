@@ -86,6 +86,7 @@ const currentNavLinks = (page: Page): Promise<readonly string[]> =>
   });
 
 ([
+  ["/", "#demo"],
   ["/", "#tabs"],
   ["/", "#start"],
   ["/", "#security"],
