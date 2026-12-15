@@ -1026,6 +1026,15 @@ test("from a tablet up, a footer below the graph and the panel says what Graefik
   expect(await page.evaluate(() => document.documentElement.scrollHeight), "no page scroll").toBe(700);
 });
 
+test("the footer links the repository in a new tab, without handing it the page", async ({ page }) => {
+  await openWith(page, chain);
+
+  const link = page.getByRole("contentinfo").getByRole("link", { name: "GitHub" });
+  await expect(link).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
 // On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
 test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });

@@ -680,6 +680,14 @@ footer {
   color: var(--muted);
 }
 
+.hints a {
+  color: var(--ink);
+}
+
+.hints a:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
 /* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */
 #graph {
   display: flex;
