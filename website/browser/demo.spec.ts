@@ -90,7 +90,9 @@ test("the start page says the demo is the real application, and where to open it
   await page.goto("/");
 
   await expect(page.locator(".eyebrow")).toContainText("try it live");
-  await expect(page.locator(".hero .actions").getByRole("link", { name: "Try the live demo" })).toHaveAttribute("href", "demo.html");
+  const tryIt = page.locator(".hero .actions").getByRole("link", { name: "Try the live demo" });
+  await expect(tryIt).toHaveAttribute("href", "demo.html");
+  await expect(tryIt).toHaveAttribute("target", "_blank");
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Demo" })).toHaveAttribute("href", "demo.html");
   const caption = page.locator(".hero-shot figcaption");
   await expect(caption).toContainText(/the real Graefik/i);

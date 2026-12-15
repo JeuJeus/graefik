@@ -4,7 +4,7 @@ Live at <https://graefik.de/demo.html> and embedded in the start page.
 
 Graefik's core (rule parsing, graph, findings, trace) is pure Go with no I/O.
 Compiled to WebAssembly it runs inside the page and answers the UI's two
-questions, `/api/graph` and `/api/trace`, from a snapshot instead of a Traefik.
+questions, `/api/graph` and `/api/trace`, from a snapshot instead of a Traefik instance.
 
 ## How it works
 
