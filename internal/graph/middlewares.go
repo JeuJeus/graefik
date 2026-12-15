@@ -74,23 +74,56 @@ func missingMiddlewares(routers []Router, listed []Middleware) []Middleware {
 
 // Flattened is names with each chain replaced by its members, in the order
 // Traefik runs them. A member naming a chain it is already inside is dropped:
-// Traefik refuses to build such a chain.
+// Traefik refuses to build such a chain. Chains come from labels and nest as
+// deep as they like, so the walk keeps its own stack: a WebAssembly build's
+// stack does not grow.
 func Flattened(names []string, listed []Middleware) []string {
-	byName := lo.KeyBy(listed, func(m Middleware) string { return m.Name })
-	return flattenedInside(names, byName, nil)
+	walk := chainWalk{
+		byName:    lo.KeyBy(listed, func(m Middleware) string { return m.Name }),
+		open:      []openChain{{members: names}},
+		enclosing: map[string]bool{},
+	}
+	for len(walk.open) > 0 {
+		walk.step()
+	}
+	return walk.flat
 }
 
-func flattenedInside(names []string, byName map[string]Middleware, enclosing []string) []string {
-	return lo.FlatMap(names, func(name string, _ int) []string {
-		switch {
-		case slices.Contains(enclosing, name):
-			return nil
-		case byName[name].Type != "chain":
-			return []string{name}
-		default:
-			return flattenedInside(byName[name].Chain, byName, slices.Concat(enclosing, []string{name}))
-		}
-	})
+// chainWalk is Flattened's own stack: the chains it is inside, innermost
+// last, and the middlewares found so far.
+type chainWalk struct {
+	byName    map[string]Middleware
+	open      []openChain
+	enclosing map[string]bool
+	flat      []string
+}
+
+// step finishes the innermost chain or takes its next member: dropped when
+// it is a chain the walk is inside, kept when it is no chain, else opened.
+func (walk *chainWalk) step() {
+	innermost := &walk.open[len(walk.open)-1]
+	if len(innermost.members) == 0 {
+		delete(walk.enclosing, innermost.name)
+		walk.open = walk.open[:len(walk.open)-1]
+		return
+	}
+	name := innermost.members[0]
+	innermost.members = innermost.members[1:]
+	switch {
+	case walk.enclosing[name]:
+	case walk.byName[name].Type != "chain":
+		walk.flat = append(walk.flat, name)
+	default:
+		walk.enclosing[name] = true
+		walk.open = append(walk.open, openChain{name: name, members: walk.byName[name].Chain})
+	}
+}
+
+// openChain is a chain being flattened: its name (empty for the router's
+// own list) and the members still to come.
+type openChain struct {
+	name    string
+	members []string
 }
 
 // firstWithRole is the first middleware of chain, as listed, with one of the

@@ -93,7 +93,7 @@ func waysInto(n Node, view exposureView) []wayIn {
 	if n.ID.Kind != KindRouter || !view.served[n.ID] {
 		return nil
 	}
-	starts := wayStarts{view: view, known: map[NodeID][]wayStart{}}.into(n.ID, nil)
+	starts := wayStarts{view: view, known: map[NodeID][]wayStart{}}.into(n.ID)
 	return lo.FlatMap(starts, func(start wayStart, _ int) []wayIn { return waysFrom(start, view) })
 }
 
@@ -171,36 +171,80 @@ type wayStarts struct {
 	known map[NodeID][]wayStart
 }
 
-func (w wayStarts) into(id NodeID, onPath []NodeID) []wayStart {
+// into are the ways into id. Parents come from labels and chain as long as
+// they like, so the walk keeps its own stack of the routers it is inside (a
+// WebAssembly build's stack does not grow); a router's ways are complete
+// once all its parents' are known.
+//
+// A parent already on that stack closes a cycle and is skipped. Traefik
+// breaks a cycle of parents by leaving out the router closing it (v3.8.1
+// pkg/server/router/router.go handleCycle), so outside of made-up graphs a
+// cycle never serves and the ways known first hold for every path.
+func (w wayStarts) into(id NodeID) []wayStart {
 	if starts, isKnown := w.known[id]; isKnown {
 		return starts
 	}
-	starts := w.find(id, onPath)
-	w.known[id] = starts
-	return starts
+	walk := parentWalk{ways: w, onPath: map[NodeID]bool{id: true}, inside: []*openRouter{w.open(id)}}
+	for len(walk.inside) > 0 {
+		walk.step()
+	}
+	return w.known[id]
 }
 
-// find are the ways into id that don't pass a router of onPath again.
-// Traefik breaks a cycle of parents by leaving out the router closing it
-// (v3.8.1 pkg/server/router/router.go handleCycle), so outside of made-up
-// graphs a cycle never serves and the ways known first hold for every path.
-func (w wayStarts) find(id NodeID, onPath []NodeID) []wayStart {
-	router := w.view.byID[id]
-	if isLeftOut(router, w.view.parents) {
-		return nil
+// parentWalk is into's own stack: the routers it is inside, innermost last.
+type parentWalk struct {
+	ways   wayStarts
+	onPath map[NodeID]bool
+	inside []*openRouter
+}
+
+// step finishes the innermost router, takes in its next parent's ways when
+// they are known (or the parent closes a cycle), or goes into that parent.
+func (walk *parentWalk) step() {
+	innermost := walk.inside[len(walk.inside)-1]
+	if len(innermost.parents) == 0 {
+		walk.ways.known[innermost.id] = lo.Uniq(innermost.starts)
+		delete(walk.onPath, innermost.id)
+		walk.inside = walk.inside[:len(walk.inside)-1]
+		return
 	}
+	parent := innermost.parents[0]
+	if starts, isKnown := walk.ways.known[parent]; isKnown || walk.onPath[parent] {
+		innermost.takeFrom(starts)
+		return
+	}
+	walk.onPath[parent] = true
+	walk.inside = append(walk.inside, walk.ways.open(parent))
+}
+
+// openRouter is a router whose ways are being found: its parents still to
+// come and the ways through those done.
+type openRouter struct {
+	id      NodeID
+	own     Guard
+	parents []NodeID
+	starts  []wayStart
+}
+
+// open starts finding the ways into id: a router Traefik leaves out has
+// none, one without parents is the root of its only way.
+func (w wayStarts) open(id NodeID) *openRouter {
 	own := w.view.guards[id]
-	if len(w.view.parents[id]) == 0 {
-		return []wayStart{{root: id, guard: own}}
+	switch {
+	case isLeftOut(w.view.byID[id], w.view.parents):
+		return &openRouter{id: id}
+	case len(w.view.parents[id]) == 0:
+		return &openRouter{id: id, starts: []wayStart{{root: id, guard: own}}}
+	default:
+		return &openRouter{id: id, own: own, parents: w.view.parents[id]}
 	}
-	path := slices.Concat(onPath, []NodeID{id})
-	return lo.Uniq(lo.FlatMap(w.view.parents[id], func(parent NodeID, _ int) []wayStart {
-		// A plain if: lo.Ternary would evaluate the recursion even on a cycle.
-		if slices.Contains(path, parent) {
-			return nil
-		}
-		return lo.Map(w.into(parent, path), func(start wayStart, _ int) wayStart { return start.then(own) })
-	}))
+}
+
+// takeFrom adds the ways through the next parent, known by now, and moves
+// past it.
+func (r *openRouter) takeFrom(parentStarts []wayStart) {
+	r.starts = append(r.starts, lo.Map(parentStarts, func(start wayStart, _ int) wayStart { return start.then(r.own) })...)
+	r.parents = r.parents[1:]
 }
 
 // guardOf is the first middleware of chain, chains expanded, that logs in or
