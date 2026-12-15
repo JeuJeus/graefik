@@ -258,6 +258,8 @@ internal/rule/               domain: parse router rules, evaluate them on a requ
 internal/graph/              domain: build graph and findings from routing data (pure, no I/O)
 internal/graph/graphtest/    routing fixtures, imported only by tests
 internal/trace/              domain: follow a request URL through the routing (pure, parses only)
+internal/browser/            pure: the graph and trace answers (status and body) for a snapshot text, as the HTTP adapter would give them
+cmd/wasm/                    WebAssembly entry (`js && wasm`): binds `internal/browser` to JavaScript as `graefik.graph` and `graefik.trace`
 internal/response/           pure: the graph and trace as the JSON the UI reads (shared by the HTTP adapter and, later, the WebAssembly entry)
 internal/traefik/            adapter: read-only Traefik API client
 internal/traefik/wire/       pure: the Traefik API's JSON (field allowlists, conversion to the graph model), no net/http
@@ -265,6 +267,16 @@ internal/web/                adapter: HTTP handlers, JSON API, security headers,
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
 website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages
 ```
+
+`scripts/build-wasm.sh <dir>` builds the browser module (`GOOS=js GOARCH=wasm`,
+standard Go) and copies the toolchain's matching `wasm_exec.js` next to it;
+`scripts/test-wasm.sh` runs the core packages' tests under Node, with a minimal
+environment because Go's Wasm runner rejects a large one. The module must not
+contain `net/http` (about 2 MB; a test checks the dependencies), which is why
+`internal/response` and `internal/browser` spell out the status codes.
+`internal/browser`'s golden files hold the native answers for an example
+snapshot; the same test under Wasm and a test against the HTTP handler keep all
+three byte-identical.
 
 `scripts/build-website.sh` assembles the website for the `pages` workflow and
 copies in the screenshots, link preview image and favicon, so git holds each image
