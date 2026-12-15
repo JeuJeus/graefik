@@ -9,6 +9,8 @@ export default defineConfig({
   forbidOnly: true,
   fullyParallel: true,
   reporter: "list",
+  // Starting the 7 MB module takes longer than the default 5 s on a loaded CI runner.
+  expect: { timeout: 20_000 },
   use: { baseURL: `http://127.0.0.1:${String(port)}`, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
   webServer: {
