@@ -48,7 +48,7 @@ func TestUI_IndexPageShowsNameAndFavicon(t *testing.T) {
 		"title":              "<title>Graefik</title>",
 		"heading":            "<h1>Graefik</h1>",
 		"favicon link":       `<link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">`,
-		"manifest link":      `<link rel="manifest" href="/ui/manifest.webmanifest">`,
+		"manifest link":      `<link rel="manifest" href="/ui/manifest.webmanifest" crossorigin="use-credentials">`,
 		"light theme colour": `<meta name="theme-color" content="#f8fafb" media="(prefers-color-scheme: light)">`,
 		"dark theme colour":  `<meta name="theme-color" content="#1a2129" media="(prefers-color-scheme: dark)">`,
 	} {
