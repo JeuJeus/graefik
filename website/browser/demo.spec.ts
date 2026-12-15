@@ -5,20 +5,19 @@ test("the demo shows its sample at once, labelled as a demo, with a link to the 
 
   await expect(page.locator("#status")).toHaveText(/hosts? reachable from the internet/);
   const bar = page.getByRole("region", { name: "About this demo" });
-  await expect(bar).toContainText("Demo");
+  await expect(bar.locator(".demo-tab").first()).toHaveText("Graefik demo");
   const repository = bar.getByRole("link", { name: /GitHub/ });
   await expect(repository).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
   // In the start page's frame a same-frame navigation would be blocked by its policy.
   await expect(repository).toHaveAttribute("target", "_blank");
 });
 
-test("the demo bar says it is the full application on stub data, in WebAssembly", async ({ page }) => {
+test("the demo bar says in one line that it is the full Graefik in WebAssembly on sample data", async ({ page }) => {
   await page.goto("/demo.html");
 
-  const caption = page.getByRole("region", { name: "About this demo" });
-  await expect(caption).toContainText("full Graefik application");
-  await expect(caption).toContainText("WebAssembly");
-  await expect(caption).toContainText("stub");
+  const caption = page.locator("#demo-bar .demo-toolbar p");
+  await expect(caption).toHaveText("The full Graefik, compiled to WebAssembly, on sample data instead of a Traefik instance.");
+  expect(await caption.evaluate((element) => Math.round(element.getBoundingClientRect().height) <= Math.ceil(parseFloat(getComputedStyle(element).lineHeight) + parseFloat(getComputedStyle(element).paddingTop) * 2))).toBe(true);
 });
 
 test("Restore sample data brings the sample back after another snapshot was loaded", async ({ page }) => {

@@ -134,7 +134,7 @@ p { margin: 0 0 1rem; }
 .theme-toggle:hover { color: var(--ink); }
 
 /* Hero */
-.hero { padding-block: clamp(2.5rem, 8vw, 5rem) 0; }
+.hero { padding-block: clamp(1.5rem, 4vw, 2.5rem) 0; }
 .eyebrow { color: var(--muted); font: 0.8125rem var(--mono); letter-spacing: 0.02em; }
 .hero h1 { font-size: clamp(2rem, 6vw, 3.5rem); max-width: 26ch; margin: 0 0 1.25rem; letter-spacing: -0.02em; }
 .lede { max-width: var(--measure); color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); }

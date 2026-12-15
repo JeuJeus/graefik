@@ -37,6 +37,7 @@ body { grid-template-rows: auto auto minmax(0, 1fr); }
 .demo-toolbar p {
   flex: 1 1 18rem; margin: 0; padding: 4px 12px; border-radius: 999px;
   background: var(--paper); color: var(--muted);
+  line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* one line, like an address */
 }
 .demo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 #demo-bar button {
