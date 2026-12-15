@@ -88,6 +88,9 @@ docker run --rm -e GRAEFIK_TRAEFIK_API_URL=http://traefik:8080 \
 The graph is also served as JSON at `GET /api/graph`, and
 `GET /api/trace?entrypoint=<name>&url=<http(s) URL>` traces where Traefik would
 route a request for that URL (the URL is only parsed, never requested).
+`GET /api/version` reports the version Graefik was built as: the release tag
+(`v1.2.3`) in a release image, `dev` in any other build. The UI shows it in its
+footer, linked to the release notes, so anyone who may open the UI sees it.
 
 ## Configuration
 
@@ -167,7 +170,7 @@ later version (`AGPL-3.0-or-later`).
 
 ## Name and affiliation
 
-The name is German *Grafik* ('graphic') plus Traefik. Graefik is an early
-version, not meant for production use, and a personal and independent project. It is not affiliated with, endorsed by or sponsored by
+The name is German *Grafik* ('graphic') plus Traefik. Graefik is a personal and
+independent project. It is not affiliated with, endorsed by or sponsored by
 Traefik Labs or any other company. Product names and trademarks belong to their
 respective owners.

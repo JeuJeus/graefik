@@ -315,7 +315,7 @@ routers.
 
 1. `graph`: build a graph from fixed routers/services/middlewares data.
 2. `traefik`: API client tested against an `httptest` fake (timeouts, size limits, error handling).
-3. `web`: `GET /api/graph` and `GET /api/trace` JSON endpoints + security headers;
+3. `web`: `GET /api/graph`, `GET /api/trace` and `GET /api/version` JSON endpoints + security headers;
    one `Source` serves a snapshot of the routing and its graph to both.
 4. Frontend: render the JSON as SVG.
 5. Container image (distroless, non-root, read-only) and CI build/test/lint/vuln jobs.

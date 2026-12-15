@@ -39,14 +39,15 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   narrower they wrap). The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
 - A legend above the graph names the kinds of boxes.
-- A quiet footer below the graph and the panel says what Graefik is: an
-  early version, not for production use; an independent project, not
-  affiliated with Traefik Labs; open source, contributions welcome on
-  GitHub (the repository opens in a new tab, without an opener or
-  referrer). The three hints sit on one line where they fit and wrap
-  between them otherwise. Where the panel is a bottom sheet the footer
-  would take the graph's height, so the hints end the sheet instead: the
-  sheet then scrolls as one, the open tab's content followed by the hints,
+- A quiet footer below the graph and the panel: on the left the name with
+  the running version, "not affiliated with Traefik Labs"; on the right
+  **Source (AGPL-3.0)** and **Report an issue**. A release version links
+  to its release notes, `dev` (any build but a release) is plain text, and
+  the demo page, which has no server, shows no version. Every link opens
+  in a new tab, without an opener or referrer. The two sides share a line
+  where they fit and stack otherwise. Where the panel is a bottom sheet the
+  footer would take the graph's height, so its lines end the sheet instead:
+  the sheet then scrolls as one, the open tab's content followed by them,
   and its handle and tabs stay in place.
 - Colours come from one palette, light or dark as the system is; the
   page, its header and the native controls all follow it, so text keeps
