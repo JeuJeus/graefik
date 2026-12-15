@@ -1413,7 +1413,7 @@ const manyPublicHosts = {
 };
 
 const expectHeaderRows = async (page: Page, rows: number): Promise<void> => {
-  await openWith(page, manyPublicHosts as GraphJSON);
+  await openWith(page, manyPublicHosts);
   await expect(page.locator("#status")).toContainText("480 hosts");
   expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(rows);
   expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
