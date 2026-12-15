@@ -1014,7 +1014,7 @@ test("a legend above the graph names the kinds of boxes", async ({ page }) => {
 // A build without a release version, as the app under test is.
 const identity = "Graefik dev, not affiliated with Traefik Labs";
 const projectLinks = [
-  ["Source (AGPL-3.0)", "https://github.com/JeuJeus/graefik"],
+  ["Source (AGPL-3.0-or-later)", "https://github.com/JeuJeus/graefik"],
   ["Report an issue", "https://github.com/JeuJeus/graefik/issues/new/choose"],
 ] as const;
 
