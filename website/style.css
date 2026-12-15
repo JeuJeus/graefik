@@ -159,7 +159,7 @@ p { margin: 0 0 1rem; }
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
 .hero-demo {
   display: block; width: 100%; height: min(80vh, 46rem);
-  border: 2px solid var(--muted); border-radius: var(--radius);
+  border: 2px solid light-dark(var(--muted), var(--line)); border-radius: var(--radius); /* dark: no bright rim around the dark chrome */
   box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4);
 }
 .hero-shot img { box-shadow: 0 1rem 2rem -1rem rgb(0 0 0 / 0.4); }

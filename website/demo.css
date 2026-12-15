@@ -7,10 +7,10 @@
 body { grid-template-rows: auto auto minmax(0, 1fr); }
 #snapshot-open { display: none; } /* the bar's Load JSON opens the dialog instead */
 #demo-bar {
-  /* Light: towards ink, darker than the page. Dark: towards black, darker
-     still, so the chrome never lights up above a dark page. */
-  --chrome-strip: light-dark(color-mix(in srgb, var(--line) 72%, var(--ink)), color-mix(in srgb, var(--ground) 55%, black));
-  --chrome-bar: light-dark(color-mix(in srgb, var(--line) 55%, var(--paper)), color-mix(in srgb, var(--paper) 70%, black));
+  /* Light: towards ink, darker than the page. Dark: a little towards black,
+     so the chrome never lights up above a dark page. */
+  --chrome-strip: light-dark(color-mix(in srgb, var(--line) 72%, var(--ink)), color-mix(in srgb, var(--ground) 78%, black));
+  --chrome-bar: light-dark(color-mix(in srgb, var(--line) 55%, var(--paper)), color-mix(in srgb, var(--paper) 88%, black));
   position: relative; z-index: 1; min-width: 0; color: var(--ink); /* min-width: the cut caption must not widen the page */
   font: 12px system-ui, sans-serif;
   box-shadow: 0 2px 6px -1px rgb(0 0 0 / 0.35);
@@ -38,7 +38,7 @@ body { grid-template-rows: auto auto minmax(0, 1fr); }
 /* The caption sits where a browser shows the address. */
 .demo-toolbar p {
   flex: 1 1 18rem; min-width: 0; margin: 0; padding: 4px 12px; border-radius: 999px;
-  background: var(--paper); color: var(--muted);
+  background: light-dark(var(--paper), color-mix(in srgb, var(--paper), var(--line))); color: var(--muted);
   line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* one line, like an address */
 }
 .demo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
