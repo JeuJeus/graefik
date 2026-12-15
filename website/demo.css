@@ -10,10 +10,12 @@ body { grid-template-rows: auto auto minmax(0, 1fr); }
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
   border-radius: 8px 8px 0 0; background: var(--paper); font-weight: 600;
 }
+/* The repository as a second, inactive tab: it opens in a tab of the real browser. */
+.demo-tab.other { background: transparent; color: var(--muted); font-weight: 400; text-decoration: none; }
+.demo-tab.other:hover, .demo-tab.other:focus-visible { background: var(--paper); color: var(--ink); }
 .demo-tab i { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
 #demo-bar p { flex: 1 1 18rem; margin: 0; padding-bottom: 6px; color: var(--muted); }
 .demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-bottom: 6px; }
-#demo-bar a { color: var(--ink); }
 #demo-bar button {
   padding: 2px 10px; border: 1px solid var(--muted); border-radius: 4px;
   background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
