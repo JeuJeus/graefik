@@ -1367,7 +1367,8 @@ test("on a phone the header's buttons share one line, the theme button naming on
   expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
 });
 
-// The rows an element's children are laid out in: boxes that overlap vertically share one.
+// The rows the elements are laid out in: boxes that overlap vertically share one
+// (items of different heights in a row have different tops, so tops alone don't tell).
 const rowsOf = (elements: Locator): Promise<number> =>
   elements.evaluateAll((all) => {
     const boxes = all.map((element) => element.getBoundingClientRect()).sort((a, b) => a.top - b.top);

@@ -120,7 +120,8 @@ kbd {
 
 /* Tablets and phones: the buttons a little closer and shortened to what they
    do (Findings, the theme's name), so the title, status, search and buttons
-   still fit one row from about 768px; the search starts small. */
+   still fit one row from about 768px; the search starts small. 1000px is
+   about where the full labels stop fitting beside the status. */
 @media (pointer: coarse), (max-width: 1000px) {
   header {
     padding: 8px 12px;
