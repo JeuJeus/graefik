@@ -87,7 +87,7 @@ flowchart LR
   page by `postMessage` (same origin) when it is ready or failed. On failure
   the indicator gives way to a message with the link to the full-screen demo
   and a Retry button that reloads the page. The screenshot is blurred while
-  loading so the indicator stands out.
+  loading and after a failure, so the indicator and the message stand out.
   The demo page on its own blurs everything, its bar included, behind the same
   indicator and failure message.
 - Site and demo share the stored theme (`graefik-theme`, same origin) and

@@ -286,6 +286,7 @@ test("the start page keeps the screenshot and offers the demo full screen when t
   await expect(failure).toContainText("could not be loaded");
   await expect(failure.getByRole("link", { name: /full screen/ })).toHaveAttribute("href", "demo.html");
   await expect(page.locator(".hero-shot img")).toBeVisible();
+  await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/); // the message stands out as the indicator did
   await expect(page.locator(".hero-shot").getByRole("status")).toBeHidden();
   await expect(page.locator("iframe")).toHaveCount(0);
 });
