@@ -2,7 +2,7 @@
 // shell modules. This one loads the graph and wires the page up.
 import { findingItems } from "../exposure/findings.ts";
 import { type Summary, summary } from "../exposure/summary.ts";
-import { scene } from "../graph/scene.ts";
+import { drawnEntryPoints, scene } from "../graph/scene.ts";
 import { noSelection } from "../graph/selection.ts";
 import { lanes } from "../lanes/lanes.ts";
 import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
@@ -108,7 +108,7 @@ const show = (page: Page, state: Ref, model: Model): void => {
   renderTrace(page, graph, undefined); // a trace of old data must not pass for current
   page.traceStatus.textContent = "";
   page.traceButton.disabled = false; // a trace still on its way is dropped
-  const entryPoints = renderEntryPoints(page, state, graph);
+  const entryPoints = renderEntryPoints(page, state, drawnEntryPoints(graph, drawn));
   const traceRun = state.current.traceRun + 1;
   state.current = { ...state.current, model, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
   light(page, state, noSelection); // the selected boxes may be gone

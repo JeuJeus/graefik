@@ -67,10 +67,11 @@ How the routing is analysed (orders, findings, zones, the trace) is in
 Requests flow left to right in three columns: entrypoints, router rows,
 services.
 
-- **Entrypoints** are sorted by zone (Internet, then LAN, then unknown
-  reach), then by name. Each box shows its name and port, its zone, and its
-  own middlewares or the entrypoint it redirects to. An entrypoint of unknown
-  reach has a dotted border.
+- **Entrypoints** are grouped by zone (Internet, then LAN, then unknown
+  reach); within a zone they come in the order that keeps the graph's lines
+  straightest (see [Placement](#placement)). Each box shows its name and
+  port, its zone, and its own middlewares or the entrypoint it redirects to.
+  An entrypoint of unknown reach has a dotted border.
 - **One row per router and entrypoint.** A router on two entrypoints is two
   rows, because its exposure can differ per entrypoint. Each entrypoint's
   rows come in the order Traefik tries them: its plain routers first, then
@@ -90,6 +91,30 @@ services.
   round the boxes between them, in a gutter left of the entrypoint column.
   A redirect middleware of your own stays an ordinary row with a redirect
   chip.
+
+### Placement
+
+The router rows are fixed: each entrypoint's in the order Traefik tries
+them, the entrypoints' zones in their order. Everything else is placed so
+that the lines from entrypoints to rows and from rows to services cross as
+few others as possible first, and run as little up or down as possible
+second:
+
+- **Order of the services:** by the average height of the rows that use
+  them; then neighbours swap wherever that crosses fewer of their lines.
+- **Order of the entrypoints within a zone,** each with its rows: by name to
+  start with; then neighbours swap wherever the whole graph crosses fewer
+  lines, or as many but shorter ones. Each try lays the graph out again, so
+  a large graph gets fewer tries (all rows laid out at most 50,000 times in
+  all) and stays fast however many entrypoints it has.
+- **Height of a box:** where the sum of its lines' heights up or down is
+  least: level with its row, or anywhere between the middle two of its rows.
+  Boxes that would overlap move together to where their lines are shortest
+  in sum, rather than each pushing the next one down; an entrypoint that
+  redirects everything keeps room for its "redirects" line. Entrypoints and
+  services that are linked to no row go below everything else, by name.
+- The same routing always gives the same graph, whatever order the API
+  lists it in, so a reload never reshuffles it.
 
 ### Risk border
 
@@ -148,18 +173,18 @@ many whole middlewares as fit, then ", +N"; its accessible name lists them all.
 
 ## Lanes tab
 
-One list per entrypoint, in the order Traefik tries the routers (plain,
-then TLS, each route noting TLS), with priority, rule and chips. Notes say
-where the order is undefined (same priority) or rests only on the assumed
+One list per entrypoint (by zone, then name), in the order Traefik tries
+the routers (plain, then TLS, each route noting TLS), with priority, rule
+and chips. Notes say where the order is undefined (same priority) or rests only on the assumed
 provider precedence. An entrypoint that redirects everything has a lane too,
 saying where first ("Redirects everything to web"); disabled routers come
 last, under a "Disabled" heading.
 
 ## Trace tab
 
-- Pick an entrypoint (listed in the graph's order, e.g. "websecure :443 ·
-  LAN, inferred"), enter a URL: the server works out where that request
-  goes. The tab shows the verdict (reaches a service, 404, redirected,
+- Pick an entrypoint (listed top to bottom as the graph draws them, e.g.
+  "websecure :443 · LAN, inferred"), enter a URL: the server works out where
+  that request goes. The tab shows the verdict (reaches a service, 404, redirected,
   rejected, ambiguous), the path through entrypoint, routers and their
   middlewares to the service and its servers, and the routers that might
   take the request instead.

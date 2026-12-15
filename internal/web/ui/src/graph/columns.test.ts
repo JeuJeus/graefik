@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import type { EdgeJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
 import { type Columns, columns } from "./columns.ts";
+import { layoutCost } from "./cost.ts";
 import type { Box } from "./viewport.ts";
 
 const entrypoint = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({
@@ -130,4 +132,177 @@ test("a graph with thousands of routers is laid out in columns within a second",
   columns(large);
 
   assert.ok(performance.now() - start < 1000, "layout took a second or more");
+});
+
+// Both average to c's row. Only "middle" loses by moving: far's rows lie above and below,
+// so anywhere between them its links are as long in sum. Pushed down, or sharing the place
+// half each, "middle" would leave its row.
+test("of services that crowd each other, the one that loses most by moving keeps its place", () => {
+  const routers = ["a", "b", "c", "d", "e"];
+  const uses = (name: string, target: string): EdgeJSON => edge(`router:${name}`, `service:${target}`);
+  const crowded: GraphJSON = {
+    nodes: [entrypoint("web"), ...routers.map(router), service("far"), service("middle")],
+    edges: [...routers.map((name) => edge("entrypoint:web", `router:${name}`)), uses("a", "far"), uses("e", "far"), uses("c", "middle")],
+    routerOrders: [{ entryPoint: "entrypoint:web", routers: routers.map((name) => `router:${name}`) }],
+  };
+
+  const placed = columns(crowded);
+  const c = placed.rows[2]?.box;
+  assert.ok(c);
+
+  assert.equal(centreY(boxOf(placed, "service:middle")), centreY(c));
+  assert.equal(overlaps(placed.services.map((item) => item.box)), false);
+});
+
+// An entrypoint box is taller than a row: one per row would push the next ones ever further down.
+test("entrypoints that crowd each other move apart around the middle of their rows", () => {
+  const twoEntryPoints: GraphJSON = {
+    nodes: [entrypoint("one"), entrypoint("two"), router("a"), router("b")],
+    edges: [edge("entrypoint:one", "router:a"), edge("entrypoint:two", "router:b")],
+  };
+
+  const placed = columns(twoEntryPoints);
+  const [one, two] = [boxOf(placed, "entrypoint:one"), boxOf(placed, "entrypoint:two")];
+  const [a, b] = rowBoxes(placed);
+  assert.ok(a && b);
+
+  assert.equal(centreY(one) + centreY(two), centreY(a) + centreY(b));
+  assert.equal(overlaps([one, two]), false);
+});
+
+// Crowded by the entrypoint below it, the target moves up; the redirecting one must move with it.
+test("an entrypoint that only redirects keeps room for the redirects line above its target", () => {
+  const crowded: GraphJSON = {
+    nodes: [entrypoint("plain", { redirectTo: "entrypoint:web" }), entrypoint("web"), entrypoint("x"), router("a"), router("b")],
+    edges: [edge("entrypoint:web", "router:a"), edge("entrypoint:x", "router:b")],
+  };
+
+  const placed = columns(crowded);
+  const [plain, web] = [boxOf(placed, "entrypoint:plain"), boxOf(placed, "entrypoint:web")];
+
+  assert.ok(web.y - (plain.y + plain.height) >= 24, `only ${String(web.y - (plain.y + plain.height))}px between them`);
+});
+
+// Rows r0 to r9 on web; "many" serves r0, r1 and r9, "one" serves r3. The average of its rows
+// puts "many" below "one", which crosses both of its upper links; above, only its lowest one crosses.
+const tangledNames = Array.from({ length: 10 }, (_, i) => `r${String(i)}`);
+const uses = (row: number, name: string): EdgeJSON => edge(`router:r${String(row)}`, `service:${name}`);
+const tangled: GraphJSON = {
+  nodes: [entrypoint("web"), ...tangledNames.map(router), service("many"), service("one")],
+  edges: [...tangledNames.map((name) => edge("entrypoint:web", `router:${name}`)), uses(0, "many"), uses(1, "many"), uses(9, "many"), uses(3, "one")],
+  routerOrders: [{ entryPoint: "entrypoint:web", routers: tangledNames.map((name) => `router:${name}`) }],
+};
+
+test("a service goes above its neighbour when that crosses fewer links", () => {
+  assert.equal(layoutCost(tangled, columns(tangled)).crossings, 1);
+});
+
+// One row each on a, b and c; a's and c's rows use x, b's uses y. In name order, b's row sits
+// between the two rows that use x.
+const shared: GraphJSON = {
+  nodes: [...["a", "b", "c"].map((name) => entrypoint(name)), ...["a1", "b1", "c1"].map(router), service("x"), service("y")],
+  edges: [
+    ...["a", "b", "c"].map((name) => edge(`entrypoint:${name}`, `router:${name}1`)),
+    edge("router:a1", "service:x"),
+    edge("router:b1", "service:y"),
+    edge("router:c1", "service:x"),
+  ],
+};
+
+test("entrypoints of a zone, and their rows, go in the order that crosses fewest links", () => {
+  assert.equal(layoutCost(shared, columns(shared)).crossings, 0);
+});
+
+// What the layout before this one cost on each fixture, measured with layoutCost; the
+// problems are the fixtures built to show what it did badly.
+const problems = [
+  { name: "a service between its rows", graph: tangled, before: { crossings: 2, travel: 1182 } },
+  { name: "entrypoints sharing a service", graph: shared, before: { crossings: 1, travel: 172 } },
+];
+const exampleSnapshot = JSON.parse(readFileSync(new URL("../../../../browser/testdata/graph.golden.json", import.meta.url), "utf8")) as GraphJSON;
+const fixtures = [
+  { name: "the example snapshot", graph: exampleSnapshot, before: { crossings: 0, travel: 96 } },
+  { name: "a child and a shared service", graph, before: { crossings: 0, travel: 96 } },
+  ...problems,
+];
+
+test("on every fixture the layout crosses no more links, and runs them no further up or down, than the one before", () => {
+  fixtures.forEach(({ name, graph: fixture, before }) => {
+    const now = layoutCost(fixture, columns(fixture));
+    assert.ok(now.crossings <= before.crossings, `${name}: ${String(now.crossings)} crossings, ${String(before.crossings)} before`);
+    assert.ok(now.travel <= before.travel, `${name}: ${String(now.travel)}px up or down, ${String(before.travel)}px before`);
+  });
+});
+
+test("where the layout before crossed links or ran them far, this one does less of both", () => {
+  problems.forEach(({ name, graph: fixture, before }) => {
+    const now = layoutCost(fixture, columns(fixture));
+    assert.ok(now.crossings < before.crossings && now.travel < before.travel, `${name}: ${JSON.stringify(now)}, before ${JSON.stringify(before)}`);
+  });
+});
+
+// Fewest crossings would put a lan entrypoint between the two Internet ones, and a's rows the other way round.
+test("however the entrypoints of a zone are ordered, zones keep their order and rows Traefik's", () => {
+  const zones: GraphJSON = {
+    nodes: [
+      ...[entrypoint("a"), entrypoint("b"), entrypoint("c", { zone: "lan" }), entrypoint("d", { zone: "lan" })],
+      ...["a1", "a2", "b1", "c1", "d1"].map(router),
+      ...[service("x"), service("y")],
+    ],
+    edges: [
+      ...["a1", "a2", "b1", "c1", "d1"].map((name) => edge(`entrypoint:${name.slice(0, 1)}`, `router:${name}`)),
+      ...["a2", "c1"].map((name) => edge(`router:${name}`, "service:x")),
+      ...["a1", "b1", "d1"].map((name) => edge(`router:${name}`, "service:y")),
+    ],
+    routerOrders: [{ entryPoint: "entrypoint:a", routers: ["router:a1", "router:a2"] }],
+  };
+
+  const order = columns(zones).rows.map((placed) => placed.row.router.replace("router:", ""));
+
+  assert.deepEqual(order.filter((name) => name.startsWith("a")), ["a1", "a2"], "a's rows in Traefik's order");
+  assert.deepEqual(order.map((name) => (name < "c" ? "Internet" : "LAN")), ["Internet", "Internet", "Internet", "LAN", "LAN"]);
+});
+
+// Ordering a zone's entrypoints lays the graph out again and again: the data must not decide how often.
+test("thousands of routers on a hundred entrypoints of one zone are laid out within a second", () => {
+  const entryPoints = Array.from({ length: 100 }, (_, i) => `e${String(i)}`);
+  const routersOf = (name: string): readonly string[] => Array.from({ length: 30 }, (_, i) => `${name}r${String(i)}`);
+  const services = Array.from({ length: 50 }, (_, i) => `s${String(i)}`);
+  const large: GraphJSON = {
+    nodes: [...entryPoints.map((name) => entrypoint(name)), ...entryPoints.flatMap(routersOf).map(router), ...services.map(service)],
+    edges: entryPoints.flatMap((name, e) =>
+      routersOf(name).flatMap((routerName, r) => [edge(`entrypoint:${name}`, `router:${routerName}`), edge(`router:${routerName}`, `service:s${String((e * 7 + r * 13) % 50)}`)]),
+    ),
+  };
+
+  const start = performance.now();
+  columns(large);
+
+  assert.ok(performance.now() - start < 1000, "layout took a second or more");
+});
+
+// Choosing the order must not depend on the order the API lists things in either.
+test("the same routing in a different order gets the same layout, swapped boxes and all", () => {
+  const byId = (placed: Columns): readonly (readonly [string, Box])[] =>
+    [...placed.entryPoints, ...placed.rows, ...placed.services].map((item) => [item.id, item.box] as const).toSorted(([a], [b]) => a.localeCompare(b));
+
+  problems.forEach(({ graph: fixture }) => {
+    const reordered: GraphJSON = { ...fixture, nodes: fixture.nodes.toReversed(), edges: fixture.edges.toReversed() };
+    assert.deepEqual(byId(columns(reordered)), byId(columns(fixture)));
+  });
+});
+
+// Its only line runs to the parent; the children hang off the parent.
+test("an entrypoint sits level with its root rows, not the middle of their children", () => {
+  const children = ["c1", "c2", "c3", "c4"];
+  const family: GraphJSON = {
+    nodes: [entrypoint("web"), router("root"), ...children.map(router)],
+    edges: [edge("entrypoint:web", "router:root"), ...children.map((name) => edge("router:root", `router:${name}`))],
+  };
+
+  const placed = columns(family);
+  const root = placed.rows[0]?.box;
+  assert.ok(root);
+
+  assert.equal(centreY(boxOf(placed, "entrypoint:web")), centreY(root));
 });

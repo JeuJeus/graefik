@@ -4,7 +4,7 @@
 import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
 import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
-import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
+import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
@@ -142,8 +142,6 @@ const middlewaresOf = (node: NodeJSON, box: Box, graph: GraphJSON): string => {
   const characters = Math.floor((box.width - 2 * 8) / characterWidths.sub);
   return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, graph) : namesWithin(names, characters);
 };
-
-const isRedirecting = (node: NodeJSON): boolean => node.redirectTo !== undefined && node.redirectTo !== "";
 
 const fullMiddlewaresOf = (node: NodeJSON, graph: GraphJSON): string => {
   if (isRedirecting(node)) return `redirect to ${nameOfNode(graph, node.redirectTo ?? "")}`;
@@ -377,3 +375,9 @@ const curve = (from: Point, to: Point): string => {
 };
 
 const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
+
+/** The entrypoints in the order the graph draws them, top to bottom. */
+export const drawnEntryPoints = (graph: GraphJSON, drawn: Scene): readonly NodeJSON[] => {
+  const byId = new Map(graph.nodes.filter((node) => node.kind === "entrypoint").map((node) => [node.id, node]));
+  return drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((node) => byId.get(node.id) ?? []);
+};

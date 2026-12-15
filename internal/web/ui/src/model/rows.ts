@@ -1,6 +1,7 @@
-// Pure: the router rows of the graph, column by column as the graph draws
-// them: each entrypoint's routers in the order Traefik tries them, children
-// right below their parent.
+// Pure: the router rows of the graph, entrypoint by entrypoint (by zone,
+// then name; the graph may reorder the entrypoints of a zone): each
+// entrypoint's routers in the order Traefik tries them, children right
+// below their parent.
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 
 /** One router on one entrypoint; children sit depth levels below their root. */
@@ -27,9 +28,20 @@ const nothingPlaced: Placed = { rows: [], seen: new Set() };
 const maxDepth = 32;
 
 export const rows = (graph: GraphJSON): readonly Row[] => {
+  const { blocks, unreached } = rowBlocks(graph);
+  return [...blocks.flatMap((block) => block.rows), ...unreached];
+};
+
+/** One entrypoint's rows, in the order Traefik tries them. */
+export type Block = { readonly entryPoint: NodeJSON; readonly rows: readonly Row[] };
+
+/** The rows by entrypoint, by zone, then name, and the rows no entrypoint reaches. */
+export type RowBlocks = { readonly blocks: readonly Block[]; readonly unreached: readonly Row[] };
+
+export const rowBlocks = (graph: GraphJSON): RowBlocks => {
   const view = rowView(graph);
-  const columns = entryPointsByZone(graph).flatMap((entryPoint) => columnRows(view, entryPoint).rows);
-  return [...columns, ...unreachedRows(view, columns)];
+  const blocks = entryPointsByZone(graph).map((entryPoint) => ({ entryPoint, rows: columnRows(view, entryPoint).rows }));
+  return { blocks, unreached: unreachedRows(view, blocks.flatMap((block) => block.rows)) };
 };
 
 const rowView = (graph: GraphJSON): RowView => {
@@ -61,8 +73,8 @@ const rankOf = (node: NodeJSON): number => {
   return rank < 0 ? zoneRank.length : rank;
 };
 
-/** The entrypoints in the graph's column order: public, LAN, unknown, each by name. */
-export const entryPointsByZone = (graph: GraphJSON): readonly NodeJSON[] =>
+// The entrypoints by zone: public, LAN, unknown, each by name.
+const entryPointsByZone = (graph: GraphJSON): readonly NodeJSON[] =>
   graph.nodes
     .filter((node) => node.kind === "entrypoint")
     .toSorted((a, b) => rankOf(a) - rankOf(b) || a.name.localeCompare(b.name));

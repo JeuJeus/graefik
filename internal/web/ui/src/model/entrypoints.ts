@@ -19,3 +19,6 @@ export const zoneText = (node: NodeJSON): string => (node.zoneSource === "inferr
 /** What a choice of entrypoint reads, e.g. "websecure :443 · LAN, inferred". */
 export const entryPointOptionText = (node: NodeJSON): string =>
   `${entryPointTitle(node)} · ${zoneName(node)}${node.zoneSource === "inferred" ? ", inferred" : ""}`;
+
+/** Redirects everything to another entrypoint. */
+export const isRedirecting = (node: NodeJSON): boolean => (node.redirectTo ?? "") !== "";
