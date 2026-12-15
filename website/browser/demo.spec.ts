@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 test("the demo shows its sample at once, labelled as a demo, with a link to the repository", async ({ page }) => {
   await page.goto("/demo.html");
@@ -224,4 +224,37 @@ test("the demo page carries its own Content Security Policy", async ({ page }) =
   const policy = page.locator('head meta[http-equiv="Content-Security-Policy"]');
   await expect(policy).toHaveCount(1);
   await expect(policy).toHaveAttribute("content", /script-src 'self' 'wasm-unsafe-eval';.*connect-src 'self'/);
+});
+
+const MODULE = "**/wasm/graefik.wasm";
+
+// Holds the module back until the test lets it through, so the page can be
+// looked at while it is still loading.
+const holdModule = async (page: Page): Promise<() => void> => {
+  const held = Promise.withResolvers<void>();
+  await page.route(MODULE, async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  return held.resolve;
+};
+
+test("the demo page shows a loading indicator until the graph is drawn", async ({ page }) => {
+  const release = await holdModule(page);
+  await page.goto("/demo.html");
+  const indicator = page.getByRole("status").filter({ hasText: "Loading the demo" });
+  await expect(indicator).toBeVisible();
+
+  release();
+
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+  await expect(indicator).toBeHidden();
+});
+
+test("the demo page says so when the module cannot be loaded, instead of loading forever", async ({ page }) => {
+  await page.route(MODULE, (route) => route.abort());
+  await page.goto("/demo.html");
+
+  await expect(page.getByRole("alert").filter({ hasText: "could not be loaded" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Loading the demo" })).toBeHidden();
 });
