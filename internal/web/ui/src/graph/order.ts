@@ -7,14 +7,20 @@ import { crossingsBetween } from "./cost.ts";
 /** A box and where its links leave the column to its left, ascending. */
 export type Linked = { readonly links: readonly number[] };
 
-export const untangled = <T extends Linked>(boxes: readonly T[]): readonly T[] => swapped(boxes, 0, boxes.length);
+// Sorting by average leaves boxes near their place: a few rounds of swaps
+// refine it. Bounded, so untrusted data cannot make the rounds many.
+const roundsAtMost = 32;
 
-// Alternately the pairs starting at even and at odd positions, each pair on
-// its own; until a round of both swaps nothing (or, for safety against
-// untrusted data, after as many rounds as there are boxes).
-const swapped = <T extends Linked>(boxes: readonly T[], start: number, roundsLeft: number): readonly T[] => {
-  const next = swappedPairs(swappedPairs(boxes, start), 1 - start);
-  return next.every((box, i) => box === boxes[i]) || roundsLeft <= 1 ? next : swapped(next, start, roundsLeft - 1);
+// Each round, the pairs starting at even, then at odd positions swap where
+// that crosses fewer links; once a round swaps nothing, the rest do neither.
+export const untangled = <T extends Linked>(boxes: readonly T[]): readonly T[] =>
+  Array.from({ length: roundsAtMost }).reduce<Rounds<T>>((soFar) => (soFar.settled ? soFar : round(soFar.boxes)), { boxes, settled: false }).boxes;
+
+type Rounds<T> = { readonly boxes: readonly T[]; readonly settled: boolean };
+
+const round = <T extends Linked>(boxes: readonly T[]): Rounds<T> => {
+  const next = swappedPairs(swappedPairs(boxes, 0), 1);
+  return { boxes: next, settled: next.every((box, i) => box === boxes[i]) };
 };
 
 const swappedPairs = <T extends Linked>(boxes: readonly T[], start: number): readonly T[] => {
