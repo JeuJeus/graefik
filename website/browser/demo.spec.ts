@@ -82,7 +82,7 @@ test("the embedded demo is live at once, with nothing to click first", async ({ 
 test("the start page says the demo is the real application, and where to open it full screen", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.locator(".hero .actions a")).toHaveText([/Quick start/, /Source code on GitHub/]);
+  await expect(page.locator(".hero .actions").getByRole("link", { name: "Try the live demo" })).toBeHidden(); // the demo is right below
   const caption = page.locator(".hero-shot figcaption");
   await expect(caption).toContainText(/the real Graefik/i);
   await expect(caption).toContainText("WebAssembly");
@@ -130,6 +130,10 @@ const describeOnAPhone = (width: number): void => {
       const actions = page.locator(".hero .actions");
       await expect(nav.getByRole("link", { name: "Start", exact: true })).toHaveAttribute("href", "#start");
       await expect(nav.getByRole("link", { name: "Code", exact: true })).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
+      const demo = actions.getByRole("link", { name: "Live demo", exact: true });
+      await expect(demo).toBeVisible();
+      await expect(demo).toHaveAttribute("href", "demo.html");
+      await expect(demo).toHaveAttribute("target", "_blank");
       await expect(actions.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/JeuJeus/graefik");
     });
   });
@@ -174,3 +178,41 @@ test("the demo's theme button switches the site around it too", async ({ page })
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-pressed", "true");
 });
+
+test.describe("demo page on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("is no wider than the screen; the caption is cut short instead", async ({ page }) => {
+    await page.goto("/demo.html");
+    await expect(page.locator("#status")).toHaveText(/reachable/);
+
+    const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
+    expect(widths.page).toBe(widths.screen);
+    await expect(page.locator("#demo-bar .demo-toolbar p")).toHaveCSS("text-overflow", "ellipsis");
+  });
+});
+
+// The space between two sections: from the lowest content of one to the heading of the next.
+const gapBefore = (heading: Element): number => {
+  const section = heading.closest("section");
+  const previous = section?.previousElementSibling;
+  const bottoms = previous === null || previous === undefined ? [] : [...previous.querySelectorAll("*")].map((element) => element.getBoundingClientRect().bottom);
+  return Math.round(heading.getBoundingClientRect().top - Math.max(...bottoms));
+};
+
+const describeSectionGaps = (width: number): void => {
+  test.describe(`at ${String(width)}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test("Features starts as far below the demo as the other sections below theirs", async ({ page }) => {
+      await page.goto("/");
+
+      const belowDemo = await page.locator("#tabs-title").evaluate(gapBefore);
+      const belowQuickStart = await page.locator("#security-title").evaluate(gapBefore);
+      expect(Math.abs(belowDemo - belowQuickStart)).toBeLessThanOrEqual(2);
+    });
+  });
+};
+
+describeSectionGaps(1440);
+describeSectionGaps(390);
