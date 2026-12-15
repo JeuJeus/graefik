@@ -3,9 +3,11 @@ name: ci
 # Every check is its own job, so they all run side by side: a job's steps run
 # one after another, jobs don't wait for each other.
 on:
+  # A pull request's branch runs as the pull request only, not once more as a push.
   push:
-    branches: ["**"] # every branch, not tags: the release runs this for those
+    branches: [main]
   pull_request:
+  workflow_dispatch: # a branch without a pull request, by hand
   workflow_call: # the release runs it first
 
 permissions:
