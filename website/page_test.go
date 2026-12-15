@@ -487,3 +487,24 @@ func TestSharedLinkImageHasThePreviewRatioAndTheDeclaredSize(t *testing.T) {
 		t.Errorf("og:image is %dx%d (%.2f:1), want about 1.91:1", size.Width, size.Height, ratio)
 	}
 }
+
+var anchorPattern = regexp.MustCompile(`<a\s[^>]*>`)
+
+// The demo and GitHub are places to look at beside the site, not instead of it.
+func TestDemoAndGitHubLinksOpenInANewTab(t *testing.T) {
+	for name, page := range sitePages(t) {
+		for _, anchor := range anchorPattern.FindAllString(page, -1) {
+			href := hrefPattern.FindStringSubmatch(anchor)
+			if href == nil || !opensBeside(href[1]) {
+				continue
+			}
+			if !strings.Contains(anchor, ` target="_blank"`) || !strings.Contains(anchor, ` rel="noopener"`) {
+				t.Errorf("%s: %s does not open in a new tab", name, href[1])
+			}
+		}
+	}
+}
+
+func opensBeside(href string) bool {
+	return href == "demo.html" || strings.HasPrefix(href, "https://github.com/") || strings.HasPrefix(href, "https://docs.github.com/")
+}
