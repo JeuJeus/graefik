@@ -22,3 +22,10 @@ test("a zone with tens of thousands of rows gets its band within a second", () =
   assert.equal(bands.length, 1);
   assert.ok(performance.now() - start < 1000, "the band took a second or more");
 });
+
+// Spreading every row into Math.min throws once there are about a hundred thousand arguments.
+test("a zone with a hundred thousand and more rows still gets its band", () => {
+  const bands = bandsOf(graph, rowsOf(200_000));
+
+  assert.equal(bands.length, 1);
+});

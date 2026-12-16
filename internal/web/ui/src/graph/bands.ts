@@ -46,12 +46,19 @@ const toBand = ({ zone, rows }: Run): Band => {
   return { box, classes: [`zone-${zone}`], parts: [backgroundOf(box), labelOf(zone)] };
 };
 
+// Folded, not spread into Math.min: every row as an argument would overflow the stack on very large data.
 const boxAround = (boxes: readonly Box[]): Box => {
-  const left = Math.min(...boxes.map((box) => box.x)) - leftMargin;
-  const top = Math.min(...boxes.map((box) => box.y)) - marginTop;
-  const right = Math.max(...boxes.map((box) => box.x + box.width)) + marginRight;
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height)) + marginTop;
-  return { x: left, y: top, width: right - left, height: bottom - top };
+  const edges = boxes.reduce(
+    (soFar, box) => ({
+      left: Math.min(soFar.left, box.x),
+      top: Math.min(soFar.top, box.y),
+      right: Math.max(soFar.right, box.x + box.width),
+      bottom: Math.max(soFar.bottom, box.y + box.height),
+    }),
+    { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity },
+  );
+  const [left, top] = [edges.left - leftMargin, edges.top - marginTop];
+  return { x: left, y: top, width: edges.right + marginRight - left, height: edges.bottom + marginTop - top };
 };
 
 const backgroundOf = (box: Box): Part => ({ tag: "rect", attributes: { width: String(box.width), height: String(box.height), rx: String(cornerRadius) } });
