@@ -249,6 +249,10 @@ How the UI presents all this: [UI design](ui-design.md).
 - Each `/api/trace` rebuilds the whole snapshot, findings included, so a
   failing Build also fails traces (502). Traces are rare and manual, so this is
   left as it is.
+- Services that refer to other services (weighted, mirroring, failover) are
+  not followed: a service used only through one is reported as unused, and
+  `noop@internal` named that way by a user's service still counts as a
+  placeholder.
 - The trace handler's 500 branch is not tested: no input reaches it today.
 - A way's risk (danger or warning) is decided in the UI (`model/gates.ts`)
   from the finding checks Go sends, not sent by Go.

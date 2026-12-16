@@ -15,6 +15,7 @@ services:
 
   dockerapi:
     build: fakedocker
+    image: graefik-e2e-fakedocker # one tag for all runs, though each has its own project
     environment:
       PROJECT: ${COMPOSE_PROJECT_NAME}
     read_only: true

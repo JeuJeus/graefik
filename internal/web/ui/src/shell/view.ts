@@ -24,6 +24,7 @@ export const fitToWindow = (page: Page, state: Ref): void => {
 
 export const refitOnResize = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.defaultView?.addEventListener("resize", () => {
+    page.placeholderHelp.hidePopover(); // its bubble may move
     if (!isUntouched(state.current)) return;
     fitToWindow(page, state);
   });

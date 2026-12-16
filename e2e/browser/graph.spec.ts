@@ -2029,3 +2029,27 @@ test("the help bubble works from the keyboard, and zooming closes its explanatio
 
   await expect(help).toBeHidden();
 });
+
+test("resizing the window closes the placeholder's explanation, whose bubble moves", async ({ page }) => {
+  await openLoaded(page);
+  const help = page.getByRole("dialog", { name: "About the placeholder service" });
+  await page.getByRole("button", { name: "About noop@internal" }).click();
+  await page.keyboard.press("+"); // a view of the user's own, which a resize leaves as it is
+  await page.getByRole("button", { name: "About noop@internal" }).press("Enter");
+  await expect(help).toBeVisible();
+
+  await page.setViewportSize({ width: 1100, height: 700 });
+
+  await expect(help).toBeHidden();
+});
+
+test("focusing a help bubble outside the view pans it into view", async ({ page }) => {
+  await openLoaded(page);
+  const bubble = page.getByRole("button", { name: "About noop@internal" });
+  await Array.from({ length: 8 }).reduce<Promise<void>>((zoomed) => zoomed.then(() => page.keyboard.press("+")), Promise.resolve());
+  await expect(bubble).not.toBeInViewport();
+
+  await bubble.focus();
+
+  await expect(bubble).toBeInViewport();
+});
