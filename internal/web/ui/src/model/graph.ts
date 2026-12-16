@@ -1,5 +1,5 @@
 // Pure: the /api/graph JSON, validated at the boundary, and what follows from it.
-import { isBoolean, isNumber, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
+import { type Check, isBoolean, isNumber, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
 
 /** JSON contract of GET /api/graph. */
 export type GraphJSON = {
@@ -123,6 +123,9 @@ const isKnownClass = (value: string | undefined): value is string =>
 /** Validates untrusted JSON as the /api/graph shape; undefined if it isn't. */
 export const parseGraphJSON = (value: unknown): GraphJSON | undefined => (isGraphJSON(value) ? value : undefined);
 
+// An int64 sent as text, since a JSON number would lose precision.
+const isIntegerText: Check = (value) => typeof value === "string" && /^-?\d+$/.test(value);
+
 const isHostsJSON = shaped({ hosts: optionalStrings, hostPatterns: optionalStrings, anyHost: optional(isBoolean) });
 
 const isWayJSON = shaped({ entryPoint: isString, guard: isString });
@@ -140,7 +143,7 @@ const isNodeJSON = shaped({
   redirectTo: optional(isString),
   rule: optional(isString),
   ruleError: optional(isString),
-  priority: optional(isString),
+  priority: optional(isIntegerText),
   tls: optional(isBoolean),
   entryPointMiddlewares: optional(isNumber),
   hosts: optionalStrings,

@@ -92,6 +92,7 @@ const invalidGraphs = [
     ["effective hosts that are a list", { effectiveHosts: ["a.example"] }],
     // Near MaxInt64 a JSON number would lose precision.
     ["a priority that is a number, not a string", { priority: 1000 }],
+    ["a priority that is not a whole number", { priority: "9e18 or so" }],
   ]),
   ["a middleware without a name", { nodes: [], edges: [], middlewares: [{ type: "basicauth", role: "login" }] }],
   ["a finding without a node", { nodes: [], edges: [], findings: [{ check: "status", level: "error", title: "t" }] }],
