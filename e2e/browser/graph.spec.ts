@@ -357,9 +357,9 @@ const withWarning = {
   findings: [{ level: "warning", node: "router:app", title: "Tried before a login" }],
 };
 
-test("findings only keeps the hosts with an error or a warning, and toggles back", async ({ page }) => {
+test("at-risk hosts only keeps the hosts with an error or a warning, and toggles back", async ({ page }) => {
   await openWith(page, withWarning);
-  const toggle = page.getByRole("button", { name: "Findings only" });
+  const toggle = page.getByRole("button", { name: "At-risk hosts only" });
 
   await toggle.click();
 
@@ -406,7 +406,7 @@ test("the header controls name their keys for assistive technology", async ({ pa
   await openWith(page, twoHosts);
 
   await expect(search(page)).toHaveAttribute("aria-keyshortcuts", "/");
-  await expect(page.getByRole("button", { name: "Findings only" })).toHaveAttribute("aria-keyshortcuts", "f");
+  await expect(page.getByRole("button", { name: "At-risk hosts only" })).toHaveAttribute("aria-keyshortcuts", "f");
   await expect(page.locator("#refresh")).toHaveAttribute("aria-keyshortcuts", "r");
   await expect(themeButton(page)).toHaveAttribute("aria-keyshortcuts", "d");
 });
@@ -415,7 +415,7 @@ test("f toggles findings only and r reloads, as their buttons do", async ({ page
   await openWith(page, withWarning);
 
   await page.keyboard.press("f");
-  await expect(page.getByRole("button", { name: "Findings only" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "At-risk hosts only" })).toHaveAttribute("aria-pressed", "true");
   await expect(hostCard(page, "other.example")).toBeHidden();
 
   const reload = page.waitForRequest("**/api/graph", { timeout: 5000 });
@@ -1285,7 +1285,7 @@ const inEveryTone = {
 };
 
 const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
-  page.getByRole("button", { name: "Findings only" }),
+  page.getByRole("button", { name: "At-risk hosts only" }),
   page.locator("#help-title"),
   page.locator("#help-dialog dd").first(),
   page.locator("#help-dialog kbd").first(),
@@ -1349,11 +1349,11 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
       expect(await illegible(headerAndPanelText(page))).toEqual([]);
     });
 
-    test("the pressed Findings only button and the help are legible (WCAG AA)", async ({ page }) => {
+    test("the pressed At-risk hosts only button and the help are legible (WCAG AA)", async ({ page }) => {
       await storeTheme(page, theme);
       await openWith(page, withWarning);
       expect(await isDark(page), "the theme in effect").toBe(theme === "dark" || (theme === "system" && colorScheme === "dark"));
-      await page.getByRole("button", { name: "Findings only" }).click();
+      await page.getByRole("button", { name: "At-risk hosts only" }).click();
       await page.locator("#help").click();
 
       expect(await illegible(pressedButtonAndHelpText(page))).toEqual([]);
@@ -1362,12 +1362,12 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
 });
 
 // The header bar: the title, what was loaded, then the controls.
-test("the header reads title, status, search with its key, Findings only, Reload, theme, help", async ({ page }) => {
+test("the header reads title, status, search with its key, At-risk hosts only, Reload, theme, help", async ({ page }) => {
   await openLoaded(page);
 
   const lines = (await page.locator("header").innerText()).split("\n").map((line) => line.trim()).filter(Boolean);
 
-  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "Findings only", "Reload", "Theme: system", "? Keys"]);
+  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "At-risk hosts only", "Reload", "Theme: system", "? Keys"]);
   await expect(page.getByRole("button", { name: "Reload" })).toHaveAttribute("aria-keyshortcuts", "r");
 });
 
@@ -1745,7 +1745,7 @@ test("what a selection or the filter fades stays at least 45% opaque", async ({ 
 
   expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
 
-  await page.getByRole("button", { name: "Findings only" }).click();
+  await page.getByRole("button", { name: "At-risk hosts only" }).click();
   await drawing(page).click({ position: { x: 5, y: 5 } });
 
   expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
