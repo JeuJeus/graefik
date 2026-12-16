@@ -99,9 +99,40 @@ header button,
   font-size: 14px;
 }
 
-header button[aria-pressed="true"] {
+/* The at-risk filter is a switch, not an action: no button frame, and a knob
+   whose side says on or off without colour. The knob is all border, so it
+   survives forced colours. */
+header #at-risk-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 2px; /* no frame to keep the label away from */
+  border-color: transparent;
+  background: none;
+}
+
+/* No taller than a line of text in any font, so the header's controls keep one height. */
+.switch {
+  display: inline-flex;
+  width: 26px;
+  padding: 1px;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+}
+
+.knob {
+  border: 5px solid var(--stroke);
+  border-radius: 999px;
+}
+
+[aria-pressed="true"] .switch {
+  justify-content: flex-end;
+  border-color: var(--ink);
   background: var(--ink);
-  color: var(--paper);
+}
+
+[aria-pressed="true"] .knob {
+  border-color: var(--paper);
 }
 
 ::placeholder {
@@ -209,6 +240,14 @@ kbd {
   .search {
     flex-basis: 3rem;
     max-width: none;
+  }
+}
+
+/* Phones held upright: the search and the buttons no longer fit one row, so
+   the search takes a row of its own, above them. */
+@media (max-width: 499px) {
+  .search {
+    flex-basis: 100%;
   }
 }
 
@@ -329,6 +368,12 @@ kbd {
   background: var(--note-soft);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+.section-note {
+  margin-top: -8px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 #findings {
@@ -849,7 +894,7 @@ svg.has-selection .edge-label:not(.lit) {
   opacity: 0.45;
 }
 
-/* Rows the search or findings-only filter out, and their edges: faded, in
+/* Rows the search or at-risk switch filter out, and their edges: faded, in
    place, as far as a selection fades the rest (the ids outrank svg.has-selection). */
 #nodes .node.filtered-out,
 #edges .filtered-out {

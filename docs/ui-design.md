@@ -15,7 +15,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
 - On a narrow screen the panel becomes a bottom sheet below the graph that
   a handle expands up to the header, never over it. The graph keeps its whole-graph fit on a phone (pinch to zoom).
 - A header bar: the logo and the title, then the status, the search (with its `/` key
-  shown where there is a keyboard), **Findings only**, **Reload**, the
+  shown where there is a keyboard), the **At-risk hosts only** switch, **Reload**, the
   theme and the help. The status sums up the exposure: "3 hosts reachable from the
   internet, 1 without a login; 9 of unknown reach. 12 findings.", the
   hosts without a login in red (in plain text when there are none). The unknown reach (hosts not reachable
@@ -31,12 +31,13 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   the room left, in as many lines as its text needs (the text is dynamic: it
   grows with the hosts and findings, and never pushes the controls onto
   another row), and the search keeps at least a few characters. Below about 1000px the buttons shorten to what they do, so
-  they fit: **Findings** (accessible name still "Findings only"), the theme
+  they fit: **At-risk** (accessible name still "At-risk hosts only"), the theme
   button shows only the theme ("Dark", its name still "Theme: dark") and the
   help only `?` (its name still "? Keys"). No button breaks its label. On a
   phone, below about 768px wide (touch or mouse), the header is two rows: the
-  title with the status, then the search and the buttons (from 390px wide;
-  narrower they wrap). The red part of the status moves to the next line
+  title with the status, then the search and the buttons. Below about 500px
+  (a phone held upright) it is three: the search takes a row of its own, and
+  the switch and the buttons the third. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
 - A legend above the graph names the kinds of boxes.
 - A quiet footer below the graph and the panel: on the left the name with
@@ -236,15 +237,18 @@ graph and the panel always show the same thing.
   leaves the "redirects" line between them dark, since neither way is
   redirected. A trace lights it when a hop was redirected to the next.
 
-## Search and findings only
+## Search and at-risk hosts only
 
-A search field in the header filters hosts, and a **Findings only** toggle
-keeps just the hosts that need attention.
+A search field in the header filters hosts, and an **At-risk hosts only**
+switch keeps just the hosts that need attention. It is drawn as a switch, not
+as a button like the actions beside it: the knob's side says on or off without
+colour, its state is announced (`aria-pressed`), and toggling it moves nothing
+in the header. It filters hosts, not findings, and its name says so.
 
 - A host stays when the search text is part of its name, of one of its
   ways' router names, or of one of their paths, ignoring case (host names
   are case-insensitive).
-- Findings only keeps the hosts the graph flags: those with a red or amber
+- At-risk hosts only keeps the hosts the graph flags: those with a red or amber
   row. A note alone flags nothing, except where it colours the row, such as
   a public router without a login.
 - The Exposure tab hides the host cards that don't stay. The graph keeps
@@ -254,10 +258,11 @@ keeps just the hosts that need attention.
   them. Entrypoints and services stay as they are. Fading is separate from
   selecting: both can apply at once.
 - A faded row still selects when clicked. Its host card is hidden, so the
-  Exposure tab says so instead ("Hidden by the search or Findings only:
+  Exposure tab says so instead ("Hidden by the search or At-risk hosts only:
   app.example"), scrolled into view, until the filter keeps the host again
   or the selection changes.
-- The findings list itself is not filtered.
+- The findings list itself is not filtered. A line under its heading says
+  what a finding is and that errors come before warnings before notes.
 
 ## Keyboard
 
@@ -275,7 +280,7 @@ a keyboard and mouse.
   selects it again and Tab moves on to its ways. With nothing selected,
   both start at the first card.
 - `t` traces the selected host's first way in, as its Trace button would.
-- `f` toggles findings only and `r` reloads, through their buttons, so a
+- `a` toggles at-risk hosts only and `r` reloads, through their buttons, so a
   reload already running is not started twice; `d` chooses the next
   theme, as the theme button does.
 - `1`, `2` and `3` open Exposure, Lanes and Trace; `0` fits the graph to

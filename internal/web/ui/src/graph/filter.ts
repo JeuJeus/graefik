@@ -1,4 +1,4 @@
-// Pure: what the header search and the findings-only toggle keep: the host
+// Pure: what the header search and the at-risk switch keep: the host
 // cards shown and the graph rows not faded. Rows follow their cards, so the
 // graph and the panel show the same hosts.
 import type { HostCard, Way } from "../model/exposure.ts";
@@ -6,7 +6,7 @@ import type { GraphJSON } from "../model/graph.ts";
 import type { Model } from "../model/model.ts";
 import { type Row, rowKey } from "../model/rows.ts";
 
-export type Filter = { readonly term: string; readonly findingsOnly: boolean };
+export type Filter = { readonly term: string; readonly atRiskOnly: boolean };
 
 /** The hosts whose cards stay, and the keys of the rows that stay bright. */
 export type Kept = { readonly hosts: ReadonlySet<string>; readonly rows: ReadonlySet<string> };
@@ -26,17 +26,17 @@ export const fadedKeys = (model: Model, shown: Kept): ReadonlySet<string> =>
 /** Says which selected hosts the filter hides, so a selection never shows nothing silently; "" when none. */
 export const hiddenNote = (selected: readonly string[], shown: Kept): string => {
   const hidden = selected.filter((host) => !shown.hosts.has(host));
-  return hidden.length === 0 ? "" : `Hidden by the search or Findings only: ${hidden.join(", ")}`;
+  return hidden.length === 0 ? "" : `Hidden by the search or At-risk hosts only: ${hidden.join(", ")}`;
 };
 
 const waysOf = (cards: readonly HostCard[]): readonly Row[] => cards.flatMap((card) => card.ways.map((way) => way.row));
 
 // Unfiltered, rows that are a way into no host (a disabled router) stay too.
-const isActive = (filter: Filter): boolean => filter.term.trim() !== "" || filter.findingsOnly;
+const isActive = (filter: Filter): boolean => filter.term.trim() !== "" || filter.atRiskOnly;
 
 const cardFilter = (graph: GraphJSON, filter: Filter): ((card: HostCard) => boolean) => {
   const names = new Map(graph.nodes.map((node) => [node.id, node.name]));
-  return (card) => matches(searchedIn(names, card), filter.term.trim()) && (!filter.findingsOnly || isFlagged(card));
+  return (card) => matches(searchedIn(names, card), filter.term.trim()) && (!filter.atRiskOnly || isFlagged(card));
 };
 
 // Flagged as the graph colours its rows: red or amber, whatever the finding's level.

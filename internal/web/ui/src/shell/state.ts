@@ -28,7 +28,7 @@ export type State = {
   readonly traceRequests: ReadonlyMap<Element, TraceRequest>;
   // Counts traces asked for and graphs shown: only the latest trace's answer is shown.
   readonly traceRun: number;
-  // What the search and findings-only keep; kept across refreshes.
+  // What the search and the at-risk switch keep; kept across refreshes.
   readonly filter: Filter;
   // The hosts and rows that filter keeps in the model shown.
   readonly shown: Kept;
@@ -59,7 +59,7 @@ export const initialState: State = {
   entryPoints: [],
   traceRequests: new Map(),
   traceRun: 0,
-  filter: { term: "", findingsOnly: false },
+  filter: { term: "", atRiskOnly: false },
   shown: { hosts: new Set(), rows: new Set() },
   selection: noSelection,
   view: { x: 0, y: 0, scale: 1 },

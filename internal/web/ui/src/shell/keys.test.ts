@@ -12,9 +12,14 @@ test("a key names its action", () => {
   assert.equal(actionFor({ ...plain, key: "x" }), undefined);
 });
 
-// Ctrl+F, Alt+1 and the like stay the browser's; typing a "j" types it.
+test("a toggles the at-risk hosts filter; f is no key", () => {
+  assert.equal(actionFor({ ...plain, key: "a" }), "atRisk");
+  assert.equal(actionFor({ ...plain, key: "f" }), undefined);
+});
+
+// Ctrl+A, Alt+1 and the like stay the browser's; typing a "j" types it.
 test("a key with Ctrl, Alt or Meta, or typed into a field, does nothing, but Escape works while typing", () => {
-  assert.equal(actionFor({ key: "f", modified: true, typing: false }), undefined);
+  assert.equal(actionFor({ key: "a", modified: true, typing: false }), undefined);
   assert.equal(actionFor({ key: "j", modified: false, typing: true }), undefined);
   assert.equal(actionFor({ key: "Escape", modified: false, typing: true }), "clear");
 });
