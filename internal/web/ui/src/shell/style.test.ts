@@ -36,3 +36,9 @@ test("a zone band lies behind the graph: it takes no clicks, and each zone has i
     assert.match(stylesheet, new RegExp(`\\.band\\.zone-${zone} > rect`));
   });
 });
+
+// A phone's address bar makes 100vh taller than what is visible, so the page
+// would scroll; no desktop browser can show it, hence a test on the style.
+test("the app is as tall as the visible window, a phone's address bar included", async () => {
+  assert.match(await readFile(stylesheetUrl, "utf8"), /\nbody \{[^}]*\bheight: 100dvh;/);
+});

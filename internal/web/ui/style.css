@@ -3,7 +3,7 @@
 body {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100vh;
+  height: 100dvh;
   margin: 0;
   background: var(--ground);
   color: var(--ink);
@@ -352,6 +352,13 @@ kbd {
 #pane-exposure,
 .sheet-body:has(> #pane-exposure:not([hidden])) {
   scroll-padding-top: 48px;
+}
+
+/* What scrolls also holds what is placed absolutely in it (text only read
+   aloud): placed against the page, it would stretch the page and let it scroll. */
+.pane,
+.sheet-body {
+  position: relative;
 }
 
 .pane {
