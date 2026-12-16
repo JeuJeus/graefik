@@ -184,7 +184,7 @@ the routers (plain, then TLS, each route noting TLS), with priority, rule
 and chips. A note above the lanes says that the first match
 from the top wins, that the number is the router's priority and that it is
 the rule's length when unset; a priority
-over six characters is written as an expression (`2⁶³−2`, `≈9×10¹⁸`),
+over six characters is written as an expression (`2⁶³−2`, `≈1.4×10⁶`),
 while screen readers get the exact number. Notes say where the order is undefined (same priority) or rests only on the assumed
 provider precedence. An entrypoint that redirects everything has a lane too,
 saying where first ("Redirects everything to web"); disabled routers come

@@ -86,7 +86,12 @@ test("a priority too long for its column is written as an expression", () => {
   // Traefik's own routers sit just below MaxInt64, told apart by the offset.
   assert.equal(priorityLabel("9223372036854775807"), "2⁶³−1");
   assert.equal(priorityLabel("9223372036854775806"), "2⁶³−2");
-  assert.equal(priorityLabel("1234567"), "≈1×10⁶");
+  assert.equal(priorityLabel("1234567"), "≈1.2×10⁶");
+  // Two digits, so that priorities someone chose apart stay apart.
+  assert.equal(priorityLabel("1000000"), "≈1×10⁶");
+  assert.equal(priorityLabel("1400000"), "≈1.4×10⁶");
+  // The highest priority Traefik lets a user set.
+  assert.equal(priorityLabel("9223372036854774807"), "2⁶³−1001");
   assert.equal(priorityLabel("9000000000000000000"), "≈9×10¹⁸");
-  assert.equal(priorityLabel("-1234567"), "≈-1×10⁶");
+  assert.equal(priorityLabel("-1234567"), "≈-1.2×10⁶");
 });
