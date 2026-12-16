@@ -1815,6 +1815,20 @@ test.describe("on a phone", () => {
   });
 });
 
+// The panel's lists scroll, the page never does: text only read aloud, placed
+// absolutely, must not stretch the page past the window.
+[{ width: 390, height: 740 }, { width: 1280, height: 720 }].forEach((viewport) => {
+  test(`at ${String(viewport.width)}px a long Lanes list doesn't make the page scroll`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openWith(page, manyHosts);
+    await page.getByRole("tab", { name: "Lanes" }).click();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+
+    expect(overflow, "pixels the page can scroll").toBe(0);
+  });
+});
+
 // WCAG 2.5.8: a target is at least 24 CSS pixels each way.
 test("every button in the panel is at least 24px tall", async ({ page }) => {
   await openWith(page, publicWithoutLogin);

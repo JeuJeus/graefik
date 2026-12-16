@@ -354,6 +354,13 @@ kbd {
   scroll-padding-top: 48px;
 }
 
+/* What scrolls also holds what is placed absolutely in it (text only read
+   aloud): placed against the page, it would stretch the page and let it scroll. */
+.pane,
+.sheet-body {
+  position: relative;
+}
+
 .pane {
   flex: 1;
   overflow-y: auto;
