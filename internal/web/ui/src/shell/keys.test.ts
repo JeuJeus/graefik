@@ -13,7 +13,7 @@ test("a key names its action", () => {
 });
 
 test("a toggles the at-risk hosts filter; f is no key", () => {
-  assert.equal(actionFor({ ...plain, key: "a" }), "findings");
+  assert.equal(actionFor({ ...plain, key: "a" }), "atRisk");
   assert.equal(actionFor({ ...plain, key: "f" }), undefined);
 });
 

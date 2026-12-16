@@ -884,7 +884,7 @@ svg.has-selection .edge-label:not(.lit) {
   opacity: 0.45;
 }
 
-/* Rows the search or findings-only filter out, and their edges: faded, in
+/* Rows the search or at-risk switch filter out, and their edges: faded, in
    place, as far as a selection fades the rest (the ids outrank svg.has-selection). */
 #nodes .node.filtered-out,
 #edges .filtered-out {

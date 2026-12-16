@@ -4,7 +4,7 @@ export type Action =
   | "search"
   | "next"
   | "previous"
-  | "findings"
+  | "atRisk"
   | "trace"
   | "reload"
   | "clear"
@@ -24,7 +24,7 @@ export const shortcuts: readonly Shortcut[] = [
   { key: "/", description: "Search hosts (on Trace: the URL)", action: "search" },
   { key: "j", description: "Next host", action: "next" },
   { key: "k", description: "Previous host", action: "previous" },
-  { key: "a", description: "At-risk hosts only, on or off", action: "findings" },
+  { key: "a", description: "At-risk hosts only, on or off", action: "atRisk" },
   { key: "t", description: "Trace the selected host", action: "trace" },
   { key: "1", description: "Exposure tab", action: "exposure" },
   { key: "2", description: "Lanes tab", action: "lanes" },

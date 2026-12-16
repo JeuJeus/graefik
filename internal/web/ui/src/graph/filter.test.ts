@@ -24,8 +24,8 @@ const graphOf = (routers: readonly NodeJSON[], findings: readonly FindingJSON[] 
 
 const rowOf = (name: string): string => rowKey({ router: `router:${name}`, entryPoint: "entrypoint:web" });
 
-const outline = (graph: GraphJSON, term: string, findingsOnly = false) => {
-  const shown = kept(modelOf(graph), { term, findingsOnly });
+const outline = (graph: GraphJSON, term: string, atRiskOnly = false) => {
+  const shown = kept(modelOf(graph), { term, atRiskOnly });
   return { hosts: [...shown.hosts].toSorted(), rows: [...shown.rows].toSorted() };
 };
 
@@ -46,7 +46,7 @@ test("a search also keeps a host when it is part of a way's router name or path"
   assert.deepEqual(outline(graph, "/WEB").hosts, ["mail.example"]);
 });
 
-test("findings only keeps the hosts with an error or a warning on one of their routers, a note colouring no row not counting", () => {
+test("at-risk only keeps the hosts with an error or a warning on one of their routers, a note colouring no row not counting", () => {
   const graph = graphOf(
     [
       router("broken", { hosts: ["broken.example"] }),
@@ -66,7 +66,7 @@ test("findings only keeps the hosts with an error or a warning on one of their r
 });
 
 // Serving the Internet without a login is only a note, but its row is red: the toggle keeps what the colours flag.
-test("findings only keeps a host whose row is red without an error or a warning", () => {
+test("at-risk only keeps a host whose row is red without an error or a warning", () => {
   const open = router("open", { hosts: ["open.example"] });
   const graph: GraphJSON = {
     nodes: [{ id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" }, open, router("fine", { hosts: ["fine.example"], ways: [{ entryPoint: "entrypoint:web", guard: "login" }] })],
@@ -78,7 +78,7 @@ test("findings only keeps a host whose row is red without an error or a warning"
 });
 
 // A disabled router is a way into no host: only an active filter fades it.
-test("without a search or findings only, every row stays, even one that is a way into no host", () => {
+test("without a search or at-risk only, every row stays, even one that is a way into no host", () => {
   const graph = graphOf([router("app", { hosts: ["app.example"] }), router("old", { hosts: ["old.example"], status: "disabled" })]);
 
   assert.deepEqual(outline(graph, "  ").rows, [rowOf("app"), rowOf("old")]);
@@ -89,12 +89,12 @@ test("without a search or findings only, every row stays, even one that is a way
 test("the faded keys are the rows the filter drops, nothing else in the drawing", () => {
   const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
 
-  assert.deepEqual([...fadedKeys(modelOf(graph), kept(modelOf(graph), { term: "photo", findingsOnly: false }))], [rowOf("mail")]);
+  assert.deepEqual([...fadedKeys(modelOf(graph), kept(modelOf(graph), { term: "photo", atRiskOnly: false }))], [rowOf("mail")]);
 });
 
 test("the hidden note names the selected hosts the filter hides, and is empty when it hides none", () => {
   const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
-  const shown = kept(modelOf(graph), { term: "photo", findingsOnly: false });
+  const shown = kept(modelOf(graph), { term: "photo", atRiskOnly: false });
 
   assert.equal(hiddenNote(["photos.example", "mail.example"], shown), "Hidden by the search or At-risk hosts only: mail.example");
   assert.equal(hiddenNote(["photos.example"], shown), "");

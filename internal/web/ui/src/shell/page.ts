@@ -5,7 +5,7 @@ export type Page = {
   readonly status: HTMLElement;
   readonly refresh: HTMLButtonElement;
   readonly search: HTMLInputElement;
-  readonly findingsOnly: HTMLButtonElement;
+  readonly atRiskOnly: HTMLButtonElement;
   readonly theme: HTMLButtonElement;
   readonly themeName: HTMLElement;
   readonly helpButton: HTMLButtonElement;
@@ -73,7 +73,7 @@ const findHeader = (document: Document) => ({
   status: document.querySelector<HTMLElement>("#status"),
   refresh: document.querySelector<HTMLButtonElement>("#refresh"),
   search: document.querySelector<HTMLInputElement>("#search"),
-  findingsOnly: document.querySelector<HTMLButtonElement>("#at-risk-only"),
+  atRiskOnly: document.querySelector<HTMLButtonElement>("#at-risk-only"),
   theme: document.querySelector<HTMLButtonElement>("#theme"),
   themeName: document.querySelector<HTMLElement>("#theme-name"),
 });

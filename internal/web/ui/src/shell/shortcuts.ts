@@ -29,8 +29,8 @@ const keyActions: Readonly<Record<Action, KeyAction>> = {
     clearFilterAndSelection(page, state);
   },
   // Through the buttons: a disabled refresh means a load is running.
-  findings: (page) => {
-    page.findingsOnly.click();
+  atRisk: (page) => {
+    page.atRiskOnly.click();
   },
   reload: (page) => {
     page.refresh.click();

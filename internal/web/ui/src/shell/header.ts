@@ -1,4 +1,4 @@
-// The header: search and findings only, help and theme.
+// The header: search and the at-risk switch, help and theme.
 import { parentElement, textElement } from "./dom.ts";
 import { applyFilter } from "./drawing.ts";
 import { keyLabel, shortcuts } from "./keys.ts";
@@ -10,10 +10,10 @@ export const filterOnInput = (page: Page, state: Ref): void => {
   page.search.addEventListener("input", () => {
     applyFilter(page, state, { ...state.current.filter, term: page.search.value });
   });
-  page.findingsOnly.addEventListener("click", () => {
-    const findingsOnly = !state.current.filter.findingsOnly;
-    page.findingsOnly.setAttribute("aria-pressed", String(findingsOnly));
-    applyFilter(page, state, { ...state.current.filter, findingsOnly });
+  page.atRiskOnly.addEventListener("click", () => {
+    const atRiskOnly = !state.current.filter.atRiskOnly;
+    page.atRiskOnly.setAttribute("aria-pressed", String(atRiskOnly));
+    applyFilter(page, state, { ...state.current.filter, atRiskOnly });
   });
 };
 
