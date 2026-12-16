@@ -213,6 +213,7 @@
     <pre class="code" tabindex="0"><code><span class="k">services</span>:
   <span class="k">graefik</span>:
     <span class="k">image</span>: <span class="s">ghcr.io/jeujeus/graefik:latest</span>
+    <span class="k">user</span>: <span class="s">"65532:65532"</span> <span class="c"># non-root, whatever the image declares</span>
     <span class="k">environment</span>:
       <span class="k">GRAEFIK_TRAEFIK_API_URL</span>: <span class="s">http://traefik:8080</span>
     <span class="k">ports</span>:

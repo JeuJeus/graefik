@@ -46,6 +46,7 @@ don't publish that port, Graefik reaches it over the Docker network.
 services:
   graefik:
     image: ghcr.io/jeujeus/graefik:latest
+    user: "65532:65532" # non-root, whatever the image declares
     environment:
       GRAEFIK_TRAEFIK_API_URL: http://traefik:8080
     ports:
