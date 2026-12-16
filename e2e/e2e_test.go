@@ -160,6 +160,9 @@ func TestImage_RunsHardenedNextToTraefik(t *testing.T) {
 	t.Run("serves the UI with a Content Security Policy", checkServesUI(appURL))
 	t.Run("reports the version it was built as", checkServesVersion(appURL, "v0.0.0-e2e"))
 	t.Run("runs as a non-root user", checkNonRootImage)
+	containerID := compose("ps", "-q", "app")
+	t.Run("pins the user, whatever the image declares", checkPinnedUser(containerID, "65532:65532"))
+	t.Run("has no process running as root", checkNoRootProcess(containerID))
 }
 
 // A VERSION that holds more than a release tag would put its rest into
@@ -213,6 +216,39 @@ func checkNonRootImage(t *testing.T) {
 	if user := strings.TrimSpace(string(out)); slices.Contains([]string{"", "root", "0", "0:0"}, user) {
 		t.Errorf("image user = %q, want a non-root user", user)
 	}
+}
+
+func checkPinnedUser(containerID, want string) func(*testing.T) {
+	return func(t *testing.T) {
+		out := dockerOutput(t, "container", "inspect", "--format", "{{.Config.User}}", containerID)
+		if out != want {
+			t.Errorf("container user = %q, want %q", out, want)
+		}
+	}
+}
+
+// checkNoRootProcess asks the host for the UIDs: the distroless image has no ps.
+func checkNoRootProcess(containerID string) func(*testing.T) {
+	return func(t *testing.T) {
+		lines := strings.Split(dockerOutput(t, "top", containerID, "-eo", "pid,uid"), "\n")
+		if uids := lines[1:]; len(uids) == 0 || slices.Contains(lo.Map(uids, lastField), "0") {
+			t.Errorf("process UIDs = %q, want at least one and none 0", uids)
+		}
+	}
+}
+
+func lastField(line string, _ int) string {
+	fields := strings.Fields(line)
+	return fields[len(fields)-1]
+}
+
+func dockerOutput(t *testing.T, args ...string) string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "docker", args...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("docker %s: %v\n%s", strings.Join(args, " "), err, out)
+	}
+	return strings.TrimSpace(string(out))
 }
 
 func checkMiddlewaresQualified(g graphJSON) func(*testing.T) {

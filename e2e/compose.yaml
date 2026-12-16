@@ -37,6 +37,7 @@ services:
       args:
         VERSION: v0.0.0-e2e # as the release workflow passes its tag
     image: graefik:e2e
+    user: "65532:65532" # the image's nonroot user, pinned as the README does
     environment:
       GRAEFIK_TRAEFIK_API_URL: http://traefik:8080
     ports:
