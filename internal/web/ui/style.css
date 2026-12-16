@@ -406,13 +406,17 @@ kbd {
   cursor: pointer;
 }
 
-#hidden-note {
-  margin: 12px 0 0;
+#hidden-note,
+#placeholder-note {
   padding: 6px 10px;
   border-left: 4px solid var(--note);
   background: var(--note-soft);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+#hidden-note {
+  margin: 12px 0 0;
 }
 
 .section-note {
@@ -909,11 +913,6 @@ body > footer {
   position: absolute;
   inset: auto 8px 8px;
   margin: 0;
-  padding: 6px 10px;
-  border-left: 4px solid var(--note);
-  background: var(--note-soft);
-  font-size: 13px;
-  overflow-wrap: anywhere;
 }
 
 /* Where the graph is small the note covers the legend, not the boxes. */
