@@ -245,6 +245,7 @@ How the UI presents all this: [UI design](ui-design.md).
   from the finding checks Go sends, not sent by Go.
 - `prefer-immutable-types` is off for the UI sources: the pinned
   `is-immutable-type` has a cache bug (user-confirmed); revisit when it is fixed.
+- Clicking a box that is partly outside the view also pans it into view, since
   a click focuses the box first.
 - The phone layout is chosen by media queries (narrow, no hover; the header
   by width alone: compact buttons up to 1000px or on touch, the two-row header
