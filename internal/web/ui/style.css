@@ -910,6 +910,8 @@ body > footer {
   inset: auto;
   box-sizing: border-box;
   width: min(280px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--muted);
@@ -1079,6 +1081,8 @@ svg.has-selection .edge-label:not(.lit) {
 .node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: 1 3; }
 .node.placeholder text { font-style: italic; fill: var(--muted); }
 .help-bubble { cursor: pointer; }
+/* As a box, a bubble the keyboard reached is never faded. */
+#nodes .help-bubble:focus-visible { opacity: 1; }
 .help-bubble circle { fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; }
 .help-bubble text { font: 700 11px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
 .help-bubble:focus-visible circle { stroke: var(--focus); stroke-width: 3; }

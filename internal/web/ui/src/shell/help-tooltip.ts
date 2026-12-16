@@ -5,7 +5,7 @@ import type { Page } from "./page.ts";
 
 const labels: Readonly<Record<Help["topic"], string>> = {
   placeholder: "About the placeholder service",
-  "default-service": "About the default service",
+  "default-service": "About this unused service",
 };
 
 export const openHelp = (page: Page, anchor: Element, help: Help): void => {

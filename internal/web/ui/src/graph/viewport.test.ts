@@ -140,4 +140,7 @@ test("a tooltip opens centred above its anchor, below it at the top, and stays i
   assert.deepEqual(tooltipAt(anchor(192, 40), size, window), { x: 100, y: 62 });
   assert.deepEqual(tooltipAt(anchor(0, 300), size, window), { x: 8, y: 214 });
   assert.deepEqual(tooltipAt(anchor(380, 300), size, window), { x: 192, y: 214 });
+  // Room neither above nor below: as low as it fits.
+  assert.deepEqual(tooltipAt(anchor(192, 60), size, { width: 400, height: 150 }), { x: 100, y: 62 });
+  assert.deepEqual(tooltipAt(anchor(192, 80), size, { width: 400, height: 150 }), { x: 100, y: 62 });
 });

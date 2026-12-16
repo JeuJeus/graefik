@@ -2081,11 +2081,55 @@ test("an unused Docker service has a help bubble that says where it comes from",
     });
   });
   await openLoaded(page);
-  const help = page.getByRole("dialog", { name: "About the default service" });
+  const help = page.getByRole("dialog", { name: "About this unused service" });
 
   await page.getByRole("button", { name: `About ${name}` }).click();
 
   await expect(help).toContainText("Traefik's Docker provider creates a default service.");
   await expect(help.getByRole("link")).toHaveAttribute("href", /providers\/docker\/#service-definition$/);
   await expect(help.getByRole("link")).toHaveCount(1);
+});
+
+test("resizing with the explanation open still fits the whole graph", async ({ page }) => {
+  await openLoaded(page);
+  await page.getByRole("button", { name: "About noop@internal" }).click();
+  await expect(page.getByRole("dialog", { name: "About the placeholder service" })).toBeVisible();
+
+  await page.setViewportSize({ width: 500, height: 900 }); // the services end up beyond the old view
+  await expect(page.getByRole("dialog", { name: "About the placeholder service" })).toBeHidden();
+
+  const resized = (await page.locator("#viewport").getAttribute("transform")) ?? "";
+  await page.keyboard.press("0");
+  await expect(page.locator("#viewport")).toHaveAttribute("transform", resized);
+});
+
+test("a click on a help bubble at the edge of the view opens it, without moving the graph", async ({ page }) => {
+  await openLoaded(page);
+  const bubble = page.getByRole("button", { name: "About noop@internal" });
+  const at = (await bubble.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const area = (await drawing(page).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const distance = area.x + area.width - 12 - (at.x + at.width / 2);
+  await page.mouse.move(area.x + 5, area.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(area.x + 5 + distance, area.y + 5, { steps: 5 });
+  await page.mouse.up();
+  const panned = await bubble.boundingBox();
+
+  await bubble.click();
+
+  await expect(page.getByRole("dialog", { name: "About the placeholder service" })).toBeVisible();
+  expect(await bubble.boundingBox()).toEqual(panned);
+});
+
+test("a keyboard-focused help bubble is not faded with its box", async ({ page }) => {
+  await openLoaded(page);
+  await nodesOf(page, "router").first().click();
+  const bubble = page.getByRole("button", { name: "About noop@internal" });
+  await expect(bubble).toHaveCSS("opacity", "0.45"); // its box is not part of the selection
+
+  await page.getByRole("button", { name: "noop@internal, placeholder" }).focus();
+  await page.keyboard.press("Tab");
+
+  await expect(bubble).toBeFocused();
+  await expect(bubble).toHaveCSS("opacity", "1");
 });

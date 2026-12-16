@@ -108,6 +108,7 @@ export const selectOnClickOrKey = (page: Page, state: Ref): void => {
 // SVG focus never scrolls: tabbing to a box beyond the edge pans it into view.
 export const revealOnFocus = (page: Page, state: Ref): void => {
   page.drawing.addEventListener("focusin", (event) => {
+    if (keepsView(page, event)) return;
     const node = event.target instanceof Element ? boxOf(event.target) : null;
     const key = node === null ? undefined : state.current.nodeKeys.get(node);
     const box = state.current.drawn.nodes.find((drawn) => drawn.key === key)?.box;
@@ -118,6 +119,12 @@ export const revealOnFocus = (page: Page, state: Ref): void => {
 
 // A help bubble follows the box it belongs to.
 const boxOf = (target: Element): Element | null => target.closest(".node") ?? target.closest(".help-bubble")?.previousElementSibling ?? null;
+
+// Focus coming back from a closing tooltip is no move of the user's, and a
+// pressed help bubble would slide from under the pointer.
+const keepsView = (page: Page, { target, relatedTarget }: FocusEvent): boolean =>
+  (relatedTarget instanceof Node && page.nodeHelp.contains(relatedTarget)) ||
+  (target instanceof Element && target.matches(".help-bubble:not(:focus-visible)"));
 
 // Selecting in the graph never moves the view: the box is where the user looks.
 const select = (page: Page, state: Ref, target: EventTarget | null): void => {
