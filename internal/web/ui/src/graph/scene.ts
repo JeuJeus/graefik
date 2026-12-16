@@ -76,7 +76,7 @@ export const scene = (graph: GraphJSON): Scene => {
     nodes: [
       ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(graph))),
       ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(graph, item))),
-      ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(used.has(item.id)))),
+      ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(graph, used.has(item.id)))),
     ],
     edges: edgesOf(graph, placed),
     bounds: sceneBounds(graph, placed, used),
@@ -104,9 +104,12 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
   parts: look.parts,
 });
 
+// The right end of a box that its help button takes.
+const helpRoom = 24;
+
 // A placeholder, and an unused service whose finding says where it comes from.
 const helpOf = (graph: GraphJSON, node: NodeJSON, box: Box): Pick<SceneNode, "help"> => {
-  const at = { x: box.x + box.width, y: box.y };
+  const at = { x: box.x + box.width - helpRoom / 2, y: box.y + box.height / 2 };
   if (node.placeholder === true) return { help: { at, topic: "placeholder" } };
   const detail = graph.findings?.find((finding) => finding.check === "unused-service" && finding.node === node.id)?.detail;
   return detail === undefined ? {} : { help: { at, topic: "default-service", detail } };
@@ -266,16 +269,19 @@ const serviceLine: Line = { x: 10, baseline: 16, font: "name" };
 const unusedNoteGap = 8;
 
 const serviceLook =
-  (isUsed: boolean): Looks =>
+  (graph: GraphJSON, isUsed: boolean): Looks =>
   (node, box) => ({
     ...(node.placeholder === true ? { label: `${node.name}, placeholder` } : {}),
     parts: [
       frame(box, serviceCornerRadius),
-      text(serviceLine, node.name, box),
+      text(serviceLine, node.name, nameRoom(graph, node, box)),
       ...(isUsed ? [] : [unusedNote(box)]),
     ],
     classes: isUsed ? [] : ["unused"],
   });
+
+const nameRoom = (graph: GraphJSON, node: NodeJSON, box: Box): Box =>
+  helpOf(graph, node, box).help === undefined ? box : { ...box, width: box.width - helpRoom };
 
 const unusedText = "unused";
 

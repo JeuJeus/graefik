@@ -96,7 +96,7 @@ services.
   is dashed and labelled "unused".
 - **Placeholder service.** `noop@internal`, while redirect routers alone use
   it, is muted, dotted and in italics, and the legend names the kind.
-- **Help bubbles.** A box that needs explaining has a **?** on its corner: the
+- **Help bubbles.** A box that needs explaining has a **?** inside its right end: the
   placeholder service, and an unused `@docker` service (where Traefik's
   default service comes from, the finding's own text). It opens a tooltip
   beside it with a link to Traefik's documentation and a **Close** button;
