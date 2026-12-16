@@ -33,14 +33,10 @@ const zoneOfEntryPoints = (graph: GraphJSON): ReadonlyMap<string, string> =>
 
 const knownZone = (zone: string | undefined): string => (zone !== undefined && Object.hasOwn(zoneLabels, zone) ? zone : "unknown");
 
-const runsOf = (zones: ReadonlyMap<string, string>, placedRows: readonly PlacedRow[]): readonly Run[] =>
-  placedRows
-    .reduce<readonly MaybeRun[]>((runs, placed) => withRow(runs, zones.get(placed.row.entryPoint ?? ""), placed), [])
-    .filter(isZoned);
-
-const withRow = (runs: readonly MaybeRun[], zone: string | undefined, placed: PlacedRow): readonly MaybeRun[] => {
-  const last = runs.at(-1);
-  return last !== undefined && last.zone === zone ? [...runs.slice(0, -1), { zone, rows: [...last.rows, placed] }] : [...runs, { zone, rows: [placed] }];
+const runsOf = (zones: ReadonlyMap<string, string>, placedRows: readonly PlacedRow[]): readonly Run[] => {
+  const zoneOfRows = placedRows.map((placed) => zones.get(placed.row.entryPoint ?? ""));
+  const starts = zoneOfRows.flatMap((zone, i) => (i === 0 || zone !== zoneOfRows[i - 1] ? [i] : []));
+  return starts.map((start, i): MaybeRun => ({ zone: zoneOfRows[start], rows: placedRows.slice(start, starts[i + 1]) })).filter(isZoned);
 };
 
 const isZoned = (run: MaybeRun): run is Run => run.zone !== undefined;
