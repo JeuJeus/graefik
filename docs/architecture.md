@@ -269,6 +269,108 @@ internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; gene
 website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages; with the live demo built from the UI and the Wasm module (docs/wasm-demo.md)
 ```
 
+### Components
+
+Solid arrows are Go imports and point inward, to the pure domain; dotted arrows
+happen at run time or at build time.
+
+```mermaid
+flowchart TD
+  ui["UI<br/>internal/web/ui"]
+
+  subgraph entry["Entry points"]
+    main["cmd/graefik"]
+    wasm["cmd/wasm"]
+  end
+
+  subgraph adapters["Adapters (I/O)"]
+    web["internal/web"]
+    traefik["internal/traefik"]
+  end
+
+  subgraph translation["Pure translation"]
+    browser["internal/browser"]
+    response["internal/response"]
+    wire["internal/traefik/wire"]
+  end
+
+  subgraph domain["Pure domain"]
+    trace["internal/trace"]
+    graphPackage["internal/graph"]
+    rule["internal/rule"]
+  end
+
+  ui -. "/api over HTTP" .-> web
+  ui -. "live demo:<br/>calls the module" .-> wasm
+  web -. "embeds" .-> ui
+
+  main --> web
+  main --> traefik
+  main --> wire
+  main --> graphPackage
+  wasm --> browser
+  wasm --> response
+
+  web --> response
+  web --> trace
+  web --> graphPackage
+  traefik --> wire
+  traefik --> graphPackage
+
+  browser --> wire
+  browser --> response
+  browser --> trace
+  browser --> graphPackage
+  response --> trace
+  response --> graphPackage
+  wire --> graphPackage
+
+  trace --> graphPackage
+  trace --> rule
+  graphPackage --> rule
+```
+
+`rule`, the rule language, knows nothing of routers. `internal/graph/graphtest`
+(fixtures, imported only by tests) is left out.
+
+### Request flow
+
+```mermaid
+sequenceDiagram
+  participant browser as Browser (UI)
+  participant web as internal/web
+  participant source as Source (cmd/graefik)
+  participant api as Traefik API
+  participant core as graph and trace
+
+  Note over browser,core: Loading the graph
+  browser->>web: GET /api/graph
+  web->>source: current snapshot
+  source->>api: routers, entrypoints, middlewares, services<br/>(GET through internal/traefik, page by page)
+  api-->>source: JSON
+  source->>core: graph.Build(routing)
+  core-->>source: graph and findings
+  source-->>web: snapshot (routing and graph)
+  web-->>browser: graph JSON (internal/response)
+  browser->>browser: check the JSON, draw graph and panes
+
+  Note over browser,core: Tracing a URL
+  browser->>web: GET /api/trace?entrypoint=…&url=…
+  web->>source: current snapshot
+  source->>api: the same four lists
+  api-->>source: JSON
+  source->>core: graph.Build(routing)
+  source-->>web: snapshot
+  web->>core: trace.Request(routing, entrypoint, url)
+  Note right of core: the URL is parsed,<br/>never requested
+  core-->>web: hops
+  web-->>browser: trace JSON (internal/response)
+```
+
+Requests that arrive while a fetch is running share it, so several tabs don't
+multiply the load on Traefik. A fetch that fails answers `502` with a fixed
+message; the details go to the log.
+
 The UI reads through a source seam (`shell/source.ts`): HTTP (`/api`, the
 binary's default) or the module. A page switches to the module with
 `<meta name="graefik-wasm" content="<module URL>">` and `wasm_exec.js` loaded
@@ -305,11 +407,6 @@ the pure keys, tabs and theme sit next to them. `dist/` mirrors these
 folders.
 A pane imports only `model/`, never another pane, and `model/` knows no pane;
 ESLint enforces it, so `shell/` is the only code that crosses panes.
-
-Dependencies point inward: `web` and `traefik` depend on `graph`, `web`
-also on `trace`; `trace` depends on `graph` (routing, router orders) and
-`rule`; `graph` depends on `rule`, the rule language, which knows nothing of
-routers.
 
 ## Delivery slices (each test-first)
 
