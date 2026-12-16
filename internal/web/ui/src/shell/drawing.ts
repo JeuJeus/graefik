@@ -13,20 +13,24 @@ export const draw = (page: Page, drawn: Scene): Pick<State, "nodeKeys" | "edgeEn
   const document = page.drawing.ownerDocument;
   const nodes = drawn.nodes.map((node) => [nodeElement(document, node), node.key] as const);
   const edges = drawn.edges.flatMap((edge) => edgeElements(document, edge).map((element) => [element, edge.ends] as const));
-  page.bands.replaceChildren(...drawn.bands.map((band) => bandElement(document, band)));
+  page.bands.replaceChildren(...drawn.bands.map((band) => bandElement(document, band, { kind: "band", parts: band.parts })));
+  page.bandLabels.replaceChildren(...drawn.bands.map((band) => bandElement(document, band, { kind: "band-label", parts: band.label })));
   page.edges.replaceChildren(...edges.map(([element]) => element));
   page.nodes.replaceChildren(...nodes.map(([element]) => element));
   return { nodeKeys: new Map(nodes), edgeEnds: new Map(edges) };
 };
 
 // Background only: assistive technology reads the entrypoint's zone from its box.
-const bandElement = (document: Document, band: Band): SVGElement => {
+// The label is drawn apart, above the lines, which would cut through it behind them.
+type Layer = { readonly kind: string; readonly parts: readonly Part[] };
+
+const bandElement = (document: Document, band: Band, { kind, parts }: Layer): SVGElement => {
   const element = svgElement(document, "g", {
-    class: ["band", ...band.classes].join(" "),
+    class: [kind, ...band.classes].join(" "),
     transform: `translate(${String(band.box.x)} ${String(band.box.y)})`,
     "aria-hidden": "true",
   });
-  element.append(...band.parts.map((part) => partElement(document, part)));
+  element.append(...parts.map((part) => partElement(document, part)));
   return element;
 };
 

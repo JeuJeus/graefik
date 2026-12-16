@@ -405,7 +405,7 @@ test("the rows of each zone sit on a band that names it", () => {
   const both: GraphJSON = { nodes: [...internet.nodes, ...lan.nodes], edges: [...internet.edges, ...lan.edges], routerOrders: [...(internet.routerOrders ?? []), ...(lan.routerOrders ?? [])] };
   const drawn = scene(both);
 
-  const bands = drawn.bands.map((band) => ({ classes: band.classes, label: band.parts.flatMap((part) => part.text ?? []) }));
+  const bands = drawn.bands.map((band) => ({ classes: band.classes, label: band.label.flatMap((part) => part.text ?? []) }));
   assert.deepEqual(bands, [
     { classes: ["zone-public"], label: ["Internet"] },
     { classes: ["zone-lan"], label: ["LAN"] },

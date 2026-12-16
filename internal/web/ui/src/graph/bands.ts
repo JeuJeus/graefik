@@ -6,8 +6,8 @@ import type { PlacedRow } from "./columns.ts";
 import type { Part } from "./scene.ts";
 import type { Box } from "./viewport.ts";
 
-/** A zone's run of rows: its box, its zone's class and what to draw in it. */
-export type Band = { readonly box: Box; readonly classes: readonly string[]; readonly parts: readonly Part[] };
+/** A zone's run of rows: its box, its zone's class, what to draw behind the lines and its label, which is drawn over them. */
+export type Band = { readonly box: Box; readonly classes: readonly string[]; readonly parts: readonly Part[]; readonly label: readonly Part[] };
 
 // Room around the rows, with the label's column to the left of them.
 const marginTop = 2;
@@ -38,7 +38,12 @@ const runsOf = (zones: ReadonlyMap<string, string>, placedRows: readonly PlacedR
 
 const toBand = ({ zone, rows }: Run): Band => {
   const box = boxAround(rows.map((placed) => placed.box));
-  return { box, classes: [`zone-${zone}`], parts: [{ tag: "rect", attributes: { width: String(box.width), height: String(box.height), rx: "4" } }, ...labelOf(zone, box)] };
+  return {
+    box,
+    classes: [`zone-${zone}`],
+    parts: [{ tag: "rect", attributes: { width: String(box.width), height: String(box.height), rx: "4" } }],
+    label: labelOf(zone, box),
+  };
 };
 
 const boxAround = (boxes: readonly Box[]): Box => {
@@ -48,7 +53,7 @@ const boxAround = (boxes: readonly Box[]): Box => {
   return { x: left, y: top, width: right - left, height: bottom - top };
 };
 
-// Written upwards along the band's left edge; left out where the band is too short to hold it.
+// Written upwards along the band's left edge, where the entrypoints' lines arrive; left out where the band is too short to hold it.
 const labelOf = (zone: string, box: Box): readonly Part[] => {
   const name = zoneName(zone);
   const fits = name.length * labelCharacterWidth + labelMargin <= box.height;
