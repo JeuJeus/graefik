@@ -57,3 +57,23 @@ export const routeNotes = (route: Route): readonly string[] => [
   ...route.tiedWith.map((other) => `same priority as ${other}: which Traefik tries first is undefined`),
   ...route.precedenceWith.map((other) => `order against ${other} only by the assumed providers.precedence`),
 ];
+
+// The most characters shown as they are, and Traefik's largest priority, MaxInt64.
+const plainPriorityLength = 6;
+const maxPriority = 2n ** 63n - 1n;
+
+/** A priority as its column shows it: long ones as an expression, near MaxInt64 exactly, else rounded. */
+export const priorityLabel = (priority: string): string => {
+  if (priority.length <= plainPriorityLength) {
+    return priority;
+  }
+  const below = maxPriority - BigInt(priority);
+  return below < 100n ? `2⁶³−${String(below + 1n)}` : roundedLabel(Number(priority));
+};
+
+const roundedLabel = (priority: number): string => {
+  const [mantissa = "", exponent = ""] = priority.toExponential(0).split("e+");
+  return `≈${mantissa}×10${superscript(exponent)}`;
+};
+
+const superscript = (digits: string): string => Array.from(digits, (digit) => "⁰¹²³⁴⁵⁶⁷⁸⁹".charAt(Number(digit))).join("");
