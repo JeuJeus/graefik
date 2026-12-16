@@ -405,7 +405,7 @@ test("the rows of each zone sit on a band that names it", () => {
   const both: GraphJSON = { nodes: [...internet.nodes, ...lan.nodes], edges: [...internet.edges, ...lan.edges], routerOrders: [...(internet.routerOrders ?? []), ...(lan.routerOrders ?? [])] };
   const drawn = scene(both);
 
-  const bands = drawn.bands.map((band) => ({ classes: band.classes, label: band.label.flatMap((part) => part.text ?? []) }));
+  const bands = drawn.bands.map((band) => ({ classes: band.classes, label: band.parts.flatMap((part) => part.text ?? []) }));
   assert.deepEqual(bands, [
     { classes: ["zone-public"], label: ["Internet"] },
     { classes: ["zone-lan"], label: ["LAN"] },
@@ -418,11 +418,18 @@ test("the rows of each zone sit on a band that names it", () => {
   assert.ok(first.box.y + first.box.height <= second.box.y, "bands do not overlap");
 });
 
-// The lines of an entrypoint fan in from the left; the label has a column of its own beside them.
-test("a band reaches left of its rows by room for its label", () => {
-  const [band] = scene(zoned("public", "web", ["a", "b", "c"])).bands;
-  const row = nodeOf(zoned("public", "web", ["a"]), "router:a");
+// The label is plain text in the band's top left corner, above the line into the first row.
+test("every band is as wide, leaves room for its label and keeps clear of the entrypoint boxes, and the label is not rotated", () => {
+  const all: GraphJSON = {
+    nodes: [...zoned("public", "web", ["a", "b", "c"]).nodes, ...zoned("lan", "private", ["d", "e", "f"]).nodes, ...zoned("unknown", "metrics", ["g", "h", "i"]).nodes],
+    edges: [...zoned("public", "web", ["a", "b", "c"]).edges, ...zoned("lan", "private", ["d", "e", "f"]).edges, ...zoned("unknown", "metrics", ["g", "h", "i"]).edges],
+  };
+  const drawn = scene(all);
+  const entryPointsRight = Math.max(...drawn.nodes.filter((node) => node.classes.includes("entrypoint")).map((node) => node.box.x + node.box.width));
 
-  assert.ok(band);
-  assert.ok(row.box.x - band.box.x >= 40, `the band starts ${String(row.box.x - band.box.x)}px left of its rows`);
+  assert.equal(drawn.bands.length, 3);
+  assert.equal(new Set(drawn.bands.map((band) => `${String(band.box.x)}:${String(band.box.width)}`)).size, 1, "all bands start and end alike");
+  assert.ok(drawn.bands.every((band) => band.box.x > entryPointsRight), "no band reaches under an entrypoint box");
+  assert.ok(drawn.bands.every((band) => band.box.x < (drawn.nodes.find((node) => node.name === "a")?.box.x ?? 0) - "Internet".length * 5.5 - 12), "room for the longest label");
+  assert.ok(drawn.bands.every((band) => band.parts.every((part) => part.attributes.transform === undefined)), "no part is rotated");
 });

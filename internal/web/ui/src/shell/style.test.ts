@@ -31,7 +31,7 @@ test("a zone band lies behind the graph: it takes no clicks, and each zone has i
   const stylesheet = await readFile(stylesheetUrl, "utf8");
 
   assert.match(stylesheet, /\.band\s*\{[^}]*pointer-events:\s*none/);
-  assert.match(stylesheet, /\.band-label text\s*\{[^}]*paint-order:\s*stroke/);
+  assert.match(stylesheet, /\.band text\s*\{[^}]*fill:\s*var\(--muted\)/);
   ["public", "lan", "unknown"].forEach((zone) => {
     assert.match(stylesheet, new RegExp(`\\.band\\.zone-${zone} > rect`));
   });

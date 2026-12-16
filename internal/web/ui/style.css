@@ -900,9 +900,7 @@ svg.has-selection .edge-label:not(.lit) {
 .band.zone-public > rect { fill-opacity: 0.1; }
 .band.zone-lan > rect { fill-opacity: 0.05; }
 .band.zone-unknown > rect { fill: none; stroke: var(--stroke); stroke-dasharray: 1 3; }
-.band-label { pointer-events: none; }
-/* Over the lines, with a halo in the ground's colour, so they do not cut through the letters. */
-.band-label text { font: 650 11px system-ui, sans-serif; fill: var(--ink); letter-spacing: 0.06em; text-transform: uppercase; paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round; }
+.band text { font: 400 10.5px system-ui, sans-serif; fill: var(--muted); }
 
 .node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
 .node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }

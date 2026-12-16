@@ -78,10 +78,11 @@ services.
   its TLS routers. The UI does not sort by priority itself; it uses the order
   the server computes.
 - **Zone bands** lie behind the rows: a run of rows whose entrypoints share a
-  zone sits on one band, labelled with the zone (Internet darker than LAN,
-  unknown reach dotted), so the zones stay readable although the order of the
-  entrypoints no longer keeps them together. A band too short for its label
-  goes unlabelled; the entrypoint's box still names the zone.
+  zone sits on one band, all alike in width, with the zone's short name
+  (Internet, LAN, Unknown) in muted text in its top left corner (Internet
+  darker than LAN, unknown reach dotted), so the zones stay readable although
+  the order of the entrypoints no longer keeps them together. The entrypoint
+  boxes end before the bands begin.
 - **Child routers** sit right below their parent, indented, on each of the
   root's entrypoints. Disabled routers come last, drawn dashed.
 - **Row labels** show what the rule matches: host and path (`any host` when

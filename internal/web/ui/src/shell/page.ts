@@ -26,7 +26,6 @@ export type Page = {
   readonly drawing: SVGSVGElement;
   readonly viewport: SVGGElement;
   readonly bands: SVGGElement;
-  readonly bandLabels: SVGGElement;
   readonly edges: SVGGElement;
   readonly nodes: SVGGElement;
   readonly tabs: HTMLElement;
@@ -66,7 +65,6 @@ const findDrawing = (document: Document) => ({
   drawing: document.querySelector<SVGSVGElement>("#graph svg"),
   viewport: document.querySelector<SVGGElement>("#viewport"),
   bands: document.querySelector<SVGGElement>("#bands"),
-  bandLabels: document.querySelector<SVGGElement>("#band-labels"),
   edges: document.querySelector<SVGGElement>("#edges"),
   nodes: document.querySelector<SVGGElement>("#nodes"),
 });

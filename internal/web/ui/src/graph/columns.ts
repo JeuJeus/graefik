@@ -23,7 +23,8 @@ type Column = { readonly x: number; readonly width: number };
 // A side column's boxes: all alike, kept a gap apart.
 type Stack = Column & { readonly height: number; readonly gap: number };
 
-const routerColumn: Column = { x: 217, width: 340 };
+// Entrypoints end 76px before the rows: room for a zone band's margin, so no entrypoint box lies on a band.
+const routerColumn: Column = { x: 241, width: 340 };
 
 const rowPitch = 32;
 const rowHeight = 26;
@@ -33,7 +34,7 @@ const entryPointStack: Stack = { x: 0, width: 165, height: entryPointHeight, gap
 // Room for the "redirects" line between a redirecting entrypoint and its target.
 const redirectGap = 24;
 const serviceHeight = 24;
-const serviceStack: Stack = { x: 607, width: 185, height: serviceHeight, gap: 6 };
+const serviceStack: Stack = { x: 631, width: 185, height: serviceHeight, gap: 6 };
 
 export const columns = (graph: GraphJSON): Columns => {
   const { blocks, unreached } = rowBlocks(graph);
