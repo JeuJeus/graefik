@@ -31,28 +31,45 @@ func TestBuild_ListedServices_CarryServersAndStatusAndUnusedOnesAreNodes(t *test
 }
 
 // Traefik's entrypoint redirects name noop@internal, but the redirect answers
-// before any request reaches it. Other internal services do receive requests.
-func TestBuild_NoopInternal_AndOnlyIt_IsAPlaceholder(t *testing.T) {
+// before any request reaches it. A user's own router can name it too, and
+// then requests do arrive: noop@internal is a placeholder only while redirect
+// routers alone use it.
+func TestBuild_NoopInternalUsedByRedirectRoutersOnly_IsAPlaceholder(t *testing.T) {
+	entryPoints := []graph.EntryPoint{{Name: "web", RedirectTo: "websecure"}, {Name: "websecure"}}
+	redirect := graph.Router{Name: "web-to-websecure@internal", EntryPoints: []string{"web"}, Service: "noop@internal"}
+	own := graph.Router{Name: "own@file", EntryPoints: []string{"websecure"}, Service: "noop@internal"}
 	tests := []struct {
 		name    string
-		routing graph.Routing
+		routers []graph.Router
+		want    bool
 	}{
-		{name: "listed", routing: graph.Routing{Services: []graph.Service{{Name: "noop@internal"}, {Name: "api@internal"}, {Name: "noop@file"}}}},
-		{name: "only named by a router", routing: graph.Routing{Routers: []graph.Router{
-			{Name: "a@internal", Service: "noop@internal"},
-			{Name: "b@internal", Service: "api@internal"},
-			{Name: "c@file", Service: "noop@file"},
-		}}},
+		{name: "redirect router only", routers: []graph.Router{redirect}, want: true},
+		{name: "a router of the user's as well", routers: []graph.Router{redirect, own}},
+		{name: "a router of the user's only", routers: []graph.Router{own}},
+		{name: "no router"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := mustBuildRouting(t, tt.routing)
+			got := mustBuildRouting(t, graph.Routing{
+				Routers: tt.routers, EntryPoints: entryPoints, Services: []graph.Service{{Name: "noop@internal"}},
+			})
 
-			for name, want := range map[string]bool{"noop@internal": true, "api@internal": false, "noop@file": false} {
-				if node := findNode(t, got, graph.NodeID{Kind: graph.KindService, Name: name}); node.Placeholder != want {
-					t.Errorf("%s placeholder = %t, want %t", name, node.Placeholder, want)
-				}
+			node := findNode(t, got, graph.NodeID{Kind: graph.KindService, Name: "noop@internal"})
+			if node.Placeholder != tt.want {
+				t.Errorf("placeholder = %t, want %t", node.Placeholder, tt.want)
 			}
 		})
+	}
+}
+
+// Other services of Traefik's own do receive requests, redirected or not.
+func TestBuild_AnotherServiceOfARedirectRouter_IsNoPlaceholder(t *testing.T) {
+	got := mustBuildRouting(t, graph.Routing{
+		Routers:     []graph.Router{{Name: "web-to-websecure@internal", EntryPoints: []string{"web"}, Service: "api@internal"}},
+		EntryPoints: []graph.EntryPoint{{Name: "web", RedirectTo: "websecure"}},
+	})
+
+	if findNode(t, got, graph.NodeID{Kind: graph.KindService, Name: "api@internal"}).Placeholder {
+		t.Error("api@internal is marked as a placeholder")
 	}
 }

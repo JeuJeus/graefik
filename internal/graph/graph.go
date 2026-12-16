@@ -215,7 +215,7 @@ func nodes(routers []Router, edges []Edge, routing Routing) []Node {
 	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
 	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r, entryPoints) })
 	all := slices.Concat(routerNodes, endpointNodes(endpoints, listed), unconnectedNodes(endpoints, listed))
-	return lo.Map(all, markPlaceholder)
+	return markPlaceholder(all, edges)
 }
 
 // listedNodes are the nodes of the entrypoints and services Traefik lists, with their data.
