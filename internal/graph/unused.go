@@ -27,6 +27,8 @@ func unusedServiceDetail(id NodeID) string {
 	if !strings.HasSuffix(id.Name, "@docker") {
 		return ""
 	}
-	return "If this is the default service Docker creates for a labelled container " +
-		"that defines none, it is harmless."
+	return "Traefik's Docker provider creates a default service for a labelled container " +
+		"that defines no service of its own. Under Compose it is named <service>-<project>, so your " +
+		"configuration never mentions it. It goes unused when the container's routers name another " +
+		"service, such as api@internal. If this is that default, it is harmless."
 }

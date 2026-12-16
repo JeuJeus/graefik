@@ -443,13 +443,22 @@ test("a placeholder service is classed and named as one", () => {
   assert.equal(drawn.label, "noop@internal, placeholder");
 });
 
-test("only a placeholder service has a help bubble, on the top right corner of its box", () => {
+test("a placeholder and an explained unused service have a help bubble, on the top right corner of their box", () => {
   const noop: NodeJSON = { id: "service:noop@internal", kind: "service", name: "noop@internal", placeholder: true };
-  const drawn = scene({ ...chain, nodes: [...chain.nodes, noop] });
-  const { box } = drawn.nodes.find((node) => node.id === noop.id) ?? assert.fail("no placeholder box");
+  const byDefault: NodeJSON = { id: "service:a-b@docker", kind: "service", name: "a-b@docker" };
+  const own: NodeJSON = { id: "service:own@file", kind: "service", name: "own@file" };
+  const unused = (node: NodeJSON, detail?: string) => ({ check: "unused-service", level: "note", node: node.id, title: "unused", ...(detail === undefined ? {} : { detail }) });
+  const drawn = scene({ ...chain, nodes: [...chain.nodes, noop, byDefault, own], findings: [unused(byDefault, "why it is there"), unused(own)] });
+  const cornerOf = (id: string) => {
+    const { box } = drawn.nodes.find((node) => node.id === id) ?? assert.fail(`no box ${id}`);
+    return { x: box.x + box.width, y: box.y };
+  };
 
   assert.deepEqual(
-    drawn.nodes.flatMap((node) => (node.help === undefined ? [] : [{ id: node.id, help: node.help }])),
-    [{ id: noop.id, help: { x: box.x + box.width, y: box.y } }],
+    drawn.nodes.flatMap((node) => (node.help === undefined ? [] : [{ id: node.id, help: node.help }])).toSorted((a, b) => a.id.localeCompare(b.id)),
+    [
+      { id: byDefault.id, help: { at: cornerOf(byDefault.id), topic: "default-service", detail: "why it is there" } },
+      { id: noop.id, help: { at: cornerOf(noop.id), topic: "placeholder" } },
+    ],
   );
 });

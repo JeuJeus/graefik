@@ -905,7 +905,7 @@ body > footer {
 }
 
 /* The tooltip of a help bubble, placed beside it by the shell. */
-#placeholder-help {
+#node-help {
   position: fixed;
   inset: auto;
   box-sizing: border-box;
@@ -921,12 +921,24 @@ body > footer {
   overflow-wrap: anywhere;
 }
 
-#placeholder-help p {
+#node-help p {
   margin: 0;
 }
 
-#placeholder-help p + p {
+#node-help p + p {
   margin-top: 6px;
+}
+
+#node-help button {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 3px 10px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 /* The palette, each colour light and dark; color-scheme picks which, the

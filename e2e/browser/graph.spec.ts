@@ -2053,3 +2053,39 @@ test("focusing a help bubble outside the view pans it into view", async ({ page 
 
   await expect(bubble).toBeInViewport();
 });
+
+test("the explanation closes with its Close button", async ({ page }) => {
+  await openLoaded(page);
+  const help = page.getByRole("dialog", { name: "About the placeholder service" });
+  await page.getByRole("button", { name: "About noop@internal" }).click();
+
+  await help.getByRole("button", { name: "Close" }).click();
+
+  await expect(help).toBeHidden();
+});
+
+// The fixture's Traefik has no Docker provider: an unused service of one is added to its answer.
+test("an unused Docker service has a help bubble that says where it comes from", async ({ page }) => {
+  const name = "traefik-traefik@docker";
+  await page.route("**/api/graph", async (route) => {
+    const response = await route.fetch();
+    const graph = (await response.json()) as GraphJSON;
+    const id = `service:${name}`;
+    await route.fulfill({
+      response,
+      json: {
+        ...graph,
+        nodes: [...graph.nodes, { id, kind: "service", name }],
+        findings: [...(graph.findings ?? []), { check: "unused-service", level: "note", node: id, title: "Service used by no router", detail: "Traefik's Docker provider creates a default service." }],
+      },
+    });
+  });
+  await openLoaded(page);
+  const help = page.getByRole("dialog", { name: "About the default service" });
+
+  await page.getByRole("button", { name: `About ${name}` }).click();
+
+  await expect(help).toContainText("Traefik's Docker provider creates a default service.");
+  await expect(help.getByRole("link")).toHaveAttribute("href", /providers\/docker\/#service-definition$/);
+  await expect(help.getByRole("link")).toHaveCount(1);
+});

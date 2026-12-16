@@ -3,7 +3,8 @@ import type { Band } from "../graph/bands.ts";
 import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
 import type { Part, Scene, SceneEdge, SceneNode } from "../graph/scene.ts";
 import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
-import { boundsOf, focus, reveal, tooltipAt } from "../graph/viewport.ts";
+import { boundsOf, focus, reveal } from "../graph/viewport.ts";
+import { openHelp } from "./help-tooltip.ts";
 import type { Page } from "./page.ts";
 import { selectTab } from "./panes.ts";
 import type { Ref, State } from "./state.ts";
@@ -50,7 +51,7 @@ const helpBubbles = (document: Document, { name, help }: SceneNode): readonly SV
   if (help === undefined) return [];
   const bubble = svgElement(document, "g", {
     class: "help-bubble",
-    transform: `translate(${String(help.x)} ${String(help.y)})`,
+    transform: `translate(${String(help.at.x)} ${String(help.at.y)})`,
     tabindex: "0",
     role: "button",
     "aria-label": `About ${name}`,
@@ -122,7 +123,7 @@ const boxOf = (target: Element): Element | null => target.closest(".node") ?? ta
 const select = (page: Page, state: Ref, target: EventTarget | null): void => {
   const bubble = target instanceof Element ? target.closest(".help-bubble") : null;
   if (bubble !== null) {
-    openTooltip(page.placeholderHelp, bubble);
+    explain(page, state, bubble);
     return;
   }
   const node = target instanceof Element ? target.closest(".node") : null;
@@ -132,13 +133,12 @@ const select = (page: Page, state: Ref, target: EventTarget | null): void => {
   showFirstCard(page, state, selection);
 };
 
-const openTooltip = (tooltip: HTMLElement, anchor: Element): void => {
-  tooltip.showPopover(); // it has no size before
-  const window = tooltip.ownerDocument.documentElement;
-  const at = tooltipAt(anchor.getBoundingClientRect(), { width: tooltip.offsetWidth, height: tooltip.offsetHeight }, { width: window.clientWidth, height: window.clientHeight });
-  tooltip.style.setProperty("left", `${String(at.x)}px`);
-  tooltip.style.setProperty("top", `${String(at.y)}px`);
-  tooltip.focus();
+const explain = (page: Page, state: Ref, bubble: Element): void => {
+  const box = boxOf(bubble);
+  const key = box === null ? undefined : state.current.nodeKeys.get(box);
+  const help = state.current.drawn.nodes.find((node) => node.key === key)?.help;
+  if (help === undefined) return;
+  openHelp(page, bubble, help);
 };
 
 // Lights the selected boxes and the edges their ways run along, dims the rest, and

@@ -57,7 +57,8 @@ How the UI presents all this: [UI design](ui-design.md).
   `pkg/provider/docker`). Its routers use it unless they name another, so
   Traefik's own container, with only a dashboard router to `api@internal`,
   leaves `traefik-traefik@docker` unused. The finding about an unused
-  `@docker` service says so.
+  `@docker` service says so, and the UI shows that text from a help bubble on
+  its box.
 - `GET /api/http/middlewares` is paginated like routers and returns each
   middleware's **full config, credentials included** (basicAuth users,
   header values, forwardAuth addresses, plugin keys) — read only through a

@@ -690,7 +690,7 @@ func TestDocker_UnusedDefaultServiceIsExplained(t *testing.T) {
 	getJSON(t, startApp(t, traefikURL)+"/api/graph", &routingGraph)
 
 	finding, _ := lo.Find(routingGraph.Findings, func(f findingJSON) bool { return f.Node == "service:"+name })
-	if finding.Check != "unused-service" || !strings.Contains(finding.Detail, "default service Docker creates") {
+	if finding.Check != "unused-service" || !strings.Contains(finding.Detail, "Docker provider creates a default service") {
 		t.Errorf("finding = %+v, want the service unused and explained; all: %+v", finding, routingGraph.Findings)
 	}
 }

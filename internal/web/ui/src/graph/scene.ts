@@ -29,9 +29,14 @@ export type SceneNode = {
   readonly box: Box;
   readonly classes: readonly string[];
   readonly parts: readonly Part[];
-  // Where the button that explains the box goes, for boxes that need it.
-  readonly help?: Point;
+  // The button that explains the box, for boxes that need it.
+  readonly help?: Help;
 };
+
+/** Where a help button goes and what it explains; detail is untrusted text from the API. */
+export type Help =
+  | { readonly at: Point; readonly topic: "placeholder" }
+  | { readonly at: Point; readonly topic: "default-service"; readonly detail: string };
 
 /** An SVG path's data, its known classes, and an optional text beside it. */
 export type SceneEdge = {
@@ -63,7 +68,7 @@ export const scene = (graph: GraphJSON): Scene => {
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const draw = (id: string, item: Placed, looks: Looks): readonly SceneNode[] => {
     const node = byId.get(id);
-    return node === undefined ? [] : [toSceneNode(node, item, looks(node, item.box))];
+    return node === undefined ? [] : [{ ...toSceneNode(node, item, looks(node, item.box)), ...helpOf(graph, node, item.box) }];
   };
   const used = new Set(graph.edges.map((edge) => edge.to));
   return {
@@ -97,8 +102,15 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
   box,
   classes: [...nodeClasses(node), ...look.classes],
   parts: look.parts,
-  ...(node.placeholder === true ? { help: { x: box.x + box.width, y: box.y } } : {}),
 });
+
+// A placeholder, and an unused service whose finding says where it comes from.
+const helpOf = (graph: GraphJSON, node: NodeJSON, box: Box): Pick<SceneNode, "help"> => {
+  const at = { x: box.x + box.width, y: box.y };
+  if (node.placeholder === true) return { help: { at, topic: "placeholder" } };
+  const detail = graph.findings?.find((finding) => finding.check === "unused-service" && finding.node === node.id)?.detail;
+  return detail === undefined ? {} : { help: { at, topic: "default-service", detail } };
+};
 
 const frame = (box: Box, cornerRadius: number): Part => ({
   tag: "rect",
