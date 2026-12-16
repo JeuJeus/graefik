@@ -390,3 +390,30 @@ test("the entrypoints are listed as the graph draws them, top to bottom", () => 
   assert.deepEqual(listed, ["entrypoint:first", "entrypoint:b", "entrypoint:a"]);
   assert.deepEqual(listed, listed.toSorted((one, other) => topOf(one) - topOf(other)));
 });
+
+const zoned = (zone: string, name: string, routers: readonly string[]): GraphJSON => ({
+  nodes: [
+    { id: `entrypoint:${name}`, kind: "entrypoint", name, zone },
+    ...routers.map((router): NodeJSON => ({ id: `router:${router}`, kind: "router", name: router, status: "enabled" })),
+  ],
+  edges: routers.map((router) => ({ from: `entrypoint:${name}`, to: `router:${router}` })),
+  routerOrders: [{ entryPoint: `entrypoint:${name}`, routers: routers.map((router) => `router:${router}`) }],
+});
+
+test("the rows of each zone sit on a band that names it", () => {
+  const [internet, lan] = [zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"])];
+  const both: GraphJSON = { nodes: [...internet.nodes, ...lan.nodes], edges: [...internet.edges, ...lan.edges], routerOrders: [...(internet.routerOrders ?? []), ...(lan.routerOrders ?? [])] };
+  const drawn = scene(both);
+
+  const bands = drawn.bands.map((band) => ({ classes: band.classes, label: band.parts.flatMap((part) => part.text ?? []) }));
+  assert.deepEqual(bands, [
+    { classes: ["zone-public"], label: ["Internet"] },
+    { classes: ["zone-lan"], label: ["LAN"] },
+  ]);
+  const [first, second] = drawn.bands;
+  const rowBoxes = (names: readonly string[]) => drawn.nodes.filter((node) => names.includes(node.name)).map((node) => node.box);
+  assert.ok(first && second);
+  assert.ok(rowBoxes(["a", "b", "c"]).every((box) => box.y >= first.box.y && box.y + box.height <= first.box.y + first.box.height), "Internet rows inside their band");
+  assert.ok(rowBoxes(["d", "e", "f"]).every((box) => box.y >= second.box.y && box.y + box.height <= second.box.y + second.box.height), "LAN rows inside theirs");
+  assert.ok(first.box.y + first.box.height <= second.box.y, "bands do not overlap");
+});

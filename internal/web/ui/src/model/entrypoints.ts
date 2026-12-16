@@ -11,14 +11,15 @@ const portOf = (address: string): string => {
 
 const zoneNames: Readonly<Record<string, string>> = { public: "Internet", lan: "LAN", unknown: "Unknown reach" };
 
-const zoneName = (node: NodeJSON): string => zoneNames[node.zone ?? "unknown"] ?? "Unknown reach";
+/** A zone's name, e.g. "Internet"; any value that is no known zone reads as an unknown reach. */
+export const zoneName = (zone: string | undefined): string => zoneNames[zone ?? "unknown"] ?? "Unknown reach";
 
 /** Who can reach the entrypoint, saying so when that is only inferred. */
-export const zoneText = (node: NodeJSON): string => (node.zoneSource === "inferred" ? `${zoneName(node)} (inferred)` : zoneName(node));
+export const zoneText = (node: NodeJSON): string => (node.zoneSource === "inferred" ? `${zoneName(node.zone)} (inferred)` : zoneName(node.zone));
 
 /** What a choice of entrypoint reads, e.g. "websecure :443 · LAN, inferred". */
 export const entryPointOptionText = (node: NodeJSON): string =>
-  `${entryPointTitle(node)} · ${zoneName(node)}${node.zoneSource === "inferred" ? ", inferred" : ""}`;
+  `${entryPointTitle(node)} · ${zoneName(node.zone)}${node.zoneSource === "inferred" ? ", inferred" : ""}`;
 
 /** Redirects everything to another entrypoint. */
 export const isRedirecting = (node: NodeJSON): boolean => (node.redirectTo ?? "") !== "";

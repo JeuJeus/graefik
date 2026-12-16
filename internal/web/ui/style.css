@@ -894,6 +894,14 @@ svg.has-selection .edge-label:not(.lit) {
   outline: none;
 }
 
+/* Zone bands lie behind the rows: Internet darkest, LAN lighter, unknown reach dotted like its entrypoint. */
+.band { pointer-events: none; }
+.band > rect { fill: var(--ink); stroke: none; }
+.band.zone-public > rect { fill-opacity: 0.1; }
+.band.zone-lan > rect { fill-opacity: 0.05; }
+.band.zone-unknown > rect { fill: none; stroke: var(--stroke); stroke-dasharray: 1 3; }
+.band text { font: 600 10.5px system-ui, sans-serif; fill: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+
 .node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
 .node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
