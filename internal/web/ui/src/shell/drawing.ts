@@ -1,4 +1,5 @@
 // The graph drawn as SVG: selecting in it, lighting the selection, fading what the filter leaves out.
+import type { Band } from "../graph/bands.ts";
 import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
 import type { Part, Scene, SceneEdge, SceneNode } from "../graph/scene.ts";
 import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
@@ -12,9 +13,21 @@ export const draw = (page: Page, drawn: Scene): Pick<State, "nodeKeys" | "edgeEn
   const document = page.drawing.ownerDocument;
   const nodes = drawn.nodes.map((node) => [nodeElement(document, node), node.key] as const);
   const edges = drawn.edges.flatMap((edge) => edgeElements(document, edge).map((element) => [element, edge.ends] as const));
+  page.bands.replaceChildren(...drawn.bands.map((band) => bandElement(document, band)));
   page.edges.replaceChildren(...edges.map(([element]) => element));
   page.nodes.replaceChildren(...nodes.map(([element]) => element));
   return { nodeKeys: new Map(nodes), edgeEnds: new Map(edges) };
+};
+
+// Background only: assistive technology reads the entrypoint's zone from its box.
+const bandElement = (document: Document, band: Band): SVGElement => {
+  const element = svgElement(document, "g", {
+    class: ["band", ...band.classes].join(" "),
+    transform: `translate(${String(band.box.x)} ${String(band.box.y)})`,
+    "aria-hidden": "true",
+  });
+  element.append(...band.parts.map((part) => partElement(document, part)));
+  return element;
 };
 
 // A button for assistive technology and the keyboard; the name only as text.

@@ -1,5 +1,5 @@
 // Pure: the router rows of the graph, entrypoint by entrypoint (by zone,
-// then name; the graph may reorder the entrypoints of a zone): each
+// then name; the graph may reorder the entrypoints): each
 // entrypoint's routers in the order Traefik tries them, children right
 // below their parent.
 import type { GraphJSON, NodeJSON } from "./graph.ts";

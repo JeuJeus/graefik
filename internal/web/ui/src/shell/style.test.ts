@@ -26,3 +26,13 @@ test("only what is absent, disabled or unused is dashed: a gate of another role 
   assert.doesNotMatch(stylesheet, /role-other[^{]*\{[^}]*dash/);
   assert.match(stylesheet, /\.node\.zone-unknown > rect:first-child \{[^}]*stroke-dasharray: 1 3/);
 });
+
+test("a zone band lies behind the graph: it takes no clicks, and each zone has its own look", async () => {
+  const stylesheet = await readFile(stylesheetUrl, "utf8");
+
+  assert.match(stylesheet, /\.band\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(stylesheet, /\.band text\s*\{[^}]*fill:\s*var\(--muted\)/);
+  ["public", "lan", "unknown"].forEach((zone) => {
+    assert.match(stylesheet, new RegExp(`\\.band\\.zone-${zone} > rect`));
+  });
+});

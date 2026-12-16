@@ -1,6 +1,7 @@
 // Pure: what the SVG shows for a graph: entrypoint boxes,
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
+import { type Band, bandsOf } from "./bands.ts";
 import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
 import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
@@ -9,6 +10,7 @@ import { hostChoices, pathChoices } from "../model/matches.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
+  readonly bands: readonly Band[];
   readonly nodes: readonly SceneNode[];
   readonly edges: readonly SceneEdge[];
   readonly bounds: Box;
@@ -63,6 +65,7 @@ export const scene = (graph: GraphJSON): Scene => {
   };
   const used = new Set(graph.edges.map((edge) => edge.to));
   return {
+    bands: bandsOf(graph, placed.rows),
     nodes: [
       ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(graph))),
       ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(graph, item))),

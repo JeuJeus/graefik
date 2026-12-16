@@ -25,6 +25,7 @@ export type Page = {
   readonly lanesTab: HTMLElement;
   readonly drawing: SVGSVGElement;
   readonly viewport: SVGGElement;
+  readonly bands: SVGGElement;
   readonly edges: SVGGElement;
   readonly nodes: SVGGElement;
   readonly tabs: HTMLElement;
@@ -50,10 +51,7 @@ export const findPage = (document: Document): Page | undefined => {
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
     lanesTab: document.querySelector<HTMLElement>("#tab-lanes"),
-    drawing: document.querySelector<SVGSVGElement>("#graph svg"),
-    viewport: document.querySelector<SVGGElement>("#viewport"),
-    edges: document.querySelector<SVGGElement>("#edges"),
-    nodes: document.querySelector<SVGGElement>("#nodes"),
+    ...findDrawing(document),
     tabs: document.querySelector<HTMLElement>("#panel [role=tablist]"),
     sheetHandle: document.querySelector<HTMLButtonElement>("#panel .sheet-handle"),
     ...findExposurePane(document),
@@ -62,6 +60,14 @@ export const findPage = (document: Document): Page | undefined => {
   };
   return isComplete(candidates) ? candidates : undefined;
 };
+
+const findDrawing = (document: Document) => ({
+  drawing: document.querySelector<SVGSVGElement>("#graph svg"),
+  viewport: document.querySelector<SVGGElement>("#viewport"),
+  bands: document.querySelector<SVGGElement>("#bands"),
+  edges: document.querySelector<SVGGElement>("#edges"),
+  nodes: document.querySelector<SVGGElement>("#nodes"),
+});
 
 const findHeader = (document: Document) => ({
   status: document.querySelector<HTMLElement>("#status"),
