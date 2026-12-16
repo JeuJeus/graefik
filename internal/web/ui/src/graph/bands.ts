@@ -10,6 +10,7 @@ export type Band = { readonly box: Box; readonly classes: readonly string[]; rea
 
 const marginTop = 2;
 const marginRight = 6;
+const cornerRadius = 4;
 // Text isn't measured in the pure core: a generous estimate per character, in px.
 const labelCharacterWidth = 6;
 const labelPadding = 8;
@@ -17,8 +18,12 @@ const labelPadding = 8;
 const labelBaseline = 10;
 // Short, so the margin they need stays small; the entrypoint's own box says "Unknown reach".
 const zoneLabels: Readonly<Record<string, string>> = { public: "Internet", lan: "LAN", unknown: "Unknown" };
+// The same room on the left for every zone's label, sized for the longest, so the bands look alike.
+const leftMargin = Math.max(...Object.values(zoneLabels).map((label) => label.length)) * labelCharacterWidth + 2 * labelPadding;
 
 type Run = { readonly zone: string; readonly rows: readonly PlacedRow[] };
+// Rows no entrypoint reaches have no zone; they end a run and are in none.
+type MaybeRun = { readonly zone: string | undefined; readonly rows: readonly PlacedRow[] };
 
 export const bandsOf = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Band[] =>
   runsOf(zoneOfEntryPoints(graph), placedRows).map(toBand);
@@ -28,32 +33,31 @@ const zoneOfEntryPoints = (graph: GraphJSON): ReadonlyMap<string, string> =>
 
 const knownZone = (zone: string | undefined): string => (zone !== undefined && Object.hasOwn(zoneLabels, zone) ? zone : "unknown");
 
-// Consecutive rows of entrypoints of one zone; rows no entrypoint reaches have no zone.
 const runsOf = (zones: ReadonlyMap<string, string>, placedRows: readonly PlacedRow[]): readonly Run[] =>
-  placedRows.reduce<readonly Run[]>((runs, placed) => {
-    const zone = zones.get(placed.row.entryPoint ?? "");
-    const last = runs.at(-1);
-    if (zone === undefined) return runs;
-    return last?.zone === zone ? [...runs.slice(0, -1), { zone, rows: [...last.rows, placed] }] : [...runs, { zone, rows: [placed] }];
-  }, []);
+  placedRows
+    .reduce<readonly MaybeRun[]>((runs, placed) => withRow(runs, zones.get(placed.row.entryPoint ?? ""), placed), [])
+    .filter(isZoned);
+
+const withRow = (runs: readonly MaybeRun[], zone: string | undefined, placed: PlacedRow): readonly MaybeRun[] => {
+  const last = runs.at(-1);
+  return last !== undefined && last.zone === zone ? [...runs.slice(0, -1), { zone, rows: [...last.rows, placed] }] : [...runs, { zone, rows: [placed] }];
+};
+
+const isZoned = (run: MaybeRun): run is Run => run.zone !== undefined;
 
 const toBand = ({ zone, rows }: Run): Band => {
   const box = boxAround(rows.map((placed) => placed.box));
-  return {
-    box,
-    classes: [`zone-${zone}`],
-    parts: [{ tag: "rect", attributes: { width: String(box.width), height: String(box.height), rx: "4" } }, labelOf(zone)],
-  };
+  return { box, classes: [`zone-${zone}`], parts: [backgroundOf(box), labelOf(zone)] };
 };
-
-// The same room on the left for every zone's label, sized for the longest, so the bands look alike.
-const leftMargin = Math.max(...Object.values(zoneLabels).map((label) => label.length)) * labelCharacterWidth + 2 * labelPadding;
 
 const boxAround = (boxes: readonly Box[]): Box => {
   const left = Math.min(...boxes.map((box) => box.x)) - leftMargin;
   const top = Math.min(...boxes.map((box) => box.y)) - marginTop;
-  const [right, bottom] = [Math.max(...boxes.map((box) => box.x + box.width)) + marginRight, Math.max(...boxes.map((box) => box.y + box.height)) + marginTop];
+  const right = Math.max(...boxes.map((box) => box.x + box.width)) + marginRight;
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height)) + marginTop;
   return { x: left, y: top, width: right - left, height: bottom - top };
 };
+
+const backgroundOf = (box: Box): Part => ({ tag: "rect", attributes: { width: String(box.width), height: String(box.height), rx: String(cornerRadius) } });
 
 const labelOf = (zone: string): Part => ({ tag: "text", attributes: { x: String(labelPadding), y: String(labelBaseline) }, text: zoneLabels[zone] ?? "" });
