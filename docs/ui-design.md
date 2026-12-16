@@ -14,6 +14,8 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   stay in step (see [Selection](#selection)).
 - On a narrow screen the panel becomes a bottom sheet below the graph that
   a handle expands up to the header, never over it. The graph keeps its whole-graph fit on a phone (pinch to zoom).
+- The page itself never scrolls: it is as tall as the visible window (a
+  phone's address bar included), and only the panel's lists scroll.
 - A header bar: the logo and the title, then the status, the search (with its `/` key
   shown where there is a keyboard), the **At-risk hosts only** switch, **Reload**, the
   theme and the help. The status sums up the exposure: "3 hosts reachable from the
