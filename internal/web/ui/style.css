@@ -916,6 +916,13 @@ body > footer {
   overflow-wrap: anywhere;
 }
 
+/* Where the graph is small the note covers the legend, not the boxes. */
+@media (max-width: 900px) {
+  #placeholder-note {
+    inset: 8px 8px auto;
+  }
+}
+
 /* The palette, each colour light and dark; color-scheme picks which, the
    native controls included: dark when the system is. */
 :root {
