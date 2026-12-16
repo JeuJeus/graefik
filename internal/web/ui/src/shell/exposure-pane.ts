@@ -1,15 +1,75 @@
 // The Exposure pane: host cards and findings.
 import { type HostCard, type Way, wayText } from "../model/exposure.ts";
 import { type FindingGroup, findingGroups, type FindingItem, type Level, type Tone } from "../exposure/findings.ts";
+import { currentSection } from "../exposure/sections.ts";
 import { selectHosts, selectNode } from "../graph/selection.ts";
 import type { GraphJSON } from "../model/graph.ts";
 import type { Model } from "../model/model.ts";
 import { type TraceRequest, traceRequestOf } from "../trace/trace.ts";
 import { chipsElement, classed, parentElement, pickButton, textElement } from "./dom.ts";
+import type { Page } from "./page.ts";
 import type { PanelElements, PanelPick } from "./state.ts";
 
 // Traefik's names and messages are attacker-controllable: text only, never HTML.
 const levelNames: Readonly<Record<Level, string>> = { error: "Error", warning: "Warning", note: "Note" };
+
+export const bindSectionBar = (page: Page): void => {
+  jumpOnSectionBar(page);
+  markCurrentSection(page);
+};
+
+// The bar's buttons name the section they jump to (aria-controls, the page's own).
+const jumpOnSectionBar = (page: Page): void => {
+  page.sectionBar.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("button") : null;
+    const section = page.sectionBar.ownerDocument.getElementById(button?.getAttribute("aria-controls") ?? "");
+    section?.scrollIntoView({ block: "start" });
+  });
+};
+
+// Scrolling moves the sections past the bar; filtering, folding, a new graph
+// and showing the tab change their sizes; the window and the sheet's handle
+// change the size of what scrolls (the pane, on a phone the sheet).
+const markCurrentSection = (page: Page): void => {
+  const mark = (): void => {
+    markSectionInView(page.sectionBar);
+  };
+  page.panel.addEventListener("scroll", mark, { capture: true, passive: true });
+  const sizes = new ResizeObserver(mark);
+  const pane = page.sectionBar.parentElement;
+  const resized = [...sectionsOf(page.sectionBar).map(([, section]) => section), pane, pane?.parentElement];
+  resized.filter((element) => element instanceof Element).forEach((element) => {
+    sizes.observe(element);
+  });
+};
+
+// The bar's buttons with the sections they jump to, the hosts' first.
+const sectionsOf = (bar: HTMLElement): readonly (readonly [Element, Element])[] =>
+  [...bar.querySelectorAll("button")].flatMap((button) => {
+    const section = bar.ownerDocument.getElementById(button.getAttribute("aria-controls") ?? "");
+    return section === null ? [] : [[button, section] as const];
+  });
+
+const markSectionInView = (bar: HTMLElement): void => {
+  const [hosts, findings] = sectionsOf(bar);
+  const scroller = scrollerOf(bar);
+  if (hosts === undefined || findings === undefined || scroller === null) return;
+  const current = currentSection({
+    findingsTop: findings[1].getBoundingClientRect().top,
+    barBottom: bar.getBoundingClientRect().bottom,
+    scrolled: scroller.scrollTop,
+    left: scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop,
+  });
+  const [marked, other] = current === "hosts" ? [hosts, findings] : [findings, hosts];
+  marked[0].setAttribute("aria-current", "true");
+  other[0].removeAttribute("aria-current");
+};
+
+// The pane scrolls beside the graph; on a phone the sheet around it does.
+const scrollerOf = (bar: HTMLElement): Element | null => {
+  const pane = bar.parentElement;
+  return pane !== null && getComputedStyle(pane).overflowY === "auto" ? pane : (pane?.parentElement ?? null);
+};
 
 // Each finding's title is a button that selects its node.
 // A kind found once is listed as it is; found more often, as one line with its count that opens to a pick per node.

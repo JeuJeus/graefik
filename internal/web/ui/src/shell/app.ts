@@ -9,7 +9,7 @@ import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
 import { type Model, modelOf } from "../model/model.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
-import { renderFindings, renderHosts } from "./exposure-pane.ts";
+import { bindSectionBar, renderFindings, renderHosts } from "./exposure-pane.ts";
 import { showVersion } from "./footer.ts";
 import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./header.ts";
 import { renderLanes } from "./lanes-pane.ts";
@@ -43,6 +43,7 @@ const mount = (page: Page): Promise<void> => {
   themeOnClick(page);
   followStoredTheme(page);
   expandSheetOnClick(page);
+  bindSectionBar(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });
@@ -118,7 +119,9 @@ const show = (page: Page, state: Ref, model: Model): void => {
 
 const renderPanel = (page: Page, model: Model): PanelElements => {
   const { graph, cards } = model;
-  const findingPicks = renderFindings(page.findings, model, findingItems(graph));
+  const items = findingItems(graph);
+  const findingPicks = renderFindings(page.findings, model, items);
+  page.findingCount.textContent = String(items.length);
   const hosts = renderHosts(page.hosts, graph, cards);
   const lanePicks = renderLanes(page.lanes, graph, lanes(graph));
   return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };

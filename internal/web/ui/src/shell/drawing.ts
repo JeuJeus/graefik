@@ -149,6 +149,7 @@ export const applyFilter = (page: Page, state: Ref, filter: Filter): void => {
   state.current.hostCards.forEach((host, card) => {
     card.toggleAttribute("hidden", !shown.hosts.has(host));
   });
+  page.hostCount.textContent = String([...state.current.hostCards.values()].filter((host) => shown.hosts.has(host)).length);
   noteHidden(page, state);
 };
 

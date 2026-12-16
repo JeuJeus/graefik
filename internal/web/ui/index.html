@@ -82,12 +82,20 @@
       </div>
       <div class="sheet-body">
         <div class="pane" role="tabpanel" id="pane-exposure" aria-labelledby="tab-exposure">
-          <p id="hidden-note" role="status" hidden></p>
-          <h2>Hosts, worst first</h2>
-          <div id="hosts"></div>
-          <h2>Findings</h2>
-          <p class="section-note">Something in the routing worth a look: errors first, then warnings, then notes.</p>
-          <ul id="findings"></ul>
+          <nav class="section-bar" id="section-bar" aria-label="Exposure sections">
+            <button id="to-hosts" type="button" aria-controls="section-hosts">Hosts <span id="host-count"></span></button>
+            <button id="to-findings" type="button" aria-controls="section-findings">Findings <span id="finding-count"></span></button>
+          </nav>
+          <section id="section-hosts">
+            <p id="hidden-note" role="status" hidden></p>
+            <h2>Hosts, worst first</h2>
+            <div id="hosts"></div>
+          </section>
+          <section id="section-findings">
+            <h2>Findings</h2>
+            <p class="section-note">Something in the routing worth a look: errors first, then warnings, then notes.</p>
+            <ul id="findings"></ul>
+          </section>
         </div>
         <div class="pane" role="tabpanel" id="pane-lanes" aria-labelledby="tab-lanes" hidden></div>
         <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden>
