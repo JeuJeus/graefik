@@ -131,6 +131,17 @@ func TestGetGraph_RouterWaysAndEntryPointRedirect_AreInJSON(t *testing.T) {
 	}
 }
 
+func TestGetGraph_PlaceholderService_IsMarkedInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{{ID: graph.NodeID{Kind: graph.KindService, Name: "noop@internal"}, Placeholder: true}}}
+
+	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
+
+	want := `{"nodes":[{"id":"service:noop@internal","kind":"service","name":"noop@internal","placeholder":true}],"edges":[]}` + "\n"
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body =\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestGetGraph_EntryPointZones_AreInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{
 		{ID: graph.NodeID{Kind: graph.KindEntryPoint, Name: "public"}, Zone: graph.ZonePublic, ZoneSource: graph.ZoneSourceConfigured},
