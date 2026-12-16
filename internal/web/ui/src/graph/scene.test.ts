@@ -400,10 +400,14 @@ const zoned = (zone: string, name: string, routers: readonly string[]): GraphJSO
   routerOrders: [{ entryPoint: `entrypoint:${name}`, routers: routers.map((router) => `router:${router}`) }],
 });
 
+const merged = (graphs: readonly GraphJSON[]): GraphJSON => ({
+  nodes: graphs.flatMap((graph) => graph.nodes),
+  edges: graphs.flatMap((graph) => graph.edges),
+  routerOrders: graphs.flatMap((graph) => graph.routerOrders ?? []),
+});
+
 test("the rows of each zone sit on a band that names it", () => {
-  const [internet, lan] = [zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"])];
-  const both: GraphJSON = { nodes: [...internet.nodes, ...lan.nodes], edges: [...internet.edges, ...lan.edges], routerOrders: [...(internet.routerOrders ?? []), ...(lan.routerOrders ?? [])] };
-  const drawn = scene(both);
+  const drawn = scene(merged([zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"])]));
 
   const bands = drawn.bands.map((band) => ({ classes: band.classes, label: band.parts.flatMap((part) => part.text ?? []) }));
   assert.deepEqual(bands, [
@@ -420,11 +424,7 @@ test("the rows of each zone sit on a band that names it", () => {
 
 // The label is plain text in the band's top left corner, above the line into the first row.
 test("every band is as wide, leaves room for its label and keeps clear of the entrypoint boxes, and the label is not rotated", () => {
-  const all: GraphJSON = {
-    nodes: [...zoned("public", "web", ["a", "b", "c"]).nodes, ...zoned("lan", "private", ["d", "e", "f"]).nodes, ...zoned("unknown", "metrics", ["g", "h", "i"]).nodes],
-    edges: [...zoned("public", "web", ["a", "b", "c"]).edges, ...zoned("lan", "private", ["d", "e", "f"]).edges, ...zoned("unknown", "metrics", ["g", "h", "i"]).edges],
-  };
-  const drawn = scene(all);
+  const drawn = scene(merged([zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"]), zoned("unknown", "metrics", ["g", "h", "i"])]));
   const entryPointsRight = Math.max(...drawn.nodes.filter((node) => node.classes.includes("entrypoint")).map((node) => node.box.x + node.box.width));
 
   assert.equal(drawn.bands.length, 3);
