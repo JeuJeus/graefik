@@ -51,9 +51,16 @@ const hiddenFromReaders = (element: HTMLElement): HTMLElement => {
   return element;
 };
 
-// What the numbers before the rules are.
+// How to read a lane, and what its numbers are.
 const priorityNote = (document: Document): HTMLElement =>
-  classed(textElement(document, "p", "The number before each rule is the router's routing priority: higher is tried first."), ["priority-note"]);
+  classed(
+    textElement(
+      document,
+      "p",
+      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority. Unset, it's the rule's length.",
+    ),
+    ["priority-note"],
+  );
 
 // Priority, rule (or the name when there is none), gates, then notes.
 const routeElement = (document: Document, graph: GraphJSON, route: Route): readonly [HTMLElement, PanelPick] => {

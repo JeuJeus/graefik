@@ -181,8 +181,10 @@ many whole middlewares as fit, then ", +N"; its accessible name lists them all.
 
 One list per entrypoint (by zone, then name), in the order Traefik tries
 the routers (plain, then TLS, each route noting TLS), with priority, rule
-and chips. A line above the lanes says the numbers are routing priorities;
-one over six characters is written as an expression (`2⁶³−2`, `≈9×10¹⁸`),
+and chips. A note above the lanes says that the first match
+from the top wins, that the number is the router's priority and that it is
+the rule's length when unset; a priority
+over six characters is written as an expression (`2⁶³−2`, `≈9×10¹⁸`),
 while screen readers get the exact number. Notes say where the order is undefined (same priority) or rests only on the assumed
 provider precedence. An entrypoint that redirects everything has a lane too,
 saying where first ("Redirects everything to web"); disabled routers come

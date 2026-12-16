@@ -737,7 +737,9 @@ test("a very large priority is shown as an expression and read as the number, an
 
   await page.getByRole("tab", { name: "Lanes" }).click();
 
-  await expect(page.locator("#pane-lanes .priority-note")).toContainText("routing priority");
+  await expect(page.locator("#pane-lanes .priority-note")).toHaveText(
+    "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority. Unset, it's the rule's length.",
+  );
   const priority = page.locator("#pane-lanes .route .priority");
   await expect(priority.locator("[aria-hidden]")).toHaveText("2⁶³−2");
   await expect(priority.locator(".sr-only")).toHaveText("Priority 9223372036854775806");
