@@ -96,6 +96,6 @@ test("the hidden note names the selected hosts the filter hides, and is empty wh
   const graph = graphOf([router("photos", { hosts: ["photos.example"] }), router("mail", { hosts: ["mail.example"] })]);
   const shown = kept(modelOf(graph), { term: "photo", findingsOnly: false });
 
-  assert.equal(hiddenNote(["photos.example", "mail.example"], shown), "Hidden by the search or Findings only: mail.example");
+  assert.equal(hiddenNote(["photos.example", "mail.example"], shown), "Hidden by the search or At-risk hosts only: mail.example");
   assert.equal(hiddenNote(["photos.example"], shown), "");
 });

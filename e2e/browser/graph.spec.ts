@@ -306,7 +306,7 @@ test("selecting a row the search drops says its host is hidden, until the search
 
   await row(page, "other").click();
 
-  await expect(note).toHaveText("Hidden by the search or Findings only: other.example");
+  await expect(note).toHaveText("Hidden by the search or At-risk hosts only: other.example");
   await search(page).fill("");
   await expect(note).toBeHidden();
 });
@@ -335,7 +335,7 @@ test("the note on a hidden host comes into view, wherever the panel was scrolled
 
   await row(page, "other").click();
 
-  await expect(note).toHaveText("Hidden by the search or Findings only: other.example");
+  await expect(note).toHaveText("Hidden by the search or At-risk hosts only: other.example");
   await expect(note).toBeInViewport();
 });
 

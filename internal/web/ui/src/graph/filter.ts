@@ -26,7 +26,7 @@ export const fadedKeys = (model: Model, shown: Kept): ReadonlySet<string> =>
 /** Says which selected hosts the filter hides, so a selection never shows nothing silently; "" when none. */
 export const hiddenNote = (selected: readonly string[], shown: Kept): string => {
   const hidden = selected.filter((host) => !shown.hosts.has(host));
-  return hidden.length === 0 ? "" : `Hidden by the search or Findings only: ${hidden.join(", ")}`;
+  return hidden.length === 0 ? "" : `Hidden by the search or At-risk hosts only: ${hidden.join(", ")}`;
 };
 
 const waysOf = (cards: readonly HostCard[]): readonly Row[] => cards.flatMap((card) => card.ways.map((way) => way.row));
