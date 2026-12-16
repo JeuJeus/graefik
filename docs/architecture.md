@@ -307,30 +307,26 @@ flowchart TD
   main --> web
   main --> traefik
   main --> wire
-  main --> graphPackage
   wasm --> browser
   wasm --> response
 
   web --> response
   web --> trace
-  web --> graphPackage
   traefik --> wire
-  traefik --> graphPackage
 
   browser --> wire
   browser --> response
   browser --> trace
-  browser --> graphPackage
   response --> trace
-  response --> graphPackage
-  wire --> graphPackage
 
   trace --> graphPackage
   trace --> rule
   graphPackage --> rule
 ```
 
-`rule`, the rule language, knows nothing of routers. `internal/graph/graphtest`
+Arrows into `internal/graph`, the shared model, are drawn only from within the
+domain: every other Go package here except `cmd/wasm` imports it too. `rule`,
+the rule language, knows nothing of routers. `internal/graph/graphtest`
 (fixtures, imported only by tests) is left out.
 
 ### Request flow
