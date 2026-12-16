@@ -73,7 +73,7 @@ const findHeader = (document: Document) => ({
   status: document.querySelector<HTMLElement>("#status"),
   refresh: document.querySelector<HTMLButtonElement>("#refresh"),
   search: document.querySelector<HTMLInputElement>("#search"),
-  findingsOnly: document.querySelector<HTMLButtonElement>("#findings-only"),
+  findingsOnly: document.querySelector<HTMLButtonElement>("#at-risk-only"),
   theme: document.querySelector<HTMLButtonElement>("#theme"),
   themeName: document.querySelector<HTMLElement>("#theme-name"),
 });

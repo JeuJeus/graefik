@@ -1412,6 +1412,30 @@ const boxesOf = (elements: Locator): Promise<readonly string[]> =>
   });
 });
 
+// Which half of its track the switch's knob is in: the state by shape, not colour.
+const knobSideOf = (toggle: Locator): Promise<string> =>
+  toggle.evaluate((button) => {
+    const centreOf = (selector: string): number => {
+      const box = button.querySelector(selector)?.getBoundingClientRect();
+      return box === undefined ? Number.NaN : box.left + box.width / 2;
+    };
+    return centreOf(".knob") < centreOf(".switch") ? "left" : "right";
+  });
+
+[390, 700, 1400].forEach((width) => {
+  test(`at ${String(width)}px the at-risk switch moves its knob, and no header item`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openLoaded(page);
+    const toggle = page.getByRole("button", { name: "At-risk hosts only" });
+    const off = [await knobSideOf(toggle), await boxesOf(page.locator("header > :visible"))];
+
+    await toggle.click();
+
+    expect([await knobSideOf(toggle), await boxesOf(page.locator("header > :visible"))]).toEqual(["right", off[1]]);
+    expect(off[0]).toBe("left");
+  });
+});
+
 test("the theme button cycles system, light, dark and the page follows", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await openLoaded(page);

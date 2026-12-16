@@ -99,9 +99,38 @@ header button,
   font-size: 14px;
 }
 
-header button[aria-pressed="true"] {
+/* The at-risk filter is a switch, not an action: no button frame, and a knob
+   whose side says on or off without colour. The knob is all border, so it
+   survives forced colours. */
+header #at-risk-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: transparent;
+  background: none;
+}
+
+.switch {
+  display: inline-flex;
+  width: 30px;
+  padding: 2px;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+}
+
+.knob {
+  border: 6px solid var(--stroke);
+  border-radius: 999px;
+}
+
+[aria-pressed="true"] .switch {
+  justify-content: flex-end;
+  border-color: var(--ink);
   background: var(--ink);
-  color: var(--paper);
+}
+
+[aria-pressed="true"] .knob {
+  border-color: var(--paper);
 }
 
 ::placeholder {
