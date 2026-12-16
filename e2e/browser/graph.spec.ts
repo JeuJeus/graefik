@@ -563,6 +563,18 @@ test("the Findings section says what a finding is and how they are ordered", asy
   await expect(page.locator("h2:has-text('Findings') + p")).toHaveText("Something in the routing worth a look: errors first, then warnings, then notes.");
 });
 
+const sectionBar = (page: Page): Locator => page.getByRole("navigation", { name: "Exposure sections" });
+
+test("the Exposure pane's bar counts the hosts and findings it lists, as the filter changes them", async ({ page }) => {
+  await openWith(page, withWarning);
+
+  await expect(sectionBar(page).getByRole("button")).toHaveText(["Hosts 2", "Findings 1"]);
+  await search(page).fill("other");
+  await expect(sectionBar(page).getByRole("button")).toHaveText(["Hosts 1", "Findings 1"]);
+  await search(page).fill("nothing matches");
+  await expect(sectionBar(page).getByRole("button")).toHaveText(["Hosts 0", "Findings 1"]);
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);

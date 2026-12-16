@@ -118,7 +118,9 @@ const show = (page: Page, state: Ref, model: Model): void => {
 
 const renderPanel = (page: Page, model: Model): PanelElements => {
   const { graph, cards } = model;
-  const findingPicks = renderFindings(page.findings, model, findingItems(graph));
+  const items = findingItems(graph);
+  const findingPicks = renderFindings(page.findings, model, items);
+  page.findingCount.textContent = String(items.length);
   const hosts = renderHosts(page.hosts, graph, cards);
   const lanePicks = renderLanes(page.lanes, graph, lanes(graph));
   return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };

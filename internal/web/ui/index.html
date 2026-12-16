@@ -82,6 +82,10 @@
       </div>
       <div class="sheet-body">
         <div class="pane" role="tabpanel" id="pane-exposure" aria-labelledby="tab-exposure">
+          <nav class="section-bar" aria-label="Exposure sections">
+            <button id="to-hosts" type="button">Hosts <span id="host-count"></span></button>
+            <button id="to-findings" type="button">Findings <span id="finding-count"></span></button>
+          </nav>
           <p id="hidden-note" role="status" hidden></p>
           <h2>Hosts, worst first</h2>
           <div id="hosts"></div>
