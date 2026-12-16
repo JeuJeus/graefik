@@ -2001,3 +2001,19 @@ test("tabbing to a box beyond the edge pans it into view", async ({ page }) => {
 
   expect(await rightEdgeOf(service)).toBeLessThanOrEqual(edge);
 });
+
+test("the placeholder service is listed in the legend and explained while selected", async ({ page }) => {
+  await openLoaded(page);
+  const note = page.locator("#placeholder-note");
+  await expect(page.locator("#legend")).toContainText("Placeholder: never receives requests");
+  await expect(note).toBeHidden();
+
+  await page.getByRole("button", { name: "noop@internal, placeholder" }).press("Enter");
+
+  await expect(note).toContainText("the redirect answers before any request reaches it");
+  await expect(note.getByRole("link")).toHaveAttribute("rel", "noopener noreferrer");
+
+  await page.keyboard.press("Escape");
+
+  await expect(note).toBeHidden();
+});

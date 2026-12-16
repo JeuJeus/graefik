@@ -99,6 +99,7 @@ type nodeJSON struct {
 	Zone                  string    `json:"zone"`
 	ZoneSource            string    `json:"zoneSource"`
 	Servers               []string  `json:"servers"`
+	Placeholder           bool      `json:"placeholder"`
 }
 
 type edgeJSON struct {
@@ -136,6 +137,7 @@ func TestGraph_AgainstRealTraefik(t *testing.T) {
 	t.Run("chain members are qualified with the chain's provider", checkChainMembersQualified(routingGraph))
 	t.Run("router counts the middlewares its entrypoint prepends", checkEntryPointMiddlewareCount(routingGraph))
 	t.Run("services carry servers, unused ones included", checkServices(routingGraph))
+	t.Run("noop@internal, and only it, is a placeholder", checkPlaceholder(routingGraph))
 	t.Run("credentials never reach the JSON", checkNoSecrets(appURL))
 	runEdgeChecks(t, routingGraph)
 	t.Run("parent router has no service edge", checkParentHasNoServiceEdge(routingGraph))
@@ -590,6 +592,15 @@ func checkServices(g graphJSON) func(*testing.T) {
 			if got := node(t, g, id).Servers; !slices.Equal(got, servers) {
 				t.Errorf("%s servers = %v, want %v", id, got, servers)
 			}
+		}
+	}
+}
+
+func checkPlaceholder(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		marked := lo.FilterMap(g.Nodes, func(n nodeJSON, _ int) (string, bool) { return n.ID, n.Placeholder })
+		if want := []string{"service:noop@internal"}; !slices.Equal(marked, want) {
+			t.Errorf("placeholders = %v, want %v", marked, want)
 		}
 	}
 }
