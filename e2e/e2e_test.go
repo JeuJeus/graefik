@@ -1,7 +1,8 @@
 //go:build e2e
 
 // Package e2e_test runs the real binary against a real Traefik (Docker
-// Compose, file provider only). Run with: go test -tags e2e ./e2e/...
+// Compose; the file provider, and the Docker provider against a stand-in for
+// the Docker API). Run with: go test -tags e2e ./e2e/...
 // Set GOCOVERDIR to collect coverage of the binary (it is built with -cover).
 package e2e_test
 
@@ -672,15 +673,42 @@ func startTraefik(t *testing.T) string {
 	return url
 }
 
+// Traefik's Docker provider adds a default service for a container that
+// defines none; it goes unused when the container's router names another.
+func TestDocker_UnusedDefaultServiceIsExplained(t *testing.T) {
+	project := fmt.Sprintf("trg-e2e-docker-%d", os.Getpid())
+	compose := startStack(t, project, "compose.docker.yaml")
+	traefikURL := "http://" + compose("port", "traefik", "8080")
+	name := "traefik-" + project + "@docker"
+	waitFor(t, "Traefik to read the container's labels", func() bool {
+		var services []struct{ Name string }
+		return tryGetJSON(t.Context(), traefikURL+"/api/http/services", &services) == nil &&
+			slices.ContainsFunc(services, func(s struct{ Name string }) bool { return s.Name == name })
+	})
+
+	var routingGraph graphJSON
+	getJSON(t, startApp(t, traefikURL)+"/api/graph", &routingGraph)
+
+	finding, _ := lo.Find(routingGraph.Findings, func(f findingJSON) bool { return f.Node == "service:"+name })
+	if finding.Check != "unused-service" || !strings.Contains(finding.Detail, "default service Docker creates") {
+		t.Errorf("finding = %+v, want the service unused and explained; all: %+v", finding, routingGraph.Findings)
+	}
+}
+
 // startCompose brings up the compose stack (plus the services of profiles) and
 // returns a function running further compose commands against it.
 func startCompose(t *testing.T, profiles ...string) func(args ...string) string {
 	t.Helper()
 	// Unique per run, so parallel runs on one Docker host don't share a stack.
-	project := fmt.Sprintf("trg-e2e-%d", os.Getpid())
+	return startStack(t, fmt.Sprintf("trg-e2e-%d", os.Getpid()), "compose.yaml", profiles...)
+}
+
+// startStack is startCompose for the stack of file, as project.
+func startStack(t *testing.T, project, file string, profiles ...string) func(args ...string) string {
+	t.Helper()
 	compose := func(args ...string) string {
 		t.Helper()
-		out, err := composeCommand(t.Context(), project, profiles, args...).CombinedOutput()
+		out, err := composeCommand(t.Context(), project, file, profiles, args...).CombinedOutput()
 		if err != nil {
 			t.Fatalf("docker compose %s: %v\n%s", strings.Join(args, " "), err, out)
 		}
@@ -690,7 +718,7 @@ func startCompose(t *testing.T, profiles ...string) func(args ...string) string 
 		// t.Context() is already cancelled when cleanups run.
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		if out, err := composeCommand(ctx, project, profiles, "down", "--volumes", "--remove-orphans").CombinedOutput(); err != nil {
+		if out, err := composeCommand(ctx, project, file, profiles, "down", "--volumes", "--remove-orphans").CombinedOutput(); err != nil {
 			t.Logf("docker compose down: %v\n%s", err, out)
 		}
 	})
@@ -707,9 +735,9 @@ func waitForRouters(t *testing.T, traefikURL string) {
 	})
 }
 
-func composeCommand(ctx context.Context, project string, profiles []string, args ...string) *exec.Cmd {
+func composeCommand(ctx context.Context, project, file string, profiles []string, args ...string) *exec.Cmd {
 	profileArgs := lo.FlatMap(profiles, func(p string, _ int) []string { return []string{"--profile", p} })
-	return exec.CommandContext(ctx, "docker", slices.Concat([]string{"compose", "-p", project, "-f", "compose.yaml"}, profileArgs, args)...)
+	return exec.CommandContext(ctx, "docker", slices.Concat([]string{"compose", "-p", project, "-f", file}, profileArgs, args)...)
 }
 
 // startApp builds the binary with coverage, runs it against traefikURL and
