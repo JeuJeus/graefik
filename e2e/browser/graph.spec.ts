@@ -671,6 +671,17 @@ test("host cards and findings are spaced alike, a line and more room between the
   await expect(page.locator("#section-findings")).toHaveCSS("border-top-style", "solid");
 });
 
+// A smaller window ends the pane further down, with no scroll to say so.
+test("the section bar marks the hosts when a smaller window moves the end away", async ({ page }) => {
+  await openWith(page, manyHostsWithFinding);
+  await sectionButton(page, "Findings").click();
+  await expect.poll(() => currentOf(page)).toEqual(["Findings 1"]);
+
+  await page.setViewportSize({ width: 1280, height: 400 });
+
+  await expect.poll(() => currentOf(page)).toEqual(["Hosts 32"]);
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);

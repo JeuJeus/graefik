@@ -27,16 +27,19 @@ const jumpOnSectionBar = (page: Page): void => {
   });
 };
 
-// Scrolling moves the sections past the bar; filtering, folding, a new graph,
-// the window and showing the tab change their sizes.
+// Scrolling moves the sections past the bar; filtering, folding, a new graph
+// and showing the tab change their sizes; the window and the sheet's handle
+// change the size of what scrolls (the pane, on a phone the sheet).
 const markCurrentSection = (page: Page): void => {
   const mark = (): void => {
     markSectionInView(page.sectionBar);
   };
   page.panel.addEventListener("scroll", mark, { capture: true, passive: true });
   const sizes = new ResizeObserver(mark);
-  sectionsOf(page.sectionBar).forEach(([, section]) => {
-    sizes.observe(section);
+  const pane = page.sectionBar.parentElement;
+  const resized = [...sectionsOf(page.sectionBar).map(([, section]) => section), pane, pane?.parentElement];
+  resized.filter((element) => element instanceof Element).forEach((element) => {
+    sizes.observe(element);
   });
 };
 
