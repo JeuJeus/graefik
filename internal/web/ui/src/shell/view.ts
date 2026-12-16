@@ -12,6 +12,7 @@ export const sizeOf = (element: Element): { readonly width: number; readonly hei
 export const setView = (page: Page, state: Ref, view: Viewport): void => {
   state.current = { ...state.current, view };
   page.viewport.setAttribute("transform", transformOf(view));
+  page.nodeHelp.hidePopover(); // its bubble has moved away
 };
 
 // The whole graph in the window; remembered, so a resize can tell whether the user has moved it since.
@@ -23,6 +24,7 @@ export const fitToWindow = (page: Page, state: Ref): void => {
 
 export const refitOnResize = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.defaultView?.addEventListener("resize", () => {
+    page.nodeHelp.hidePopover(); // its bubble may move
     if (!isUntouched(state.current)) return;
     fitToWindow(page, state);
   });

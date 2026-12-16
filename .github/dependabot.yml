@@ -7,7 +7,7 @@ updates:
   # Base images of the Dockerfile and e2e/compose.yaml, and the TinyGo
   # toolchain of the website's module (scripts/tinygo), pinned by digest.
   - package-ecosystem: docker
-    directories: [/, /e2e, /scripts/tinygo]
+    directories: [/, /e2e, /e2e/fakedocker, /scripts/tinygo]
     schedule:
       interval: weekly
   - package-ecosystem: gomod

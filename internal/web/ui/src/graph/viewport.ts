@@ -110,3 +110,17 @@ const spreadRatio = (before: readonly Point[], after: readonly Point[]): number 
 
 const spread = ([first, second]: readonly Point[]): number =>
   first === undefined || second === undefined ? 0 : Math.hypot(second.x - first.x, second.y - first.y);
+
+// Between a tooltip and its anchor, and between a tooltip and the window's edge.
+const tooltip = { gap: 6, margin: 8 } as const;
+
+/** Where a tooltip's top left goes: centred above its anchor, below it when there is no room above, never past the window's sides or bottom. */
+export const tooltipAt = (anchor: Box, size: Size, window: Size): Point => {
+  const centred = anchor.x + anchor.width / 2 - size.width / 2;
+  const above = anchor.y - tooltip.gap - size.height;
+  const y = above < tooltip.margin ? anchor.y + anchor.height + tooltip.gap : above;
+  return { x: within(centred, size.width, window.width), y: within(y, size.height, window.height) };
+};
+
+const within = (start: number, length: number, room: number): number =>
+  Math.max(tooltip.margin, Math.min(start, room - length - tooltip.margin));

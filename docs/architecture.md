@@ -48,7 +48,17 @@ How the UI presents all this: [UI design](ui-design.md).
   `MaxInt64-1`. Traefik normalizes that name: each run of characters other
   than letters and digits becomes `-` (`web_plain` → `web-plain-to-…`). The
   entrypoint reports the redirect's `scheme`, `https` by default when none is
-  configured. The graph JSON marks that router `entryPointRedirect`.
+  configured. The graph JSON marks that router `entryPointRedirect`. It marks
+  `noop@internal` `placeholder` only while such routers alone use it: a user's
+  router may name it too, and its requests would arrive there.
+- The Docker provider gives a container that defines no HTTP service a default
+  one, named `<compose service>-<compose project>` under Compose
+  (`buildServiceConfiguration` and `getServiceName` in v3.8.1
+  `pkg/provider/docker`). Its routers use it unless they name another, so
+  Traefik's own container, with only a dashboard router to `api@internal`,
+  leaves `traefik-traefik@docker` unused. The finding about an unused
+  `@docker` service says so, and the UI shows that text from a help bubble on
+  its box.
 - `GET /api/http/middlewares` is paginated like routers and returns each
   middleware's **full config, credentials included** (basicAuth users,
   header values, forwardAuth addresses, plugin keys) — read only through a
@@ -240,6 +250,10 @@ How the UI presents all this: [UI design](ui-design.md).
 - Each `/api/trace` rebuilds the whole snapshot, findings included, so a
   failing Build also fails traces (502). Traces are rare and manual, so this is
   left as it is.
+- Services that refer to other services (weighted, mirroring, failover) are
+  not followed: a service used only through one is reported as unused, and
+  `noop@internal` named that way by a user's service still counts as a
+  placeholder.
 - The trace handler's 500 branch is not tested: no input reaches it today.
 - A way's risk (danger or warning) is decided in the UI (`model/gates.ts`)
   from the finding checks Go sends, not sent by Go.

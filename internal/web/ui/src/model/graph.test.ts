@@ -85,6 +85,7 @@ const invalidGraphs = [
     ["a way without a guard", { ways: [{ entryPoint: "web" }] }],
     ["an entrypoint-middleware count that is not a number", { entryPointMiddlewares: "1" }],
     ["a redirect mark that is not a boolean", { entryPointRedirect: 1 }],
+    ["a placeholder mark that is not a boolean", { placeholder: "yes" }],
     ["a rule error that is not a string", { ruleError: false }],
     ["a rule that is not a string", { rule: 1 }],
     ["a TLS flag that is not a boolean", { tls: "yes" }],

@@ -4,6 +4,7 @@ import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
 import type { Part, Scene, SceneEdge, SceneNode } from "../graph/scene.ts";
 import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
 import { boundsOf, focus, reveal } from "../graph/viewport.ts";
+import { openHelp } from "./help-tooltip.ts";
 import type { Page } from "./page.ts";
 import { selectTab } from "./panes.ts";
 import type { Ref, State } from "./state.ts";
@@ -15,7 +16,8 @@ export const draw = (page: Page, drawn: Scene): Pick<State, "nodeKeys" | "edgeEn
   const edges = drawn.edges.flatMap((edge) => edgeElements(document, edge).map((element) => [element, edge.ends] as const));
   page.bands.replaceChildren(...drawn.bands.map((band) => bandElement(document, band)));
   page.edges.replaceChildren(...edges.map(([element]) => element));
-  page.nodes.replaceChildren(...nodes.map(([element]) => element));
+  // A box's help button follows it, so Tab reaches it next.
+  page.nodes.replaceChildren(...drawn.nodes.flatMap((node, i) => [...nodes.slice(i, i + 1).map(([element]) => element), ...helpBubbles(document, node)]));
   return { nodeKeys: new Map(nodes), edgeEnds: new Map(edges) };
 };
 
@@ -42,6 +44,21 @@ const nodeElement = (document: Document, node: SceneNode): SVGElement => {
   });
   element.append(...node.parts.map((part) => partElement(document, part)));
   return element;
+};
+
+// A button of its own, outside the box's: buttons don't nest.
+const helpBubbles = (document: Document, { name, help }: SceneNode): readonly SVGElement[] => {
+  if (help === undefined) return [];
+  const bubble = svgElement(document, "g", {
+    class: "help-bubble",
+    transform: `translate(${String(help.at.x)} ${String(help.at.y)})`,
+    tabindex: "0",
+    role: "button",
+    "aria-label": `About ${name}`,
+    "aria-haspopup": "dialog",
+  });
+  bubble.append(partElement(document, { tag: "circle", attributes: { r: "8" } }), partElement(document, { tag: "text", attributes: { y: "4" }, text: "?" }));
+  return [bubble];
 };
 
 const partElement = (document: Document, part: Part): SVGElement => {
@@ -91,7 +108,8 @@ export const selectOnClickOrKey = (page: Page, state: Ref): void => {
 // SVG focus never scrolls: tabbing to a box beyond the edge pans it into view.
 export const revealOnFocus = (page: Page, state: Ref): void => {
   page.drawing.addEventListener("focusin", (event) => {
-    const node = event.target instanceof Element ? event.target.closest(".node") : null;
+    if (keepsView(page, event)) return;
+    const node = event.target instanceof Element ? boxOf(event.target) : null;
     const key = node === null ? undefined : state.current.nodeKeys.get(node);
     const box = state.current.drawn.nodes.find((drawn) => drawn.key === key)?.box;
     if (box === undefined) return;
@@ -99,13 +117,35 @@ export const revealOnFocus = (page: Page, state: Ref): void => {
   });
 };
 
+// A help bubble follows the box it belongs to.
+const boxOf = (target: Element): Element | null => target.closest(".node") ?? target.closest(".help-bubble")?.previousElementSibling ?? null;
+
+// Focus coming back from a closing tooltip is no move of the user's, and a
+// pressed help bubble would slide from under the pointer.
+const keepsView = (page: Page, { target, relatedTarget }: FocusEvent): boolean =>
+  (relatedTarget instanceof Node && page.nodeHelp.contains(relatedTarget)) ||
+  (target instanceof Element && target.matches(".help-bubble:not(:focus-visible)"));
+
 // Selecting in the graph never moves the view: the box is where the user looks.
 const select = (page: Page, state: Ref, target: EventTarget | null): void => {
+  const bubble = target instanceof Element ? target.closest(".help-bubble") : null;
+  if (bubble !== null) {
+    explain(page, state, bubble);
+    return;
+  }
   const node = target instanceof Element ? target.closest(".node") : null;
   const key = node === null ? undefined : state.current.nodeKeys.get(node);
   const selection = key === undefined ? noSelection : selectDrawn(state.current.model, key);
   light(page, state, selection);
   showFirstCard(page, state, selection);
+};
+
+const explain = (page: Page, state: Ref, bubble: Element): void => {
+  const box = boxOf(bubble);
+  const key = box === null ? undefined : state.current.nodeKeys.get(box);
+  const help = state.current.drawn.nodes.find((node) => node.key === key)?.help;
+  if (help === undefined) return;
+  openHelp(page, bubble, help);
 };
 
 // Lights the selected boxes and the edges their ways run along, dims the rest, and

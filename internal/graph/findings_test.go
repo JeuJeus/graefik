@@ -2,6 +2,7 @@ package graph_test
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
@@ -589,4 +590,24 @@ func equalFinding(a, b graph.Finding) bool {
 	aHosts, bHosts := a.Hosts, b.Hosts
 	a.Hosts, b.Hosts = graph.Hosts{}, graph.Hosts{}
 	return reflect.DeepEqual(a, b) && hostsEqual(aHosts, bHosts)
+}
+
+// Traefik's Docker provider creates a default service for a container that
+// defines none, so an unused @docker service is rarely the user's doing.
+func TestBuild_UnusedDockerService_ExplainsTheDefaultService(t *testing.T) {
+	const explanation = "Traefik's Docker provider creates a default service for a labelled container " +
+		"that defines no service of its own. Under Compose it is named <service>-<project>, so your " +
+		"configuration never mentions it. It goes unused when the container's routers name another " +
+		"service, such as api@internal. If this is that default, it is harmless."
+	routing := graph.Routing{Services: []graph.Service{
+		{Name: "traefik-traefik@docker"}, {Name: "app@swarm"}, {Name: "app@file"},
+	}}
+
+	got := mustBuildRouting(t, routing)
+
+	want := map[string]string{"traefik-traefik@docker": explanation, "app@swarm": "", "app@file": ""}
+	details := lo.SliceToMap(got.Findings, func(f graph.Finding) (string, string) { return f.Node.Name, f.Detail })
+	if !maps.Equal(details, want) {
+		t.Errorf("details = %v, want %v", details, want)
+	}
 }

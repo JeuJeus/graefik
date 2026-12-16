@@ -30,18 +30,18 @@ type nodeResponse struct {
 	Name        string   `json:"name"`
 	Middlewares []string `json:"middlewares,omitempty"`
 	// EntryPointMiddlewares counts the leading Middlewares the entrypoint prepends.
-	EntryPointMiddlewares int      `json:"entryPointMiddlewares,omitempty"`
-	Address               string   `json:"address,omitempty"`
-	RedirectTo            string   `json:"redirectTo,omitempty"`
-	Zone                  string   `json:"zone,omitempty"`
-	ZoneSource            string   `json:"zoneSource,omitempty"`
-	Servers               []string `json:"servers,omitempty"`
-	Status                string   `json:"status,omitempty"`
-	Errors                []string `json:"errors,omitempty"`
-	Rule                  string   `json:"rule,omitempty"`
-	RuleError             string   `json:"ruleError,omitempty"`
-	Priority              string   `json:"priority,omitempty"` // a string: JSON numbers lose precision near MaxInt64
-	TLS                   bool     `json:"tls,omitempty"`
+	EntryPointMiddlewares int    `json:"entryPointMiddlewares,omitempty"`
+	Address               string `json:"address,omitempty"`
+	RedirectTo            string `json:"redirectTo,omitempty"`
+	Zone                  string `json:"zone,omitempty"`
+	ZoneSource            string `json:"zoneSource,omitempty"`
+	serviceResponse
+	Status    string   `json:"status,omitempty"`
+	Errors    []string `json:"errors,omitempty"`
+	Rule      string   `json:"rule,omitempty"`
+	RuleError string   `json:"ruleError,omitempty"`
+	Priority  string   `json:"priority,omitempty"` // a string: JSON numbers lose precision near MaxInt64
+	TLS       bool     `json:"tls,omitempty"`
 	hostsResponse
 	Paths        []string `json:"paths,omitempty"`
 	PathPatterns []string `json:"pathPatterns,omitempty"`
@@ -51,6 +51,12 @@ type nodeResponse struct {
 	Ways           []wayResponse  `json:"ways,omitempty"`
 	// EntryPointRedirect marks the router Traefik generates for an entrypoint's redirect.
 	EntryPointRedirect bool `json:"entryPointRedirect,omitempty"`
+}
+
+// serviceResponse is what only services carry, inlined into their node.
+type serviceResponse struct {
+	Servers     []string `json:"servers,omitempty"`
+	Placeholder bool     `json:"placeholder,omitempty"` // no request ever reaches it
 }
 
 type wayResponse struct {
@@ -133,7 +139,7 @@ func toNodeResponse(n graph.Node, _ int) nodeResponse {
 		RedirectTo:            entryPointID(n.RedirectTo),
 		Zone:                  string(n.Zone),
 		ZoneSource:            string(n.ZoneSource),
-		Servers:               n.Servers,
+		serviceResponse:       serviceResponse{Servers: n.Servers, Placeholder: n.Placeholder},
 		Status:                string(n.Status),
 		Errors:                n.Errors,
 		Rule:                  n.Rule,

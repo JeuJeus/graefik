@@ -67,6 +67,7 @@ type Node struct {
 	Zone                  Zone       // entrypoints only
 	ZoneSource            ZoneSource // entrypoints only; empty for ZoneUnknown
 	Servers               []string   // services only: the URLs it balances over
+	Placeholder           bool       // services only: no request ever reaches it
 	Status                Status     // routers and services
 	Errors                []string   // routers only; untrusted text from Traefik
 	Rule                  string     // routers only; untrusted text from Traefik
@@ -213,7 +214,8 @@ func nodes(routers []Router, edges []Edge, routing Routing) []Node {
 	listed := listedNodes(routing)
 	entryPoints := lo.KeyBy(routing.EntryPoints, func(ep EntryPoint) string { return ep.Name })
 	routerNodes := lo.Map(routers, func(r Router, _ int) Node { return routerNode(r, entryPoints) })
-	return slices.Concat(routerNodes, endpointNodes(endpoints, listed), unconnectedNodes(endpoints, listed))
+	all := slices.Concat(routerNodes, endpointNodes(endpoints, listed), unconnectedNodes(endpoints, listed))
+	return markPlaceholder(all, edges)
 }
 
 // listedNodes are the nodes of the entrypoints and services Traefik lists, with their data.

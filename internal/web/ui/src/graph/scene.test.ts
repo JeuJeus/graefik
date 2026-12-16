@@ -433,3 +433,42 @@ test("every band is as wide, leaves room for its label and keeps clear of the en
   assert.ok(drawn.bands.every((band) => band.box.x < (drawn.nodes.find((node) => node.name === "a")?.box.x ?? 0) - "Internet".length * 5.5 - 12), "room for the longest label");
   assert.ok(drawn.bands.every((band) => band.parts.every((part) => part.attributes.transform === undefined)), "no part is rotated");
 });
+
+test("a placeholder service is classed and named as one", () => {
+  const noop: NodeJSON = { id: "service:noop@internal", kind: "service", name: "noop@internal", placeholder: true };
+
+  const drawn = nodeOf({ nodes: [noop], edges: [{ from: "router:redirect", to: noop.id }] }, noop.id);
+
+  assert.deepEqual(drawn.classes, ["service", "placeholder"]);
+  assert.equal(drawn.label, "noop@internal, placeholder");
+});
+
+test("a placeholder and an explained unused service have a help bubble inside the right end of their box", () => {
+  const noop: NodeJSON = { id: "service:noop@internal", kind: "service", name: "noop@internal", placeholder: true };
+  const byDefault: NodeJSON = { id: "service:a-b@docker", kind: "service", name: "a-b@docker" };
+  const own: NodeJSON = { id: "service:own@file", kind: "service", name: "own@file" };
+  const unused = (node: NodeJSON, detail?: string) => ({ check: "unused-service", level: "note", node: node.id, title: "unused", ...(detail === undefined ? {} : { detail }) });
+  const drawn = scene({ ...chain, nodes: [...chain.nodes, noop, byDefault, own], findings: [unused(byDefault, "why it is there"), unused(own)] });
+  const rightEndOf = (id: string) => {
+    const { box } = drawn.nodes.find((node) => node.id === id) ?? assert.fail(`no box ${id}`);
+    return { x: box.x + box.width - 12, y: box.y + box.height / 2 };
+  };
+
+  assert.deepEqual(
+    drawn.nodes.flatMap((node) => (node.help === undefined ? [] : [{ id: node.id, help: node.help }])).toSorted((a, b) => a.id.localeCompare(b.id)),
+    [
+      { id: byDefault.id, help: { at: rightEndOf(byDefault.id), topic: "default-service", detail: "why it is there" } },
+      { id: noop.id, help: { at: rightEndOf(noop.id), topic: "placeholder" } },
+    ],
+  );
+});
+
+test("a name stops short of the help bubble in its box", () => {
+  const long = "a-very-long-service-name-that-no-box-can-hold@docker";
+  const service: NodeJSON = { id: `service:${long}`, kind: "service", name: long };
+  const nameIn = (findings: GraphJSON["findings"]) => texts(nodeOf({ nodes: [service], edges: [], findings: findings ?? [] }, service.id))[0] ?? "";
+
+  const explained = nameIn([{ check: "unused-service", level: "note", node: service.id, title: "unused", detail: "why" }]);
+
+  assert.ok(explained.length < nameIn([]).length, explained);
+});

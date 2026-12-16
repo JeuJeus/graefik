@@ -63,6 +63,7 @@
         <span><i class="swatch entrypoint"></i>Entrypoint</span>
         <span><i class="swatch router"></i>Router with its middleware gates</span>
         <span><i class="swatch service"></i>Service</span>
+        <span><i class="swatch service placeholder"></i>Placeholder: never receives requests</span>
       </div>
       <svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Routing graph">
         <defs>
@@ -72,6 +73,17 @@
         </defs>
         <g id="viewport"><g id="bands"></g><g id="edges"></g><g id="nodes"></g></g>
       </svg>
+      <div id="node-help" popover role="dialog" tabindex="-1">
+        <div id="placeholder-help">
+          <p><code>noop@internal</code> is Traefik's placeholder for redirect routers: the redirect answers before any request reaches it.</p>
+          <p><a href="https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/#opt-http-redirections-entryPoint-to" target="_blank" rel="noopener noreferrer">Traefik's docs on entrypoint redirection</a></p>
+        </div>
+        <div id="default-service-help">
+          <p id="default-service-text"></p>
+          <p><a href="https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/#service-definition" target="_blank" rel="noopener noreferrer">Traefik's docs on Docker services</a></p>
+        </div>
+        <button type="button" popovertarget="node-help" popovertargetaction="hide">Close</button>
+      </div>
     </main>
     <aside id="panel" aria-label="Details">
       <button type="button" class="sheet-handle" aria-expanded="false" aria-controls="panel">Details</button>
