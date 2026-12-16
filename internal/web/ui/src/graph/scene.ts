@@ -29,6 +29,8 @@ export type SceneNode = {
   readonly box: Box;
   readonly classes: readonly string[];
   readonly parts: readonly Part[];
+  // Where the button that explains the box goes, for boxes that need it.
+  readonly help?: Point;
 };
 
 /** An SVG path's data, its known classes, and an optional text beside it. */
@@ -42,7 +44,7 @@ export type SceneEdge = {
 
 /** An SVG element without children; the shell creates it with these attributes and text. */
 export type Part = {
-  readonly tag: "rect" | "text";
+  readonly tag: "rect" | "text" | "circle";
   readonly attributes: Readonly<Record<string, string>>;
   readonly text?: string;
 };
@@ -95,6 +97,7 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
   box,
   classes: [...nodeClasses(node), ...look.classes],
   parts: look.parts,
+  ...(node.placeholder === true ? { help: { x: box.x + box.width, y: box.y } } : {}),
 });
 
 const frame = (box: Box, cornerRadius: number): Part => ({

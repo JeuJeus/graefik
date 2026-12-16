@@ -14,6 +14,7 @@ type KeyAction = (page: Page, state: Ref) => void;
 export const actOnKeys = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.addEventListener("keydown", (event) => {
     if (page.help.open || page.snapshotError.open) return; // the dialog has the keys; Escape closes it
+    if (event.key === "Escape" && page.placeholderHelp.matches(":popover-open")) return; // closes the tooltip only
     const action = actionFor(pressOf(event));
     if (action === undefined) return;
     event.preventDefault(); // "/" would open the browser's quick find

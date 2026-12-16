@@ -48,8 +48,9 @@ How the UI presents all this: [UI design](ui-design.md).
   `MaxInt64-1`. Traefik normalizes that name: each run of characters other
   than letters and digits becomes `-` (`web_plain` → `web-plain-to-…`). The
   entrypoint reports the redirect's `scheme`, `https` by default when none is
-  configured. The graph JSON marks that router `entryPointRedirect`, and its
-  service `noop@internal`, which the redirect answers ahead of, `placeholder`.
+  configured. The graph JSON marks that router `entryPointRedirect`. It marks
+  `noop@internal` `placeholder` only while such routers alone use it: a user's
+  router may name it too, and its requests would arrive there.
 - The Docker provider gives a container that defines no HTTP service a default
   one, named `<compose service>-<compose project>` under Compose
   (`buildServiceConfiguration` and `getServiceName` in v3.8.1

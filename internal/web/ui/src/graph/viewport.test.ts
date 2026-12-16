@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fit, focus, follow, panBy, reveal, transformOf, wheelFactor, zoomAt } from "./viewport.ts";
+import { fit, focus, follow, panBy, reveal, tooltipAt, transformOf, wheelFactor, zoomAt } from "./viewport.ts";
 
 const container = { width: 880, height: 480 };
 
@@ -129,4 +129,15 @@ test("reveal pans an off-screen box in by the least distance, inside the padding
   const view = { x: 0, y: 0, scale: 0.5 };
 
   assert.deepEqual(reveal(view, { x: 2000, y: -300, width: 100, height: 40 }, container), { x: -210, y: 190, scale: 0.5 });
+});
+
+test("a tooltip opens centred above its anchor, below it at the top, and stays inside the window", () => {
+  const size = { width: 200, height: 80 };
+  const window = { width: 400, height: 600 };
+  const anchor = (x: number, y: number) => ({ x, y, width: 16, height: 16 });
+
+  assert.deepEqual(tooltipAt(anchor(192, 300), size, window), { x: 100, y: 214 });
+  assert.deepEqual(tooltipAt(anchor(192, 40), size, window), { x: 100, y: 62 });
+  assert.deepEqual(tooltipAt(anchor(0, 300), size, window), { x: 8, y: 214 });
+  assert.deepEqual(tooltipAt(anchor(380, 300), size, window), { x: 192, y: 214 });
 });

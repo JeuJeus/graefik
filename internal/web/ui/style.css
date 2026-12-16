@@ -406,17 +406,13 @@ kbd {
   cursor: pointer;
 }
 
-#hidden-note,
-#placeholder-note {
+#hidden-note {
+  margin: 12px 0 0;
   padding: 6px 10px;
   border-left: 4px solid var(--note);
   background: var(--note-soft);
   font-size: 13px;
   overflow-wrap: anywhere;
-}
-
-#hidden-note {
-  margin: 12px 0 0;
 }
 
 .section-note {
@@ -908,18 +904,29 @@ body > footer {
   background: var(--ground);
 }
 
-/* Over the graph, so showing it never moves the boxes. */
-#placeholder-note {
-  position: absolute;
-  inset: auto 8px 8px;
+/* The tooltip of a help bubble, placed beside it by the shell. */
+#placeholder-help {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  overflow-wrap: anywhere;
+}
+
+#placeholder-help p {
   margin: 0;
 }
 
-/* Where the graph is small the note covers the legend, not the boxes. */
-@media (max-width: 900px) {
-  #placeholder-note {
-    inset: 8px 8px auto;
-  }
+#placeholder-help p + p {
+  margin-top: 6px;
 }
 
 /* The palette, each colour light and dark; color-scheme picks which, the
@@ -1058,6 +1065,10 @@ svg.has-selection .edge-label:not(.lit) {
 /* No request reaches a placeholder: muted, dotted and in italics. */
 .node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: 1 3; }
 .node.placeholder text { font-style: italic; fill: var(--muted); }
+.help-bubble { cursor: pointer; }
+.help-bubble circle { fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; }
+.help-bubble text { font: 700 11px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.help-bubble:focus-visible circle { stroke: var(--focus); stroke-width: 3; }
 
 /* Last, so the focus ring outranks a box's kind and risk borders. */
 .node:focus-visible > rect:first-child {

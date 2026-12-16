@@ -2,8 +2,8 @@
 import type { Band } from "../graph/bands.ts";
 import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
 import type { Part, Scene, SceneEdge, SceneNode } from "../graph/scene.ts";
-import { edgeKey, noSelection, selectDrawn, type Selection, selectsPlaceholder } from "../graph/selection.ts";
-import { boundsOf, focus, reveal } from "../graph/viewport.ts";
+import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
+import { boundsOf, focus, reveal, tooltipAt } from "../graph/viewport.ts";
 import type { Page } from "./page.ts";
 import { selectTab } from "./panes.ts";
 import type { Ref, State } from "./state.ts";
@@ -15,7 +15,8 @@ export const draw = (page: Page, drawn: Scene): Pick<State, "nodeKeys" | "edgeEn
   const edges = drawn.edges.flatMap((edge) => edgeElements(document, edge).map((element) => [element, edge.ends] as const));
   page.bands.replaceChildren(...drawn.bands.map((band) => bandElement(document, band)));
   page.edges.replaceChildren(...edges.map(([element]) => element));
-  page.nodes.replaceChildren(...nodes.map(([element]) => element));
+  // A box's help button follows it, so Tab reaches it next.
+  page.nodes.replaceChildren(...drawn.nodes.flatMap((node, i) => [...nodes.slice(i, i + 1).map(([element]) => element), ...helpBubbles(document, node)]));
   return { nodeKeys: new Map(nodes), edgeEnds: new Map(edges) };
 };
 
@@ -42,6 +43,21 @@ const nodeElement = (document: Document, node: SceneNode): SVGElement => {
   });
   element.append(...node.parts.map((part) => partElement(document, part)));
   return element;
+};
+
+// A button of its own, outside the box's: buttons don't nest.
+const helpBubbles = (document: Document, { name, help }: SceneNode): readonly SVGElement[] => {
+  if (help === undefined) return [];
+  const bubble = svgElement(document, "g", {
+    class: "help-bubble",
+    transform: `translate(${String(help.x)} ${String(help.y)})`,
+    tabindex: "0",
+    role: "button",
+    "aria-label": `About ${name}`,
+    "aria-haspopup": "dialog",
+  });
+  bubble.append(partElement(document, { tag: "circle", attributes: { r: "8" } }), partElement(document, { tag: "text", attributes: { y: "4" }, text: "?" }));
+  return [bubble];
 };
 
 const partElement = (document: Document, part: Part): SVGElement => {
@@ -101,11 +117,25 @@ export const revealOnFocus = (page: Page, state: Ref): void => {
 
 // Selecting in the graph never moves the view: the box is where the user looks.
 const select = (page: Page, state: Ref, target: EventTarget | null): void => {
+  const bubble = target instanceof Element ? target.closest(".help-bubble") : null;
+  if (bubble !== null) {
+    openTooltip(page.placeholderHelp, bubble);
+    return;
+  }
   const node = target instanceof Element ? target.closest(".node") : null;
   const key = node === null ? undefined : state.current.nodeKeys.get(node);
   const selection = key === undefined ? noSelection : selectDrawn(state.current.model, key);
   light(page, state, selection);
   showFirstCard(page, state, selection);
+};
+
+const openTooltip = (tooltip: HTMLElement, anchor: Element): void => {
+  tooltip.showPopover(); // it has no size before
+  const window = tooltip.ownerDocument.documentElement;
+  const at = tooltipAt(anchor.getBoundingClientRect(), { width: tooltip.offsetWidth, height: tooltip.offsetHeight }, { width: window.clientWidth, height: window.clientHeight });
+  tooltip.style.setProperty("left", `${String(at.x)}px`);
+  tooltip.style.setProperty("top", `${String(at.y)}px`);
+  tooltip.focus();
 };
 
 // Lights the selected boxes and the edges their ways run along, dims the rest, and
@@ -124,7 +154,6 @@ export const light = (page: Page, state: Ref, selection: Selection): void => {
     card.setAttribute("aria-current", String(selection.hosts.includes(host)));
   });
   noteHidden(page, state);
-  page.placeholderNote.toggleAttribute("hidden", !selectsPlaceholder(state.current.model, selection));
 };
 
 // A selected host whose card the filter hides is named, so the panel never shows nothing silently.

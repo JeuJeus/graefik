@@ -118,7 +118,3 @@ export const hostAfter = (shown: readonly string[], selected: readonly string[],
   const at = shown.findIndex((host) => selected.includes(host));
   return at < 0 ? shown[0] : shown[Math.min(shown.length - 1, Math.max(0, at + step))];
 };
-
-/** Whether the selection lights a placeholder service, which then needs explaining. */
-export const selectsPlaceholder = (model: Model, selection: Selection): boolean =>
-  model.graph.nodes.some((node) => node.placeholder === true && selection.lit.has(node.id));

@@ -442,3 +442,14 @@ test("a placeholder service is classed and named as one", () => {
   assert.deepEqual(drawn.classes, ["service", "placeholder"]);
   assert.equal(drawn.label, "noop@internal, placeholder");
 });
+
+test("only a placeholder service has a help bubble, on the top right corner of its box", () => {
+  const noop: NodeJSON = { id: "service:noop@internal", kind: "service", name: "noop@internal", placeholder: true };
+  const drawn = scene({ ...chain, nodes: [...chain.nodes, noop] });
+  const { box } = drawn.nodes.find((node) => node.id === noop.id) ?? assert.fail("no placeholder box");
+
+  assert.deepEqual(
+    drawn.nodes.flatMap((node) => (node.help === undefined ? [] : [{ id: node.id, help: node.help }])),
+    [{ id: noop.id, help: { x: box.x + box.width, y: box.y } }],
+  );
+});

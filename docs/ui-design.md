@@ -94,11 +94,10 @@ services.
   name; a rule graefik cannot read is labelled with the router's name.
 - **Services** sit beside the rows that use them. A service no router uses
   is dashed and labelled "unused".
-- **Placeholder service.** `noop@internal`, which no request reaches, is
-  muted, dotted and in italics, and the legend names the kind. While it is
-  selected, a note over the bottom of the graph (over the legend where the
-  panel is a bottom sheet) explains it and links to Traefik's documentation;
-  lying over the graph, it moves no box.
+- **Placeholder service.** `noop@internal`, while redirect routers alone use
+  it, is muted, dotted and in italics, and the legend names the kind. A **?**
+  bubble on its box opens a short explanation with a link to Traefik's
+  documentation beside it; panning or zooming closes it.
 - **Entrypoint redirects.** Traefik's generated redirect routers are not
   drawn as rows; the redirect is a "redirects" line between the two
   entrypoints instead: straight when the boxes are adjacent, otherwise

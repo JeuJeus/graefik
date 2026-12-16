@@ -2002,18 +2002,30 @@ test("tabbing to a box beyond the edge pans it into view", async ({ page }) => {
   expect(await rightEdgeOf(service)).toBeLessThanOrEqual(edge);
 });
 
-test("the placeholder service is listed in the legend and explained while selected", async ({ page }) => {
+test("the placeholder service has a help bubble that opens its explanation", async ({ page }) => {
   await openLoaded(page);
-  const note = page.locator("#placeholder-note");
+  const help = page.getByRole("dialog", { name: "About the placeholder service" });
   await expect(page.locator("#legend")).toContainText("Placeholder: never receives requests");
-  await expect(note).toBeHidden();
+  await expect(help).toBeHidden();
 
-  await page.getByRole("button", { name: "noop@internal, placeholder" }).press("Enter");
+  await page.getByRole("button", { name: "About noop@internal" }).click();
 
-  await expect(note).toContainText("the redirect answers before any request reaches it");
-  await expect(note.getByRole("link")).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(help).toContainText("the redirect answers before any request reaches it");
+  await expect(help.getByRole("link")).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(help).toBeInViewport({ ratio: 1 });
 
   await page.keyboard.press("Escape");
 
-  await expect(note).toBeHidden();
+  await expect(help).toBeHidden();
+});
+
+test("the help bubble works from the keyboard, and zooming closes its explanation", async ({ page }) => {
+  await openLoaded(page);
+  const help = page.getByRole("dialog", { name: "About the placeholder service" });
+
+  await page.getByRole("button", { name: "About noop@internal" }).press("Enter");
+  await expect(help).toBeVisible();
+  await page.keyboard.press("+");
+
+  await expect(help).toBeHidden();
 });
