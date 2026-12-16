@@ -640,6 +640,18 @@ test("the section bar marks the hosts again when filtering leaves nothing to scr
   await expect.poll(() => currentOf(page)).toEqual(["Hosts 1"]);
 });
 
+[{ width: 1280, height: 720 }, { width: 390, height: 740 }].forEach((viewport) => {
+  test(`at ${String(viewport.width)}px a host selected in the graph from further down is not left under the section bar`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openWith(page, manyHostsWithFinding);
+    await page.locator("#findings li").scrollIntoViewIfNeeded();
+    await row(page, "z1").click();
+
+    await expect(row(page, "z1")).toHaveClass(/\blit\b/);
+    await expect.poll(() => gapBelowBar(page, hostCard(page, "z1.example"))).toBeGreaterThanOrEqual(0);
+  });
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);
