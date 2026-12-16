@@ -1645,17 +1645,19 @@ test.describe("on a touch tablet", () => {
   });
 });
 
-// On a phone (touch, so the help button reads Legend) the title with the
-// status is one row, the search and buttons the other.
+// On a phone (touch, so the help button reads Legend) the header is three rows:
+// the title with the status, the search, then the switch and the buttons.
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  [390, 412].forEach((width) => {
-    test(`at ${String(width)}px the header takes two rows`, async ({ page }) => {
+  [320, 375, 390, 430].forEach((width) => {
+    test(`at ${String(width)}px the header is three rows, the search on its own`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await openLoaded(page);
 
-      expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(2);
+      expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(3);
+      expect(await rowsOf(page.locator("header .search, header button:visible")), "the search's and the buttons' rows").toBe(2);
+      expect(await rowsOf(page.locator("header button:visible")), "button rows").toBe(1);
       expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
     });
 

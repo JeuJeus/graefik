@@ -35,8 +35,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   button shows only the theme ("Dark", its name still "Theme: dark") and the
   help only `?` (its name still "? Keys"). No button breaks its label. On a
   phone, below about 768px wide (touch or mouse), the header is two rows: the
-  title with the status, then the search and the buttons (from 390px wide;
-  narrower they wrap). The red part of the status moves to the next line
+  title with the status, then the search and the buttons. Below about 500px
+  (a phone held upright) it is three: the search takes a row of its own, and
+  the switch and the buttons the third. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
 - A legend above the graph names the kinds of boxes.
 - A quiet footer below the graph and the panel: on the left the name with

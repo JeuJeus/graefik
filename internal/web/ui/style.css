@@ -241,6 +241,14 @@ kbd {
   }
 }
 
+/* Phones held upright: the search and the buttons no longer fit one row, so
+   the search takes a row of its own, above them. */
+@media (max-width: 499px) {
+  .search {
+    flex-basis: 100%;
+  }
+}
+
 /* The help: keys where there is a keyboard, only the legend on touch. */
 .touch-only {
   display: none;
