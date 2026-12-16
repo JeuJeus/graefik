@@ -36,6 +36,17 @@ Graph and tabs stay in step: select a router, host, finding or trace and its
 part of the graph lights up. Search and filter hosts in the header; press `?`
 for the keyboard shortcuts.
 
+## How it fits in
+
+```mermaid
+flowchart LR
+  browser["Your browser"] -- "HTTP, on 127.0.0.1<br/>by default" --> graefik["Graefik"]
+  graefik -- "GET only<br/>(read-only)" --> api["Traefik API"]
+```
+
+Graefik changes nothing in Traefik, and the browser never talks to the Traefik
+API itself.
+
 ## Quick start
 
 Run it next to Traefik, in the same Docker network, with Traefik's API enabled.
