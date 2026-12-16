@@ -38,13 +38,14 @@ const disabledHeading = (document: Document): HTMLElement => classed(textElement
 // A shortened priority is only seen: what is read stays the exact number.
 const priorityElement = (document: Document, priority = ""): HTMLElement => {
   const label = priorityLabel(priority);
-  const read = classed(textElement(document, "span", "Priority "), ["sr-only"]);
   const parts =
     label === priority
-      ? [read, document.createTextNode(priority)]
-      : [classed(textElement(document, "span", `Priority ${priority}`), ["sr-only"]), hiddenFromReaders(textElement(document, "span", label))];
+      ? [onlyRead(document, "Priority "), document.createTextNode(priority)]
+      : [onlyRead(document, `Priority ${priority}`), hiddenFromReaders(textElement(document, "span", label))];
   return classed(parentElement(document, "span", parts), ["priority"]);
 };
+
+const onlyRead = (document: Document, text: string): HTMLElement => classed(textElement(document, "span", text), ["sr-only"]);
 
 const hiddenFromReaders = (element: HTMLElement): HTMLElement => {
   element.setAttribute("aria-hidden", "true");

@@ -743,7 +743,7 @@ test("a very large priority is shown as an expression and read as the number, an
   const priority = page.locator("#pane-lanes .route .priority");
   await expect(priority.locator("[aria-hidden]")).toHaveText("2⁶³−2");
   await expect(priority.locator(".sr-only")).toHaveText("Priority 9223372036854775806");
-  expect((await boxOf(priority.locator("[aria-hidden]"))).height, "one line").toBeLessThan(25);
+  expect(await linesOf(priority.locator("[aria-hidden]")), "one line").toBe(1);
 });
 
 test("a Lanes entry that redirects says where first, and disabled routers sit under their own heading", async ({ page }) => {
