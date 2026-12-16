@@ -209,11 +209,8 @@ func checkServesUI(appURL string) func(*testing.T) {
 }
 
 func checkNonRootImage(t *testing.T) {
-	out, err := exec.CommandContext(t.Context(), "docker", "image", "inspect", "--format", "{{.Config.User}}", "graefik:e2e").CombinedOutput()
-	if err != nil {
-		t.Fatalf("docker image inspect: %v\n%s", err, out)
-	}
-	if user := strings.TrimSpace(string(out)); slices.Contains([]string{"", "root", "0", "0:0"}, user) {
+	user := dockerOutput(t, "image", "inspect", "--format", "{{.Config.User}}", "graefik:e2e")
+	if slices.Contains([]string{"", "root", "0", "0:0"}, user) {
 		t.Errorf("image user = %q, want a non-root user", user)
 	}
 }
@@ -228,6 +225,8 @@ func checkPinnedUser(containerID, want string) func(*testing.T) {
 }
 
 // checkNoRootProcess asks the host for the UIDs: the distroless image has no ps.
+// They are host UIDs, so this assumes Docker without user namespace remapping
+// (rootful, as on CI).
 func checkNoRootProcess(containerID string) func(*testing.T) {
 	return func(t *testing.T) {
 		lines := strings.Split(dockerOutput(t, "top", containerID, "-eo", "pid,uid"), "\n")
@@ -244,9 +243,12 @@ func lastField(line string, _ int) string {
 
 func dockerOutput(t *testing.T, args ...string) string {
 	t.Helper()
-	out, err := exec.CommandContext(t.Context(), "docker", args...).CombinedOutput()
+	var stderr bytes.Buffer // apart from the output, so that warnings are not parsed
+	command := exec.CommandContext(t.Context(), "docker", args...)
+	command.Stderr = &stderr
+	out, err := command.Output()
 	if err != nil {
-		t.Fatalf("docker %s: %v\n%s", strings.Join(args, " "), err, out)
+		t.Fatalf("docker %s: %v\n%s", strings.Join(args, " "), err, stderr.String())
 	}
 	return strings.TrimSpace(string(out))
 }
