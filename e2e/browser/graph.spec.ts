@@ -727,6 +727,26 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
+// MaxInt64, as an internal router or an explicit priority can have it.
+test("on a phone a very large priority stays on one line, on its own above the rule", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, {
+    nodes: [
+      ...chainWithRule.nodes,
+      { id: "router:top", kind: "router", name: "top", status: "enabled", rule: "Path(`/top`)", priority: "9223372036854775807" },
+    ],
+    edges: [...chain.edges, { from: "entrypoint:web", to: "router:top" }],
+  });
+  await page.getByRole("tab", { name: "Lanes" }).click();
+  const routes = page.locator("#pane-lanes .route");
+  const [long, short] = [routes.filter({ hasText: "/top" }), routes.filter({ hasText: "app" })];
+
+  const [priority, rule] = await Promise.all([boxOf(long.locator(".priority")), boxOf(long.locator("code"))]);
+  expect(priority.height, "one line").toBeLessThan(25);
+  expect(priority.y + priority.height, "above the rule").toBeLessThanOrEqual(rule.y);
+  expect(rule.x, "the rule column stays put").toBeCloseTo((await boxOf(short.locator("code"))).x, 0);
+});
+
 test("a Lanes entry that redirects says where first, and disabled routers sit under their own heading", async ({ page }) => {
   await openWith(page, {
     nodes: [

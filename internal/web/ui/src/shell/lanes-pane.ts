@@ -34,11 +34,14 @@ const redirectNote = (document: Document, lane: Lane): readonly HTMLElement[] =>
 // Routers Traefik is not using, apart from those it tries.
 const disabledHeading = (document: Document): HTMLElement => classed(textElement(document, "h4", "Disabled"), ["disabled-heading"]);
 
+// The most characters the priority column beside the rule holds.
+const priorityColumnLength = 5;
+
 // The number alone says nothing to a screen reader; the word is read, not shown.
 const priorityElement = (document: Document, priority: string | undefined): HTMLElement =>
   classed(
     parentElement(document, "span", [classed(textElement(document, "span", "Priority "), ["sr-only"]), document.createTextNode(priority ?? "")]),
-    ["priority"],
+    ["priority", ...((priority?.length ?? 0) > priorityColumnLength ? ["long"] : [])],
   );
 
 // Priority, rule (or the name when there is none), gates, then notes.

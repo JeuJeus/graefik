@@ -514,7 +514,13 @@ kbd {
   grid-column: 1;
   grid-row: span 4;
   color: var(--muted);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+
+/* Too long for the column (MaxInt64 has 19 digits): a line of its own. */
+.route .priority.long {
+  grid-column: 1 / -1;
+  grid-row: auto;
 }
 
 .sr-only {
