@@ -612,6 +612,34 @@ const gapBelowBar = async (page: Page, element: Locator): Promise<number> =>
   });
 });
 
+// The names of the bar's buttons that assistive technology hears as current.
+const currentOf = (page: Page): Promise<readonly string[]> => sectionBar(page).locator("[aria-current=true]").allInnerTexts();
+
+[{ width: 1280, height: 720 }, { width: 390, height: 740 }].forEach((viewport) => {
+  test(`at ${String(viewport.width)}px the section bar marks the section scrolled to`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openWith(page, manyHostsWithFinding);
+    await expect.poll(() => currentOf(page)).toEqual(["Hosts 32"]);
+
+    await page.locator("#findings li").scrollIntoViewIfNeeded();
+    await expect.poll(() => currentOf(page)).toEqual(["Findings 1"]);
+
+    await hostCard(page, "z1.example").scrollIntoViewIfNeeded();
+    await expect.poll(() => currentOf(page)).toEqual(["Hosts 32"]);
+  });
+});
+
+// Nothing to scroll once the filter leaves a host or two: the hosts are current again.
+test("the section bar marks the hosts again when filtering leaves nothing to scroll", async ({ page }) => {
+  await openWith(page, manyHostsWithFinding);
+  await sectionButton(page, "Findings").click();
+  await expect.poll(() => currentOf(page)).toEqual(["Findings 1"]);
+
+  await search(page).fill("z29");
+
+  await expect.poll(() => currentOf(page)).toEqual(["Hosts 1"]);
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);
