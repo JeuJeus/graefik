@@ -253,6 +253,7 @@ const unusedNoteGap = 8;
 const serviceLook =
   (isUsed: boolean): Looks =>
   (node, box) => ({
+    ...(node.placeholder === true ? { label: `${node.name}, placeholder` } : {}),
     parts: [
       frame(box, serviceCornerRadius),
       text(serviceLine, node.name, box),

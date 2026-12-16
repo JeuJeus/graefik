@@ -2,7 +2,7 @@
 import type { Band } from "../graph/bands.ts";
 import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
 import type { Part, Scene, SceneEdge, SceneNode } from "../graph/scene.ts";
-import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
+import { edgeKey, noSelection, selectDrawn, type Selection, selectsPlaceholder } from "../graph/selection.ts";
 import { boundsOf, focus, reveal } from "../graph/viewport.ts";
 import type { Page } from "./page.ts";
 import { selectTab } from "./panes.ts";
@@ -124,6 +124,7 @@ export const light = (page: Page, state: Ref, selection: Selection): void => {
     card.setAttribute("aria-current", String(selection.hosts.includes(host)));
   });
   noteHidden(page, state);
+  page.placeholderNote.toggleAttribute("hidden", !selectsPlaceholder(state.current.model, selection));
 };
 
 // A selected host whose card the filter hides is named, so the panel never shows nothing silently.

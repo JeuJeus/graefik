@@ -51,6 +51,8 @@ export type NodeJSON = {
   readonly anyPath?: boolean;
   readonly ways?: readonly WayJSON[];
   readonly entryPointRedirect?: boolean;
+  // services: no request ever reaches it
+  readonly placeholder?: boolean;
 };
 
 export type HostsJSON = { readonly hosts?: readonly string[]; readonly hostPatterns?: readonly string[]; readonly anyHost?: boolean };
@@ -99,6 +101,7 @@ export const knownClasses: ReadonlySet<string> = new Set([
   "entrypoint",
   "router",
   "service",
+  "placeholder",
   "warning",
   "disabled",
   "unknown",
@@ -107,9 +110,11 @@ export const knownClasses: ReadonlySet<string> = new Set([
   "zone-unknown",
 ]);
 
-/** The classes that style a node: its kind, a router's status other than enabled, an entrypoint's zone — known values only. */
+/** The classes that style a node: its kind, a placeholder, a router's status other than enabled, an entrypoint's zone — known values only. */
 export const nodeClasses = (node: NodeJSON): readonly string[] =>
-  [node.kind, statusClass(node), zoneClass(node)].filter(isKnownClass);
+  [node.kind, placeholderClass(node), statusClass(node), zoneClass(node)].filter(isKnownClass);
+
+const placeholderClass = (node: NodeJSON): string | undefined => (node.placeholder === true ? "placeholder" : undefined);
 
 const zoneClass = (node: NodeJSON): string | undefined =>
   node.kind === "entrypoint" && node.zone !== undefined ? `zone-${node.zone}` : undefined;
@@ -155,6 +160,7 @@ const isNodeJSON = shaped({
   anyPath: optional(isBoolean),
   ways: optional(listOf(isWayJSON)),
   entryPointRedirect: optional(isBoolean),
+  placeholder: optional(isBoolean),
 });
 
 const isEdgeJSON = shaped({ from: isString, to: isString });

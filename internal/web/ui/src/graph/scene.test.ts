@@ -433,3 +433,12 @@ test("every band is as wide, leaves room for its label and keeps clear of the en
   assert.ok(drawn.bands.every((band) => band.box.x < (drawn.nodes.find((node) => node.name === "a")?.box.x ?? 0) - "Internet".length * 5.5 - 12), "room for the longest label");
   assert.ok(drawn.bands.every((band) => band.parts.every((part) => part.attributes.transform === undefined)), "no part is rotated");
 });
+
+test("a placeholder service is classed and named as one", () => {
+  const noop: NodeJSON = { id: "service:noop@internal", kind: "service", name: "noop@internal", placeholder: true };
+
+  const drawn = nodeOf({ nodes: [noop], edges: [{ from: "router:redirect", to: noop.id }] }, noop.id);
+
+  assert.deepEqual(drawn.classes, ["service", "placeholder"]);
+  assert.equal(drawn.label, "noop@internal, placeholder");
+});

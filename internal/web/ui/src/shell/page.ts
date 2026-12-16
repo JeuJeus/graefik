@@ -33,6 +33,7 @@ export type Page = {
   readonly findings: HTMLElement;
   readonly hosts: HTMLElement;
   readonly hiddenNote: HTMLElement;
+  readonly placeholderNote: HTMLElement;
   readonly sectionBar: HTMLElement;
   readonly hostCount: HTMLElement;
   readonly findingCount: HTMLElement;
@@ -103,6 +104,7 @@ const findExposurePane = (document: Document) => ({
   findings: document.querySelector<HTMLElement>("#findings"),
   hosts: document.querySelector<HTMLElement>("#hosts"),
   hiddenNote: document.querySelector<HTMLElement>("#hidden-note"),
+  placeholderNote: document.querySelector<HTMLElement>("#placeholder-note"),
   sectionBar: document.querySelector<HTMLElement>("#section-bar"),
   hostCount: document.querySelector<HTMLElement>("#host-count"),
   findingCount: document.querySelector<HTMLElement>("#finding-count"),

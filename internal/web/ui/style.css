@@ -848,6 +848,7 @@ body > footer {
 
 /* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */
 #graph {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -896,6 +897,23 @@ body > footer {
 
 .swatch.service {
   border-radius: 6px;
+}
+
+.swatch.placeholder {
+  border-style: dotted;
+  background: var(--ground);
+}
+
+/* Over the graph, so showing it never moves the boxes. */
+#placeholder-note {
+  position: absolute;
+  inset: auto 8px 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 4px solid var(--note);
+  background: var(--note-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 /* The palette, each colour light and dark; color-scheme picks which, the
@@ -1031,6 +1049,9 @@ svg.has-selection .edge-label:not(.lit) {
 .node.risk-danger > rect:first-child { stroke: var(--danger); stroke-width: 2.5; }
 .node.risk-warn > rect:first-child { stroke: var(--warn); stroke-width: 2; }
 .node.unused > rect:first-child { stroke-dasharray: 4 3; }
+/* No request reaches a placeholder: muted, dotted and in italics. */
+.node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: 1 3; }
+.node.placeholder text { font-style: italic; fill: var(--muted); }
 
 /* Last, so the focus ring outranks a box's kind and risk borders. */
 .node:focus-visible > rect:first-child {

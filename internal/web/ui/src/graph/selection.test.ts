@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { rowKey } from "../model/rows.ts";
-import { edgeKey, hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
+import { edgeKey, hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, selectsPlaceholder, type Selection } from "./selection.ts";
 import { modelOf } from "../model/model.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
@@ -166,4 +166,11 @@ test("the host a step away from the first selected one stays within the hosts sh
     ["c", "a", "c", "a"],
   );
   assert.deepEqual([hostAfter(shown, [], -1), hostAfter(shown, ["hidden"], 1), hostAfter([], [], 1)], ["a", "a", undefined]);
+});
+
+test("a selection that lights a placeholder service asks for its explanation", () => {
+  const model = modelOf({ nodes: [{ ...service("noop@internal"), placeholder: true }, service("app")], edges: [] });
+
+  assert.equal(selectsPlaceholder(model, selectNode(model, "service:noop@internal")), true);
+  assert.equal(selectsPlaceholder(model, selectNode(model, "service:app")), false);
 });
