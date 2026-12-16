@@ -575,6 +575,20 @@ test("the Exposure pane's bar counts the hosts and findings it lists, as the fil
   await expect(sectionBar(page).getByRole("button")).toHaveText(["Hosts 0", "Findings 1"]);
 });
 
+// Enough hosts that the findings are far below them.
+const manyHostsWithFinding = { ...manyHosts, findings: withWarning.findings };
+
+[{ width: 1280, height: 720 }, { width: 390, height: 740 }].forEach((viewport) => {
+  test(`at ${String(viewport.width)}px the section bar stays in view while the pane scrolls`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openWith(page, manyHostsWithFinding);
+
+    await page.locator("#findings li").scrollIntoViewIfNeeded();
+
+    await expect(sectionBar(page)).toBeInViewport({ ratio: 1 });
+  });
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);

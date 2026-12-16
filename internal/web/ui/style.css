@@ -361,6 +361,31 @@ kbd {
 }
 
 /* Exposure: findings, then host cards with their ways in and gates. */
+/* Stays at the top while the pane (on a phone, the sheet) scrolls under it,
+   reaching its edges. */
+.section-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  margin: 0 -1rem;
+  padding: 6px 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.section-bar button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 #hidden-note {
   margin: 12px 0 0;
   padding: 6px 10px;
