@@ -160,6 +160,14 @@ many whole middlewares as fit, then ", +N"; its accessible name lists them all.
 
 ## Exposure tab
 
+- A **section bar** stays at the top while the tab (on a phone, the sheet)
+  scrolls: "Hosts 12" and "Findings 5", counting what the tab lists, so the
+  host count follows the search and At-risk hosts only. A button jumps to its
+  section and is marked (`aria-current`) while that section is in view: the
+  findings once their heading reaches the bar or the end is scrolled to.
+  What the graph selects or the keyboard focuses is scrolled clear of the bar.
+- The two sections are divided by a line; host cards and findings are spaced
+  alike.
 - **Host cards**, one per host a router serves, worst first, then by name.
   A card's level is the worst risk among its rows, so the panel agrees with
   the graph.
