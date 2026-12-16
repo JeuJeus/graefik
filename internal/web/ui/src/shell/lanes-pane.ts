@@ -1,6 +1,6 @@
 // The Lanes pane: each entrypoint's routers in the order they are tried.
 import { selectRow } from "../graph/selection.ts";
-import { type Lane, type Route, routeNotes } from "../lanes/lanes.ts";
+import { type Lane, type Route, priorityLabel, routeNotes } from "../lanes/lanes.ts";
 import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
 import type { GraphJSON } from "../model/graph.ts";
 import { chipsElement, classed, parentElement, pickButton, textElement } from "./dom.ts";
@@ -9,7 +9,7 @@ import type { PanelPick } from "./state.ts";
 // Each route's rule is a button that selects its row.
 export const renderLanes = (pane: HTMLElement, graph: GraphJSON, all: readonly Lane[]): readonly PanelPick[] => {
   const drawn = all.map((lane) => laneElement(pane.ownerDocument, graph, lane));
-  pane.replaceChildren(...drawn.map(([element]) => element));
+  pane.replaceChildren(...(drawn.length === 0 ? [] : [priorityNote(pane.ownerDocument)]), ...drawn.map(([element]) => element));
   return drawn.flatMap(([, picks]) => picks);
 };
 
@@ -35,10 +35,32 @@ const redirectNote = (document: Document, lane: Lane): readonly HTMLElement[] =>
 const disabledHeading = (document: Document): HTMLElement => classed(textElement(document, "h4", "Disabled"), ["disabled-heading"]);
 
 // The number alone says nothing to a screen reader; the word is read, not shown.
-const priorityElement = (document: Document, priority: string | undefined): HTMLElement =>
+// A shortened priority is only seen: what is read stays the exact number.
+const priorityElement = (document: Document, priority = ""): HTMLElement => {
+  const label = priorityLabel(priority);
+  const parts =
+    label === priority
+      ? [onlyRead(document, "Priority "), document.createTextNode(priority)]
+      : [onlyRead(document, `Priority ${priority}`), hiddenFromReaders(textElement(document, "span", label))];
+  return classed(parentElement(document, "span", parts), ["priority"]);
+};
+
+const onlyRead = (document: Document, text: string): HTMLElement => classed(textElement(document, "span", text), ["sr-only"]);
+
+const hiddenFromReaders = (element: HTMLElement): HTMLElement => {
+  element.setAttribute("aria-hidden", "true");
+  return element;
+};
+
+// How to read a lane, and what its numbers are.
+const priorityNote = (document: Document): HTMLElement =>
   classed(
-    parentElement(document, "span", [classed(textElement(document, "span", "Priority "), ["sr-only"]), document.createTextNode(priority ?? "")]),
-    ["priority"],
+    textElement(
+      document,
+      "p",
+      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority. Unset, it's the rule's length.",
+    ),
+    ["priority-note"],
   );
 
 // Priority, rule (or the name when there is none), gates, then notes.

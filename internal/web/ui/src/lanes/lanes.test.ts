@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-import { type Lane, lanes, routeNotes } from "./lanes.ts";
+import { type Lane, lanes, priorityLabel, routeNotes } from "./lanes.ts";
 
 const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
@@ -78,4 +78,20 @@ test("an entrypoint that redirects has a lane naming its target, after those wit
   const redirected = lanes(redirecting).find((lane) => lane.entryPoint.name === "plain");
 
   assert.deepEqual([redirected?.redirectsTo, redirected?.routes.length, lanes(redirecting).map((lane) => lane.entryPoint.name)], ["web", 0, ["web", "lan", "plain"]]);
+});
+
+test("a priority too long for its column is written as an expression", () => {
+  assert.equal(priorityLabel("1000"), "1000");
+  assert.equal(priorityLabel("100000"), "100000");
+  // Traefik's own routers sit just below MaxInt64, told apart by the offset.
+  assert.equal(priorityLabel("9223372036854775807"), "2⁶³−1");
+  assert.equal(priorityLabel("9223372036854775806"), "2⁶³−2");
+  assert.equal(priorityLabel("1234567"), "≈1.2×10⁶");
+  // Two digits, so that priorities someone chose apart stay apart.
+  assert.equal(priorityLabel("1000000"), "≈1×10⁶");
+  assert.equal(priorityLabel("1400000"), "≈1.4×10⁶");
+  // The highest priority Traefik lets a user set.
+  assert.equal(priorityLabel("9223372036854774807"), "2⁶³−1001");
+  assert.equal(priorityLabel("9000000000000000000"), "≈9×10¹⁸");
+  assert.equal(priorityLabel("-1234567"), "≈-1.2×10⁶");
 });

@@ -34,7 +34,9 @@ test("a priority of MaxInt64−1 reaches the Lanes tab exactly", async ({ page }
 
   await page.getByRole("tab", { name: "Lanes" }).click();
 
-  await expect(page.locator("#pane-lanes .priority").first()).toHaveText("Priority 9223372036854775806");
+  const priority = page.locator("#pane-lanes .priority").first();
+  await expect(priority.locator(".sr-only")).toHaveText("Priority 9223372036854775806");
+  await expect(priority.locator("[aria-hidden]")).toHaveText("2⁶³−2");
 });
 
 test("a hostile router name is text, with no markup and no CSP violation", async ({ page }) => {

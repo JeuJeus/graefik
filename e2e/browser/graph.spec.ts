@@ -727,6 +727,25 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
+// Just below MaxInt64, where Traefik's own routers sit.
+test("a very large priority is shown as an expression and read as the number, and the tab says what it is", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, {
+    nodes: chainWithRule.nodes.map((node) => (node.kind === "router" ? { ...node, priority: "9223372036854775806" } : node)),
+    edges: chain.edges,
+  });
+
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  await expect(page.locator("#pane-lanes .priority-note")).toHaveText(
+    "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority. Unset, it's the rule's length.",
+  );
+  const priority = page.locator("#pane-lanes .route .priority");
+  await expect(priority.locator("[aria-hidden]")).toHaveText("2⁶³−2");
+  await expect(priority.locator(".sr-only")).toHaveText("Priority 9223372036854775806");
+  expect(await linesOf(priority.locator("[aria-hidden]")), "one line").toBe(1);
+});
+
 test("a Lanes entry that redirects says where first, and disabled routers sit under their own heading", async ({ page }) => {
   await openWith(page, {
     nodes: [
