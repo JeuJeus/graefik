@@ -166,8 +166,9 @@ many whole middlewares as fit, then ", +N"; its accessible name lists them all.
   section and is marked (`aria-current`) while that section is in view: the
   findings once their heading reaches the bar or the end is scrolled to.
   What the graph selects or the keyboard focuses is scrolled clear of the bar.
-- The two sections are divided by a line; host cards and findings are spaced
-  alike.
+- The two sections are divided by a line. Hosts and findings read alike: a
+  bar in the item's colour down its left side, the same room between items,
+  no boxes. A way's **Trace** button sits beside it.
 - **Host cards**, one per host a router serves, worst first, then by name.
   A card's level is the worst risk among its rows, so the panel agrees with
   the graph.

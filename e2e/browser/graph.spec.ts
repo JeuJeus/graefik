@@ -682,6 +682,32 @@ test("the section bar marks the hosts when a smaller window moves the end away",
   await expect.poll(() => currentOf(page)).toEqual(["Hosts 32"]);
 });
 
+// The bar findings have: the list reads alike, and a box says nothing more.
+test("a host's risk is a bar down its left side, not a box around it", async ({ page }) => {
+  await openWith(page, withWarning);
+  const card = hostCard(page, "app.example");
+
+  await expect(card).toHaveCSS("border-left-width", "4px");
+  await expect(card).toHaveCSS("border-top-style", "none");
+  await expect(card).toHaveCSS("border-right-style", "none");
+});
+
+const edgesOf = (element: Locator): Promise<{ readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }> =>
+  element.evaluate((node) => {
+    const { top, right, bottom, left } = node.getBoundingClientRect();
+    return { top, right, bottom, left };
+  });
+
+test("a way's Trace button sits beside it, not on a line of its own", async ({ page }) => {
+  await openWith(page, twoHosts);
+  const way = hostCard(page, "app.example").locator(".via").first();
+
+  const [text, button] = await Promise.all([edgesOf(way.locator("span").first()), edgesOf(way.getByRole("button"))]);
+
+  expect(button.left, "right of the text").toBeGreaterThan(text.right - 1);
+  expect(button.top, "level with it").toBeLessThan(text.bottom);
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);
