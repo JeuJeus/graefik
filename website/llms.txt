@@ -16,4 +16,5 @@ Graefik runs as a container next to Traefik, in the same Docker network, with Tr
 ## Optional
 
 - [Architecture](https://raw.githubusercontent.com/JeuJeus/graefik/main/docs/architecture.md): design decisions and the Traefik API facts the graph relies on
+- [Contributing](https://raw.githubusercontent.com/JeuJeus/graefik/main/CONTRIBUTING.md): set up, checks, test-driven workflow
 - [Source code](https://github.com/JeuJeus/graefik): issues, releases, container image
