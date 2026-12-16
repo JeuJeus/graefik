@@ -406,15 +406,15 @@ test("the header controls name their keys for assistive technology", async ({ pa
   await openWith(page, twoHosts);
 
   await expect(search(page)).toHaveAttribute("aria-keyshortcuts", "/");
-  await expect(page.getByRole("button", { name: "At-risk hosts only" })).toHaveAttribute("aria-keyshortcuts", "f");
+  await expect(page.getByRole("button", { name: "At-risk hosts only" })).toHaveAttribute("aria-keyshortcuts", "a");
   await expect(page.locator("#refresh")).toHaveAttribute("aria-keyshortcuts", "r");
   await expect(themeButton(page)).toHaveAttribute("aria-keyshortcuts", "d");
 });
 
-test("f toggles findings only and r reloads, as their buttons do", async ({ page }) => {
+test("a toggles at-risk hosts only and r reloads, as their buttons do", async ({ page }) => {
   await openWith(page, withWarning);
 
-  await page.keyboard.press("f");
+  await page.keyboard.press("a");
   await expect(page.getByRole("button", { name: "At-risk hosts only" })).toHaveAttribute("aria-pressed", "true");
   await expect(hostCard(page, "other.example")).toBeHidden();
 
