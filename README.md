@@ -34,7 +34,9 @@ labels for:
 
 Graph and tabs stay in step: select a router, host, finding or trace and its
 part of the graph lights up. Search and filter hosts in the header; press `?`
-for the keyboard shortcuts.
+for the keyboard shortcuts. A **?** on a service that looks out of place
+(`noop@internal` behind entrypoint redirects, an unused Docker default
+service) says where it comes from.
 
 ## How it fits in
 
