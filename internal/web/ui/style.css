@@ -423,7 +423,7 @@ kbd {
 .finding {
   padding: 6px 0 6px 10px;
   border-left: 4px solid var(--tone, var(--line));
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -456,9 +456,17 @@ kbd {
   color: var(--muted);
 }
 
+#section-findings {
+  margin-top: 24px;
+  border-top: 2px solid var(--line);
+}
+
+/* Cards and findings alike: the same room between one item and the next. */
 .host-card {
-  padding: 8px 4px;
-  border-top: 1px solid var(--line);
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
 }
 
 .host-card h3 {

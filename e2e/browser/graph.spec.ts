@@ -652,6 +652,25 @@ test("the section bar marks the hosts again when filtering leaves nothing to scr
   });
 });
 
+// The space between each listed item and the next.
+const gapsBetween = (items: Locator): Promise<readonly number[]> =>
+  items.evaluateAll((all) => {
+    const boxes = all.map((item) => item.getBoundingClientRect());
+    return boxes.slice(1).map((box, index) => Math.round(box.top - (boxes[index]?.bottom ?? 0)));
+  });
+
+test("host cards and findings are spaced alike, a line and more room between the two sections", async ({ page }) => {
+  await openWith(page, { ...twoHosts, findings: ["app", "other"].map((name) => ({ level: "note", node: `router:${name}`, title: `About ${name}` })) });
+
+  const cards = await gapsBetween(page.locator("#hosts .host-card"));
+  const findings = await gapsBetween(page.locator("#findings .finding"));
+  const sections = await gapsBetween(page.locator("#pane-exposure section:not(.host-card)"));
+
+  expect([cards, findings]).toEqual([[8], [8]]);
+  expect(sections[0]).toBeGreaterThanOrEqual(16);
+  await expect(page.locator("#section-findings")).toHaveCSS("border-top-style", "solid");
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);
