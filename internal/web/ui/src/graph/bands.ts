@@ -11,9 +11,10 @@ export type Band = { readonly box: Box; readonly classes: readonly string[]; rea
 
 // Room around the rows, with the label's column to the left of them.
 const marginTop = 2;
-const labelColumn = 18;
+const labelColumn = 44;
 const marginRight = 6;
-const labelCharacterWidth = 6.2;
+// The label is set in capitals, wider than the other text.
+const labelCharacterWidth = 8.5;
 const labelMargin = 8;
 const knownZones: ReadonlySet<string> = new Set(["public", "lan", "unknown"]);
 
@@ -53,11 +54,12 @@ const boxAround = (boxes: readonly Box[]): Box => {
   return { x: left, y: top, width: right - left, height: bottom - top };
 };
 
-// Written upwards along the band's left edge, where the entrypoints' lines arrive; left out where the band is too short to hold it.
+// Written upwards in the band's left column, from its top: the lines of the
+// entrypoint bunch up at the middle of the band; left out where the band is too short.
 const labelOf = (zone: string, box: Box): readonly Part[] => {
   const name = zoneName(zone);
-  const fits = name.length * labelCharacterWidth + labelMargin <= box.height;
-  return fits
-    ? [{ tag: "text", attributes: { transform: `translate(12 ${String(box.height / 2)}) rotate(-90)`, "text-anchor": "middle", class: "sub" }, text: name }]
+  const length = name.length * labelCharacterWidth;
+  return length + 2 * labelMargin <= box.height
+    ? [{ tag: "text", attributes: { transform: `translate(${String(labelColumn / 2 + 4)} ${String(labelMargin + length)}) rotate(-90)`, class: "sub" }, text: name }]
     : [];
 };

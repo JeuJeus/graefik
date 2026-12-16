@@ -417,3 +417,12 @@ test("the rows of each zone sit on a band that names it", () => {
   assert.ok(rowBoxes(["d", "e", "f"]).every((box) => box.y >= second.box.y && box.y + box.height <= second.box.y + second.box.height), "LAN rows inside theirs");
   assert.ok(first.box.y + first.box.height <= second.box.y, "bands do not overlap");
 });
+
+// The lines of an entrypoint fan in from the left; the label has a column of its own beside them.
+test("a band reaches left of its rows by room for its label", () => {
+  const [band] = scene(zoned("public", "web", ["a", "b", "c"])).bands;
+  const row = nodeOf(zoned("public", "web", ["a"]), "router:a");
+
+  assert.ok(band);
+  assert.ok(row.box.x - band.box.x >= 40, `the band starts ${String(row.box.x - band.box.x)}px left of its rows`);
+});
