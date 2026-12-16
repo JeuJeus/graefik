@@ -557,6 +557,12 @@ test("findings of one kind are one line with their count, opening to a button pe
   await expectSelected(page, "other", "app");
 });
 
+test("the Findings section says what a finding is and how they are ordered", async ({ page }) => {
+  await openWith(page, withWarning);
+
+  await expect(page.locator("h2:has-text('Findings') + p")).toHaveText("Something in the routing worth a look: errors first, then warnings, then notes.");
+});
+
 // The hosts are what the tab is for; the findings explain them.
 test("the Exposure tab lists the hosts before the findings", async ({ page }) => {
   await openWith(page, withFinding);
