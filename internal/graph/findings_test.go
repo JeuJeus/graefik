@@ -595,8 +595,8 @@ func equalFinding(a, b graph.Finding) bool {
 // Traefik's Docker provider creates a default service for a container that
 // defines none, so an unused @docker service is rarely the user's doing.
 func TestBuild_UnusedDockerService_ExplainsTheDefaultService(t *testing.T) {
-	const explanation = "Docker creates a default service for a labelled container that defines none; " +
-		"when no router uses it, it is harmless."
+	const explanation = "If this is the default service Docker creates for a labelled container " +
+		"that defines none, it is harmless."
 	routing := graph.Routing{Services: []graph.Service{
 		{Name: "traefik-traefik@docker"}, {Name: "app@swarm"}, {Name: "app@file"},
 	}}

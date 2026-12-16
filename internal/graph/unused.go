@@ -27,6 +27,6 @@ func unusedServiceDetail(id NodeID) string {
 	if !strings.HasSuffix(id.Name, "@docker") {
 		return ""
 	}
-	return "Docker creates a default service for a labelled container that defines none; " +
-		"when no router uses it, it is harmless."
+	return "If this is the default service Docker creates for a labelled container " +
+		"that defines none, it is harmless."
 }
