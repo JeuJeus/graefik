@@ -68,8 +68,8 @@ Requests flow left to right in three columns: entrypoints, router rows,
 services.
 
 - **Entrypoints** are grouped by zone (Internet, then LAN, then unknown
-  reach); within a zone they come in the order that keeps the graph's lines
-  straightest (see [Placement](#placement)). Each box shows its name and
+  reach) to start with, then in the order that keeps the graph's lines
+  straightest, whatever their zone (see [Placement](#placement)). Each box shows its name and
   port, its zone, and its own middlewares or the entrypoint it redirects to.
   An entrypoint of unknown reach has a dotted border.
 - **One row per router and entrypoint.** A router on two entrypoints is two
@@ -95,14 +95,14 @@ services.
 ### Placement
 
 The router rows are fixed: each entrypoint's in the order Traefik tries
-them, the entrypoints' zones in their order. Everything else is placed so
+them. Everything else is placed so
 that the lines from entrypoints to rows and from rows to services cross as
 few others as possible first, and run as little up or down as possible
 second:
 
 - **Order of the services:** by the average height of the rows that use
   them; then neighbours swap wherever that crosses fewer of their lines.
-- **Order of the entrypoints within a zone,** each with its rows: by name to
+- **Order of the entrypoints,** each with its rows: by zone, then by name to
   start with; then neighbours swap wherever the whole graph crosses fewer
   lines, or as many but shorter ones. Each try lays the graph out again, so
   a large graph gets fewer tries (all rows laid out at most 50,000 times in

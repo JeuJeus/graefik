@@ -242,7 +242,7 @@ test("where the layout before crossed links or ran them far, this one does less 
 });
 
 // Fewest crossings would put a lan entrypoint between the two Internet ones, and a's rows the other way round.
-test("however the entrypoints of a zone are ordered, zones keep their order and rows Traefik's", () => {
+test("however the entrypoints are ordered, an entrypoint's rows stay in Traefik's order", () => {
   const zones: GraphJSON = {
     nodes: [
       ...[entrypoint("a"), entrypoint("b"), entrypoint("c", { zone: "lan" }), entrypoint("d", { zone: "lan" })],
@@ -260,7 +260,28 @@ test("however the entrypoints of a zone are ordered, zones keep their order and 
   const order = columns(zones).rows.map((placed) => placed.row.router.replace("router:", ""));
 
   assert.deepEqual(order.filter((name) => name.startsWith("a")), ["a1", "a2"], "a's rows in Traefik's order");
-  assert.deepEqual(order.map((name) => (name < "c" ? "Internet" : "LAN")), ["Internet", "Internet", "Internet", "LAN", "LAN"]);
+});
+
+// The Internet entrypoint and the LAN one both serve the three shared routers. With the Internet first, their
+// rows lie the whole LAN list apart and every line between them crosses the services of the rows in between.
+// Side by side, only the three lines of the two copies of the shared rows still cross each other.
+test("entrypoints of different zones swap places when that crosses fewer links", () => {
+  const own = Array.from({ length: 8 }, (_, i) => `own${String(i)}`);
+  const shared = ["s1", "s2", "s3"];
+  const zoned: GraphJSON = {
+    nodes: [entrypoint("public"), entrypoint("lan", { zone: "lan" }), ...[...own, ...shared].map(router), ...[...own, ...shared].map(service)],
+    edges: [
+      ...shared.map((name) => edge("entrypoint:public", `router:${name}`)),
+      ...[...own, ...shared].map((name) => edge("entrypoint:lan", `router:${name}`)),
+      ...[...own, ...shared].map((name) => edge(`router:${name}`, `service:${name}`)),
+    ],
+    routerOrders: [
+      { entryPoint: "entrypoint:public", routers: shared.map((name) => `router:${name}`) },
+      { entryPoint: "entrypoint:lan", routers: [...own, ...shared].map((name) => `router:${name}`) },
+    ],
+  };
+
+  assert.equal(layoutCost(zoned, columns(zoned)).crossings, 3);
 });
 
 // Ordering a zone's entrypoints lays the graph out again and again: the data must not decide how often.

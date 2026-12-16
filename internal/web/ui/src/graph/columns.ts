@@ -55,10 +55,8 @@ type Trial = { readonly blocks: readonly Block[]; readonly placed: Columns; read
 type Search = { readonly best: Trial; readonly trialsLeft: number };
 type Attempt = (inOrder: readonly Block[]) => Trial;
 
-const isSameZone = (a: Block, b: Block): boolean => (a.entryPoint.zone ?? "unknown") === (b.entryPoint.zone ?? "unknown");
-
-// Neighbouring entrypoints of a zone swap, rows and all, while that crosses
-// fewer links, or as many but shorter ones. Without two of a zone, nothing is tried.
+// Neighbouring entrypoints swap, rows and all, while that crosses fewer
+// links, or as many but shorter ones, whatever their zones.
 const swappedBlocks = (search: Search, attempt: Attempt): Trial => {
   const next = search.best.blocks.slice(1).reduce<Search>((soFar, _, i) => trySwap(soFar, i, attempt), search);
   return next.best === search.best || next.trialsLeft <= 0 ? next.best : swappedBlocks(next, attempt);
@@ -66,7 +64,7 @@ const swappedBlocks = (search: Search, attempt: Attempt): Trial => {
 
 const trySwap = (search: Search, i: number, attempt: Attempt): Search => {
   const [upper, lower] = [search.best.blocks[i], search.best.blocks[i + 1]];
-  if (search.trialsLeft <= 0 || upper === undefined || lower === undefined || !isSameZone(upper, lower)) return search;
+  if (search.trialsLeft <= 0 || upper === undefined || lower === undefined) return search;
   const candidate = attempt(search.best.blocks.with(i, lower).with(i + 1, upper));
   return { best: isCheaper(candidate.cost, search.best.cost) ? candidate : search.best, trialsLeft: search.trialsLeft - 1 };
 };
