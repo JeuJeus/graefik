@@ -9,7 +9,7 @@ import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
 import { type Model, modelOf } from "../model/model.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
-import { renderFindings, renderHosts } from "./exposure-pane.ts";
+import { jumpOnSectionBar, renderFindings, renderHosts } from "./exposure-pane.ts";
 import { showVersion } from "./footer.ts";
 import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./header.ts";
 import { renderLanes } from "./lanes-pane.ts";
@@ -43,6 +43,7 @@ const mount = (page: Page): Promise<void> => {
   themeOnClick(page);
   followStoredTheme(page);
   expandSheetOnClick(page);
+  jumpOnSectionBar(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });

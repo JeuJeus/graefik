@@ -341,6 +341,12 @@ kbd {
   outline: 2px solid var(--focus);
 }
 
+/* What is scrolled or focused into view lands below the Exposure pane's bar. */
+#pane-exposure,
+.sheet-body:has(> #pane-exposure:not([hidden])) {
+  scroll-padding-top: 48px;
+}
+
 .pane {
   flex: 1;
   overflow-y: auto;

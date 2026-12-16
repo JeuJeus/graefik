@@ -6,10 +6,20 @@ import type { GraphJSON } from "../model/graph.ts";
 import type { Model } from "../model/model.ts";
 import { type TraceRequest, traceRequestOf } from "../trace/trace.ts";
 import { chipsElement, classed, parentElement, pickButton, textElement } from "./dom.ts";
+import type { Page } from "./page.ts";
 import type { PanelElements, PanelPick } from "./state.ts";
 
 // Traefik's names and messages are attacker-controllable: text only, never HTML.
 const levelNames: Readonly<Record<Level, string>> = { error: "Error", warning: "Warning", note: "Note" };
+
+// The bar's buttons name the section they jump to (aria-controls, the page's own).
+export const jumpOnSectionBar = (page: Page): void => {
+  page.sectionBar.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("button") : null;
+    const section = page.sectionBar.ownerDocument.getElementById(button?.getAttribute("aria-controls") ?? "");
+    section?.scrollIntoView({ block: "start" });
+  });
+};
 
 // Each finding's title is a button that selects its node.
 // A kind found once is listed as it is; found more often, as one line with its count that opens to a pick per node.
