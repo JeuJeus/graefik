@@ -25,7 +25,33 @@ linters:
     - gochecknoglobals
     - gochecknoinits
     - recvcheck
+    - depguard
+    - forbidigo
   settings:
+    depguard:
+      rules:
+        # The functional core: no I/O, clock or randomness (adapters and main own those).
+        domain:
+          files:
+            - "**/internal/graph/**"
+            - "**/internal/rule/**"
+            - "**/internal/trace/**"
+            - "**/internal/response/**"
+            - "!$test"
+          deny:
+            - {pkg: os, desc: "domain code is pure: no I/O"}
+            - {pkg: io/ioutil, desc: "domain code is pure: no I/O"}
+            - {pkg: os/exec, desc: "domain code is pure: no I/O"}
+            - {pkg: net/http, desc: "domain code is pure: no I/O"}
+            - {pkg: log, desc: "domain code is pure: no I/O"}
+            - {pkg: log/slog, desc: "domain code is pure: no I/O"}
+            - {pkg: time, desc: "domain code is pure: no clock"}
+            - {pkg: math/rand, desc: "domain code is pure: no randomness"}
+            - {pkg: math/rand/v2, desc: "domain code is pure: no randomness"}
+    forbidigo:
+      forbid:
+        - pattern: ^(slices\.(Sort|SortFunc|SortStableFunc|Reverse|Insert|Delete|DeleteFunc|Compact|CompactFunc|Replace)|sort\..*|maps\.(Copy|DeleteFunc))$
+          msg: "mutates its argument: use slices.Sorted, slices.Clone or lo instead"
     revive:
       rules:
         - name: modifies-value-receiver
@@ -57,6 +83,11 @@ linters:
       # better than constants defined elsewhere.
       - path: _test\.go$
         linters: [funlen, goconst]
+      # Mutating helpers are banned in the pure domain only.
+      - path-except: ^internal/(graph|rule|trace|response)/
+        linters: [forbidigo]
+      - path: _test\.go$
+        linters: [forbidigo]
       # Test tables and flags are read-only package data; the rule is for
       # production state.
       - path: _test\.go$
