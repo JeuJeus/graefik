@@ -538,3 +538,29 @@ func TestDevicesRowGrowsByTheScreenshotsProportions(t *testing.T) {
 		t.Errorf("screenshot sizes %v, flex ratios in style.css %v", sizes, ratios)
 	}
 }
+
+var (
+	builtSectionPattern = regexp.MustCompile(`(?s)\n## How it's built\n(.*?)\n## `)
+	markdownLinkPattern = regexp.MustCompile(`\]\(([^)#]+)\)`)
+)
+
+// Readers judge an AI-assisted project by its evidence, so the README's short
+// "How it's built" section must say so and link only to files that exist.
+func TestReadmeSaysHowGraefikIsBuiltWithLinksToItsEvidence(t *testing.T) {
+	section := builtSectionPattern.FindStringSubmatch(readRepositoryFile(t, "README.md"))
+	if section == nil {
+		t.Fatal("README has no \"How it's built\" section")
+	}
+	body := strings.TrimSpace(section[1])
+	if lines := strings.Split(body, "\n"); len(lines) > 6 {
+		t.Errorf("section has %d lines, want at most 6", len(lines))
+	}
+	if !strings.Contains(strings.Join(strings.Fields(body), " "), "AI coding assistant") {
+		t.Error("section does not say that an AI coding assistant is used")
+	}
+	for _, link := range markdownLinkPattern.FindAllStringSubmatch(body, -1) {
+		if _, err := os.Stat(filepath.Join("..", link[1])); err != nil {
+			t.Errorf("section links to %s: %v", link[1], err)
+		}
+	}
+}

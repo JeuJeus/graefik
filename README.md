@@ -136,6 +136,14 @@ Each image comes with an SBOM and signed build provenance
 See the [threat model](docs/threat-model.md). Report vulnerabilities privately,
 not as a public issue: see the [security policy](SECURITY.md).
 
+## How it's built
+
+Graefik is built with an AI coding assistant, under strict test-driven
+development. Nothing merges without the [CI](.github/workflows/ci.yml) passing:
+race tests, linters including gosec, govulncheck and gitleaks. Design and risks
+are written down in the [architecture](docs/architecture.md) and the
+[threat model](docs/threat-model.md).
+
 ## Development
 
 Needs Go and Node (see `.nvmrc`). Run `make ui` after cloning and after UI
