@@ -18,14 +18,14 @@ func serviceNode(s Service) Node {
 }
 
 // noopService is what Traefik's redirect routers hand requests to.
-var noopService = serviceID("noop@internal")
+func noopService() NodeID { return serviceID("noop@internal") }
 
 // markPlaceholder marks noop@internal when redirect routers alone use it:
 // each redirect answers first, so no request ever arrives.
 func markPlaceholder(nodes []Node, edges []Edge) []Node {
-	isPlaceholder := isUsedByRedirectsOnly(noopService, nodes, edges)
+	isPlaceholder := isUsedByRedirectsOnly(noopService(), nodes, edges)
 	return lo.Map(nodes, func(n Node, _ int) Node {
-		n.Placeholder = n.ID == noopService && isPlaceholder
+		n.Placeholder = n.ID == noopService() && isPlaceholder
 		return n
 	})
 }

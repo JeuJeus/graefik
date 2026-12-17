@@ -95,10 +95,7 @@ func regexpVerdict(pattern string, texts ...string) Verdict {
 }
 
 func verdictOf(matches bool) Verdict {
-	if matches {
-		return VerdictMatch
-	}
-	return VerdictNoMatch
+	return lo.Ternary(matches, VerdictMatch, VerdictNoMatch)
 }
 
 // matchesHost is Traefik's Host matcher (v3.8.1 pkg/muxer/http/matcher.go
