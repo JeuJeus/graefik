@@ -564,6 +564,21 @@ test("the Findings section says what a finding is and how they are ordered", asy
   await expect(page.locator("h2:has-text('Findings') + p")).toHaveText("Something in the routing worth a look: errors first, then warnings, then notes.");
 });
 
+test("with no findings the Findings section says so instead of showing an empty list", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await expect(page.locator("#section-findings .empty-note")).toHaveText("No findings: nothing in the routing needs a look.");
+  await expect(page.locator("#findings li")).toHaveCount(0);
+  await expect(page.locator("#findings")).toBeHidden();
+});
+
+test("with findings the Findings section shows no empty-state line", async ({ page }) => {
+  await openWith(page, withWarning);
+
+  await expect(page.locator("#section-findings .empty-note")).toBeHidden();
+  await expect(page.locator("#findings li")).toHaveCount(1);
+});
+
 const sectionBar = (page: Page): Locator => page.getByRole("navigation", { name: "Exposure sections" });
 
 test("the Exposure pane's bar counts the hosts and findings it lists, as the filter changes them", async ({ page }) => {
