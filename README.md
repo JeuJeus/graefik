@@ -8,7 +8,7 @@
 [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage.json)](.github/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/github/package-json/dependency-version/JeuJeus/graefik/dev/typescript?logo=typescript)](package.json)
 [![lint: golangci-lint](https://img.shields.io/badge/lint-golangci--lint-00add8?logo=go)](.golangci.yml)
-[![lint: ESLint](https://img.shields.io/badge/lint-ESLint-4b32c3?logo=eslint)](eslint.config.js)
+[![ESLint: functional](https://img.shields.io/badge/ESLint-functional-4b32c3?logo=eslint)](eslint.config.js)
 [![license: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 
 Graefik draws your Traefik v3 routing as a live graph (entrypoint → router →
