@@ -5,23 +5,12 @@
 name: pages
 
 on:
-  push:
+  # After every ci run on main, not on path changes: the site is deployed
+  # whole, so each deploy carries the coverage badge ci measured.
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [main]
-    paths:
-      - website/**
-      - internal/web/ui/**
-      - internal/browser/**
-      - internal/response/**
-      - cmd/wasm/**
-      - scripts/build-wasm.sh
-      - scripts/tinygo.sh
-      - scripts/tinygo/**
-      - scripts/build-demo-page.mjs
-      - res/img/screenshots/**
-      - internal/web/ui/favicon.svg
-      - res/img/og-preview.png
-      - scripts/build-website.sh
-      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
@@ -36,10 +25,14 @@ concurrency:
 jobs:
   build:
     # A manual dispatch can pick any branch; only main may publish. The deploy
-    # job needs this one, so it is skipped too.
-    if: github.ref == 'refs/heads/main'
+    # job needs this one, so it is skipped too. A ci run counts only when it
+    # passed on a push to main: a pull request from a fork's main is no push.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # download the coverage badge ci kept
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,6 +40,13 @@ jobs:
       - uses: ./.github/actions/prepare-ui # the UI the demo runs; the module builds in Docker (TinyGo)
       - name: Assemble the site
         run: scripts/build-website.sh _site
+      - name: Add the coverage badges of the last passing ci run on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name coverage-badge --dir "$RUNNER_TEMP/coverage-badge"
+          cp "$RUNNER_TEMP"/coverage-badge/*.json _site/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
