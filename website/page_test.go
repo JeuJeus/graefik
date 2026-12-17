@@ -564,3 +564,16 @@ func TestReadmeSaysHowGraefikIsBuiltWithLinksToItsEvidence(t *testing.T) {
 		}
 	}
 }
+
+// README, start page and llms.txt must make the same disclosure.
+func TestStartPageAndLlmsTxtSayHowGraefikIsBuilt(t *testing.T) {
+	pages := map[string]string{
+		"index.html": sitePages(t)["index.html"],
+		"llms.txt":   readRepositoryFile(t, "website/llms.txt"),
+	}
+	for name, page := range pages {
+		if !strings.Contains(strings.Join(strings.Fields(html.UnescapeString(page)), " "), "AI coding assistant") {
+			t.Errorf("%s does not say that an AI coding assistant is used", name)
+		}
+	}
+}
