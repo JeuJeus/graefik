@@ -555,8 +555,8 @@ func TestReadmeSaysHowGraefikIsBuiltWithLinksToItsEvidence(t *testing.T) {
 	if lines := strings.Split(body, "\n"); len(lines) > 6 {
 		t.Errorf("section has %d lines, want at most 6", len(lines))
 	}
-	if !strings.Contains(strings.Join(strings.Fields(body), " "), "AI coding assistant") {
-		t.Error("section does not say that an AI coding assistant is used")
+	if !strings.Contains(strings.Join(strings.Fields(body), " "), "assistance of AI") {
+		t.Error("section does not say that AI assistance is used")
 	}
 	for _, link := range markdownLinkPattern.FindAllStringSubmatch(body, -1) {
 		if _, err := os.Stat(filepath.Join("..", link[1])); err != nil {
@@ -572,8 +572,8 @@ func TestStartPageAndLlmsTxtSayHowGraefikIsBuilt(t *testing.T) {
 		"llms.txt":   readRepositoryFile(t, "website/llms.txt"),
 	}
 	for name, page := range pages {
-		if !strings.Contains(strings.Join(strings.Fields(html.UnescapeString(page)), " "), "AI coding assistant") {
-			t.Errorf("%s does not say that an AI coding assistant is used", name)
+		if !strings.Contains(strings.Join(strings.Fields(html.UnescapeString(page)), " "), "assistance of AI") {
+			t.Errorf("%s does not say that AI assistance is used", name)
 		}
 	}
 }
