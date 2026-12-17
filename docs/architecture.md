@@ -407,6 +407,12 @@ copies in the screenshots, link preview image and favicon, so git holds each ima
 once. The README stays the source of truth; `website/page_test.go` checks the
 site's quick start, description and `llms.txt` against it.
 
+The README's coverage badge is a shields.io endpoint: `ci` merges the unit
+and e2e coverage on a push to `main` (`scripts/coverage-badge.sh` turns
+`go tool cover -func` into the JSON) and keeps it as an artifact; the `pages`
+workflow, which runs after each passing `ci` run on `main`, publishes it as
+`coverage.json` beside the site.
+
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their
 checks, rows, gates, entrypoint texts, the host cards and the hosts and

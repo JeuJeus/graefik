@@ -5,6 +5,10 @@
 [![Traefik v3](https://img.shields.io/badge/Traefik-v3-24a1c1?logo=traefikproxy)](https://doc.traefik.io/traefik/)
 [![platforms: amd64 | arm64](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-lightgrey?logo=linux)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)
 [![go](https://img.shields.io/github/go-mod/go-version/JeuJeus/graefik)](go.mod)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage.json)](.github/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/github/package-json/dependency-version/JeuJeus/graefik/dev/typescript?logo=typescript)](package.json)
+[![lint: golangci-lint](https://img.shields.io/badge/lint-golangci--lint-00add8?logo=go)](.golangci.yml)
+[![lint: ESLint](https://img.shields.io/badge/lint-ESLint-4b32c3?logo=eslint)](eslint.config.js)
 [![license: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 
 Graefik draws your Traefik v3 routing as a live graph (entrypoint → router →
@@ -140,7 +144,8 @@ not as a public issue: see the [security policy](SECURITY.md).
 
 Graefik is built with the assistance of AI, under strict test-driven
 development. Nothing merges without the [CI](.github/workflows/ci.yml) passing:
-race tests, linters including gosec, govulncheck and gitleaks. Design and risks
+race tests, linters including gosec, govulncheck and gitleaks, with the
+measured [test coverage](.github/workflows/ci.yml) in the badges above. Design and risks
 are written down in the [architecture](docs/architecture.md) and the
 [threat model](docs/threat-model.md).
 
