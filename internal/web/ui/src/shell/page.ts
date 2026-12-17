@@ -31,6 +31,7 @@ export type Page = {
   readonly tabs: HTMLElement;
   readonly sheetHandle: HTMLButtonElement;
   readonly findings: HTMLElement;
+  readonly noFindings: HTMLElement;
   readonly hosts: HTMLElement;
   readonly hiddenNote: HTMLElement;
   readonly nodeHelp: HTMLElement;
@@ -105,6 +106,7 @@ const findSnapshot = (document: Document) => ({
 
 const findExposurePane = (document: Document) => ({
   findings: document.querySelector<HTMLElement>("#findings"),
+  noFindings: document.querySelector<HTMLElement>("#no-findings"),
   hosts: document.querySelector<HTMLElement>("#hosts"),
   hiddenNote: document.querySelector<HTMLElement>("#hidden-note"),
   nodeHelp: document.querySelector<HTMLElement>("#node-help"),

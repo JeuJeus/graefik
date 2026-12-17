@@ -195,6 +195,9 @@ many whole middlewares as fit, then ", +N"; its accessible name lists them all.
   Its bar and level word take the more severe of its level's colour and
   the risk the graph shows on that node's rows: a note about a router drawn
   red is red too, while an error stays red even on an amber row.
+  With no findings the list gives way to one muted line, "No findings:
+  nothing in the routing needs a look.", so the section does not look broken
+  or still loading; the section bar still counts "Findings 0".
 
 ## Lanes tab
 

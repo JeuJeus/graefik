@@ -421,6 +421,12 @@ kbd {
   color: var(--muted);
 }
 
+.empty-note {
+  margin-top: -8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 #findings {
   margin: 0;
   padding: 0;

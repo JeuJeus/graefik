@@ -570,6 +570,7 @@ test("with no findings the Findings section says so instead of showing an empty 
   await expect(page.locator("#section-findings .empty-note")).toHaveText("No findings: nothing in the routing needs a look.");
   await expect(page.locator("#findings li")).toHaveCount(0);
   await expect(page.locator("#findings")).toBeHidden();
+  await expect(sectionBar(page).getByRole("button", { name: /^Findings/ })).toHaveText("Findings 0");
 });
 
 test("with findings the Findings section shows no empty-state line", async ({ page }) => {
