@@ -8,4 +8,4 @@ colour="$(printf '%s\n' "$total" | awk '{
   percent = $1 + 0
   print (percent >= 90 ? "brightgreen" : percent >= 80 ? "green" : percent >= 70 ? "yellowgreen" : percent >= 60 ? "yellow" : "red")
 }')"
-printf '{"schemaVersion":1,"label":"coverage","message":"%s","color":"%s"}\n' "$total" "$colour"
+printf '{"schemaVersion":1,"label":"coverage GO","message":"%s","color":"%s"}\n' "$total" "$colour"

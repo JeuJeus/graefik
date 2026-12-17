@@ -32,7 +32,7 @@ func badgeFor(t *testing.T, coverOutput string) map[string]any {
 func TestCoverageBadgeShowsTheTotalAsAShieldsEndpoint(t *testing.T) {
 	badge := badgeFor(t, coverFuncOutput)
 
-	want := map[string]any{"schemaVersion": float64(1), "label": "coverage", "message": "87.3%"}
+	want := map[string]any{"schemaVersion": float64(1), "label": "coverage GO", "message": "87.3%"}
 	for key, value := range want {
 		if badge[key] != value {
 			t.Errorf("%s = %v, want %v", key, badge[key], value)

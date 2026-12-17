@@ -1,12 +1,12 @@
 # <img src="internal/web/ui/favicon.svg" width="40" height="40" alt=""> Graefik
 
 [![ci](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml)
-[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage.json)](.github/workflows/ci.yml)
+[![coverage GO](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage-go.json)](.github/workflows/ci.yml)
 [![coverage TS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage-ts.json)](.github/workflows/ci.yml)
 [![go](https://img.shields.io/github/go-mod/go-version/JeuJeus/graefik)](go.mod)
 [![lint: golangci-lint](https://img.shields.io/badge/lint-golangci--lint-00add8?logo=go)](.golangci.yml)
 [![TypeScript](https://img.shields.io/github/package-json/dependency-version/JeuJeus/graefik/dev/typescript?logo=typescript)](package.json)
-[![ESLint: functional](https://img.shields.io/badge/ESLint-functional-4b32c3?logo=eslint)](eslint.config.js)
+[![ESLint: functional programming](https://img.shields.io/badge/ESLint-functional-4b32c3?logo=eslint)](eslint.config.js)
 [![Traefik v3](https://img.shields.io/badge/Traefik-v3-24a1c1?logo=traefikproxy)](https://doc.traefik.io/traefik/)
 [![image](https://img.shields.io/github/v/tag/JeuJeus/graefik?sort=semver&label=ghcr.io&logo=docker)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)
 [![platforms: amd64 | arm64](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-lightgrey?logo=linux)](https://github.com/JeuJeus/graefik/pkgs/container/graefik)
