@@ -413,6 +413,15 @@ and e2e coverage on a push to `main` (`scripts/coverage-badge.sh` turns
 workflow, which runs after each passing `ci` run on `main`, publishes it as
 `coverage.json` beside the site.
 
+The TypeScript badge joins two sources, because the pure modules run under
+`node --test` and the DOM shell only in the browser tests: Node's own lcov
+report of the unit tests, and the V8 coverage that the Playwright fixture
+(`e2e/browser/coverage.ts`) saves per test when `GRAEFIK_E2E_JS_COVERDIR` is
+set. `scripts/coverage/` maps the V8 ranges back to the `.ts` lines through
+the source maps of a separate build (never the embedded `ui/dist`), counts
+every source file, loaded or not, and a line as covered if either source ran
+it; `coverage-ts.json` is published like the Go badge.
+
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their
 checks, rows, gates, entrypoint texts, the host cards and the hosts and
