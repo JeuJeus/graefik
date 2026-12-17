@@ -51,7 +51,7 @@ func TestCIWorkflowRunsWeekly(t *testing.T) {
 func TestCIWorkflowPublishesTheCoverageBadgeFromMainPushesOnly(t *testing.T) {
 	workflow := readCIWorkflow(t)
 
-	for _, step := range []string{"scripts/coverage-badge.sh", "-test.gocoverdir", "name: coverage-badge"} {
+	for _, step := range []string{"scripts/coverage-badge.sh", "coverage-go.json", "-test.gocoverdir", "name: coverage-badge"} {
 		if !strings.Contains(workflow, step) {
 			t.Errorf("ci does not contain %q", step)
 		}

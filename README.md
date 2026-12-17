@@ -1,7 +1,7 @@
 # <img src="internal/web/ui/favicon.svg" width="40" height="40" alt=""> Graefik
 
 [![ci](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml)
-[![coverage GO](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage.json)](.github/workflows/ci.yml)
+[![coverage GO](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage-go.json)](.github/workflows/ci.yml)
 [![coverage TS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage-ts.json)](.github/workflows/ci.yml)
 [![go](https://img.shields.io/github/go-mod/go-version/JeuJeus/graefik)](go.mod)
 [![lint: golangci-lint](https://img.shields.io/badge/lint-golangci--lint-00add8?logo=go)](.golangci.yml)

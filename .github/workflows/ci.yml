@@ -136,7 +136,7 @@ jobs:
         run: |
           go test -count=1 -cover ./... -args -test.gocoverdir="$GOCOVERDIR"
           go tool covdata textfmt -i="$GOCOVERDIR" -o="$RUNNER_TEMP/coverage.txt"
-          go tool cover -func="$RUNNER_TEMP/coverage.txt" | sh scripts/coverage-badge.sh > "$RUNNER_TEMP/coverage.json"
+          go tool cover -func="$RUNNER_TEMP/coverage.txt" | sh scripts/coverage-badge.sh > "$RUNNER_TEMP/coverage-go.json"
       # The build with source maps stays out of ui/dist, which the binary embeds.
       - name: TypeScript coverage badge (unit tests and browser tests)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -150,7 +150,7 @@ jobs:
         with:
           name: coverage-badge
           path: |
-            ${{ runner.temp }}/coverage.json
+            ${{ runner.temp }}/coverage-go.json
             ${{ runner.temp }}/coverage-ts.json
           retention-days: 30
       - id: buildx

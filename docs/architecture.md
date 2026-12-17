@@ -411,7 +411,7 @@ The README's coverage badge is a shields.io endpoint: `ci` merges the unit
 and e2e coverage on a push to `main` (`scripts/coverage-badge.sh` turns
 `go tool cover -func` into the JSON) and keeps it as an artifact; the `pages`
 workflow, which runs after each passing `ci` run on `main`, publishes it as
-`coverage.json` beside the site.
+`coverage-go.json` beside the site.
 
 The TypeScript badge joins two sources, because the pure modules run under
 `node --test` and the DOM shell only in the browser tests: Node's own lcov
