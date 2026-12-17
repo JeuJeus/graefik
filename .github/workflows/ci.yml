@@ -123,7 +123,10 @@ jobs:
         env:
           GRAEFIK_E2E_BROWSER: "1"
           GOCOVERDIR: ${{ runner.temp }}/e2e-cover
-        run: go test -tags e2e -count=1 -v -run '^TestGraph_AgainstRealTraefik$/^browser$' ./e2e/...
+          GRAEFIK_E2E_JS_COVERDIR: ${{ runner.temp }}/js-cover # the UI scripts' V8 coverage, for the TypeScript badge
+        run: |
+          mkdir -p "$GRAEFIK_E2E_JS_COVERDIR"
+          go test -tags e2e -count=1 -v -run '^TestGraph_AgainstRealTraefik$/^browser$' ./e2e/...
       # The unit tests write into the e2e runs' directory, so the figure is
       # all of them merged; only main's push feeds the badge, a pull request never.
       - name: Coverage badge (unit and e2e merged)
@@ -134,12 +137,21 @@ jobs:
           go test -count=1 -cover ./... -args -test.gocoverdir="$GOCOVERDIR"
           go tool covdata textfmt -i="$GOCOVERDIR" -o="$RUNNER_TEMP/coverage.txt"
           go tool cover -func="$RUNNER_TEMP/coverage.txt" | sh scripts/coverage-badge.sh > "$RUNNER_TEMP/coverage.json"
-      - name: Keep the badge for the website deploy
+      # The build with source maps stays out of ui/dist, which the binary embeds.
+      - name: TypeScript coverage badge (unit tests and browser tests)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          npx tsc -p tsconfig.build.json --outDir "$RUNNER_TEMP/ui-build" --sourceMap
+          node --test --experimental-test-coverage --test-coverage-include='internal/web/ui/src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/unit.lcov" 'internal/web/ui/src/**/*.test.ts'
+          node scripts/coverage/typescript.ts "$RUNNER_TEMP/ui-build" "$RUNNER_TEMP/js-cover" "$RUNNER_TEMP/unit.lcov" "$RUNNER_TEMP/coverage-ts.json"
+      - name: Keep the badges for the website deploy
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-badge
-          path: ${{ runner.temp }}/coverage.json
+          path: |
+            ${{ runner.temp }}/coverage.json
+            ${{ runner.temp }}/coverage-ts.json
           retention-days: 30
       - id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1

@@ -75,3 +75,23 @@ func TestCIWorkflowCountsTheBrowserE2ETestsInTheCoverage(t *testing.T) {
 		t.Error("the browser e2e step does not write coverage")
 	}
 }
+
+// The UI's shell runs only in a browser: its V8 coverage joins the unit tests'
+// lines in the TypeScript badge, computed where the browser tests ran.
+func TestCIWorkflowPublishesTheTypeScriptCoverageBadge(t *testing.T) {
+	workflow := readCIWorkflow(t)
+
+	browserStep := strings.Index(workflow, "name: Browser tests against the app and a real Traefik")
+	badgeStep := strings.Index(workflow, "name: TypeScript coverage badge")
+	if browserStep < 0 || badgeStep < browserStep {
+		t.Fatal("the TypeScript badge is computed before the browser e2e tests ran")
+	}
+	if !strings.Contains(workflow[browserStep:badgeStep], "GRAEFIK_E2E_JS_COVERDIR") {
+		t.Error("the browser e2e step does not save the V8 coverage")
+	}
+	for _, want := range []string{"scripts/coverage/typescript.ts", "coverage-ts.json", "--test-reporter=lcov"} {
+		if !strings.Contains(workflow, want) {
+			t.Errorf("ci does not contain %q", want)
+		}
+	}
+}
