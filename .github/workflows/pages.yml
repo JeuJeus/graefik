@@ -40,13 +40,13 @@ jobs:
       - uses: ./.github/actions/prepare-ui # the UI the demo runs; the module builds in Docker (TinyGo)
       - name: Assemble the site
         run: scripts/build-website.sh _site
-      - name: Add the coverage badge of the last passing ci run on main
+      - name: Add the coverage badges of the last passing ci run on main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name coverage-badge --dir "$RUNNER_TEMP/coverage-badge"
-          cp "$RUNNER_TEMP/coverage-badge/coverage.json" _site/coverage.json
+          cp "$RUNNER_TEMP"/coverage-badge/*.json _site/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site

@@ -6,7 +6,7 @@
   "description": "UI build, lint and tests; Go embeds the compiled UI.",
   "scripts": {
     "lint": "eslint",
-    "test": "tsc -p tsconfig.json && node --test 'internal/web/ui/src/**/*.test.ts'",
+    "test": "tsc -p tsconfig.json && node --test 'internal/web/ui/src/**/*.test.ts' 'scripts/coverage/*.test.ts'",
     "build": "tsc -p tsconfig.build.json",
     "ui": "npm run build",
     "test:browser": "playwright test",

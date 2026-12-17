@@ -7,7 +7,9 @@ import functional from "eslint-plugin-functional";
 import tseslint from "typescript-eslint";
 
 const uiSources = "internal/web/ui/src/**/*.ts";
-const unitTests = "internal/web/ui/src/**/*.test.ts";
+const unitTests = ["internal/web/ui/src/**/*.test.ts", "scripts/coverage/**/*.test.ts"];
+const coverageTools = "scripts/coverage/**/*.ts"; // the coverage figure; its pure modules keep every rule
+const coverageShell = "scripts/coverage/typescript.ts"; // the one that reads and writes files
 // DOM and network access live only in these shell modules; keys, tabs and
 // theme next to them are pure and keep every rule.
 const shell = [
@@ -23,7 +25,7 @@ const playwrightConfigs = [playwrightConfig, "playwright.website.config.ts", "pl
 export default defineConfig(
   { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
   {
-    files: [uiSources, ...browserTests, ...playwrightConfigs],
+    files: [uiSources, coverageTools, ...browserTests, ...playwrightConfigs],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -51,7 +53,7 @@ export default defineConfig(
   {
     // Imperative by nature: test registrations and the DOM/network shell.
     // Only the side-effect rules are relaxed; immutability rules stay on.
-    files: [unitTests, ...shell, themeScript, ...browserTests],
+    files: [...unitTests, ...shell, coverageShell, themeScript, ...browserTests],
     rules: {
       // A shell function may take no input: it reads the page or the network.
       "functional/functional-parameters": ["error", { enforceParameterCount: false }],
@@ -65,7 +67,7 @@ export default defineConfig(
   {
     // DOM elements, Playwright's Page and Node Buffers are mutable by nature;
     // immutability of data is enforced in the functional core.
-    files: [...shell, ...browserTests],
+    files: [...shell, coverageShell, ...browserTests],
     rules: {
       "functional/prefer-immutable-types": "off",
     },
@@ -91,12 +93,12 @@ export default defineConfig(
     // Off everywhere until it is fixed; readonly-type,
     // type-declaration-immutability, immutable-data and no-let still enforce
     // immutability.
-    files: [uiSources],
+    files: [uiSources, coverageTools],
     rules: { "functional/prefer-immutable-types": "off" },
   },
   {
     // Tests set up and assert step by step, so they may be a little longer.
-    files: [unitTests, ...browserTests],
+    files: [...unitTests, ...browserTests],
     rules: {
       "max-lines-per-function": ["error", { max: 30, skipBlankLines: true, skipComments: true }],
     },

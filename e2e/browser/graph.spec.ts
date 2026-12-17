@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
+import { expect, test } from "./coverage.ts";
 
 import type { GraphJSON } from "../../internal/web/ui/src/model/graph.ts";
 import { openApp } from "./open.ts";

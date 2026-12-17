@@ -33,7 +33,8 @@ func TestPagesWorkflowServesTheCoverageBadgeOfTheLastCIRunOnMain(t *testing.T) {
 		"gh run download",
 		"coverage-badge",
 		"actions: read",
-		"_site/coverage.json",
+		"coverage-badge/*.json",
+		"_site/",
 	} {
 		if !strings.Contains(string(workflow), want) {
 			t.Errorf("pages workflow does not contain %q", want)
