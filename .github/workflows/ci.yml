@@ -117,8 +117,15 @@ jobs:
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v -skip '^TestGraph_AgainstRealTraefik/browser$' ./e2e/...
           go tool covdata percent -i="$GOCOVERDIR"
-      # The unit tests write into the e2e run's directory, so the figure is
-      # both merged; only main's push feeds the badge, a pull request never.
+      - name: Install Chromium for the browser tests
+        uses: ./.github/actions/install-chromium
+      - name: Browser tests against the app and a real Traefik
+        env:
+          GRAEFIK_E2E_BROWSER: "1"
+          GOCOVERDIR: ${{ runner.temp }}/e2e-cover
+        run: go test -tags e2e -count=1 -v -run '^TestGraph_AgainstRealTraefik$/^browser$' ./e2e/...
+      # The unit tests write into the e2e runs' directory, so the figure is
+      # all of them merged; only main's push feeds the badge, a pull request never.
       - name: Coverage badge (unit and e2e merged)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
@@ -134,12 +141,6 @@ jobs:
           name: coverage-badge
           path: ${{ runner.temp }}/coverage.json
           retention-days: 30
-      - name: Install Chromium for the browser tests
-        uses: ./.github/actions/install-chromium
-      - name: Browser tests against the app and a real Traefik
-        env:
-          GRAEFIK_E2E_BROWSER: "1"
-        run: go test -tags e2e -count=1 -v -run '^TestGraph_AgainstRealTraefik$/^browser$' ./e2e/...
       - id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the image for the runner's platform

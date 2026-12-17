@@ -60,3 +60,18 @@ func TestCIWorkflowPublishesTheCoverageBadgeFromMainPushesOnly(t *testing.T) {
 		t.Error("ci does not restrict the coverage upload to pushes to main")
 	}
 }
+
+// The browser run drives the same -cover binary; its coverage counts only if
+// it writes into the directory the badge is computed from, before that is read.
+func TestCIWorkflowCountsTheBrowserE2ETestsInTheCoverage(t *testing.T) {
+	workflow := readCIWorkflow(t)
+
+	browserStep := strings.Index(workflow, "name: Browser tests against the app and a real Traefik")
+	badgeStep := strings.Index(workflow, "name: Coverage badge")
+	if browserStep < 0 || badgeStep < browserStep {
+		t.Fatal("the coverage badge is computed before the browser e2e tests ran")
+	}
+	if !strings.Contains(workflow[browserStep:badgeStep], "GOCOVERDIR: ${{ runner.temp }}/e2e-cover") {
+		t.Error("the browser e2e step does not write coverage")
+	}
+}
