@@ -21,7 +21,17 @@ linters:
     - maintidx
     - nakedret
     - nestif
+    # Functional style (CLAUDE.md): no mutable package state, no mutated inputs.
+    - gochecknoglobals
+    - gochecknoinits
+    - recvcheck
   settings:
+    revive:
+      rules:
+        - name: modifies-value-receiver
+        - name: flag-parameter
+        - name: unused-parameter
+
     funlen:
       lines: 25
       statements: 15
@@ -47,6 +57,10 @@ linters:
       # better than constants defined elsewhere.
       - path: _test\.go$
         linters: [funlen, goconst]
+      # Test tables and flags are read-only package data; the rule is for
+      # production state.
+      - path: _test\.go$
+        linters: [gochecknoglobals]
 
 formatters:
   enable:
