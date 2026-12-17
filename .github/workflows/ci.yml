@@ -117,6 +117,23 @@ jobs:
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v -skip '^TestGraph_AgainstRealTraefik/browser$' ./e2e/...
           go tool covdata percent -i="$GOCOVERDIR"
+      # The unit tests write into the e2e run's directory, so the figure is
+      # both merged; only main's push feeds the badge, a pull request never.
+      - name: Coverage badge (unit and e2e merged)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GOCOVERDIR: ${{ runner.temp }}/e2e-cover
+        run: |
+          go test -count=1 -cover ./... -args -test.gocoverdir="$GOCOVERDIR"
+          go tool covdata textfmt -i="$GOCOVERDIR" -o="$RUNNER_TEMP/coverage.txt"
+          go tool cover -func="$RUNNER_TEMP/coverage.txt" | sh scripts/coverage-badge.sh > "$RUNNER_TEMP/coverage.json"
+      - name: Keep the badge for the website deploy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-badge
+          path: ${{ runner.temp }}/coverage.json
+          retention-days: 30
       - name: Install Chromium for the browser tests
         uses: ./.github/actions/install-chromium
       - name: Browser tests against the app and a real Traefik

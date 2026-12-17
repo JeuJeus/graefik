@@ -45,3 +45,18 @@ func TestCIWorkflowRunsWeekly(t *testing.T) {
 		t.Error("ci has no weekly schedule")
 	}
 }
+
+// The badge shows the figure of main: a pull request must not change it, so
+// only a push to main uploads it.
+func TestCIWorkflowPublishesTheCoverageBadgeFromMainPushesOnly(t *testing.T) {
+	workflow := readCIWorkflow(t)
+
+	for _, step := range []string{"scripts/coverage-badge.sh", "-test.gocoverdir", "name: coverage-badge"} {
+		if !strings.Contains(workflow, step) {
+			t.Errorf("ci does not contain %q", step)
+		}
+	}
+	if !strings.Contains(workflow, "if: github.ref == 'refs/heads/main' && github.event_name == 'push'") {
+		t.Error("ci does not restrict the coverage upload to pushes to main")
+	}
+}
