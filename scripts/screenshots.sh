@@ -37,12 +37,13 @@ for png in "$output_directory"/*.png; do
   cwebp -quiet -q 90 -m 6 "$png" -o "${png%.png}.webp"
 done
 
-# The usage GIF: one screenshot per step, shown for the time usage.ts says, so the
-# same UI gives the same GIF. One palette for all frames keeps it small and stable.
+# The usage GIF: one screenshot per step, shown for the time usage.ts says and
+# faded into the next, so the same UI gives the same GIF. One palette for all frames keeps it small and stable.
 frames_directory="$work_directory/usage-frames"
 mkdir -p "$frames_directory"
 GRAEFIK_SCREENSHOT_APP_URL="http://$app_address" GRAEFIK_USAGE_FRAMES_DIR="$frames_directory" \
   npx playwright test -c playwright.screenshots.config.ts usage.spec.ts
-ffmpeg -v error -y -f concat -safe 0 -i "$frames_directory/usage.txt" \
-  -vf "fps=10,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none" \
-  -loop 0 "$output_directory/usage.gif"
+mapfile -t frame_inputs < "$frames_directory/usage-inputs.txt"
+(cd "$frames_directory" && ffmpeg -v error -y "${frame_inputs[@]}" \
+  -filter_complex "$(cat usage-filter.txt);[faded]fps=12,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
+  -loop 0 "$output_directory/usage.gif")

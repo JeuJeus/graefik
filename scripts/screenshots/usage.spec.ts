@@ -5,9 +5,10 @@ import { readFile, writeFile } from "node:fs/promises";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import { openApp } from "../../e2e/browser/open.ts";
-import { type UsageFrame, type UsageStep, toConcatList, usageFrames, usageViewport } from "./usage.ts";
+import { type UsageFrame, type UsageStep, toFfmpegInputs, toFilterGraph, usageFrames, usageViewport } from "./usage.ts";
 
 const framesDirectory = process.env.GRAEFIK_USAGE_FRAMES_DIR ?? "";
+const fadeSeconds = 0.4;
 const demoHost = "clocktower.localhost";
 
 const demoCard = (page: Page): Locator => page.locator("#hosts .host-card").filter({ hasText: demoHost });
@@ -83,7 +84,8 @@ test("the usage frames", async ({ browser }) => {
   await usageFrames.reduce<Promise<void>>((previous, frame) => previous.then(() => takeFrame(frame)), Promise.resolve());
   const [first, last] = await Promise.all([usageFrames[0], usageFrames.at(-1)].map((frame) => readFile(`${framesDirectory}/${frame?.fileName ?? ""}`)));
   expect(first?.equals(last ?? Buffer.alloc(0)), "the last frame looks like the first, so the GIF loops without a jump").toBe(true);
-  await writeFile(`${framesDirectory}/usage.txt`, `${toConcatList(usageFrames)}\n`);
+  await writeFile(`${framesDirectory}/usage-inputs.txt`, `${toFfmpegInputs(usageFrames, fadeSeconds).join("\n")}\n`);
+  await writeFile(`${framesDirectory}/usage-filter.txt`, toFilterGraph(usageFrames, fadeSeconds));
 
   await context.close();
 });

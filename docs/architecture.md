@@ -411,7 +411,7 @@ each screenshot in light and dark and CSS shows the one matching the theme.
 (`scripts/screenshots/shots.ts` lists views, viewports and themes) and converts
 the PNGs with `cwebp`. The README's `usage.gif` comes from one screenshot per
 step of `scripts/screenshots/usage.ts` (at-risk filter, router, host card,
-trace, tabs, theme), shown for the times listed there and joined by `ffmpeg`;
+trace, tabs, theme), shown for the times listed there and cross-faded into each other by `ffmpeg`;
 the last step returns to the first view, which the run checks byte for byte, so
 the GIF loops without a jump. It sits in `res/img/screenshots/`, so the check
 below covers it too. The `screenshots` workflow (`scripts/check-pr-screenshots.sh`,

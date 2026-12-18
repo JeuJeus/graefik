@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { toConcatList, usageFrames } from "./usage.ts";
+import { toFfmpegInputs, toFilterGraph, usageFrames } from "./usage.ts";
 
 const totalSeconds = usageFrames.reduce((sum, frame) => sum + frame.seconds, 0);
 
@@ -28,12 +28,25 @@ test("every frame has its own file, numbered in the order shown", () => {
   );
 });
 
-const fileLine = (fileName: string | undefined): string => `file '${fileName ?? ""}'`;
+const fade = 0.4;
+const sumOfSeconds = (frames: typeof usageFrames): number => frames.reduce((sum, frame) => sum + frame.seconds, 0);
 
-test("the list for ffmpeg names each file with its duration, the last file again so its duration counts", () => {
-  const list = toConcatList(usageFrames).split("\n");
+test("ffmpeg gets every frame as a looped image, long enough to fade into the next one, the last as long as it is shown", () => {
+  const inputs = toFfmpegInputs(usageFrames, fade);
+  const clipSeconds = usageFrames.map((frame, index) => (index === usageFrames.length - 1 ? frame.seconds : frame.seconds + fade));
 
-  assert.equal(list[0], fileLine(usageFrames[0]?.fileName));
-  assert.equal(list[1], `duration ${String(usageFrames[0]?.seconds)}`);
-  assert.equal(list.at(-1), fileLine(usageFrames.at(-1)?.fileName));
+  assert.deepEqual(
+    inputs,
+    usageFrames.flatMap((frame, index) => ["-loop", "1", "-t", String(clipSeconds[index]), "-i", frame.fileName]),
+  );
+});
+
+test("each frame fades into the next one when the time of those before it has passed", () => {
+  const graph = toFilterGraph(usageFrames, fade);
+  const offsets = [...graph.matchAll(/xfade=transition=fade:duration=0\.4:offset=([\d.]+)/g)].map((match) => Number(match[1]));
+
+  assert.deepEqual(
+    offsets,
+    usageFrames.slice(1).map((_, index) => sumOfSeconds(usageFrames.slice(0, index + 1))),
+  );
 });
