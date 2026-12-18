@@ -170,8 +170,9 @@ Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
 
 `make screenshots` takes every screenshot against the demo routing of
 `e2e/dynamic.yaml`, in light and dark, makes the WebP versions the website
-loads and the usage GIF (one screenshot per step, cross-faded by ffmpeg, so the same
-UI gives the same GIF; it ends on its first frame, so it loops without a jump). A pull request that changes the UI, that routing or the list of shots
+loads and the usage GIF (one screenshot per step, cross-faded by ffmpeg, so the
+same UI gives the same GIF; it ends on its first frame, so it loops without a
+jump). A pull request that changes the UI, that routing or the list of shots
 must commit retaken images after its last such change: the
 [screenshots check](.github/workflows/screenshots.yml) fails otherwise, so the
 README and the website never show an older UI than the one they ship with. If
