@@ -8,6 +8,7 @@ export type Shot = {
   readonly fileName: string;
   readonly theme: Theme;
   readonly viewport: Viewport;
+  readonly hasTouch: boolean;
   readonly tab: Tab;
   readonly showsHelp: boolean;
 };
@@ -36,5 +37,5 @@ const scenes: readonly Scene[] = [
 const toFileName = (device: Device, theme: Theme, view: string): string => [device, `${theme}mode`, view].filter((part) => part !== "").join("-") + ".png";
 
 export const shots: readonly Shot[] = scenes.flatMap(({ device, view, tab, showsHelp }) =>
-  themes.map((theme) => ({ fileName: toFileName(device, theme, view), theme, viewport: viewports[device], tab, showsHelp })),
+  themes.map((theme) => ({ fileName: toFileName(device, theme, view), theme, viewport: viewports[device], hasTouch: device !== "desktop", tab, showsHelp })),
 );

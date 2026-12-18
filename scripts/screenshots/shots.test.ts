@@ -36,3 +36,7 @@ test("each shot shows the tab the README's image shows, the help dialog only on 
 test("a shot's theme is the one its file name says", () => {
   assert.ok(shots.every((shot) => shot.fileName.includes(`-${shot.theme}mode`)));
 });
+
+test("tablet and phone are touch devices, as the README's images show (Legend instead of Keys)", () => {
+  assert.deepEqual(Object.fromEntries(shots.map((shot) => [deviceOf(shot), shot.hasTouch])), { desktop: false, tablet: true, mobile: true });
+});
