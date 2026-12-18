@@ -7,8 +7,9 @@ import functional from "eslint-plugin-functional";
 import tseslint from "typescript-eslint";
 
 const uiSources = "internal/web/ui/src/**/*.ts";
-const unitTests = ["internal/web/ui/src/**/*.test.ts", "scripts/coverage/**/*.test.ts"];
+const unitTests = ["internal/web/ui/src/**/*.test.ts", "scripts/coverage/**/*.test.ts", "scripts/screenshots/**/*.test.ts"];
 const coverageTools = "scripts/coverage/**/*.ts"; // the coverage figure; its pure modules keep every rule
+const screenshotTools = "scripts/screenshots/**/*.ts"; // the shot list; pure, keeps every rule
 const coverageShell = "scripts/coverage/typescript.ts"; // the one that reads and writes files
 // DOM and network access live only in these shell modules; keys, tabs and
 // theme next to them are pure and keep every rule.
@@ -25,7 +26,7 @@ const playwrightConfigs = [playwrightConfig, "playwright.website.config.ts", "pl
 export default defineConfig(
   { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
   {
-    files: [uiSources, coverageTools, ...browserTests, ...playwrightConfigs],
+    files: [uiSources, coverageTools, screenshotTools, ...browserTests, ...playwrightConfigs],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
