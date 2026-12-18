@@ -8,13 +8,31 @@ import (
 	"testing"
 )
 
-func readDocsWorkflow(t *testing.T) string {
+func readWorkflow(t *testing.T, fileName string) string {
 	t.Helper()
-	workflow, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "docs-check.yml"))
+	workflow, err := os.ReadFile(filepath.Join("..", ".github", "workflows", fileName))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return string(workflow)
+}
+
+func readDocsWorkflow(t *testing.T) string {
+	t.Helper()
+	return readWorkflow(t, "docs-check.yml")
+}
+
+// assertActionsPinned fails for every action not pinned to a commit SHA with its
+// version in a comment; actions of this repository (./) have no version to pin.
+func assertActionsPinned(t *testing.T, workflow string) {
+	t.Helper()
+	pinned := regexp.MustCompile(`uses: \S+@[0-9a-f]{40} # v`)
+
+	for _, line := range strings.Split(workflow, "\n") {
+		if strings.Contains(line, "uses:") && !strings.Contains(line, "uses: ./") && !pinned.MatchString(line) {
+			t.Errorf("action not pinned to a commit SHA with its version: %q", line)
+		}
+	}
 }
 
 func TestDocsWorkflowRunsOnPullRequestsAndRerunsWhenTheDescriptionIsEdited(t *testing.T) {
@@ -40,14 +58,7 @@ func TestDocsWorkflowHasNoPermissionsBeyondReadingTheCode(t *testing.T) {
 }
 
 func TestDocsWorkflowPinsEveryActionToACommit(t *testing.T) {
-	workflow := readDocsWorkflow(t)
-	pinned := regexp.MustCompile(`uses: \S+@[0-9a-f]{40} # v`)
-
-	for _, line := range strings.Split(workflow, "\n") {
-		if strings.Contains(line, "uses:") && !pinned.MatchString(line) {
-			t.Errorf("action not pinned to a commit SHA with its version: %q", line)
-		}
-	}
+	assertActionsPinned(t, readDocsWorkflow(t))
 }
 
 func TestDocsWorkflowPassesTheDescriptionOnlyThroughAnEnvironmentVariable(t *testing.T) {

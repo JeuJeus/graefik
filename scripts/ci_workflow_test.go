@@ -1,19 +1,13 @@
 package scripts_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func readCIWorkflow(t *testing.T) string {
 	t.Helper()
-	workflow, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "ci.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(workflow)
+	return readWorkflow(t, "ci.yml")
 }
 
 // A push to a pull request's branch would run once for the push and once for

@@ -410,7 +410,9 @@ each screenshot in light and dark and CSS shows the one matching the theme.
 `scripts/screenshots.sh` takes them against the demo routing in Docker
 (`scripts/screenshots/shots.ts` lists views, viewports and themes) and converts
 the PNGs with `cwebp`; the `screenshots` workflow runs it for a pull request
-that changes the UI or the demo routing and commits the result to its branch. The README stays the source of truth; `website/page_test.go` checks the
+that changes the UI or the demo routing and commits the result to its branch.
+
+The README stays the source of truth; `website/page_test.go` checks the
 site's quick start, description and `llms.txt` against it.
 
 The README's coverage badge is a shields.io endpoint: `ci` merges the unit

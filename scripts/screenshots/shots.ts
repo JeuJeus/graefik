@@ -15,7 +15,6 @@ export type Shot = {
 
 const themes: readonly Theme[] = ["light", "dark"];
 
-// Each stem is a device, optionally followed by what it shows; the theme goes between.
 type Device = "desktop" | "tablet" | "mobile";
 
 const viewports: Readonly<Record<Device, Viewport>> = {
@@ -24,6 +23,7 @@ const viewports: Readonly<Record<Device, Viewport>> = {
   mobile: { width: 393, height: 851 },
 };
 
+// A device and the view it shows; the file name puts the theme between them.
 type Scene = { readonly device: Device; readonly view: string; readonly tab: Tab; readonly showsHelp: boolean };
 
 const scenes: readonly Scene[] = [

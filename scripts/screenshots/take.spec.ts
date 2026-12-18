@@ -2,6 +2,7 @@
 // starts it and passes its URL). Not a test of the UI: it writes the images.
 import { type Page, expect, test } from "@playwright/test";
 
+import { openApp } from "../../e2e/browser/open.ts";
 import { type Shot, shots } from "./shots.ts";
 
 const outputDirectory = process.env.GRAEFIK_SCREENSHOT_DIR ?? "";
@@ -10,7 +11,7 @@ const openShot = async (page: Page, shot: Shot): Promise<void> => {
   await page.addInitScript((theme) => {
     localStorage.setItem("graefik-theme", theme);
   }, shot.theme);
-  await page.goto("/");
+  await openApp(page, "/");
   await expect(page.locator("#refresh")).toBeEnabled();
   await page.locator(`#tab-${shot.tab}`).click();
   await (shot.showsHelp ? page.locator("#help").click() : Promise.resolve());

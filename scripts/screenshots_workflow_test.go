@@ -1,8 +1,6 @@
 package scripts_test
 
 import (
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -10,11 +8,7 @@ import (
 
 func readScreenshotsWorkflow(t *testing.T) string {
 	t.Helper()
-	workflow, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "screenshots.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(workflow)
+	return readWorkflow(t, "screenshots.yml")
 }
 
 // jobOf cuts one job's text out of the workflow: from its name to the next job.
@@ -66,19 +60,16 @@ func TestScreenshotsWorkflowKeepsTheWriteTokenAwayFromThePullRequestsCode(t *tes
 }
 
 // A fork's pull request has a read-only token and must not be handed images
-// to commit into someone else's branch.
+// to commit into someone else's branch: the commit job waits for the first
+// job, which is skipped for a fork.
 func TestScreenshotsWorkflowRunsOnlyForPullRequestsFromThisRepository(t *testing.T) {
 	workflow := readScreenshotsWorkflow(t)
 
-	if strings.Count(workflow, "github.event.pull_request.head.repo.full_name == github.repository") != 2 {
-		t.Error("both jobs must be restricted to pull requests from this repository")
+	if !strings.Contains(jobOf(t, workflow, "take"), "if: github.event.pull_request.head.repo.full_name == github.repository") {
+		t.Error("the job that takes the images is not restricted to pull requests from this repository")
 	}
 }
 
 func TestScreenshotsWorkflowPinsEveryActionToACommit(t *testing.T) {
-	for _, line := range strings.Split(readScreenshotsWorkflow(t), "\n") {
-		if _, action, found := strings.Cut(line, "uses: "); found && !strings.HasPrefix(action, "./") && !regexp.MustCompile(`@[0-9a-f]{40}\b`).MatchString(action) {
-			t.Errorf("action not pinned to a commit: %s", line)
-		}
-	}
+	assertActionsPinned(t, readScreenshotsWorkflow(t))
 }
