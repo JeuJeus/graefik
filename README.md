@@ -156,6 +156,7 @@ changes; it generates the browser files Go embeds.
 
 ```sh
 make demo                     # UI against a real Traefik (Docker): http://127.0.0.1:9000
+make screenshots              # retake res/img/screenshots/ (Docker, cwebp): PNG for the README, WebP for the website
 go test -race ./...           # Go tests
 npm test && npm run lint      # UI type check, tests, lint
 golangci-lint run             # Go lint incl. gosec
@@ -164,6 +165,14 @@ npm run test:website          # the project website (website/) in a browser
 ```
 
 Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
+
+`make screenshots` takes every screenshot against the demo routing of
+`e2e/dynamic.yaml`, in light and dark, and makes the WebP versions the website
+loads. A pull request that changes the UI or that routing gets the retaken
+images committed to its branch by the
+[screenshots workflow](.github/workflows/screenshots.yml), so the README and the
+website never show an older UI than the one they ship with. Don't commit images
+you took locally in such a pull request: your fonts differ from the runner's.
 
 ## Screenshots
 
