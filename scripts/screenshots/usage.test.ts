@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { toFfmpegInputs, toFilterGraph, usageFrames } from "./usage.ts";
+import { fadeSeconds, sumOfSeconds, toFfmpegInputs, toFilterGraph, usageFrames } from "./usage.ts";
 
-const totalSeconds = usageFrames.reduce((sum, frame) => sum + frame.seconds, 0);
+const totalSeconds = sumOfSeconds(usageFrames);
 
 test("the GIF lasts about 10 to 15 seconds", () => {
   assert.ok(totalSeconds >= 10 && totalSeconds <= 15, `lasts ${String(totalSeconds)} s`);
@@ -28,8 +28,7 @@ test("every frame has its own file, numbered in the order shown", () => {
   );
 });
 
-const fade = 0.4;
-const sumOfSeconds = (frames: typeof usageFrames): number => frames.reduce((sum, frame) => sum + frame.seconds, 0);
+const fade = fadeSeconds;
 
 test("ffmpeg gets every frame as a looped image, long enough to fade into the next one, the last as long as it is shown", () => {
   const inputs = toFfmpegInputs(usageFrames, fade);
@@ -43,7 +42,8 @@ test("ffmpeg gets every frame as a looped image, long enough to fade into the ne
 
 test("each frame fades into the next one when the time of those before it has passed", () => {
   const graph = toFilterGraph(usageFrames, fade);
-  const offsets = [...graph.matchAll(/xfade=transition=fade:duration=0\.4:offset=([\d.]+)/g)].map((match) => Number(match[1]));
+  const fadeFilter = new RegExp(`xfade=transition=fade:duration=${String(fade).replace(".", "\\.")}:offset=([\\d.]+)`, "g");
+  const offsets = [...graph.matchAll(fadeFilter)].map((match) => Number(match[1]));
 
   assert.deepEqual(
     offsets,

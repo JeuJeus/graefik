@@ -38,7 +38,8 @@ for png in "$output_directory"/*.png; do
 done
 
 # The usage GIF: one screenshot per step, shown for the time usage.ts says and
-# faded into the next, so the same UI gives the same GIF. One palette for all frames keeps it small and stable.
+# faded into the next, so the same UI gives the same GIF. One palette for all
+# frames keeps it small and stable.
 frames_directory="$work_directory/usage-frames"
 mkdir -p "$frames_directory"
 GRAEFIK_SCREENSHOT_APP_URL="http://$app_address" GRAEFIK_USAGE_FRAMES_DIR="$frames_directory" \

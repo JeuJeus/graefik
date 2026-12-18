@@ -2,6 +2,8 @@ export type UsageStep = "overview" | "at-risk-only" | "router-selected" | "host-
 
 export type UsageFrame = { readonly step: UsageStep; readonly fileName: string; readonly seconds: number };
 
+export const fadeSeconds = 0.4;
+
 export const usageViewport = { width: 1280, height: 720 } as const;
 
 const steps: readonly (readonly [UsageStep, number])[] = [
@@ -25,7 +27,7 @@ const isLast = (frames: readonly UsageFrame[], index: number): boolean => index 
 export const toFfmpegInputs = (frames: readonly UsageFrame[], fadeSeconds: number): readonly string[] =>
   frames.flatMap((frame, index) => ["-loop", "1", "-t", String(isLast(frames, index) ? frame.seconds : frame.seconds + fadeSeconds), "-i", frame.fileName]);
 
-const sumOfSeconds = (frames: readonly UsageFrame[]): number => frames.reduce((sum, frame) => sum + frame.seconds, 0);
+export const sumOfSeconds = (frames: readonly UsageFrame[]): number => frames.reduce((sum, frame) => sum + frame.seconds, 0);
 
 // Ends in the stream [faded]. The fade into frame n starts when the frames before it have been shown.
 export const toFilterGraph = (frames: readonly UsageFrame[], fadeSeconds: number): string => {

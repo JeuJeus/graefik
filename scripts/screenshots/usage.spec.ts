@@ -5,18 +5,17 @@ import { readFile, writeFile } from "node:fs/promises";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import { openApp } from "../../e2e/browser/open.ts";
-import { type UsageFrame, type UsageStep, toFfmpegInputs, toFilterGraph, usageFrames, usageViewport } from "./usage.ts";
+import { type UsageFrame, type UsageStep, fadeSeconds, toFfmpegInputs, toFilterGraph, usageFrames, usageViewport } from "./usage.ts";
 
 const framesDirectory = process.env.GRAEFIK_USAGE_FRAMES_DIR ?? "";
-const fadeSeconds = 0.4;
 const demoHost = "clocktower.localhost";
 
 const demoCard = (page: Page): Locator => page.locator("#hosts .host-card").filter({ hasText: demoHost });
 
-const inSequence = (count: number, action: () => Promise<void>): Promise<void> =>
-  Array.from({ length: count }).reduce<Promise<void>>((previous) => previous.then(action), Promise.resolve());
+const inSequence = <T>(items: readonly T[], action: (item: T) => Promise<void>): Promise<void> =>
+  items.reduce<Promise<void>>((previous, item) => previous.then(() => action(item)), Promise.resolve());
 
-const toggleTheme = (page: Page, times: number): Promise<void> => inSequence(times, () => page.locator("#theme").click());
+const toggleTheme = (page: Page, times: number): Promise<void> => inSequence(Array.from({ length: times }), () => page.locator("#theme").click());
 
 // Clearing the selection also reloads: the graph is panned to the selected route and the lists scrolled to it.
 const clearSelection = async (page: Page): Promise<void> => {
@@ -86,7 +85,7 @@ test("the usage frames", async ({ browser }) => {
     await settle(page);
     await page.screenshot({ path: `${framesDirectory}/${frame.fileName}`, animations: "disabled" });
   };
-  await usageFrames.reduce<Promise<void>>((previous, frame) => previous.then(() => takeFrame(frame)), Promise.resolve());
+  await inSequence(usageFrames, takeFrame);
   const [first, last] = await Promise.all([usageFrames[0], usageFrames.at(-1)].map((frame) => readFile(`${framesDirectory}/${frame?.fileName ?? ""}`)));
   expect(first?.equals(last ?? Buffer.alloc(0)), "the last frame looks like the first, so the GIF loops without a jump").toBe(true);
   await writeFile(`${framesDirectory}/usage-inputs.txt`, `${toFfmpegInputs(usageFrames, fadeSeconds).join("\n")}\n`);
