@@ -35,6 +35,7 @@ git clone https://github.com/JeuJeus/graefik.git
 cd graefik
 make ui      # run again after UI changes: Go embeds the files it generates
 make demo    # UI against a real Traefik (Docker): http://127.0.0.1:9000
+make screenshots  # retake the README and website screenshots (Docker, cwebp)
 ```
 
 `make ui` installs the npm packages with install scripts disabled.

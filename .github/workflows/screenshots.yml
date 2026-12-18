@@ -1,0 +1,32 @@
+# Fails a pull request that changes what the screenshots show (the UI, the demo
+# routing, the list of shots) unless it retakes them afterwards: the README and
+# the website would show an older UI than they ship with. It only reads git
+# history, no code of the branch runs. The ruleset requires it, so it runs on
+# every pull request and the script decides; editing the description re-runs
+# it, ticking "no visual change" passes without a new push.
+name: screenshots
+
+on:
+  pull_request: # the variant that runs with the base repository's token must never be used here
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # the commits are compared by their order in history
+          persist-credentials: false
+      - run: bash scripts/check-pr-screenshots.sh
+        env:
+          # Only here, never inside a script: the description is attacker-controlled text.
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}

@@ -156,6 +156,15 @@ p { margin: 0 0 1rem; }
   box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.35);
 }
 .full-size { display: block; cursor: zoom-in; border-radius: var(--radius); }
+/* Each screenshot is on the page in both themes; the one for the theme in
+   force shows: the toggle's choice via data-theme, else the system's. */
+.full-size.theme-dark { display: none; }
+:root[data-theme="dark"] .full-size.theme-light { display: none; }
+:root[data-theme="dark"] .full-size.theme-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .full-size.theme-light { display: none; }
+  :root:not([data-theme]) .full-size.theme-dark { display: block; }
+}
 .shot figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 0.625rem; }
 /* With the live demo on its way, the stage has the demo's size from the start,
    so the page does not jump when the demo takes the screenshot's place. */

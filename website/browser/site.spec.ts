@@ -121,7 +121,7 @@ test("the tablet and phone screenshots are equally tall, side by side", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const boxes = await page.locator(".devices img").evaluateAll(imageBoxes);
+  const boxes = await page.locator(".devices img:visible").evaluateAll(imageBoxes);
   expect(boxes).toHaveLength(2);
   expect(spread(boxes.map((box) => box.height))).toBeLessThanOrEqual(1);
   expect(spread(boxes.map((box) => box.top))).toBeLessThanOrEqual(1);
@@ -139,4 +139,25 @@ test("the start page's headings follow the navigation", async ({ page }) => {
   await expect(features.getByRole("heading", { level: 3, name: "Screenshots" })).toHaveClass(/visually-hidden/);
   await expect(features.locator(".devices")).toHaveCount(1);
   await expect(page.locator("#demo").getByRole("heading", { level: 2, name: "Live demo" })).toHaveClass(/visually-hidden/);
+});
+
+// Each screenshot is on the page in both themes; the one that matches the
+// theme shows: the system's until the visitor toggles, then the visitor's.
+const shownLanesScreenshot = (page: Page): Locator => page.locator(".showcase .shot").first().locator("img:visible");
+
+test("the screenshots follow the system's theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+
+  await expect(shownLanesScreenshot(page)).toHaveAttribute("src", "img/desktop-darkmode-lanes.webp");
+});
+
+test("the toggle switches the screenshots to the other theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(shownLanesScreenshot(page)).toHaveAttribute("src", "img/desktop-lightmode-lanes.webp");
+
+  await toggleOf(page).click();
+
+  await expect(shownLanesScreenshot(page)).toHaveAttribute("src", "img/desktop-darkmode-lanes.webp");
 });

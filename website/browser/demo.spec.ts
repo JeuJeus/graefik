@@ -67,7 +67,7 @@ test.describe("without JavaScript", () => {
   test("the start page keeps the screenshot", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.locator(".hero-shot img")).toBeVisible();
+    await expect(page.locator(".hero-shot img:visible")).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 });
@@ -95,7 +95,7 @@ test.describe("on a phone", () => {
   test("the start page keeps the screenshot and offers the demo full screen", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.locator(".hero-shot img")).toBeVisible();
+    await expect(page.locator(".hero-shot img:visible")).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
     await expect(page.locator(".hero-shot figcaption").getByRole("link", { name: /Open the live demo/ })).toBeVisible();
   });
@@ -283,7 +283,7 @@ test("the start page keeps the screenshot under a loading indicator until the de
   const stage = page.locator(".hero-shot");
   const indicator = stage.getByRole("status").filter({ hasText: "Loading the live demo" });
   await expect(indicator).toBeVisible();
-  await expect(stage.locator("img")).toBeVisible();
+  await expect(stage.locator("img:visible")).toBeVisible();
   await expect(page.locator("iframe.hero-demo")).toBeHidden();
 
   held.resolve();
@@ -303,8 +303,8 @@ test("the start page keeps the screenshot and offers to try again when the modul
   await expect(failure).not.toContainText("Loading");
   await expect(failure.getByRole("link")).toHaveCount(0); // the full-screen page runs the same module
   await expect(failure.getByRole("button", { name: "Try again" })).toBeFocused();
-  await expect(page.locator(".hero-shot img")).toBeVisible();
-  await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/); // the message stands out as the indicator did
+  await expect(page.locator(".hero-shot img:visible")).toBeVisible();
+  await expect(page.locator(".hero-shot img:visible")).toHaveCSS("filter", /blur/); // the message stands out as the indicator did
   await expect(page.locator("iframe")).toHaveCount(0);
 });
 
@@ -348,7 +348,7 @@ test("the start page blurs the screenshot while the demo loads, so the indicator
   await holdModule(page);
   await page.goto("/");
 
-  await expect(page.locator(".hero-shot img")).toHaveCSS("filter", /blur/);
+  await expect(page.locator(".hero-shot img:visible")).toHaveCSS("filter", /blur/);
 });
 
 test("the start page's Try again loads the demo again after a failure", async ({ page }) => {

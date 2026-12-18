@@ -281,6 +281,7 @@ internal/traefik/            adapter: read-only Traefik API client
 internal/traefik/wire/       pure: the Traefik API's JSON (field allowlists, conversion to the graph model), no net/http
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
+scripts/screenshots/         the list of screenshots (pure, tested) and the Playwright run that takes them; `make screenshots` / `scripts/screenshots.sh`
 website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages; with the live demo built from the UI and the Wasm module (docs/wasm-demo.md)
 ```
 
@@ -403,8 +404,19 @@ snapshot; the same test under Wasm and a test against the HTTP handler keep all
 three byte-identical.
 
 `scripts/build-website.sh` assembles the website for the `pages` workflow and
-copies in the screenshots, link preview image and favicon, so git holds each image
-once. The README stays the source of truth; `website/page_test.go` checks the
+copies in the screenshots (the WebP versions; the README uses the PNGs),
+link preview image and favicon, so git holds each image once. The page carries
+each screenshot in light and dark and CSS shows the one matching the theme.
+`scripts/screenshots.sh` takes them against the demo routing in Docker
+(`scripts/screenshots/shots.ts` lists views, viewports and themes) and converts
+the PNGs with `cwebp`. The `screenshots` workflow (`scripts/check-pr-screenshots.sh`,
+a required check) fails a pull request whose last change to the UI, the demo
+routing or the shot list is newer than its last change to
+`res/img/screenshots/`, unless its description ticks "no visual change". It
+reads git history only; it does not compare pixels, because fonts differ between
+machines.
+
+The README stays the source of truth; `website/page_test.go` checks the
 site's quick start, description and `llms.txt` against it.
 
 The README's coverage badge is a shields.io endpoint: `ci` merges the unit

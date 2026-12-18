@@ -1,5 +1,5 @@
 # The browser files Go embeds are generated from package-lock.json, not committed.
-.PHONY: ui build test demo
+.PHONY: ui build test demo screenshots
 
 ui: ## install the npm tooling (install scripts disabled), compile TypeScript
 	npm ci
@@ -15,3 +15,6 @@ test: ui
 
 demo: ui ## run against a real Traefik (Docker) at http://127.0.0.1:9000
 	scripts/demo.sh
+
+screenshots: ui ## retake the README and website screenshots (res/img/screenshots/; Docker, cwebp)
+	scripts/screenshots.sh

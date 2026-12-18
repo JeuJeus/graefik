@@ -29,7 +29,7 @@
   "operatingSystem": "Linux (Docker image for amd64 and arm64)",
   "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html",
   "sameAs": "https://github.com/JeuJeus/graefik",
-  "screenshot": "https://graefik.de/img/desktop-darkmode-exposure.png",
+  "screenshot": "https://graefik.de/img/desktop-darkmode-exposure.webp",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
 }
 </script>
@@ -144,7 +144,9 @@
       <figure class="shot hero-shot" id="demo">
         <h2 class="visually-hidden">Live demo</h2>
         <div class="demo-stage">
-        <a class="full-size" href="img/desktop-darkmode-exposure.png"><img src="img/desktop-darkmode-exposure.png" width="3840" height="1968"
+        <a class="full-size theme-light" href="img/desktop-lightmode-exposure.webp"><img src="img/desktop-lightmode-exposure.webp" width="3840" height="1968" loading="lazy"
+             alt="Graefik in light mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first"><span class="visually-hidden"> (full size)</span></a>
+        <a class="full-size theme-dark" href="img/desktop-darkmode-exposure.webp"><img src="img/desktop-darkmode-exposure.webp" width="3840" height="1968" loading="lazy"
              alt="Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first"><span class="visually-hidden"> (full size)</span></a>
           <p class="demo-card" role="status"><span class="demo-spinner" aria-hidden="true"></span><span class="demo-message">Loading the live demo…</span><button class="retry button" type="button" hidden>Try again</button></p>
         </div>
@@ -183,23 +185,31 @@
     <div class="showcase">
     <h3 class="visually-hidden">Screenshots</h3>
     <figure class="shot">
-      <a class="full-size" href="img/desktop-lightmode-lanes.png"><img src="img/desktop-lightmode-lanes.png" width="3840" height="1968" loading="lazy"
+      <a class="full-size theme-light" href="img/desktop-lightmode-lanes.webp"><img src="img/desktop-lightmode-lanes.webp" width="3840" height="1968" loading="lazy"
            alt="Graefik's Lanes tab for Traefik routing: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares"><span class="visually-hidden"> (full size)</span></a>
-      <figcaption>Lanes, in light mode</figcaption>
+      <a class="full-size theme-dark" href="img/desktop-darkmode-lanes.webp"><img src="img/desktop-darkmode-lanes.webp" width="3840" height="1968" loading="lazy"
+           alt="Graefik's Lanes tab for Traefik routing: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares"><span class="visually-hidden"> (full size)</span></a>
+      <figcaption>Lanes</figcaption>
     </figure>
     <figure class="shot">
-      <a class="full-size" href="img/desktop-lightmode-trace-shortcuts.png"><img src="img/desktop-lightmode-trace-shortcuts.png" width="3840" height="1968" loading="lazy"
+      <a class="full-size theme-light" href="img/desktop-lightmode-trace-shortcuts.webp"><img src="img/desktop-lightmode-trace-shortcuts.webp" width="3840" height="1968" loading="lazy"
+           alt="Graefik's Trace tab for Traefik routing, with the help dialog listing the keyboard shortcuts and what each middleware chip means"><span class="visually-hidden"> (full size)</span></a>
+      <a class="full-size theme-dark" href="img/desktop-darkmode-trace-shortcuts.webp"><img src="img/desktop-darkmode-trace-shortcuts.webp" width="3840" height="1968" loading="lazy"
            alt="Graefik's Trace tab for Traefik routing, with the help dialog listing the keyboard shortcuts and what each middleware chip means"><span class="visually-hidden"> (full size)</span></a>
       <figcaption>Keys and legend</figcaption>
     </figure>
     <div class="devices">
       <figure class="shot">
-        <a class="full-size" href="img/tablet-darkmode.png"><img src="img/tablet-darkmode.png" width="2266" height="1488" loading="lazy"
+        <a class="full-size theme-light" href="img/tablet-lightmode.webp"><img src="img/tablet-lightmode.webp" width="2266" height="1488" loading="lazy"
+             alt="Graefik on a tablet: the graph beside the Lanes tab"><span class="visually-hidden"> (full size)</span></a>
+        <a class="full-size theme-dark" href="img/tablet-darkmode.webp"><img src="img/tablet-darkmode.webp" width="2266" height="1488" loading="lazy"
              alt="Graefik on a tablet: the graph beside the Lanes tab"><span class="visually-hidden"> (full size)</span></a>
         <figcaption>Tablet</figcaption>
       </figure>
       <figure class="shot">
-        <a class="full-size" href="img/mobile-darkmode.png"><img src="img/mobile-darkmode.png" width="786" height="1702" loading="lazy"
+        <a class="full-size theme-light" href="img/mobile-lightmode.webp"><img src="img/mobile-lightmode.webp" width="786" height="1702" loading="lazy"
+             alt="Graefik on a phone: the graph above a details sheet with the Exposure tab"><span class="visually-hidden"> (full size)</span></a>
+        <a class="full-size theme-dark" href="img/mobile-darkmode.webp"><img src="img/mobile-darkmode.webp" width="786" height="1702" loading="lazy"
              alt="Graefik on a phone: the graph above a details sheet with the Exposure tab"><span class="visually-hidden"> (full size)</span></a>
         <figcaption>Phone</figcaption>
       </figure>
