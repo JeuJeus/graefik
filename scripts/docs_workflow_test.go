@@ -10,7 +10,16 @@ import (
 
 func readWorkflow(t *testing.T, fileName string) string {
 	t.Helper()
-	workflow, err := os.ReadFile(filepath.Join("..", ".github", "workflows", fileName))
+	workflows, err := os.OpenRoot(filepath.Join("..", ".github", "workflows"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := workflows.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	workflow, err := workflows.ReadFile(fileName)
 	if err != nil {
 		t.Fatal(err)
 	}
