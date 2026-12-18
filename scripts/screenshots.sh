@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Takes the screenshots of the README and the website (res/img/screenshots/)
 # against the demo routing of e2e/dynamic.yaml in a real Traefik (Docker), as
-# PNG, and makes the WebP versions the website loads from them (cwebp).
+# PNG, makes the WebP versions the website loads from them (cwebp) and the usage
+# GIF of the README (ffmpeg).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,6 +19,7 @@ cleanup() {
 trap cleanup EXIT
 
 command -v cwebp >/dev/null || { echo "cwebp not found: install the webp package" >&2; exit 1; }
+command -v ffmpeg >/dev/null || { echo "ffmpeg not found: install the ffmpeg package" >&2; exit 1; }
 
 "${compose[@]}" up -d --quiet-pull
 traefik_url="http://$("${compose[@]}" port traefik 8080)"
@@ -29,8 +31,18 @@ app_pid=$!
 timeout 30 bash -c "until curl -fs http://$app_address/ >/dev/null; do sleep 0.2; done"
 
 GRAEFIK_SCREENSHOT_APP_URL="http://$app_address" GRAEFIK_SCREENSHOT_DIR="$output_directory" \
-  npx playwright test -c playwright.screenshots.config.ts
+  npx playwright test -c playwright.screenshots.config.ts take.spec.ts
 
 for png in "$output_directory"/*.png; do
   cwebp -quiet -q 90 -m 6 "$png" -o "${png%.png}.webp"
 done
+
+# The usage GIF: one screenshot per step, shown for the time usage.ts says, so the
+# same UI gives the same GIF. One palette for all frames keeps it small and stable.
+frames_directory="$work_directory/usage-frames"
+mkdir -p "$frames_directory"
+GRAEFIK_SCREENSHOT_APP_URL="http://$app_address" GRAEFIK_USAGE_FRAMES_DIR="$frames_directory" \
+  npx playwright test -c playwright.screenshots.config.ts usage.spec.ts
+ffmpeg -v error -y -f concat -safe 0 -i "$frames_directory/usage.txt" \
+  -vf "fps=10,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none" \
+  -loop 0 "$output_directory/usage.gif"

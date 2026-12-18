@@ -113,6 +113,17 @@ func TestScreenshotCheckPassesWhenTheImagesCameAfterTheLastUIChange(t *testing.T
 	}
 }
 
+// The usage GIF shows the UI too, and make screenshots retakes it with the PNGs.
+func TestScreenshotCheckAcceptsARetakenUsageGifAsTheNewImages(t *testing.T) {
+	pr := newPullRequest(t)
+	pr.commit("restyle", uiFile)
+	pr.commit("retake", "res/img/screenshots/usage.gif")
+
+	if passed, output := pr.check(""); !passed {
+		t.Errorf("check failed: %q", output)
+	}
+}
+
 func TestScreenshotCheckPassesWhenOneCommitChangesBoth(t *testing.T) {
 	pr := newPullRequest(t)
 	pr.commit("restyle and retake", uiFile, imageFile)

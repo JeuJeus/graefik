@@ -37,6 +37,8 @@ labels for:
   redirect, rejected), the path to it, and the routers that might take the
   request instead.
 
+![Graefik in use: filtering to the at-risk hosts, selecting a router and a host, tracing a URL, switching tabs and the theme](res/img/screenshots/usage.gif)
+
 Graph and tabs stay in step: select a router, host, finding or trace and its
 part of the graph lights up. Search and filter hosts in the header; press `?`
 for the keyboard shortcuts. A **?** on a service that looks out of place
@@ -156,7 +158,7 @@ changes; it generates the browser files Go embeds.
 
 ```sh
 make demo                     # UI against a real Traefik (Docker): http://127.0.0.1:9000
-make screenshots              # retake res/img/screenshots/ (Docker, cwebp): PNG for the README, WebP for the website
+make screenshots              # retake res/img/screenshots/ (Docker, cwebp, ffmpeg): PNG and usage GIF for the README, WebP for the website
 go test -race ./...           # Go tests
 npm test && npm run lint      # UI type check, tests, lint
 golangci-lint run             # Go lint incl. gosec
@@ -167,8 +169,9 @@ npm run test:website          # the project website (website/) in a browser
 Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
 
 `make screenshots` takes every screenshot against the demo routing of
-`e2e/dynamic.yaml`, in light and dark, and makes the WebP versions the website
-loads. A pull request that changes the UI, that routing or the list of shots
+`e2e/dynamic.yaml`, in light and dark, makes the WebP versions the website
+loads and the usage GIF (one screenshot per step, joined by ffmpeg, so the same
+UI gives the same GIF; it ends on its first frame, so it loops without a jump). A pull request that changes the UI, that routing or the list of shots
 must commit retaken images after its last such change: the
 [screenshots check](.github/workflows/screenshots.yml) fails otherwise, so the
 README and the website never show an older UI than the one they ship with. If
