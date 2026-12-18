@@ -25,3 +25,14 @@ test("the viewports reproduce the README's image sizes at twice the pixel densit
 
   assert.deepEqual(Object.fromEntries(pixelSizes), { desktop: "3840x1968", tablet: "2266x1488", mobile: "786x1702" });
 });
+
+test("each shot shows the tab the README's image shows, the help dialog only on the keys image", () => {
+  const shownBy = (device: string) => shots.filter((shot) => shot.fileName.startsWith(`${device}-darkmode`)).map((shot) => [shot.tab, shot.showsHelp]);
+
+  assert.deepEqual(shownBy("desktop"), [["exposure", false], ["lanes", false], ["trace", true]]);
+  assert.deepEqual([...shownBy("tablet"), ...shownBy("mobile")], [["lanes", false], ["exposure", false]]);
+});
+
+test("a shot's theme is the one its file name says", () => {
+  assert.ok(shots.every((shot) => shot.fileName.includes(`-${shot.theme}mode`)));
+});
