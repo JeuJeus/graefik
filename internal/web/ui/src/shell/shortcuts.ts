@@ -51,6 +51,9 @@ const keyActions: Readonly<Record<Action, KeyAction>> = {
   help: (page) => {
     page.help.showModal();
   },
+  legend: (page) => {
+    page.legendToggle.click();
+  },
   next: (page, state) => {
     stepHost(page, state, 1);
   },

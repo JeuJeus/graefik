@@ -12,6 +12,10 @@ test("a key names its action", () => {
   assert.equal(actionFor({ ...plain, key: "x" }), undefined);
 });
 
+test("l names the legend", () => {
+  assert.equal(actionFor({ ...plain, key: "l" }), "legend");
+});
+
 test("a toggles the at-risk hosts filter; f is no key", () => {
   assert.equal(actionFor({ ...plain, key: "a" }), "atRisk");
   assert.equal(actionFor({ ...plain, key: "f" }), undefined);

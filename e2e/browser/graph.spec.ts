@@ -453,7 +453,7 @@ test("? opens the help with the keys; Escape closes only the help, keys wait whi
   await openWith(page, twoHosts);
   await search(page).fill("app");
   await search(page).blur();
-  const help = page.getByRole("dialog", { name: "Keys and legend" });
+  const help = page.getByRole("dialog", { name: "Keys" });
 
   await page.keyboard.press("?");
 
@@ -468,7 +468,7 @@ test("? opens the help with the keys; Escape closes only the help, keys wait whi
 
 test("the help button opens the help, its Close button closes it", async ({ page }) => {
   await openWith(page, twoHosts);
-  const help = page.getByRole("dialog", { name: "Keys and legend" });
+  const help = page.getByRole("dialog", { name: "Keys" });
 
   await page.getByRole("button", { name: "Keys" }).click();
   await expect(help).toBeVisible();
@@ -1201,6 +1201,76 @@ test("a legend above the graph names the kinds of boxes", async ({ page }) => {
   expect((await boxOf(legend)).y, "above the drawing").toBeLessThan((await boxOf(drawing(page))).y);
 });
 
+const chipMeanings: readonly (readonly [string, string])[] = [
+  ["allow", "IP allow-list"],
+  ["ban", "Ban list"],
+  ["login", "Login (forward or basic auth)"],
+  ["redirect", "Redirect"],
+  ["missing", "Middleware Traefik doesn't have"],
+  ["no login", "No login on this way in"],
+  ["no login", "No login, reachable from the Internet"],
+  ["twice", "Runs twice (entrypoint and router)"],
+];
+
+const chipLocators = (page: Page): readonly Locator[] => chipMeanings.map(([chip]) => page.locator("#legend-chips .chip", { hasText: chip }).first());
+
+test("the Legend button expands the legend in place with every chip and its meaning, and collapses it again", async ({ page }) => {
+  await openWith(page, chain);
+  const legend = page.locator("#legend");
+  const button = legend.getByRole("button", { name: "Legend" });
+  const chips = page.locator("#legend-chips");
+
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(chips).toBeHidden();
+  const drawingTop = (await boxOf(drawing(page))).y;
+  await button.click();
+
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(button).toHaveAttribute("aria-controls", "legend-chips");
+  await Promise.all(chipMeanings.map(([chip, meaning]) => expect(chips.locator("li", { hasText: meaning }).getByText(chip, { exact: true })).toBeVisible()));
+  expect((await boxOf(drawing(page))).y, "the graph moves down, nothing is covered").toBeGreaterThan(drawingTop);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(chips).toBeHidden();
+});
+
+test("l toggles the legend, and the legend is not hidden from assistive technology", async ({ page }) => {
+  await openWith(page, chain);
+  const button = page.locator("#legend").getByRole("button", { name: "Legend" });
+
+  await page.keyboard.press("l");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("l");
+
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#legend[aria-hidden], #legend [aria-hidden=true]")).toHaveCount(0);
+  await expect(page.locator("#legend")).toContainText("Entrypoint");
+});
+
+test("the Keys dialog lists the keys only, with l for the legend", async ({ page }) => {
+  await openWith(page, chain);
+
+  await page.keyboard.press("?");
+
+  const help = page.getByRole("dialog", { name: "Keys" });
+  await expect(help).toContainText("Legend");
+  await expect(help.locator(".chip")).toHaveCount(0);
+  await expect(help.getByRole("heading", { name: "Middleware chips" })).toHaveCount(0);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("the header has no Keys or Legend button; the legend opens from the graph", async ({ page }) => {
+    await openWith(page, chain);
+
+    await expect(page.locator("header #help")).toBeHidden();
+    await page.locator("#legend").getByRole("button", { name: "Legend" }).tap();
+
+    await expect(page.locator("#legend-chips")).toBeVisible();
+  });
+});
+
 // A build without a release version, as the app under test is.
 const identity = "Graefik dev, not affiliated with Traefik Labs";
 const projectLinks = [
@@ -1457,7 +1527,6 @@ const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
   page.locator("#help-title"),
   page.locator("#help-dialog dd").first(),
   page.locator("#help-dialog kbd").first(),
-  page.locator("#help-dialog .chip.role-redirect"),
   page.locator("#help-close"),
 ];
 
@@ -1807,7 +1876,7 @@ test.describe("on a touch tablet", () => {
   });
 });
 
-// On a phone (touch, so the help button reads Legend) the header is three rows:
+// On a phone (touch, so there is no Keys button) the header is three rows:
 // the title with the status, the search, then the switch and the buttons.
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true });
@@ -1885,6 +1954,20 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
       await openWith(page, withSecondaryText);
 
       expect(await illegible(secondaryText(page))).toEqual([]);
+    });
+  });
+});
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`the expanded legend on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, chain);
+      await page.keyboard.press("l");
+
+      expect(await illegible([page.locator("#legend-chips li").first(), ...chipLocators(page)])).toEqual([]);
     });
   });
 });

@@ -21,27 +21,11 @@
     <button id="snapshot-open" type="button" hidden>Snapshot</button>
     <button id="refresh" type="button" aria-keyshortcuts="r">Reload</button>
     <button id="theme" type="button" aria-keyshortcuts="d" aria-label="Theme: system"><span class="wide-only">Theme: </span><span id="theme-name">system</span></button>
-    <button id="help" type="button" aria-keyshortcuts="?"><span class="keys-only"><kbd>?</kbd><span class="keys-word"> Keys</span></span><span class="touch-only">Legend</span></button>
+    <button id="help" class="keys-only" type="button" aria-keyshortcuts="?"><kbd>?</kbd><span class="keys-word"> Keys</span></button>
   </header>
   <dialog id="help-dialog" aria-labelledby="help-title">
-    <h2 id="help-title">Keys and legend</h2>
-    <section class="keys-only">
-      <h3>Keyboard</h3>
-      <dl id="help-keys"></dl>
-    </section>
-    <section>
-      <h3>Middleware chips</h3>
-      <ul class="chip-legend">
-        <li><span class="chip role-allow">allow</span> IP allow-list</li>
-        <li><span class="chip role-ban">ban</span> Ban list</li>
-        <li><span class="chip role-login">login</span> Login (forward or basic auth)</li>
-        <li><span class="chip role-redirect">redirect</span> Redirect</li>
-        <li><span class="chip role-missing">missing</span> Middleware Traefik doesn't have</li>
-        <li><span class="chip gap">no login</span> No login on this way in</li>
-        <li><span class="chip gap gap-danger">no login</span> No login, reachable from the Internet</li>
-        <li><span class="chip twice">twice</span> Runs twice (entrypoint and router)</li>
-      </ul>
-    </section>
+    <h2 id="help-title">Keys</h2>
+    <dl id="help-keys"></dl>
     <button id="help-close" type="button">Close</button>
   </dialog>
   <dialog id="snapshot-dialog" aria-labelledby="snapshot-title">
@@ -59,11 +43,22 @@
   </dialog>
   <div id="layout">
     <main id="graph">
-      <div id="legend" aria-hidden="true">
+      <div id="legend">
         <span><i class="swatch entrypoint"></i>Entrypoint</span>
         <span><i class="swatch router"></i>Router with its middleware gates</span>
         <span><i class="swatch service"></i>Service</span>
         <span><i class="swatch service placeholder"></i>Placeholder: never receives requests</span>
+        <button id="legend-toggle" type="button" aria-expanded="false" aria-controls="legend-chips" aria-keyshortcuts="l">Legend</button>
+        <ul id="legend-chips" class="chip-legend" hidden>
+          <li><span class="chip role-allow">allow</span> IP allow-list</li>
+          <li><span class="chip role-ban">ban</span> Ban list</li>
+          <li><span class="chip role-login">login</span> Login (forward or basic auth)</li>
+          <li><span class="chip role-redirect">redirect</span> Redirect</li>
+          <li><span class="chip role-missing">missing</span> Middleware Traefik doesn't have</li>
+          <li><span class="chip gap">no login</span> No login on this way in</li>
+          <li><span class="chip gap gap-danger">no login</span> No login, reachable from the Internet</li>
+          <li><span class="chip twice">twice</span> Runs twice (entrypoint and router)</li>
+        </ul>
       </div>
       <svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Routing graph">
         <defs>

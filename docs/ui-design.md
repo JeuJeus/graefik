@@ -41,7 +41,12 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   (a phone held upright) it is three: the search takes a row of its own, and
   the switch and the buttons the third. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
-- A legend above the graph names the kinds of boxes.
+- A legend above the graph names the kinds of boxes. Its Legend button
+  unfolds the strip in place, pushing the graph down, to list every
+  middleware chip with its meaning, and folds it again; `l` does the same.
+  The button exposes `aria-expanded` and `aria-controls`, and the legend is
+  read by screen readers. It works with mouse, keyboard and touch; whether it
+  is open is not remembered across reloads.
 - A quiet footer below the graph and the panel: on the left the name with
   the running version, "not affiliated with Traefik Labs"; on the right
   **Source (AGPL-3.0-or-later)** and **Report an issue**. A release version links
@@ -309,11 +314,11 @@ a keyboard and mouse.
   fits the graph again, unless the user has panned, zoomed or focused since
   the last fit.
 - `Esc` clears the search and the selection and leaves the field typed in.
-- `?` opens the help, a native dialog in the page's palette with the
-  keys and a legend of the middleware chips; while it is open the
-  shortcuts wait, and `Esc` closes
-  only the dialog. A header button opens it too: "? Keys", or "Legend" on
-  a touch screen, where the keys are left out.
+- `?` opens "Keys", a native dialog in the page's palette that lists the
+  keyboard shortcuts only (the chips are explained by the legend); while it
+  is open the shortcuts wait, and `Esc` closes only the dialog. A header
+  button, "? Keys", opens it too; on a touch screen there is no keyboard, so
+  the header shows no such button.
 - `3` opens Trace without focusing its URL field (`/` does that there),
   and Enter is not a global key: `j` and `k` focus the card's name, where
   Enter works as on any button.

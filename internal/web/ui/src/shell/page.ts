@@ -12,6 +12,8 @@ export type Page = {
   readonly help: HTMLDialogElement;
   readonly helpKeys: HTMLElement;
   readonly helpClose: HTMLButtonElement;
+  readonly legendToggle: HTMLButtonElement;
+  readonly legendChips: HTMLElement;
   readonly snapshotOpen: HTMLButtonElement;
   readonly snapshot: HTMLDialogElement;
   readonly snapshotText: HTMLTextAreaElement;
@@ -94,6 +96,8 @@ const findHelp = (document: Document) => ({
 });
 
 const findSnapshot = (document: Document) => ({
+  legendToggle: document.querySelector<HTMLButtonElement>("#legend-toggle"),
+  legendChips: document.querySelector<HTMLElement>("#legend-chips"),
   snapshotOpen: document.querySelector<HTMLButtonElement>("#snapshot-open"),
   snapshot: document.querySelector<HTMLDialogElement>("#snapshot-dialog"),
   snapshotText: document.querySelector<HTMLTextAreaElement>("#snapshot-text"),

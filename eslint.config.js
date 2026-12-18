@@ -14,7 +14,7 @@ const coverageShell = "scripts/coverage/typescript.ts"; // the one that reads an
 // DOM and network access live only in these shell modules; keys, tabs and
 // theme next to them are pure and keep every rule.
 const shell = [
-  ...["app", "dom", "drawing", "exposure-pane", "footer", "help-tooltip", "header", "lanes-pane", "snapshot-pane", "source"],
+  ...["app", "dom", "drawing", "exposure-pane", "footer", "help-tooltip", "header", "lanes-pane", "legend", "snapshot-pane", "source"],
   ...["page", "panes", "shortcuts", "state", "trace-pane", "view"],
 ].map((module) => `internal/web/ui/src/shell/${module}.ts`);
 const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
