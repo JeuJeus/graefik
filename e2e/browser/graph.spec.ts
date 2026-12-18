@@ -1261,6 +1261,17 @@ test("the Keys dialog lists the keys only, with l for the legend", async ({ page
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });
 
+  test("an expanded legend on a 320px phone scrolls within the graph's area and leaves the graph a part of it", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await openWith(page, chain);
+
+    await page.locator("#legend-toggle").tap();
+
+    const [legend, graph] = await Promise.all([boxOf(page.locator("#legend")), boxOf(page.locator("#graph"))]);
+    expect(legend.height, "at most 60% of the graph's area").toBeLessThanOrEqual(graph.height * 0.6 + 1);
+    expect((await boxOf(drawing(page))).height, "the graph keeps room").toBeGreaterThan(graph.height * 0.3);
+  });
+
   test("the header has no Keys or Legend button; the legend opens from the graph", async ({ page }) => {
     await openWith(page, chain);
 

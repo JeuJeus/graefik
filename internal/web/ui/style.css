@@ -866,6 +866,9 @@ body > footer {
   padding: 8px 16px;
   font-size: 12.5px;
   color: var(--muted);
+  box-sizing: border-box;
+  max-height: 60%; /* an unfolded legend scrolls instead of pushing the graph out on a small screen */
+  overflow-y: auto;
 }
 
 #legend > span {
@@ -883,6 +886,7 @@ body > footer {
 #legend-chips {
   flex-basis: 100%;
   margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
 }
 
 #legend-chips[hidden] {
