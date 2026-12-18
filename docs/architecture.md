@@ -409,8 +409,12 @@ link preview image and favicon, so git holds each image once. The page carries
 each screenshot in light and dark and CSS shows the one matching the theme.
 `scripts/screenshots.sh` takes them against the demo routing in Docker
 (`scripts/screenshots/shots.ts` lists views, viewports and themes) and converts
-the PNGs with `cwebp`; the `screenshots` workflow runs it for a pull request
-that changes the UI or the demo routing and commits the result to its branch.
+the PNGs with `cwebp`. The `screenshots` workflow (`scripts/check-pr-screenshots.sh`,
+a required check) fails a pull request whose last change to the UI, the demo
+routing or the shot list is newer than its last change to
+`res/img/screenshots/`, unless its description ticks "no visual change". It
+reads git history only; it does not compare pixels, because fonts differ between
+machines.
 
 The README stays the source of truth; `website/page_test.go` checks the
 site's quick start, description and `llms.txt` against it.
