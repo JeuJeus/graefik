@@ -531,7 +531,8 @@ func TestDevicesRowGrowsByTheScreenshotsProportions(t *testing.T) {
 		t.Fatal("the start page has no devices row")
 	}
 
-	sizes := lo.Map(imageSizePattern.FindAllStringSubmatch(devices[1], -1), func(match []string, _ int) string { return match[1] + "/" + match[2] })
+	// Each screenshot appears once per theme, in the same size.
+	sizes := lo.Uniq(lo.Map(imageSizePattern.FindAllStringSubmatch(devices[1], -1), func(match []string, _ int) string { return match[1] + "/" + match[2] }))
 	ratios := lo.Map(flexRatioPattern.FindAllStringSubmatch(string(style), -1), func(match []string, _ int) string { return match[1] + "/" + match[2] })
 
 	if len(sizes) != 2 || !slices.Equal(sizes, ratios) {
@@ -575,5 +576,32 @@ func TestStartPageAndLlmsTxtSayHowGraefikIsBuilt(t *testing.T) {
 		if !strings.Contains(strings.Join(strings.Fields(html.UnescapeString(page)), " "), "assistance of AI") {
 			t.Errorf("%s does not say that AI assistance is used", name)
 		}
+	}
+}
+
+var screenshotVariantPattern = regexp.MustCompile(`<img src="img/([a-z-]+)-(light|dark)mode(-[a-z-]+)?\.webp"`)
+
+// The theme toggle switches the screenshots too: the page carries each one in
+// both themes, as the WebP files make-screenshots writes, not the heavier PNGs
+// of the README.
+func TestEveryScreenshotIsInLightAndDarkAsWebP(t *testing.T) {
+	page := sitePages(t)["index.html"]
+
+	themesByView := map[string][]string{}
+	for _, match := range screenshotVariantPattern.FindAllStringSubmatch(page, -1) {
+		view := match[1] + match[3]
+		themesByView[view] = append(themesByView[view], match[2])
+	}
+
+	if len(themesByView) != 5 {
+		t.Errorf("screenshots by view: %v, want the five views", themesByView)
+	}
+	for view, themes := range themesByView {
+		if !slices.Equal(slices.Sorted(slices.Values(themes)), []string{"dark", "light"}) {
+			t.Errorf("%s is shown in %v, want light and dark", view, themes)
+		}
+	}
+	if strings.Contains(page, `img/desktop-darkmode-exposure.png`) {
+		t.Error("the page still loads a PNG screenshot")
 	}
 }
