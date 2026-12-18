@@ -16,5 +16,5 @@ test: ui
 demo: ui ## run against a real Traefik (Docker) at http://127.0.0.1:9000
 	scripts/demo.sh
 
-screenshots: ui ## retake the README and website screenshots (res/img/screenshots/; Docker, cwebp)
+screenshots: ui ## retake the README and website screenshots (res/img/screenshots/; Docker, cwebp, ffmpeg)
 	scripts/screenshots.sh

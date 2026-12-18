@@ -281,7 +281,7 @@ internal/traefik/            adapter: read-only Traefik API client
 internal/traefik/wire/       pure: the Traefik API's JSON (field allowlists, conversion to the graph model), no net/http
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
-scripts/screenshots/         the list of screenshots (pure, tested) and the Playwright run that takes them; `make screenshots` / `scripts/screenshots.sh`
+scripts/screenshots/         the list of screenshots (pure, tested) and the Playwright runs that take them and the steps of the usage GIF; `make screenshots` / `scripts/screenshots.sh`
 website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages; with the live demo built from the UI and the Wasm module (docs/wasm-demo.md)
 ```
 
@@ -409,11 +409,16 @@ link preview image and favicon, so git holds each image once. The page carries
 each screenshot in light and dark and CSS shows the one matching the theme.
 `scripts/screenshots.sh` takes them against the demo routing in Docker
 (`scripts/screenshots/shots.ts` lists views, viewports and themes) and converts
-the PNGs with `cwebp`. The `screenshots` workflow (`scripts/check-pr-screenshots.sh`,
-a required check) fails a pull request whose last change to the UI, the demo
-routing or the shot list is newer than its last change to
-`res/img/screenshots/`, unless its description ticks "no visual change". It
-reads git history only; it does not compare pixels, because fonts differ between
+the PNGs with `cwebp`. The README's `usage.gif` comes from one screenshot per
+step of `scripts/screenshots/usage.ts` (at-risk filter, router, host card,
+trace, tabs, theme), shown for the times listed there and cross-faded into each
+other by `ffmpeg`; the last step returns to the first view, which the run
+checks byte for byte, so the GIF loops without a jump. It sits in
+`res/img/screenshots/`, so the check below covers it too. The `screenshots`
+workflow (`scripts/check-pr-screenshots.sh`, a required check) fails a pull
+request whose last change to the UI, the demo routing or the shot list is newer
+than its last change to `res/img/screenshots/` (the GIF included), unless its
+description ticks "no visual change". It reads git history only; it does not compare pixels, because fonts differ between
 machines.
 
 The README stays the source of truth; `website/page_test.go` checks the
