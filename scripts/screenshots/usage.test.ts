@@ -9,10 +9,10 @@ test("the GIF lasts about 10 to 15 seconds", () => {
   assert.ok(totalSeconds >= 10 && totalSeconds <= 15, `lasts ${String(totalSeconds)} s`);
 });
 
-test("it tours the at-risk filter, a router, a host card, a trace, the tabs and the dark theme, in this order", () => {
+test("it tours the at-risk filter, a router, a host card, a trace, the tabs and the light theme, in this order", () => {
   assert.deepEqual(
     usageFrames.map((frame) => frame.step),
-    ["overview", "at-risk-only", "router-selected", "host-card", "trace-result", "lanes-tab", "dark-theme", "overview-again"],
+    ["overview", "at-risk-only", "router-selected", "host-card", "trace-result", "lanes-tab", "light-theme", "overview-again"],
   );
 });
 

@@ -1,4 +1,4 @@
-export type UsageStep = "overview" | "at-risk-only" | "router-selected" | "host-card" | "trace-result" | "lanes-tab" | "dark-theme" | "overview-again";
+export type UsageStep = "overview" | "at-risk-only" | "router-selected" | "host-card" | "trace-result" | "lanes-tab" | "light-theme" | "overview-again";
 
 export type UsageFrame = { readonly step: UsageStep; readonly fileName: string; readonly seconds: number };
 
@@ -11,7 +11,7 @@ const steps: readonly (readonly [UsageStep, number])[] = [
   ["host-card", 1.5],
   ["trace-result", 2],
   ["lanes-tab", 1.5],
-  ["dark-theme", 1.5],
+  ["light-theme", 1.5],
   ["overview-again", 1],
 ];
 

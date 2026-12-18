@@ -18,7 +18,7 @@ const inSequence = (count: number, action: () => Promise<void>): Promise<void> =
 const toggleTheme = (page: Page, times: number): Promise<void> => inSequence(times, () => page.locator("#theme").click());
 
 const backToOverview = async (page: Page): Promise<void> => {
-  await toggleTheme(page, 2);
+  await toggleTheme(page, 1);
   await page.getByRole("tab", { name: "Exposure" }).click();
   await page.keyboard.press("Escape");
   await page.locator("#refresh").click();
@@ -50,8 +50,9 @@ const stepActions: Readonly<Record<UsageStep, (page: Page) => Promise<void>>> = 
   "lanes-tab": async (page) => {
     await page.getByRole("tab", { name: "Lanes" }).click();
   },
-  "dark-theme": async (page) => {
-    await toggleTheme(page, 1);
+  "light-theme": async (page) => {
+    // The theme cycles system, light, dark: from dark, light is two presses on.
+    await toggleTheme(page, 2);
   },
   "overview-again": backToOverview,
 };
@@ -69,7 +70,7 @@ test("the usage frames", async ({ browser }) => {
   const context = await browser.newContext({ viewport: usageViewport, deviceScaleFactor: 1, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.addInitScript(() => {
-    localStorage.setItem("graefik-theme", "light");
+    localStorage.setItem("graefik-theme", "dark");
   });
   await openApp(page, "/");
   await expect(page.locator("#refresh")).toBeEnabled();
