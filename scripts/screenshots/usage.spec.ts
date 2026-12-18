@@ -18,9 +18,8 @@ const inSequence = (count: number, action: () => Promise<void>): Promise<void> =
 
 const toggleTheme = (page: Page, times: number): Promise<void> => inSequence(times, () => page.locator("#theme").click());
 
-const backToOverview = async (page: Page): Promise<void> => {
-  await toggleTheme(page, 1);
-  await page.getByRole("tab", { name: "Exposure" }).click();
+// Clearing the selection also reloads: the graph is panned to the selected route and the lists scrolled to it.
+const clearSelection = async (page: Page): Promise<void> => {
   await page.keyboard.press("Escape");
   await page.locator("#refresh").click();
   await expect(page.locator("#refresh")).toBeEnabled();
@@ -55,7 +54,13 @@ const stepActions: Readonly<Record<UsageStep, (page: Page) => Promise<void>>> = 
     // The theme cycles system, light, dark: from dark, light is two presses on.
     await toggleTheme(page, 2);
   },
-  "overview-again": backToOverview,
+  "selection-cleared": clearSelection,
+  "exposure-tab": async (page) => {
+    await page.getByRole("tab", { name: "Exposure" }).click();
+  },
+  "overview-again": async (page) => {
+    await toggleTheme(page, 1);
+  },
 };
 
 // Nothing may hover or keep focus, or the frames would differ by a focus ring.

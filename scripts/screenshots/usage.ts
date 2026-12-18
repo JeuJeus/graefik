@@ -1,4 +1,4 @@
-export type UsageStep = "overview" | "at-risk-only" | "router-selected" | "host-card" | "trace-result" | "lanes-tab" | "light-theme" | "overview-again";
+export type UsageStep = "overview" | "at-risk-only" | "router-selected" | "host-card" | "trace-result" | "lanes-tab" | "selection-cleared" | "exposure-tab" | "light-theme" | "overview-again";
 
 export type UsageFrame = { readonly step: UsageStep; readonly fileName: string; readonly seconds: number };
 
@@ -6,11 +6,13 @@ export const usageViewport = { width: 1280, height: 720 } as const;
 
 const steps: readonly (readonly [UsageStep, number])[] = [
   ["overview", 1.5],
-  ["at-risk-only", 2],
-  ["router-selected", 1.5],
-  ["host-card", 1.5],
+  ["at-risk-only", 1.8],
+  ["router-selected", 1.3],
+  ["host-card", 1.3],
   ["trace-result", 2],
-  ["lanes-tab", 1.5],
+  ["lanes-tab", 1.3],
+  ["selection-cleared", 1],
+  ["exposure-tab", 1],
   ["light-theme", 1.5],
   ["overview-again", 1],
 ];
