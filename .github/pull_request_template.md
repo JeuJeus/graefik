@@ -13,6 +13,10 @@ Closes #<!-- issue number -->
 - [ ] Simplification, code and security review of the diff
 - Rejected findings: <!-- one line each, or "none" -->
 
+## Screenshots
+<!-- When the UI or the demo routing changed, retake them with `make screenshots` and commit them after the last such change. Tick only if nothing looks different. -->
+- [ ] no visual change
+
 ## Docs
 <!-- Tick exactly one: the docs check fails otherwise. -->
 - [ ] updated: README, website (including `llms.txt`), `docs/architecture.md`, `docs/threat-model.md` as needed
