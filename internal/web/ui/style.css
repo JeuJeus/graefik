@@ -223,16 +223,16 @@ kbd {
   display: block;
 }
 
-header button {
+/* :where keeps the specificity at zero, so .touch-only and .keys-only still decide who is shown. */
+:where(header button) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: calc(1lh + 10px); /* an icon alone is as tall as a button with text, as the switch */
 }
 
-/* The flex display above must not show what is hidden or for the other input kind. */
-header button[hidden],
-header .touch-only {
+/* The flex display above must not show what is hidden. */
+header button[hidden] {
   display: none;
 }
 
@@ -338,10 +338,8 @@ header .touch-only {
 
 @media (hover: none) {
   .keys-only,
-  header .keys-only,
   #graph-bar { display: none; }
-  .touch-only { display: inline-block; }
-  header .touch-only { display: inline-flex; }
+  .touch-only { display: inline-flex; }
 }
 
 /* The dialogs in the palette; their Close buttons look like the header's. */
