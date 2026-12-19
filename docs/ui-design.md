@@ -316,7 +316,7 @@ a keyboard and mouse.
 - `Esc` clears the search and the selection and leaves the field typed in.
 - `?` opens "Keys", a native dialog in the page's palette that lists the
   keyboard shortcuts only (the chips are explained by the legend); while it
-  is open the shortcuts wait, and `Esc` or a click outside closes only the dialog. Both dialogs are as wide as the legend needs and keep 1.5rem to the screen's sides. A header
+  is open the shortcuts wait, and `Esc` or a click outside closes only the dialog. The keys are as far apart as the legend's items. Both dialogs are as wide as the legend needs and keep 1.5rem to the screen's sides. A header
   button, "? Keys", opens it too; on a touch screen there is no keyboard, so
   the header shows no such button.
 - `3` opens Trace without focusing its URL field (`/` does that there),

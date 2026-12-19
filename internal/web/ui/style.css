@@ -295,7 +295,7 @@ kbd {
 #help-dialog dl {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 4px 12px;
+  gap: 6px 12px;
 }
 
 #help-dialog dt {

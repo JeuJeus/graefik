@@ -1327,6 +1327,15 @@ dialogOpeners.forEach(([name, key]) => {
   });
 });
 
+test("the keys in the Keys dialog have 6px between their rows, as the legend's", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("?");
+
+  const rows = await page.getByRole("dialog", { name: "Keys" }).locator("dt").evaluateAll((all) => all.map((key) => key.getBoundingClientRect()));
+  const gaps = rows.slice(1).map((row, i) => Math.round(row.top - (rows[i]?.bottom ?? 0)));
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(6);
+});
+
 test("the Keys dialog is as wide as the legend and right-aligns its keys before one text column", async ({ page }) => {
   await openWith(page, chain);
   await page.keyboard.press("?");
