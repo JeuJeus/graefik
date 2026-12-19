@@ -1222,6 +1222,25 @@ const chipMeanings: readonly (readonly [string, string])[] = [
 
 const chipLocators = (page: Page): readonly Locator[] => chipMeanings.map(([chip]) => page.locator("#legend-dialog .chip", { hasText: chip }).first());
 
+test("the legend's texts start at one position, right-aligned markers before them", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("l");
+
+  const items = legendDialog(page).locator("li");
+  const textStarts = await items.evaluateAll((all) =>
+    all.map((item) => {
+      const range = document.createRange();
+      range.setStart(item.lastChild ?? item, 0);
+      range.selectNodeContents(item.lastChild ?? item);
+      return Math.round(range.getBoundingClientRect().left);
+    }),
+  );
+  const markerEnds = await items.evaluateAll((all) => all.map((item) => Math.round((item.firstElementChild?.getBoundingClientRect().right ?? 0))));
+
+  expect(new Set(textStarts).size, "one start for all texts").toBe(1);
+  expect(new Set(markerEnds).size, "markers end at one edge").toBe(1);
+});
+
 test("l opens the legend; keys wait while it is open, Escape and Close close it", async ({ page }) => {
   await openWith(page, twoHosts);
   await search(page).fill("app");

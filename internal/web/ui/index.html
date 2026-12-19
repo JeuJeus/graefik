@@ -30,23 +30,25 @@
   </dialog>
   <dialog id="legend-dialog" aria-labelledby="legend-title">
     <h2 id="legend-title">Legend</h2>
-    <ul class="chip-legend">
-      <li><i class="swatch entrypoint"></i>Entrypoint</li>
-      <li><i class="swatch router"></i>Router with its middleware gates</li>
-      <li><i class="swatch service"></i>Service</li>
-      <li><i class="swatch service placeholder"></i>Placeholder: never receives requests</li>
-    </ul>
-    <hr>
-    <ul class="chip-legend">
-      <li><span class="chip role-allow">allow</span> IP allow-list</li>
-      <li><span class="chip role-ban">ban</span> Ban list</li>
-      <li><span class="chip role-login">login</span> Login (forward or basic auth)</li>
-      <li><span class="chip role-redirect">redirect</span> Redirect</li>
-      <li><span class="chip role-missing">missing</span> Middleware Traefik doesn't have</li>
-      <li><span class="chip gap">no login</span> No login on this way in</li>
-      <li><span class="chip gap gap-danger">no login</span> No login, reachable from the Internet</li>
-      <li><span class="chip twice">twice</span> Runs twice (entrypoint and router)</li>
-    </ul>
+    <div class="legend-grid">
+      <ul class="chip-legend">
+        <li><i class="swatch entrypoint"></i>Entrypoint</li>
+        <li><i class="swatch router"></i>Router with its middleware gates</li>
+        <li><i class="swatch service"></i>Service</li>
+        <li><i class="swatch service placeholder"></i>Placeholder: never receives requests</li>
+      </ul>
+      <hr>
+      <ul class="chip-legend">
+        <li><span class="chip role-allow">allow</span> IP allow-list</li>
+        <li><span class="chip role-ban">ban</span> Ban list</li>
+        <li><span class="chip role-login">login</span> Login (forward or basic auth)</li>
+        <li><span class="chip role-redirect">redirect</span> Redirect</li>
+        <li><span class="chip role-missing">missing</span> Middleware Traefik doesn't have</li>
+        <li><span class="chip gap">no login</span> No login on this way in</li>
+        <li><span class="chip gap gap-danger">no login</span> No login, reachable from the Internet</li>
+        <li><span class="chip twice">twice</span> Runs twice (entrypoint and router)</li>
+      </ul>
+    </div>
     <button id="legend-close" type="button">Close</button>
   </dialog>
   <dialog id="snapshot-dialog" aria-labelledby="snapshot-title">
