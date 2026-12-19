@@ -54,8 +54,8 @@ header h1::before {
   background: url("favicon.svg") center / contain no-repeat;
 }
 
-/* The status takes the room the controls leave and wraps within it, in as
-   many lines as its text needs, so the controls stay on the title's line
+/* The status takes the room its column leaves and wraps within it, in as
+   many lines as its text needs, so the other zones keep their row
    whichever font the system has. */
 #status {
   flex: 1 1 0;
@@ -78,8 +78,6 @@ header h1::before {
 
 .search {
   flex: 1 1 8rem;
-  width: 14rem;
-  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -253,7 +251,7 @@ header button[hidden] {
 }
 
 /* Tablets and phones: the buttons a little closer and shortened to what they
-   do (the theme's name alone), so the title, status, search and buttons
+   do (the theme's name alone), so the three zones
    still fit one row from 900px; the search starts small. 1100px is
    about where the full labels stop fitting beside the status. */
 @media (pointer: coarse), (max-width: 1100px) {
@@ -286,7 +284,6 @@ header button[hidden] {
 
   .search {
     flex-basis: 5rem;
-    width: 9rem;
   }
 }
 
@@ -328,8 +325,6 @@ header button[hidden] {
 
   .search {
     flex-basis: 3rem;
-    width: auto;
-    max-width: none;
   }
 
   .actions {
