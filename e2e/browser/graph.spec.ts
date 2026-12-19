@@ -1230,6 +1230,7 @@ const chipMeanings: readonly (readonly [string, string])[] = [
   ["no login", "No login on this way in"],
   ["no login", "No login, reachable from the Internet"],
   ["twice", "Runs twice (entrypoint and router)"],
+  ["ep", "Set on the entrypoint: applies to every router on it"],
 ];
 
 const chipLocators = (page: Page): readonly Locator[] => chipMeanings.map(([chip]) => page.locator("#legend-dialog .chip", { hasText: chip }).first());

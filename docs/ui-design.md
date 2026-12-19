@@ -160,7 +160,7 @@ entrypoint. A row whose entrypoint redirects every request before the
 router is tried shows a "redirected" chip in the redirect colour (unless a
 redirect middleware of its own already shows), on the graph and its host
 card: it serves nothing there. A middleware the entrypoint already runs is
-marked as running twice. A middleware of the role "other" is a solid chip; dashes are
+marked as running twice. A middleware set on the entrypoint carries an `ep` badge, which the legend explains. A middleware of the role "other" is a solid chip; dashes are
 kept for what is absent, disabled or unused. The entrypoint's own middlewares stay on the entrypoint box, so rows
 stay short.
 
