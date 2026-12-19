@@ -79,3 +79,19 @@ test("the Legend button over the graph has the icon too, and keeps its label", a
   assert.match(await pageText, /<button class="legend-open" type="button" aria-keyshortcuts="l">\s*<span class="icon icon-legend" aria-hidden="true"><\/span>Legend<\/button>/);
   assert.match(await stylesheetText, /#graph-bar \.legend-open\s*\{[^}]*display:\s*inline-flex/);
 });
+
+test("an icon-only button says what it does on hover: its title is its accessible name", async () => {
+  const markup = await pageText;
+
+  await Promise.all(buttonIds.map(async (id) => {
+    const button = await buttonMarkup(id);
+    const name = /aria-label="([^"]+)"/.exec(button)?.[1];
+
+    assert.ok(button.includes(`title="${name ?? "?"}"`), id);
+  }));
+  assert.match(markup, /<button class="legend-open touch-only"[^>]*title="Legend"/);
+});
+
+test("the Legend icon has filled swatches, so it differs from the outlined Keys icon", async () => {
+  assert.match(await readFile(new URL("legend.svg", iconsDirectory), "utf8"), /<rect [^>]*fill="#000"/);
+});

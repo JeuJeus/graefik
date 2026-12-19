@@ -1714,6 +1714,15 @@ const chooseTheme = async (page: Page, label: string): Promise<boolean> => {
   return isDark(page);
 };
 
+// Where the label is hidden, the hover shows what the button does and which theme it is on.
+test("the theme button's title follows the theme", async ({ page }) => {
+  await openLoaded(page);
+
+  await chooseTheme(page, "Theme: light");
+
+  await expect(themeButton(page)).toHaveAttribute("title", "Theme: light");
+});
+
 const boxesOf = (elements: Locator): Promise<readonly string[]> =>
   elements.evaluateAll((all) =>
     all.map((element) => {
