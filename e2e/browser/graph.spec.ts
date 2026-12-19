@@ -1698,6 +1698,67 @@ test("the header reads title, status, search with its key, At-risk hosts only, R
   await expect(page.getByRole("button", { name: "Reload" })).toHaveAttribute("aria-keyshortcuts", "r");
 });
 
+const setStatus = (page: Page, text: string): Promise<void> =>
+  page.locator("#status").evaluate((status, content) => {
+    status.replaceChildren(content);
+  }, text);
+
+// The three zones: identity (logo, title, status), search with the filter, actions.
+const zonesOf = async (page: Page): Promise<{ identity: Box; search: Box; actions: Box }> => ({
+  identity: await boxOf(page.locator("header > .identity")),
+  search: await boxOf(page.locator("header > .filters")),
+  actions: await boxOf(page.locator("header > .actions")),
+});
+
+test("on a desktop the search stays centred in the header whatever the status says", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 700 });
+  await openLoaded(page);
+  const header = await boxOf(page.locator("header"));
+  const centreOf = (box: Box): number => box.x + box.width / 2;
+  const searchCentres = await Promise.all(
+    ["Short", "A much longer status that tells how many hosts the Internet reaches, and how many of them have no login at all."].map(async (text) => {
+      await setStatus(page, text);
+      return centreOf((await zonesOf(page)).search);
+    }),
+  );
+
+  searchCentres.forEach((searchCentre) => {
+    expect(Math.abs(searchCentre - centreOf(header))).toBeLessThanOrEqual(2);
+  });
+});
+
+[390, 700, 1400].forEach((width) => {
+  test(`at ${String(width)}px the zones follow identity, search, actions without overlapping`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openLoaded(page);
+    await setStatus(page, "12 hosts reachable from the internet, 3 without a login; 4 of unknown reach. 20 findings.");
+
+    const { identity, search, actions } = await zonesOf(page);
+    const header = await boxOf(page.locator("header"));
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no overflow").toBe(true);
+    [identity, search, actions].forEach((zone) => {
+      expect(zone.x).toBeGreaterThanOrEqual(header.x);
+      expect(zone.x + zone.width).toBeLessThanOrEqual(header.x + header.width + 1);
+    });
+    const placeAt = (box: Box): number => box.y * 10000 + box.x;
+    expect(placeAt(identity)).toBeLessThan(placeAt(search));
+    expect(placeAt(search)).toBeLessThan(placeAt(actions));
+    await expect(page.locator("header > :visible")).toHaveCount(3);
+  });
+});
+
+test("the keyboard reaches the header in its visual order", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 700 });
+  await openLoaded(page);
+
+  await page.locator("header .search input").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "At-risk hosts only" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Reload" })).toBeFocused();
+});
+
 const themeButton = (page: Page): Locator => page.getByRole("button", { name: /^Theme: / });
 
 // Dark when the page's ground is closer to black than to white.
@@ -1878,7 +1939,7 @@ test("on a phone the header's buttons share one line, the theme button naming on
 
   await expect(themeButton(page)).toHaveAccessibleName("Theme: system");
   expect(await themeButton(page).innerText()).toBe("System");
-  expect(new Set(await topsOf(page.locator("header > button:visible"))).size, "button lines").toBe(1);
+  expect(new Set(await topsOf(page.locator(".actions > button:visible"))).size, "button lines").toBe(1);
 });
 
 // The rows the elements are laid out in: boxes that overlap vertically share one
@@ -1896,9 +1957,9 @@ const rowsOf = (elements: Locator): Promise<number> =>
 const hasNothingRunningOff = (element: Locator): Promise<boolean> =>
   element.evaluate((node) => node.scrollWidth <= node.clientWidth);
 
-// From a tablet up the header is one bar: title, status, search and buttons
+// From 900px up the header is one bar: title, status, search and buttons
 // side by side, no label broken, the status within three lines.
-[768, 900, 1024, 1100, 1400].forEach((width) => {
+[900, 1024, 1100, 1400].forEach((width) => {
   test(`at ${String(width)}px the header is one row without breaking a label`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
@@ -1934,30 +1995,29 @@ const expectHeaderRows = async (page: Page, rows: number): Promise<void> => {
   expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
 };
 
-test("with a long status the header is still one row from a tablet up, its search readable and the red part whole", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 800 });
+test("with a long status the header is still one row from 900px up, its search readable and the red part whole", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
 
   await expectHeaderRows(page, 1);
   expect((await page.locator(".search").boundingBox())?.width ?? 0, "search width").toBeGreaterThanOrEqual(110);
   expect(await linesOf(page.locator("#status strong")), "lines of the red part").toBe(1);
 });
 
-test("with a long status the header is still two rows below a tablet", async ({ page }) => {
+test("with a long status the header is still three rows (the zones) below 900px", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 800 });
 
-  await expectHeaderRows(page, 2);
+  await expectHeaderRows(page, 3);
 });
 
-// Below a tablet the header is the phone's two rows, with a mouse too: the
-// title with the status, then the search and all buttons on one line, none
-// left alone on a row of its own.
-[641, 700, 767].forEach((width) => {
-  test(`at ${String(width)}px the header is two rows with the buttons on one line`, async ({ page }) => {
+// Below 900px the header is three rows, with a mouse too: the identity, the
+// search with its switch, then all buttons on one line.
+[641, 700, 767, 768, 899].forEach((width) => {
+  test(`at ${String(width)}px the header is three rows with the buttons on one line`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
 
-    expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(2);
-    expect(new Set(await topsOf(page.locator("header > button:visible"))).size, "button lines").toBe(1);
+    expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(3);
+    expect(new Set(await topsOf(page.locator(".actions > button:visible"))).size, "button lines").toBe(1);
   });
 });
 
@@ -1965,7 +2025,7 @@ test("with a long status the header is still two rows below a tablet", async ({ 
 test.describe("on a touch tablet", () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  [768, 1024].forEach((width) => {
+  [900, 1024].forEach((width) => {
     test(`at ${String(width)}px the header is one row`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await openLoaded(page);
@@ -1977,7 +2037,7 @@ test.describe("on a touch tablet", () => {
 });
 
 // On a phone (touch, so there is no Keys button) the header is three rows:
-// the title with the status, the search with the switch, then the buttons.
+// the identity, the search with the switch, then the buttons.
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true });
 
@@ -1987,8 +2047,8 @@ test.describe("on a phone", () => {
       await openLoaded(page);
 
       expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(3);
-      expect(await rowsOf(page.locator("header .filters, header > button:visible")), "the filters' and the buttons' rows").toBe(2);
-      expect(await rowsOf(page.locator("header > button:visible")), "button rows").toBe(1);
+      expect(await rowsOf(page.locator("header .filters, .actions > button:visible")), "the filters' and the buttons' rows").toBe(2);
+      expect(await rowsOf(page.locator(".actions > button:visible")), "button rows").toBe(1);
       expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
     });
 
