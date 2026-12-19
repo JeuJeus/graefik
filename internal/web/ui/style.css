@@ -166,8 +166,43 @@ kbd {
   visibility: hidden;
 }
 
-/* Tablets and phones: the buttons a little closer and shortened to what they
-   do (Findings, the theme's name), so the title, status, search and buttons
+/* The header's icons are drawn in the ink of their button; the theme button
+   shows the icon of the theme in use. */
+header svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(1lh + 10px); /* an icon alone is as tall as a button with text, as the switch */
+}
+
+/* The flex display above must not show what is hidden or for the other input kind. */
+header button[hidden],
+header .touch-only {
+  display: none;
+}
+
+#theme svg {
+  display: none;
+}
+
+[data-theme="system"] #theme .theme-system,
+[data-theme="light"] #theme .theme-light,
+[data-theme="dark"] #theme .theme-dark {
+  display: block;
+}
+
+/* Tablets and phones: the buttons a little closer and shortened to their
+   icon (the label stays the accessible name), so the title, status, search and buttons
    still fit one row from about 768px; the search starts small. 1000px is
    about where the full labels stop fitting beside the status. */
 @media (pointer: coarse), (max-width: 1000px) {
@@ -189,8 +224,8 @@ kbd {
     display: none;
   }
 
-  #theme-name {
-    text-transform: capitalize;
+  header .btn-label {
+    display: none;
   }
 
   /* The alarm moves to the next line whole, never breaking inside. */
@@ -200,16 +235,6 @@ kbd {
 
   .search {
     flex-basis: 5rem;
-  }
-
-  /* Only the key stays visible; the word stays for assistive technology, as .sr-only. */
-  .keys-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 
@@ -262,8 +287,10 @@ kbd {
 
 @media (hover: none) {
   .keys-only,
+  header .keys-only,
   #graph-bar { display: none; }
   .touch-only { display: inline-block; }
+  header .touch-only { display: inline-flex; }
 }
 
 /* The dialogs in the palette; their Close buttons look like the header's. */

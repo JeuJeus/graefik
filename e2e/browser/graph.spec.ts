@@ -1694,7 +1694,7 @@ test("the header reads title, status, search with its key, At-risk hosts only, R
 
   const lines = (await page.locator("header").innerText()).split("\n").map((line) => line.trim()).filter(Boolean);
 
-  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "At-risk hosts only", "Reload", "Theme: system", "? Keys"]);
+  expect(lines).toEqual(["Graefik", await page.locator("#status").innerText(), "/", "At-risk hosts only", "Reload", "Theme: system", "Keys"]);
   await expect(page.getByRole("button", { name: "Reload" })).toHaveAttribute("aria-keyshortcuts", "r");
 });
 
@@ -1862,13 +1862,13 @@ test("the header shows the logo before the title", async ({ page }) => {
   expect(logo).toContain("/ui/favicon.svg");
 });
 
-// On a phone the theme button names only the theme, so the buttons fit one line.
-test("on a phone the header's buttons share one line, the theme button naming only the theme", async ({ page }) => {
+// On a phone the buttons show only their icons, so they fit one line.
+test("on a phone the header's buttons share one line, the theme button showing only its icon", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLoaded(page);
 
   await expect(themeButton(page)).toHaveAccessibleName("Theme: system");
-  expect(await themeButton(page).innerText()).toBe("System");
+  expect(await themeButton(page).innerText()).toBe("");
   expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
 });
 

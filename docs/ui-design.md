@@ -18,7 +18,8 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   phone's address bar included), and only the panel's lists scroll.
 - A header bar: the logo and the title, then the status, the search (with its `/` key
   shown where there is a keyboard), the **At-risk hosts only** switch, **Reload**, the
-  theme and the help. The status sums up the exposure: "3 hosts reachable from the
+  theme and the help, each button with an icon of its own (inline SVG in the page, drawn in the button's ink so it follows
+  both themes; the theme button shows the icon of the theme in use: monitor, sun or moon). The status sums up the exposure: "3 hosts reachable from the
   internet, 1 without a login; 9 of unknown reach. 12 findings.", the
   hosts without a login in red (in plain text when there are none). The unknown reach (hosts not reachable
   from the Internet with a way on an entrypoint of unknown zone) is named
@@ -33,9 +34,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   the room left, in as many lines as its text needs (the text is dynamic: it
   grows with the hosts and findings, and never pushes the controls onto
   another row), and the search keeps at least a few characters. Below about 1000px the buttons shorten to what they do, so
-  they fit: **At-risk** (accessible name still "At-risk hosts only"), the theme
-  button shows only the theme ("Dark", its name still "Theme: dark") and the
-  help only `?` (its name still "? Keys"). No button breaks its label. On a
+  they fit: **At-risk** (accessible name still "At-risk hosts only"), and Reload, the theme
+  button (name still "Theme: dark"), Keys and Legend show only their icon, their label staying
+  the accessible name. No button breaks its label. On a
   phone, below about 768px wide (touch or mouse), the header is two rows: the
   title with the status, then the search and the buttons. Below about 500px
   (a phone held upright) it is three: the search takes a row of its own, and
@@ -317,7 +318,7 @@ a keyboard and mouse.
 - `?` opens "Keys", a native dialog in the page's palette that lists the
   keyboard shortcuts only (the chips are explained by the legend); while it
   is open the shortcuts wait, and `Esc` or a click outside closes only the dialog. The keys are as far apart as the legend's items. Both dialogs are as wide as the legend needs and keep 1.5rem to the screen's sides. A header
-  button, "? Keys", opens it too; on a touch screen there is no keyboard, so
+  button, "Keys", opens it too; on a touch screen there is no keyboard, so
   the header shows no such button.
 - `3` opens Trace without focusing its URL field (`/` does that there),
   and Enter is not a global key: `j` and `k` focus the card's name, where
