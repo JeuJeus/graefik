@@ -442,7 +442,7 @@ it; `coverage-ts.json` is published like the Go badge.
 Two workflows rate the repository's security practices, both on pushes to `main`
 and weekly. `scorecard` runs the OpenSSF Scorecard action and publishes its result,
 which the README's Scorecard badge links to. `codeql` runs CodeQL on the Go and
-TypeScript sources (also on pull requests, without building anything) and uploads
+TypeScript sources (also on pull requests; Go needs a real build, so it compiles after `prepare-ui`) and uploads
 the findings to GitHub's code scanning.
 
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next

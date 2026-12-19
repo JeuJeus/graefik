@@ -52,3 +52,20 @@ func TestCodeQLWorkflowHasOnlyThePermissionsTheUploadNeeds(t *testing.T) {
 		t.Error("workflow must grant only security-events: write")
 	}
 }
+
+// CodeQL's Go extractor has no build mode none: it watches a real build, and
+// go:embed needs the generated UI files for that build to compile.
+func TestCodeQLWorkflowBuildsTheGoCodeItselfWithTheGeneratedUI(t *testing.T) {
+	workflow := readCodeQLWorkflow(t)
+
+	for _, want := range []string{
+		"build-mode: manual",
+		"actions/setup-go@",
+		"./.github/actions/prepare-ui",
+		"go build ./...",
+	} {
+		if !strings.Contains(workflow, want) {
+			t.Errorf("workflow does not contain %q", want)
+		}
+	}
+}
