@@ -1201,7 +1201,7 @@ const nodesUnder = (page: Page, area: Area): Promise<number> =>
     area,
   );
 
-const legendButton = (page: Page): Locator => page.locator("#graph").getByRole("button", { name: "Legend" });
+const legendButton = (page: Page): Locator => page.locator("#graph-bar").getByRole("button", { name: "Legend" });
 const legendDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Legend" });
 
 test("a Legend button at the graph's upper left opens a dialog with the kinds of boxes, a separator and the chips", async ({ page }) => {
@@ -1253,6 +1253,12 @@ test("the legend's texts start at one position, right-aligned markers before the
   expect(new Set(markerEnds).size, "markers end at one edge").toBe(1);
 });
 
+test("with a keyboard the header has no Legend button: the graph has it", async ({ page }) => {
+  await openWith(page, chain);
+
+  await expect(page.locator("header").getByRole("button", { name: "Legend" })).toBeHidden();
+});
+
 test("the legend names its two groups with headings, and the dialog is no narrower than 26rem", async ({ page }) => {
   await openWith(page, chain);
   await page.keyboard.press("l");
@@ -1295,17 +1301,12 @@ test("the Keys dialog lists the keys only, with l for the legend", async ({ page
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test("the Legend button is at least 44px tall: it is the only way in on a touch screen", async ({ page }) => {
-    await openWith(page, chain);
-
-    expect((await boxOf(legendButton(page))).height).toBeGreaterThanOrEqual(44);
-  });
-
-  test("the header has no Keys or Legend button; the legend opens from the graph", async ({ page }) => {
+  test("the header has a Legend button instead of Keys, and the graph's own button is gone", async ({ page }) => {
     await openWith(page, chain);
 
     await expect(page.locator("header #help")).toBeHidden();
-    await legendButton(page).tap();
+    await expect(legendButton(page)).toBeHidden();
+    await page.locator("header").getByRole("button", { name: "Legend" }).tap();
 
     await expect(legendDialog(page)).toBeVisible();
     await expect(legendDialog(page)).toBeInViewport({ ratio: 1 });

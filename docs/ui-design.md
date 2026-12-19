@@ -41,11 +41,12 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   (a phone held upright) it is three: the search takes a row of its own, and
   the switch and the buttons the third. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
-- A Legend button at the graph's upper left, above the drawing, opens the
+- A Legend button floating over the graph's upper left opens the
   legend, a native dialog like Keys: the kinds of boxes, a separator, then
   every middleware chip with its meaning. `l` opens it too; while it is
-  open the shortcuts wait, and `Esc` or Close closes it. It works with
-  mouse, keyboard and touch and is read by screen readers.
+  open the shortcuts wait, and `Esc` or Close closes it. On a touch screen
+  the button moves into the header, beside the theme button, where Keys
+  would be. It is read by screen readers.
 - A quiet footer below the graph and the panel: on the left the name with
   the running version, "not affiliated with Traefik Labs"; on the right
   **Source (AGPL-3.0-or-later)** and **Report an issue**. A release version links

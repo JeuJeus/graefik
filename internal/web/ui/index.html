@@ -22,6 +22,7 @@
     <button id="refresh" type="button" aria-keyshortcuts="r">Reload</button>
     <button id="theme" type="button" aria-keyshortcuts="d" aria-label="Theme: system"><span class="wide-only">Theme: </span><span id="theme-name">system</span></button>
     <button id="help" class="keys-only" type="button" aria-keyshortcuts="?"><kbd>?</kbd><span class="keys-word"> Keys</span></button>
+    <button class="legend-open touch-only" type="button">Legend</button>
   </header>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <h2 id="help-title">Keys</h2>
@@ -69,7 +70,7 @@
   <div id="layout">
     <main id="graph">
       <div id="graph-bar">
-        <button id="legend-open" type="button" aria-keyshortcuts="l">Legend</button>
+        <button class="legend-open" type="button" aria-keyshortcuts="l">Legend</button>
       </div>
       <svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Routing graph">
         <defs>

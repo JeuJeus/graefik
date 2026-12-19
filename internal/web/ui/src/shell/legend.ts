@@ -2,8 +2,10 @@
 import type { Page } from "./page.ts";
 
 export const legendOnClick = (page: Page): void => {
-  page.legendButton.addEventListener("click", () => {
-    page.legend.showModal();
+  page.legendButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      page.legend.showModal();
+    });
   });
   page.legendClose.addEventListener("click", () => {
     page.legend.close();

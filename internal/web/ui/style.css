@@ -82,7 +82,7 @@ header h1::before {
 }
 
 header button,
-#legend-open,
+#graph-bar .legend-open,
 #legend-close,
 #help-close {
   padding: 4px 10px;
@@ -97,7 +97,7 @@ header button,
 
 /* The controls a size below the page text, beside the 13px status. */
 header button,
-#legend-open,
+#graph-bar .legend-open,
 .search input {
   font-size: 14px;
 }
@@ -254,9 +254,16 @@ kbd {
   }
 }
 
-/* The keys: only where there is a keyboard. */
+/* The keys: only where there is a keyboard. On touch the legend button moves from the
+   graph into the header, where the Keys button is missing. */
+.touch-only {
+  display: none;
+}
+
 @media (hover: none) {
-  .keys-only { display: none; }
+  .keys-only,
+  #graph-bar { display: none; }
+  .touch-only { display: inline-block; }
 }
 
 /* The help in the palette, its Close button as the header's. */
@@ -873,7 +880,7 @@ body > footer {
   z-index: 1;
 }
 
-#legend-open {
+#graph-bar .legend-open {
   padding: 2px 10px;
 }
 
@@ -906,14 +913,6 @@ body > footer {
 
 #legend-dialog {
   min-width: min(26rem, calc(100vw - 2rem));
-}
-
-/* The only way to the legend on a touch screen: a finger-sized target. */
-@media (pointer: coarse) {
-  #legend-open {
-    min-height: 44px;
-    padding-inline: 16px;
-  }
 }
 
 #legend-dialog ul,
