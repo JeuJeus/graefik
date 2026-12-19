@@ -1862,21 +1862,22 @@ test("the header shows the logo before the title", async ({ page }) => {
   expect(logo).toContain("/ui/favicon.svg");
 });
 
-// On a phone the buttons show only their icons, so they fit one line.
-test("on a phone the header's buttons share one line, the theme button showing only its icon", async ({ page }) => {
+// On a phone the theme button names only the theme, so the buttons fit one line.
+test("on a phone the header's buttons share one line, the theme button naming only the theme", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLoaded(page);
 
   await expect(themeButton(page)).toHaveAccessibleName("Theme: system");
-  expect(await themeButton(page).innerText()).toBe("");
-  expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
+  expect(await themeButton(page).innerText()).toBe("System");
+  expect(new Set(await topsOf(page.locator("header > button:visible"))).size, "button lines").toBe(1);
 });
 
 // The rows the elements are laid out in: boxes that overlap vertically share one
 // (items of different heights in a row have different tops, so tops alone don't tell).
 const rowsOf = (elements: Locator): Promise<number> =>
   elements.evaluateAll((all) => {
-    const boxes = all.map((element) => element.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    // A display: contents wrapper has no box of its own: its children are the items.
+    const boxes = all.map((element) => element.getBoundingClientRect()).filter((box) => box.width > 0).sort((a, b) => a.top - b.top);
     return boxes.reduce(
       (state, box) => (box.top < state.bottom ? { rows: state.rows, bottom: Math.max(state.bottom, box.bottom) } : { rows: state.rows + 1, bottom: box.bottom }),
       { rows: 0, bottom: -Infinity },
@@ -1947,7 +1948,7 @@ test("with a long status the header is still two rows below a tablet", async ({ 
     await openLoaded(page);
 
     expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(2);
-    expect(new Set(await topsOf(page.locator("header button:visible"))).size, "button lines").toBe(1);
+    expect(new Set(await topsOf(page.locator("header > button:visible"))).size, "button lines").toBe(1);
   });
 });
 
@@ -1967,18 +1968,18 @@ test.describe("on a touch tablet", () => {
 });
 
 // On a phone (touch, so there is no Keys button) the header is three rows:
-// the title with the status, the search, then the switch and the buttons.
+// the title with the status, the search with the switch, then the buttons.
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true });
 
   [320, 375, 390, 430].forEach((width) => {
-    test(`at ${String(width)}px the header is three rows, the search on its own`, async ({ page }) => {
+    test(`at ${String(width)}px the header is three rows, the search with its switch on their own`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await openLoaded(page);
 
       expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(3);
-      expect(await rowsOf(page.locator("header .search, header button:visible")), "the search's and the buttons' rows").toBe(2);
-      expect(await rowsOf(page.locator("header button:visible")), "button rows").toBe(1);
+      expect(await rowsOf(page.locator("header .filters, header > button:visible")), "the filters' and the buttons' rows").toBe(2);
+      expect(await rowsOf(page.locator("header > button:visible")), "button rows").toBe(1);
       expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
     });
 

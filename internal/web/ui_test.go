@@ -22,6 +22,7 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 		"stylesheet":   {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
 		"favicon":      {path: "/ui/favicon.svg", wantContentType: "image/svg+xml"},
 		"manifest":     {path: "/ui/manifest.webmanifest", wantContentType: "application/manifest+json"},
+		"header icon":  {path: "/ui/icons/reload.svg", wantContentType: "image/svg+xml"},
 		"small icon":   {path: "/ui/icon-192.png", wantContentType: "image/png"},
 		"large icon":   {path: "/ui/icon-512.png", wantContentType: "image/png"},
 	}
