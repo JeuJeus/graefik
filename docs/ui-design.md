@@ -41,7 +41,12 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   (a phone held upright) it is three: the search takes a row of its own, and
   the switch and the buttons the third. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
-- A legend above the graph names the kinds of boxes.
+- A Legend button floating over the graph's upper left opens the
+  legend, a native dialog like Keys: the kinds of boxes, a separator, then
+  every middleware chip with its meaning. `l` opens it too; while it is
+  open the shortcuts wait, and `Esc`, Close or a click outside closes it. On a touch screen
+  the button moves into the header, beside the theme button, where Keys
+  would be. It is read by screen readers.
 - A quiet footer below the graph and the panel: on the left the name with
   the running version, "not affiliated with Traefik Labs"; on the right
   **Source (AGPL-3.0-or-later)** and **Report an issue**. A release version links
@@ -309,11 +314,11 @@ a keyboard and mouse.
   fits the graph again, unless the user has panned, zoomed or focused since
   the last fit.
 - `Esc` clears the search and the selection and leaves the field typed in.
-- `?` opens the help, a native dialog in the page's palette with the
-  keys and a legend of the middleware chips; while it is open the
-  shortcuts wait, and `Esc` closes
-  only the dialog. A header button opens it too: "? Keys", or "Legend" on
-  a touch screen, where the keys are left out.
+- `?` opens "Keys", a native dialog in the page's palette that lists the
+  keyboard shortcuts only (the chips are explained by the legend); while it
+  is open the shortcuts wait, and `Esc` or a click outside closes only the dialog. The keys are as far apart as the legend's items. Both dialogs are as wide as the legend needs and keep 1.5rem to the screen's sides. A header
+  button, "? Keys", opens it too; on a touch screen there is no keyboard, so
+  the header shows no such button.
 - `3` opens Trace without focusing its URL field (`/` does that there),
   and Enter is not a global key: `j` and `k` focus the card's name, where
   Enter works as on any button.

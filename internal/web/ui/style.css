@@ -82,6 +82,8 @@ header h1::before {
 }
 
 header button,
+#graph-bar .legend-open,
+#legend-close,
 #help-close {
   padding: 4px 10px;
   border: 1px solid var(--line);
@@ -95,6 +97,7 @@ header button,
 
 /* The controls a size below the page text, beside the 13px status. */
 header button,
+#graph-bar .legend-open,
 .search input {
   font-size: 14px;
 }
@@ -251,18 +254,21 @@ kbd {
   }
 }
 
-/* The help: keys where there is a keyboard, only the legend on touch. */
+/* The keys: only where there is a keyboard. On touch the legend button moves from the
+   graph into the header, where the Keys button is missing. */
 .touch-only {
   display: none;
 }
 
 @media (hover: none) {
-  .keys-only { display: none; }
-  .touch-only { display: inline; }
+  .keys-only,
+  #graph-bar { display: none; }
+  .touch-only { display: inline-block; }
 }
 
-/* The help in the palette, its Close button as the header's. */
+/* The dialogs in the palette; their Close buttons look like the header's. */
 #help-dialog,
+#legend-dialog,
 #snapshot-dialog,
 #snapshot-error {
   border: 1px solid var(--line);
@@ -271,21 +277,29 @@ kbd {
   color: var(--ink);
 }
 
-#help-dialog h3 {
-  font-size: 0.9rem;
-  margin: 1rem 0 0.5rem;
-}
-
 #help-dialog::backdrop,
+#legend-dialog::backdrop,
 #snapshot-dialog::backdrop,
 #snapshot-error::backdrop {
   background: rgb(0 0 0 / 30%);
 }
 
+/* Room to both sides on a phone, the width of the legend, and the keys right-aligned before one text column. */
+#help-dialog,
+#legend-dialog {
+  box-sizing: border-box; /* the widths below count the padding and border too */
+  min-width: min(26rem, calc(100vw - 3rem));
+  max-width: calc(100vw - 3rem);
+}
+
 #help-dialog dl {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+}
+
+#help-dialog dt {
+  justify-self: end;
 }
 
 #help-dialog dd {
@@ -295,8 +309,6 @@ kbd {
 .chip-legend {
   list-style: none;
   padding: 0;
-  display: grid;
-  gap: 6px;
 }
 
 /* The graph keeps about two thirds, the panel the rest. */
@@ -866,20 +878,56 @@ body > footer {
   user-select: none;
 }
 
-/* A key to the boxes, shaped like them. */
-#legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 8px 16px;
-  font-size: 12.5px;
+/* The legend's button floats over the graph's upper left, so it costs the drawing no height. */
+#graph-bar {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 1;
+}
+
+#graph-bar .legend-open {
+  padding: 2px 10px;
+}
+
+#legend-dialog .chip {
+  flex: none; /* a chip keeps its one line; the meaning wraps */
+  white-space: nowrap;
+}
+
+/* One grid for both lists: the markers (swatches, chips) share a column, right-aligned,
+   so every text starts at the same place whatever the marker's width. */
+.legend-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px;
+}
+
+.legend-grid hr {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 4px 0;
+}
+
+.legend-grid h3 {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--muted);
 }
 
-#legend span {
-  display: inline-flex;
-  gap: 6px;
+#legend-dialog ul,
+#legend-dialog li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
+  gap: 6px;
+}
+
+#legend-dialog li > :first-child {
+  justify-self: end;
 }
 
 .swatch {

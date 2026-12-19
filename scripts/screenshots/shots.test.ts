@@ -37,6 +37,6 @@ test("a shot's theme is the one its file name says", () => {
   assert.ok(shots.every((shot) => shot.fileName.includes(`-${shot.theme}mode`)));
 });
 
-test("tablet and phone are touch devices, as the README's images show (Legend instead of Keys)", () => {
+test("tablet and phone are touch devices, as the README's images show (no Keys button)", () => {
   assert.deepEqual(Object.fromEntries(shots.map((shot) => [deviceOf(shot), shot.hasTouch])), { desktop: false, tablet: true, mobile: true });
 });

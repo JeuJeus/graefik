@@ -12,6 +12,9 @@ export type Page = {
   readonly help: HTMLDialogElement;
   readonly helpKeys: HTMLElement;
   readonly helpClose: HTMLButtonElement;
+  readonly legendButtons: readonly HTMLButtonElement[];
+  readonly legend: HTMLDialogElement;
+  readonly legendClose: HTMLButtonElement;
   readonly snapshotOpen: HTMLButtonElement;
   readonly snapshot: HTMLDialogElement;
   readonly snapshotText: HTMLTextAreaElement;
@@ -55,6 +58,7 @@ export const findPage = (document: Document): Page | undefined => {
   const candidates = {
     ...findHeader(document),
     ...findHelp(document),
+    ...findLegend(document),
     ...findSnapshot(document),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
@@ -91,6 +95,12 @@ const findHelp = (document: Document) => ({
   help: document.querySelector<HTMLDialogElement>("#help-dialog"),
   helpKeys: document.querySelector<HTMLElement>("#help-keys"),
   helpClose: document.querySelector<HTMLButtonElement>("#help-close"),
+});
+
+const findLegend = (document: Document) => ({
+  legendButtons: [...document.querySelectorAll<HTMLButtonElement>(".legend-open")],
+  legend: document.querySelector<HTMLDialogElement>("#legend-dialog"),
+  legendClose: document.querySelector<HTMLButtonElement>("#legend-close"),
 });
 
 const findSnapshot = (document: Document) => ({

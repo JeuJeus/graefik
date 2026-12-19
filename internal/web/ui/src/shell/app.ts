@@ -12,6 +12,7 @@ import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPa
 import { bindSectionBar, renderFindings, renderHosts } from "./exposure-pane.ts";
 import { showVersion } from "./footer.ts";
 import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./header.ts";
+import { legendOnClick } from "./legend.ts";
 import { renderLanes } from "./lanes-pane.ts";
 import { findPage, type Page } from "./page.ts";
 import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
@@ -28,6 +29,7 @@ const bindGraph = (page: Page, state: Ref): void => {
   zoomOnWheel(page, state);
   refitOnResize(page, state);
   panAndPinchOnPointers(page, state);
+  legendOnClick(page);
 };
 
 const mount = (page: Page): Promise<void> => {

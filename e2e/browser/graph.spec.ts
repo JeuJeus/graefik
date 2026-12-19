@@ -453,7 +453,7 @@ test("? opens the help with the keys; Escape closes only the help, keys wait whi
   await openWith(page, twoHosts);
   await search(page).fill("app");
   await search(page).blur();
-  const help = page.getByRole("dialog", { name: "Keys and legend" });
+  const help = page.getByRole("dialog", { name: "Keys" });
 
   await page.keyboard.press("?");
 
@@ -468,7 +468,7 @@ test("? opens the help with the keys; Escape closes only the help, keys wait whi
 
 test("the help button opens the help, its Close button closes it", async ({ page }) => {
   await openWith(page, twoHosts);
-  const help = page.getByRole("dialog", { name: "Keys and legend" });
+  const help = page.getByRole("dialog", { name: "Keys" });
 
   await page.getByRole("button", { name: "Keys" }).click();
   await expect(help).toBeVisible();
@@ -1190,15 +1190,175 @@ const boxOf = async (locator: Locator): Promise<Box> => {
   return box ?? { x: 0, y: 0, width: 0, height: 0 };
 };
 
-// The boxes look alike at a glance: a key above the graph tells them apart.
-test("a legend above the graph names the kinds of boxes", async ({ page }) => {
+// The boxes look alike at a glance: the legend, opened from the graph's upper left, tells them apart.
+const nodesUnder = (page: Page, area: Area): Promise<number> =>
+  page.locator("#nodes .node").evaluateAll(
+    (nodes, at) =>
+      nodes.filter((node) => {
+        const box = node.getBoundingClientRect();
+        return box.left < at.x + at.width && box.right > at.x && box.top < at.y + at.height && box.bottom > at.y;
+      }).length,
+    area,
+  );
+
+const legendButton = (page: Page): Locator => page.locator("#graph-bar").getByRole("button", { name: "Legend" });
+const legendDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Legend" });
+
+test("a Legend button at the graph's upper left opens a dialog with the kinds of boxes, a separator and the chips", async ({ page }) => {
   await openWith(page, chain);
 
-  const legend = page.locator("#legend");
-  await expect(legend).toContainText("Entrypoint");
-  await expect(legend).toContainText("Router with its middleware gates");
-  await expect(legend).toContainText("Service");
-  expect((await boxOf(legend)).y, "above the drawing").toBeLessThan((await boxOf(drawing(page))).y);
+  const [button, graph] = await Promise.all([boxOf(legendButton(page)), boxOf(page.locator("#graph"))]);
+  expect(button.x - graph.x, "at the left").toBeLessThan(40);
+  expect(button.y - graph.y, "at the top").toBeLessThan(40);
+  expect((await boxOf(drawing(page))).y, "the drawing starts at the graph's top: the button floats over it").toBe(graph.y);
+  expect(await nodesUnder(page, button), "no box under the button at the first fit").toBe(0);
+  await legendButton(page).click();
+
+  const legend = legendDialog(page);
+  await expect(legend).toBeVisible();
+  await Promise.all(["Entrypoint", "Router with its middleware gates", "Service", "Placeholder: never receives requests"].map((kind) => expect(legend).toContainText(kind)));
+  await Promise.all(chipMeanings.map(([chip, meaning]) => expect(legend.locator("li", { hasText: meaning }).getByText(chip, { exact: true })).toBeVisible()));
+  await expect(legend.getByRole("separator")).toHaveCount(1);
+});
+
+const chipMeanings: readonly (readonly [string, string])[] = [
+  ["allow", "IP allow-list"],
+  ["ban", "Ban list"],
+  ["login", "Login (forward or basic auth)"],
+  ["redirect", "Redirect"],
+  ["missing", "Middleware Traefik doesn't have"],
+  ["no login", "No login on this way in"],
+  ["no login", "No login, reachable from the Internet"],
+  ["twice", "Runs twice (entrypoint and router)"],
+];
+
+const chipLocators = (page: Page): readonly Locator[] => chipMeanings.map(([chip]) => page.locator("#legend-dialog .chip", { hasText: chip }).first());
+
+test("the legend's texts start at one position, right-aligned markers before them", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("l");
+
+  const items = legendDialog(page).locator("li");
+  const textStarts = await items.evaluateAll((all) =>
+    all.map((item) => {
+      const range = document.createRange();
+      range.setStart(item.lastChild ?? item, 0);
+      range.selectNodeContents(item.lastChild ?? item);
+      return Math.round(range.getBoundingClientRect().left);
+    }),
+  );
+  const markerEnds = await items.evaluateAll((all) => all.map((item) => Math.round((item.firstElementChild?.getBoundingClientRect().right ?? 0))));
+
+  expect(new Set(textStarts).size, "one start for all texts").toBe(1);
+  expect(new Set(markerEnds).size, "markers end at one edge").toBe(1);
+});
+
+test("with a keyboard the header has no Legend button: the graph has it", async ({ page }) => {
+  await openWith(page, chain);
+
+  await expect(page.locator("header").getByRole("button", { name: "Legend" })).toBeHidden();
+});
+
+test("the legend names its two groups with headings, and the dialog is no narrower than 26rem", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("l");
+
+  const legend = legendDialog(page);
+  await expect(legend.getByRole("heading", { level: 3, name: "Boxes" })).toBeVisible();
+  await expect(legend.getByRole("heading", { level: 3, name: "Middleware chips" })).toBeVisible();
+  expect((await boxOf(legend)).width).toBeGreaterThanOrEqual(26 * 16);
+});
+
+test("l opens the legend; keys wait while it is open, Escape and Close close it", async ({ page }) => {
+  await openWith(page, twoHosts);
+  await search(page).fill("app");
+  await search(page).blur();
+
+  await page.keyboard.press("l");
+  await expect(legendDialog(page)).toBeVisible();
+  await page.keyboard.press("j");
+  await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(legendDialog(page)).toBeHidden();
+  await expect(search(page)).toHaveValue("app");
+
+  await legendButton(page).click();
+  await legendDialog(page).getByRole("button", { name: "Close" }).click();
+  await expect(legendDialog(page)).toBeHidden();
+});
+
+test("the Keys dialog lists the keys only, with l for the legend", async ({ page }) => {
+  await openWith(page, chain);
+
+  await page.keyboard.press("?");
+
+  const help = page.getByRole("dialog", { name: "Keys" });
+  await expect(help).toContainText("Legend");
+  await expect(help.locator(".chip")).toHaveCount(0);
+  await expect(help.getByRole("heading", { name: "Middleware chips" })).toHaveCount(0);
+});
+
+const dialogOpeners: readonly (readonly [string, string])[] = [
+  ["Keys", "?"],
+  ["Legend", "l"],
+];
+
+dialogOpeners.forEach(([name, key]) => {
+  test(`a click outside the ${name} dialog closes it; a click inside does not`, async ({ page }) => {
+    await openWith(page, chain);
+    const dialog = page.getByRole("dialog", { name });
+    await page.keyboard.press(key);
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("heading", { level: 2 }).click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(2, 2);
+    await expect(dialog).toBeHidden();
+  });
+
+  test(`at 320px the ${name} dialog keeps space of at least 24px to both sides`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openWith(page, chain);
+    await page.keyboard.press(key);
+
+    const box = await boxOf(page.getByRole("dialog", { name }));
+    expect(box.x, "left").toBeGreaterThanOrEqual(24);
+    expect(320 - (box.x + box.width), "right").toBeGreaterThanOrEqual(24);
+  });
+});
+
+test("the keys in the Keys dialog have 6px between their rows, as the legend's", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("?");
+
+  const rows = await page.getByRole("dialog", { name: "Keys" }).locator("dt").evaluateAll((all) => all.map((key) => key.getBoundingClientRect()));
+  const gaps = rows.slice(1).map((row, i) => Math.round(row.top - (rows[i]?.bottom ?? 0)));
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(6);
+});
+
+test("the Keys dialog is as wide as the legend and right-aligns its keys before one text column", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("?");
+
+  const help = page.getByRole("dialog", { name: "Keys" });
+  expect((await boxOf(help)).width).toBeGreaterThanOrEqual(26 * 16);
+  const keyEnds = await help.locator("dt").evaluateAll((all) => all.map((key) => Math.round(key.getBoundingClientRect().right)));
+  expect(new Set(keyEnds).size, "keys end at one edge").toBe(1);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("the header has a Legend button instead of Keys, and the graph's own button is gone", async ({ page }) => {
+    await openWith(page, chain);
+
+    await expect(page.locator("header #help")).toBeHidden();
+    await expect(legendButton(page)).toBeHidden();
+    await page.locator("header").getByRole("button", { name: "Legend" }).tap();
+
+    await expect(legendDialog(page)).toBeVisible();
+    await expect(legendDialog(page)).toBeInViewport({ ratio: 1 });
+  });
 });
 
 // A build without a release version, as the app under test is.
@@ -1457,7 +1617,6 @@ const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
   page.locator("#help-title"),
   page.locator("#help-dialog dd").first(),
   page.locator("#help-dialog kbd").first(),
-  page.locator("#help-dialog .chip.role-redirect"),
   page.locator("#help-close"),
 ];
 
@@ -1807,7 +1966,7 @@ test.describe("on a touch tablet", () => {
   });
 });
 
-// On a phone (touch, so the help button reads Legend) the header is three rows:
+// On a phone (touch, so there is no Keys button) the header is three rows:
 // the title with the status, the search, then the switch and the buttons.
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true });
@@ -1889,14 +2048,28 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
   });
 });
 
-// The trace's verdict, steps and notes, and the legend.
-const traceAndLegendText = (page: Page): readonly Locator[] =>
-  ["#legend span", "#trace-result .hop .verdict", "#trace-result .step small", "#trace-result .hop > small"].map((selector) =>
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`the legend on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, chain);
+      await page.keyboard.press("l");
+
+      expect(await illegible([page.locator("#legend-dialog li").first(), page.locator("#legend-dialog h2"), page.locator("#legend-dialog h3").first(), ...chipLocators(page)])).toEqual([]);
+    });
+  });
+});
+
+// The trace's verdict, steps and notes.
+const traceText = (page: Page): readonly Locator[] =>
+  ["#trace-result .hop .verdict", "#trace-result .step small", "#trace-result .hop > small"].map((selector) =>
     page.locator(selector).first(),
   );
 
 legibilityCases.forEach(({ colorScheme, theme }) => {
-  test.describe(`trace and legend text on a ${colorScheme} system with the ${theme} theme`, () => {
+  test.describe(`trace text on a ${colorScheme} system with the ${theme} theme`, () => {
     test.use({ colorScheme });
 
     test("is legible (WCAG AA)", async ({ page }) => {
@@ -1906,7 +2079,7 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
       await traceOn(page, "web · Unknown reach", "http://app.example/");
       await expect(page.locator("#trace-result .verdict")).toHaveText("Reaches app");
 
-      expect(await illegible(traceAndLegendText(page))).toEqual([]);
+      expect(await illegible(traceText(page))).toEqual([]);
     });
   });
 });
@@ -2022,7 +2195,6 @@ test("tabbing to a box beyond the edge pans it into view", async ({ page }) => {
 test("the placeholder service has a help bubble that opens its explanation", async ({ page }) => {
   await openLoaded(page);
   const help = page.getByRole("dialog", { name: "About the placeholder service" });
-  await expect(page.locator("#legend")).toContainText("Placeholder: never receives requests");
   await expect(help).toBeHidden();
 
   await page.getByRole("button", { name: "About noop@internal" }).click();

@@ -184,9 +184,9 @@ nothing looks different, tick "no visual change" in the pull request description
 
 ![The Lanes tab: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares](res/img/screenshots/desktop-lightmode-lanes.png)
 
-### Keys and legend
+### Keys
 
-![The help dialog over the Trace tab, listing the keyboard shortcuts and what each middleware chip means](res/img/screenshots/desktop-lightmode-trace-shortcuts.png)
+![The Keys dialog over the Trace tab, listing the keyboard shortcuts](res/img/screenshots/desktop-lightmode-trace-shortcuts.png)
 
 ### Tablet and phone
 

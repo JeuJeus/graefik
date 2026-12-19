@@ -1,5 +1,5 @@
 // The header: search and the at-risk switch, help and theme.
-import { parentElement, textElement } from "./dom.ts";
+import { closeOnOutsideClick, parentElement, textElement } from "./dom.ts";
 import { applyFilter } from "./drawing.ts";
 import { keyLabel, shortcuts } from "./keys.ts";
 import type { Page } from "./page.ts";
@@ -32,6 +32,7 @@ export const helpOnClick = (page: Page): void => {
   page.helpClose.addEventListener("click", () => {
     page.help.close();
   });
+  closeOnOutsideClick(page.help);
 };
 
 const currentTheme = (root: HTMLElement): Theme => themeOf(root.getAttribute("data-theme"));
