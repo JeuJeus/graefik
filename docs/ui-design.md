@@ -29,14 +29,14 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   nothing, so it counts toward neither.
 - The header doesn't name the Traefik host: the page would have to be told
   the API's address, which it doesn't need otherwise.
-- From 900px wide the header is one row of three columns: the two outer ones
+- Above 1100px the header is one row of three columns: the two outer ones
   share the room equally, so the centre stays centred whatever length the status
-  has. Up to about 1100px the status sits under the title, where the columns are narrow. The status wraps within its column, in as many lines as its text needs (the text is dynamic: it
+  has. The status wraps within its column, in as many lines as its text needs (the text is dynamic: it
   grows with the hosts and findings, and never pushes the controls onto
-  another row). The controls are set at 14px beside the 13px status. Below about 1100px the buttons shorten to what they do, so
-  they fit: **At-risk** (accessible name still "At-risk hosts only") and the theme
-  button, which shows only the theme ("Dark", name still "Theme: dark"). No button breaks its label. Below
-  900px (touch or mouse) the zones stack in the same order, so the keyboard order
+  another row). The controls are set at 14px beside the 13px status. Up to 1300px (and on touch) the buttons shorten to what they do:
+  **At-risk** (accessible name still "At-risk hosts only") and the theme
+  button, which shows only the theme ("Dark", name still "Theme: dark"). No button breaks its label. Up to
+  1100px (touch or mouse) the zones stack in the same order, so the keyboard order
   stays the visual one: the identity, then the search with its switch, then the buttons on one line. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
 - A Legend button floating over the graph's upper left opens the

@@ -251,10 +251,9 @@ header button[hidden] {
 }
 
 /* Tablets and phones: the buttons a little closer and shortened to what they
-   do (the theme's name alone), so the three zones
-   still fit one row from 900px; the search starts small. 1100px is
-   about where the full labels stop fitting beside the status. */
-@media (pointer: coarse), (max-width: 1100px) {
+   do (the theme's name alone). 1300px is about where the full labels stop
+   fitting in a side column beside the centred search, with Snapshot too. */
+@media (pointer: coarse), (max-width: 1300px) {
   header {
     padding: 8px 12px;
     gap: 8px;
@@ -287,23 +286,18 @@ header button[hidden] {
   }
 }
 
-/* Where the side columns are narrow, the status goes under the title instead
-   of beside it: wide fonts would otherwise wrap it onto too many lines. */
-@media (min-width: 900px) and ((pointer: coarse) or (max-width: 1100px)) {
-  .identity {
-    flex-wrap: wrap;
-    gap: 2px 12px;
-  }
-
-  #status {
-    flex-basis: 100%;
+/* Beside the centred search the side column has room for four labelled
+   buttons, not five: the rare Snapshot button (the browser demo) is icon-only. */
+@media (min-width: 1101px) and (max-width: 1300px) {
+  #snapshot-open .btn-label {
+    display: none;
   }
 }
 
-/* Below 900px the side zones are too narrow for the status beside the
+/* Up to 1100px the side zones are too narrow for the status beside the
    title: the zones stack in their order, identity, search with the switch,
    actions, each row as wide as the screen. */
-@media (max-width: 899px) {
+@media (max-width: 1100px) {
   header {
     grid-template-columns: minmax(0, 1fr);
     padding: 10px 16px;

@@ -62,7 +62,7 @@ test("the theme button shows the icon of the current theme only", async () => {
 test("the labels stay on narrow screens, shortened: the theme button names only the theme", async () => {
   const stylesheet = await stylesheetText;
 
-  assert.doesNotMatch(stylesheet, /\.btn-label\s*\{[^}]*display:\s*none/, "no screen hides a label");
+  assert.doesNotMatch(stylesheet, /header \.btn-label\s*\{[^}]*display:\s*none/, "no screen hides the labels of all buttons");
   assert.match(await buttonMarkup("theme"), /<span class="wide-only">Theme: <\/span>/);
 });
 

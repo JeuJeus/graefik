@@ -263,7 +263,7 @@ How the UI presents all this: [UI design](ui-design.md).
   a click focuses the box first.
 - The phone layout is chosen by media queries (narrow, no hover; the header
   by width alone: compact buttons up to 1100px or on touch, the header's three zones
-  stacked below 900px), and the header's row count does not depend on the status text
+  stacked up to 1100px), and the header's row count does not depend on the status text
   or the font; the phone graph keeps the whole-graph fit (user-confirmed).
 
 ## Structure (ports & adapters)
