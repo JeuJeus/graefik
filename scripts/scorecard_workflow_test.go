@@ -47,3 +47,15 @@ func TestScorecardWorkflowPublishesResultsWithOnlyThePermissionsItNeeds(t *testi
 		t.Error("workflow must grant only the write permission publishing results needs (the SARIF upload to code scanning is not used)")
 	}
 }
+
+// The action has no default for the results path: without these two options it
+// stops while validating them, before scoring anything.
+func TestScorecardWorkflowNamesTheResultsFileAndFormat(t *testing.T) {
+	workflow := readScorecardWorkflow(t)
+
+	for _, want := range []string{"results_file: results.sarif", "results_format: sarif"} {
+		if !strings.Contains(workflow, want) {
+			t.Errorf("workflow does not contain %q", want)
+		}
+	}
+}
