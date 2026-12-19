@@ -36,7 +36,7 @@ export const shortcuts: readonly Shortcut[] = [
   { key: "r", description: "Reload from Traefik", action: "reload" },
   { key: "d", description: "Next theme: system, light, dark", action: "theme" },
   { key: "Escape", description: "Clear the search and the selection", action: "clear" },
-  { key: "l", description: "Legend of the graph, open or closed", action: "legend" },
+  { key: "l", description: "Legend of the graph", action: "legend" },
   { key: "?", description: "These keys", action: "help" },
 ];
 

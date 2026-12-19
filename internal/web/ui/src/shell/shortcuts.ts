@@ -13,7 +13,7 @@ type KeyAction = (page: Page, state: Ref) => void;
 
 export const actOnKeys = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.addEventListener("keydown", (event) => {
-    if (page.help.open || page.snapshotError.open) return; // the dialog has the keys; Escape closes it
+    if (isDialogOpen(page)) return; // the dialog has the keys; Escape closes it
     if (event.key === "Escape" && page.nodeHelp.matches(":popover-open")) return; // closes the tooltip only
     const action = actionFor(pressOf(event));
     if (action === undefined) return;
@@ -21,6 +21,8 @@ export const actOnKeys = (page: Page, state: Ref): void => {
     keyActions[action](page, state);
   });
 };
+
+const isDialogOpen = (page: Page): boolean => [page.help, page.legend, page.snapshotError].some((dialog) => dialog.open);
 
 const keyActions: Readonly<Record<Action, KeyAction>> = {
   search: (page) => {
@@ -52,7 +54,7 @@ const keyActions: Readonly<Record<Action, KeyAction>> = {
     page.help.showModal();
   },
   legend: (page) => {
-    page.legendToggle.click();
+    page.legend.showModal();
   },
   next: (page, state) => {
     stepHost(page, state, 1);

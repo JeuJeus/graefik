@@ -1,10 +1,11 @@
-// The legend of the graph: its middleware chips unfold in place.
+// The legend of the graph: a dialog its button opens.
 import type { Page } from "./page.ts";
 
 export const legendOnClick = (page: Page): void => {
-  page.legendToggle.addEventListener("click", () => {
-    const expanded = page.legendToggle.getAttribute("aria-expanded") !== "true";
-    page.legendToggle.setAttribute("aria-expanded", String(expanded));
-    page.legendChips.toggleAttribute("hidden", !expanded);
+  page.legendButton.addEventListener("click", () => {
+    page.legend.showModal();
+  });
+  page.legendClose.addEventListener("click", () => {
+    page.legend.close();
   });
 };
