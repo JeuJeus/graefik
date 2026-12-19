@@ -54,7 +54,7 @@ func TestCodeQLWorkflowHasOnlyThePermissionsTheUploadNeeds(t *testing.T) {
 }
 
 // CodeQL's Go extractor has no build mode none: it watches a real build, and
-// go:embed needs the generated UI files for that build to compile.
+// that build needs the generated UI files the embed directive reads.
 func TestCodeQLWorkflowBuildsTheGoCodeItselfWithTheGeneratedUI(t *testing.T) {
 	workflow := readCodeQLWorkflow(t)
 
