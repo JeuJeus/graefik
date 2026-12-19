@@ -266,7 +266,7 @@ kbd {
   .touch-only { display: inline-block; }
 }
 
-/* The help in the palette, its Close button as the header's. */
+/* The dialogs in the palette; their Close buttons look like the header's. */
 #help-dialog,
 #legend-dialog,
 #snapshot-dialog,
@@ -297,8 +297,6 @@ kbd {
 .chip-legend {
   list-style: none;
   padding: 0;
-  display: grid;
-  gap: 6px;
 }
 
 /* The graph keeps about two thirds, the panel the rest. */
@@ -921,6 +919,7 @@ body > footer {
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   align-items: center;
+  gap: 6px;
 }
 
 #legend-dialog li > :first-child {

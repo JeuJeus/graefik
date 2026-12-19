@@ -58,6 +58,7 @@ export const findPage = (document: Document): Page | undefined => {
   const candidates = {
     ...findHeader(document),
     ...findHelp(document),
+    ...findLegend(document),
     ...findSnapshot(document),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
@@ -96,10 +97,13 @@ const findHelp = (document: Document) => ({
   helpClose: document.querySelector<HTMLButtonElement>("#help-close"),
 });
 
-const findSnapshot = (document: Document) => ({
+const findLegend = (document: Document) => ({
   legendButtons: [...document.querySelectorAll<HTMLButtonElement>(".legend-open")],
   legend: document.querySelector<HTMLDialogElement>("#legend-dialog"),
   legendClose: document.querySelector<HTMLButtonElement>("#legend-close"),
+});
+
+const findSnapshot = (document: Document) => ({
   snapshotOpen: document.querySelector<HTMLButtonElement>("#snapshot-open"),
   snapshot: document.querySelector<HTMLDialogElement>("#snapshot-dialog"),
   snapshotText: document.querySelector<HTMLTextAreaElement>("#snapshot-text"),
