@@ -439,6 +439,12 @@ the source maps of a separate build (never the embedded `ui/dist`), counts
 every source file, loaded or not, and a line as covered if either source ran
 it; `coverage-ts.json` is published like the Go badge.
 
+Two workflows rate the repository's security practices, both on pushes to `main`
+and weekly. `scorecard` runs the OpenSSF Scorecard action and publishes its result,
+which the README's Scorecard badge links to. `codeql` runs CodeQL on the Go and
+TypeScript sources (also on pull requests, without building anything) and uploads
+the findings to GitHub's code scanning.
+
 The TypeScript in `internal/web/ui/src/` is grouped by pane, each test next
 to its module: `model/` holds what the panes share (the graph and trace JSON and their
 checks, rows, gates, entrypoint texts, the host cards and the hosts and

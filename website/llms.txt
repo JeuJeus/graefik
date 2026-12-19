@@ -6,7 +6,7 @@ Beside the graph, three tabs answer what Traefik's dashboard leaves to you: Expo
 
 Graefik runs as a container next to Traefik, in the same Docker network, with Traefik's API enabled; `GRAEFIK_TRAEFIK_API_URL` points it at that API. It never changes the routing. It has no login on purpose: publish its port on localhost only, or put it behind authentication. Chromium-based browsers can install it as an app; installing stores no routing data. The README is the source of truth for every detail.
 
-Graefik is built with the assistance of AI, under strict test-driven development; nothing merges without CI passing race tests, linters including gosec, govulncheck and gitleaks, with the measured test coverage of the Go and the TypeScript code (browser tests included) published at https://graefik.de/coverage-go.json and https://graefik.de/coverage-ts.json. The threat model and architecture document the design and risks.
+Graefik is built with the assistance of AI, under strict test-driven development; nothing merges without CI passing race tests, linters including gosec, govulncheck and gitleaks, with the measured test coverage of the Go and the TypeScript code (browser tests included) published at https://graefik.de/coverage-go.json and https://graefik.de/coverage-ts.json. CodeQL scans the code, and the OpenSSF Scorecard (https://scorecard.dev/viewer/?uri=github.com/JeuJeus/graefik) rates the repository's security practices. The threat model and architecture document the design and risks.
 
 ## Docs
 

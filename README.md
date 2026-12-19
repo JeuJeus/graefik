@@ -3,6 +3,7 @@
 [![ci](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml/badge.svg)](https://github.com/JeuJeus/graefik/actions/workflows/ci.yml)
 [![coverage GO](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage-go.json)](.github/workflows/ci.yml)
 [![coverage TS](https://img.shields.io/endpoint?url=https%3A%2F%2Fgraefik.de%2Fcoverage-ts.json)](.github/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/JeuJeus/graefik/badge)](https://scorecard.dev/viewer/?uri=github.com/JeuJeus/graefik)
 [![go](https://img.shields.io/github/go-mod/go-version/JeuJeus/graefik)](go.mod)
 [![lint: golangci-lint](https://img.shields.io/badge/lint-golangci--lint-00add8?logo=go)](.golangci.yml)
 [![TypeScript](https://img.shields.io/github/package-json/dependency-version/JeuJeus/graefik/dev/typescript?logo=typescript)](package.json)
@@ -149,7 +150,8 @@ Graefik is built with the assistance of AI, under strict test-driven
 development. Nothing merges without the [CI](.github/workflows/ci.yml) passing:
 race tests, linters including gosec, govulncheck and gitleaks, with the measured
 test coverage (Go and TypeScript, browser tests included) in the badges above.
-Design and risks: [architecture](docs/architecture.md), [threat model](docs/threat-model.md).
+[CodeQL](.github/workflows/codeql.yml) scans the code; the OpenSSF [Scorecard](.github/workflows/scorecard.yml)
+rates the repository's practices. Design and risks: [architecture](docs/architecture.md), [threat model](docs/threat-model.md).
 
 ## Development
 
