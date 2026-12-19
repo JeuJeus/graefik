@@ -74,3 +74,8 @@ test("the at-risk switch sits with the search in one filter group, which phones 
 test("on the narrowest tablets the icons stand alone, their labels staying the accessible names", async () => {
   assert.match(await stylesheetText, /@media \(min-width: 768px\) and \(max-width: 899px\)\s*\{[^}]*header \.btn-label\s*\{[^}]*display:\s*none/);
 });
+
+test("the Legend button over the graph has the icon too, and keeps its label", async () => {
+  assert.match(await pageText, /<button class="legend-open" type="button" aria-keyshortcuts="l">\s*<span class="icon icon-legend" aria-hidden="true"><\/span>Legend<\/button>/);
+  assert.match(await stylesheetText, /#graph-bar \.legend-open\s*\{[^}]*display:\s*inline-flex/);
+});
