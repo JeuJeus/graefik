@@ -284,10 +284,22 @@ kbd {
   background: rgb(0 0 0 / 30%);
 }
 
+/* Room to both sides on a phone, the width of the legend, and the keys right-aligned before one text column. */
+#help-dialog,
+#legend-dialog {
+  box-sizing: border-box; /* the widths below count the padding and border too */
+  min-width: min(26rem, calc(100vw - 3rem));
+  max-width: calc(100vw - 3rem);
+}
+
 #help-dialog dl {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: max-content 1fr;
   gap: 4px 12px;
+}
+
+#help-dialog dt {
+  justify-self: end;
 }
 
 #help-dialog dd {
@@ -903,10 +915,6 @@ body > footer {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--muted);
-}
-
-#legend-dialog {
-  min-width: min(26rem, calc(100vw - 2rem));
 }
 
 #legend-dialog ul,

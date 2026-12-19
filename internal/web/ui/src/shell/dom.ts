@@ -49,3 +49,16 @@ export const textElement = <K extends keyof HTMLElementTagNameMap>(
   element.textContent = text;
   return element;
 };
+
+const isOutside = (dialog: HTMLDialogElement, event: MouseEvent): boolean => {
+  const box = dialog.getBoundingClientRect();
+  return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+};
+
+/** The backdrop belongs to the dialog, so a click on it targets the dialog itself, outside its box. */
+export const closeOnOutsideClick = (dialog: HTMLDialogElement): void => {
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog || !isOutside(dialog, event)) return;
+    dialog.close();
+  });
+};

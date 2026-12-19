@@ -44,7 +44,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
 - A Legend button floating over the graph's upper left opens the
   legend, a native dialog like Keys: the kinds of boxes, a separator, then
   every middleware chip with its meaning. `l` opens it too; while it is
-  open the shortcuts wait, and `Esc` or Close closes it. On a touch screen
+  open the shortcuts wait, and `Esc`, Close or a click outside closes it. On a touch screen
   the button moves into the header, beside the theme button, where Keys
   would be. It is read by screen readers.
 - A quiet footer below the graph and the panel: on the left the name with
@@ -316,7 +316,7 @@ a keyboard and mouse.
 - `Esc` clears the search and the selection and leaves the field typed in.
 - `?` opens "Keys", a native dialog in the page's palette that lists the
   keyboard shortcuts only (the chips are explained by the legend); while it
-  is open the shortcuts wait, and `Esc` closes only the dialog. A header
+  is open the shortcuts wait, and `Esc` or a click outside closes only the dialog. Both dialogs are as wide as the legend needs and keep 1.5rem to the screen's sides. A header
   button, "? Keys", opens it too; on a touch screen there is no keyboard, so
   the header shows no such button.
 - `3` opens Trace without focusing its URL field (`/` does that there),

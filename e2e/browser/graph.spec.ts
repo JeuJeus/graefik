@@ -1298,6 +1298,45 @@ test("the Keys dialog lists the keys only, with l for the legend", async ({ page
   await expect(help.getByRole("heading", { name: "Middleware chips" })).toHaveCount(0);
 });
 
+const dialogOpeners: readonly (readonly [string, string])[] = [
+  ["Keys", "?"],
+  ["Legend", "l"],
+];
+
+dialogOpeners.forEach(([name, key]) => {
+  test(`a click outside the ${name} dialog closes it; a click inside does not`, async ({ page }) => {
+    await openWith(page, chain);
+    const dialog = page.getByRole("dialog", { name });
+    await page.keyboard.press(key);
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("heading", { level: 2 }).click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(2, 2);
+    await expect(dialog).toBeHidden();
+  });
+
+  test(`at 320px the ${name} dialog keeps space of at least 24px to both sides`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openWith(page, chain);
+    await page.keyboard.press(key);
+
+    const box = await boxOf(page.getByRole("dialog", { name }));
+    expect(box.x, "left").toBeGreaterThanOrEqual(24);
+    expect(320 - (box.x + box.width), "right").toBeGreaterThanOrEqual(24);
+  });
+});
+
+test("the Keys dialog is as wide as the legend and right-aligns its keys before one text column", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("?");
+
+  const help = page.getByRole("dialog", { name: "Keys" });
+  expect((await boxOf(help)).width).toBeGreaterThanOrEqual(26 * 16);
+  const keyEnds = await help.locator("dt").evaluateAll((all) => all.map((key) => Math.round(key.getBoundingClientRect().right)));
+  expect(new Set(keyEnds).size, "keys end at one edge").toBe(1);
+});
+
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true, isMobile: true });
 
