@@ -16,9 +16,9 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   a handle expands up to the header, never over it. The graph keeps its whole-graph fit on a phone (pinch to zoom).
 - The page itself never scrolls: it is as tall as the visible window (a
   phone's address bar included), and only the panel's lists scroll.
-- A header bar: the logo and the title, then the status, the search (with its `/` key
-  shown where there is a keyboard), the **At-risk hosts only** switch, **Reload**, the
-  theme and the help, each button with an icon of its own (own SVG files in `ui/icons/`, served from the same origin and drawn through a CSS mask in the button's ink so they follow
+- A header bar in three zones. Left, the identity: the logo and the title, then the status. Centre: the
+  search (with its `/` key shown where there is a keyboard) and the **At-risk hosts only** switch beside
+  it. Right, the actions: **Reload**, the theme and the help, each button with an icon of its own (own SVG files in `ui/icons/`, served from the same origin and drawn through a CSS mask in the button's ink so they follow
   both themes; the theme button shows the icon of the theme in use: monitor, sun or moon). The status sums up the exposure: "3 hosts reachable from the
   internet, 1 without a login; 9 of unknown reach. 12 findings.", the
   hosts without a login in red (in plain text when there are none). The unknown reach (hosts not reachable
@@ -29,19 +29,15 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   nothing, so it counts toward neither.
 - The header doesn't name the Traefik host: the page would have to be told
   the API's address, which it doesn't need otherwise.
-- From a tablet up (about 768px wide) the header is one row: its
-  controls are set at 14px beside the 13px status, the status wraps within
-  the room left, in as many lines as its text needs (the text is dynamic: it
+- Above 1100px the header is one row of three columns: the two outer ones
+  share the room equally, so the centre stays centred whatever length the status
+  has. The status wraps within its column, in as many lines as its text needs (the text is dynamic: it
   grows with the hosts and findings, and never pushes the controls onto
-  another row), and the search keeps at least a few characters. Below about 1100px the buttons shorten to what they do, so
-  they fit: **At-risk** (accessible name still "At-risk hosts only") and the theme
-  button, which shows only the theme ("Dark", name still "Theme: dark"). From 768px to
-  about 900px the room is too small for icon and label together: Snapshot, Reload, the theme, Keys and Legend show
-  only their icon, the label staying the accessible name. No button breaks its label. On a
-  phone, below about 768px wide (touch or mouse), the header is two rows: the
-  title with the status, then the search with the at-risk switch beside it, and the buttons. Below about 500px
-  (a phone held upright) it is three: the search with its switch takes a row of its own, and
-  the buttons the third. The red part of the status moves to the next line
+  another row). The controls are set at 14px beside the 13px status. Up to 1300px (and on touch) the buttons shorten to what they do:
+  **At-risk** (accessible name still "At-risk hosts only") and the theme
+  button, which shows only the theme ("Dark", name still "Theme: dark"). No button breaks its label. Up to
+  1100px (touch or mouse) the zones stack in the same order, so the keyboard order
+  stays the visual one: the identity, then the search with its switch, then the buttons on one line. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
 - A Legend button floating over the graph's upper left opens the
   legend, a native dialog like Keys: the kinds of boxes, a separator, then
@@ -164,7 +160,7 @@ entrypoint. A row whose entrypoint redirects every request before the
 router is tried shows a "redirected" chip in the redirect colour (unless a
 redirect middleware of its own already shows), on the graph and its host
 card: it serves nothing there. A middleware the entrypoint already runs is
-marked as running twice. A middleware of the role "other" is a solid chip; dashes are
+marked as running twice. A middleware set on the entrypoint carries an `ep` badge, which the legend explains. A middleware of the role "other" is a solid chip; dashes are
 kept for what is absent, disabled or unused. The entrypoint's own middlewares stay on the entrypoint box, so rows
 stay short.
 

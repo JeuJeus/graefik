@@ -10,10 +10,12 @@ body {
   font-family: system-ui, sans-serif;
 }
 
-/* The header bar: the title pushes the status and the controls right. */
+/* The header bar in three zones: identity left, search and filter in the
+   centre, actions right. The side columns share the room equally, so the
+   centre stays centred whatever length the status has. */
 header {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
@@ -21,11 +23,24 @@ header {
   background: var(--paper);
 }
 
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
 header h1 {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 auto 0 0;
+  margin: 0;
   font-size: 15px;
   font-weight: 650;
 }
@@ -39,11 +54,12 @@ header h1::before {
   background: url("favicon.svg") center / contain no-repeat;
 }
 
-/* The status takes the room the controls leave and wraps within it, in as
-   many lines as its text needs, so the controls stay on the title's line
+/* The status takes the room its column leaves and wraps within it, in as
+   many lines as its text needs, so the other zones keep their row
    whichever font the system has. */
 #status {
-  flex: 1 1 24ch;
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   font-size: 13px;
   color: var(--muted);
@@ -53,17 +69,15 @@ header h1::before {
   color: var(--danger);
 }
 
-/* The search and the at-risk switch are neighbours on a phone, and plain
-   items of the header from a tablet up. */
+/* The search and the at-risk switch are neighbours in the centre zone. */
 .filters {
-  display: contents;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-/* The search starts small, leaving the line's room to the status, and grows
-   into what is left. */
 .search {
   flex: 1 1 8rem;
-  max-width: 14rem;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -237,10 +251,9 @@ header button[hidden] {
 }
 
 /* Tablets and phones: the buttons a little closer and shortened to what they
-   do (the theme's name alone), so the title, status, search and buttons
-   still fit one row from about 768px; the search starts small. 1100px is
-   about where the full labels stop fitting beside the status. */
-@media (pointer: coarse), (max-width: 1100px) {
+   do (the theme's name alone). 1300px is about where the full labels stop
+   fitting in a side column beside the centred search, with Snapshot too. */
+@media (pointer: coarse), (max-width: 1300px) {
   header {
     padding: 8px 12px;
     gap: 8px;
@@ -273,27 +286,26 @@ header button[hidden] {
   }
 }
 
-/* The narrowest tablets: the icons and their labels together no longer leave
-   the status and the search their room, so the icons stand alone (the labels
-   stay the accessible names). */
-@media (min-width: 768px) and (max-width: 899px) {
-  header .btn-label {
+/* Beside the centred search the side column has room for four labelled
+   buttons, not five: the rare Snapshot button (the browser demo) is icon-only. */
+@media (min-width: 1101px) and (max-width: 1300px) {
+  #snapshot-open .btn-label {
     display: none;
   }
 }
 
-/* Phones: the title and the status are one row, the search and the buttons
-   the other. The status leaves the title only its room, so the search
-   cannot fit beside them and wraps. */
-@media (max-width: 767px) {
+/* Up to 1100px the side zones are too narrow for the status beside the
+   title: the zones stack in their order, identity, search with the switch,
+   actions, each row as wide as the screen. */
+@media (max-width: 1100px) {
   header {
+    grid-template-columns: minmax(0, 1fr);
     padding: 10px 16px;
-    gap: 6px;
+    gap: 8px;
   }
 
   header h1 {
     gap: 8px;
-    margin-right: 6px;
   }
 
   header button,
@@ -305,28 +317,13 @@ header button[hidden] {
     padding: 4px;
   }
 
-  #status {
-    flex-basis: calc(100% - 8rem);
-  }
-
-  .filters {
-    display: flex;
-    flex: 1 1 12rem;
-    align-items: center;
-    gap: 6px;
-  }
-
   .search {
     flex-basis: 3rem;
-    max-width: none;
   }
-}
 
-/* Phones held upright: the search with its switch and the buttons no longer
-   fit one row, so they take a row of their own, above the buttons. */
-@media (max-width: 499px) {
-  .filters {
-    flex-basis: 100%;
+  .actions {
+    justify-content: flex-start;
+    gap: 6px;
   }
 }
 

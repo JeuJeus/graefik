@@ -262,8 +262,8 @@ How the UI presents all this: [UI design](ui-design.md).
 - Clicking a box that is partly outside the view also pans it into view, since
   a click focuses the box first.
 - The phone layout is chosen by media queries (narrow, no hover; the header
-  by width alone: compact buttons up to 1100px or on touch, the two-row header
-  below 768px), and the header's row count does not depend on the status text
+  by width alone: compact buttons up to 1100px or on touch, the header's three zones
+  stacked up to 1100px), and the header's row count does not depend on the status text
   or the font; the phone graph keeps the whole-graph fit (user-confirmed).
 
 ## Structure (ports & adapters)

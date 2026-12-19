@@ -62,17 +62,13 @@ test("the theme button shows the icon of the current theme only", async () => {
 test("the labels stay on narrow screens, shortened: the theme button names only the theme", async () => {
   const stylesheet = await stylesheetText;
 
-  assert.equal(stylesheet.match(/\.btn-label\s*\{[^}]*display:\s*none/g)?.length, 1, "only the narrowest tablets hide labels");
+  assert.doesNotMatch(stylesheet, /header \.btn-label\s*\{[^}]*display:\s*none/, "no screen hides the labels of all buttons");
   assert.match(await buttonMarkup("theme"), /<span class="wide-only">Theme: <\/span>/);
 });
 
-test("the at-risk switch sits with the search in one filter group, which phones keep on one line", async () => {
+test("the at-risk switch sits with the search in one filter group, the header's centre zone", async () => {
   assert.match(await pageText, /<div class="filters">\s*<label class="search">.*?<button id="at-risk-only"/s);
-  assert.match(await stylesheetText, /@media \(max-width: 767px\)\s*\{[^@]*\.filters\s*\{[^}]*display:\s*flex/);
-});
-
-test("on the narrowest tablets the icons stand alone, their labels staying the accessible names", async () => {
-  assert.match(await stylesheetText, /@media \(min-width: 768px\) and \(max-width: 899px\)\s*\{[^}]*header \.btn-label\s*\{[^}]*display:\s*none/);
+  assert.match(await stylesheetText, /\n\.filters\s*\{[^}]*display:\s*flex/);
 });
 
 test("the Legend button over the graph has the icon too, and keeps its label", async () => {
