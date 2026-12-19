@@ -18,7 +18,8 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   phone's address bar included), and only the panel's lists scroll.
 - A header bar: the logo and the title, then the status, the search (with its `/` key
   shown where there is a keyboard), the **At-risk hosts only** switch, **Reload**, the
-  theme and the help. The status sums up the exposure: "3 hosts reachable from the
+  theme and the help, each button with an icon of its own (own SVG files in `ui/icons/`, served from the same origin and drawn through a CSS mask in the button's ink so they follow
+  both themes; the theme button shows the icon of the theme in use: monitor, sun or moon). The status sums up the exposure: "3 hosts reachable from the
   internet, 1 without a login; 9 of unknown reach. 12 findings.", the
   hosts without a login in red (in plain text when there are none). The unknown reach (hosts not reachable
   from the Internet with a way on an entrypoint of unknown zone) is named
@@ -32,14 +33,15 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   controls are set at 14px beside the 13px status, the status wraps within
   the room left, in as many lines as its text needs (the text is dynamic: it
   grows with the hosts and findings, and never pushes the controls onto
-  another row), and the search keeps at least a few characters. Below about 1000px the buttons shorten to what they do, so
-  they fit: **At-risk** (accessible name still "At-risk hosts only"), the theme
-  button shows only the theme ("Dark", its name still "Theme: dark") and the
-  help only `?` (its name still "? Keys"). No button breaks its label. On a
+  another row), and the search keeps at least a few characters. Below about 1100px the buttons shorten to what they do, so
+  they fit: **At-risk** (accessible name still "At-risk hosts only") and the theme
+  button, which shows only the theme ("Dark", name still "Theme: dark"). From 768px to
+  about 900px the room is too small for icon and label together: Snapshot, Reload, the theme, Keys and Legend show
+  only their icon, the label staying the accessible name. No button breaks its label. On a
   phone, below about 768px wide (touch or mouse), the header is two rows: the
-  title with the status, then the search and the buttons. Below about 500px
-  (a phone held upright) it is three: the search takes a row of its own, and
-  the switch and the buttons the third. The red part of the status moves to the next line
+  title with the status, then the search with the at-risk switch beside it, and the buttons. Below about 500px
+  (a phone held upright) it is three: the search with its switch takes a row of its own, and
+  the buttons the third. The red part of the status moves to the next line
   whole instead of breaking inside, as "1 without a login".
 - A Legend button floating over the graph's upper left opens the
   legend, a native dialog like Keys: the kinds of boxes, a separator, then
@@ -317,7 +319,7 @@ a keyboard and mouse.
 - `?` opens "Keys", a native dialog in the page's palette that lists the
   keyboard shortcuts only (the chips are explained by the legend); while it
   is open the shortcuts wait, and `Esc` or a click outside closes only the dialog. The keys are as far apart as the legend's items. Both dialogs are as wide as the legend needs and keep 1.5rem to the screen's sides. A header
-  button, "? Keys", opens it too; on a touch screen there is no keyboard, so
+  button, "Keys", opens it too; on a touch screen there is no keyboard, so
   the header shows no such button.
 - `3` opens Trace without focusing its URL field (`/` does that there),
   and Enter is not a global key: `j` and `k` focus the card's name, where

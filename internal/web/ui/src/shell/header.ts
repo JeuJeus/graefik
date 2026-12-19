@@ -72,5 +72,6 @@ const themeStorageKey = "graefik-theme"; // as in stored-theme.ts
 const showTheme = (page: Page, theme: Theme): void => {
   page.theme.ownerDocument.documentElement.setAttribute("data-theme", theme);
   page.theme.setAttribute("aria-label", themeLabel(theme)); // phones show only the name
+  page.theme.setAttribute("title", themeLabel(theme));
   page.themeName.textContent = theme;
 };

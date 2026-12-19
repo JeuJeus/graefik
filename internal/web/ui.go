@@ -11,7 +11,7 @@ import (
 // next to them can never end up in the binary. ui/dist holds only what
 // tsconfig.build.json compiles (no tests).
 //
-//go:embed ui/index.html ui/favicon.svg ui/icon-192.png ui/icon-512.png ui/manifest.webmanifest ui/dist/*/*.js ui/style.css
+//go:embed ui/index.html ui/favicon.svg ui/icon-192.png ui/icon-512.png ui/manifest.webmanifest ui/dist/*/*.js ui/style.css ui/icons/*.svg
 var uiFiles embed.FS
 
 const manifestPath = "ui/manifest.webmanifest"

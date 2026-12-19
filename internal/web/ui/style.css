@@ -53,6 +53,12 @@ header h1::before {
   color: var(--danger);
 }
 
+/* The search and the at-risk switch are neighbours on a phone, and plain
+   items of the header from a tablet up. */
+.filters {
+  display: contents;
+}
+
 /* The search starts small, leaving the line's room to the status, and grows
    into what is left. */
 .search {
@@ -166,11 +172,75 @@ kbd {
   visibility: hidden;
 }
 
+/* The header's icons are files, drawn through a mask in the ink of their
+   button, so they follow both themes; the theme button shows the icon of the
+   theme in use. */
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.icon-snapshot {
+  mask-image: url(/ui/icons/snapshot.svg);
+}
+
+.icon-reload {
+  mask-image: url(/ui/icons/reload.svg);
+}
+
+.icon-theme-system {
+  mask-image: url(/ui/icons/theme-system.svg);
+}
+
+.icon-theme-light {
+  mask-image: url(/ui/icons/theme-light.svg);
+}
+
+.icon-theme-dark {
+  mask-image: url(/ui/icons/theme-dark.svg);
+}
+
+.icon-keys {
+  mask-image: url(/ui/icons/keys.svg);
+}
+
+.icon-legend {
+  mask-image: url(/ui/icons/legend.svg);
+}
+
+#theme .icon {
+  display: none;
+}
+
+[data-theme="system"] #theme .icon-theme-system,
+[data-theme="light"] #theme .icon-theme-light,
+[data-theme="dark"] #theme .icon-theme-dark {
+  display: block;
+}
+
+/* :where keeps the specificity at zero, so .touch-only and .keys-only still decide who is shown. */
+:where(header button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(1lh + 10px); /* an icon alone is as tall as a button with text, as the switch */
+}
+
+/* The flex display above must not show what is hidden. */
+header button[hidden] {
+  display: none;
+}
+
 /* Tablets and phones: the buttons a little closer and shortened to what they
-   do (Findings, the theme's name), so the title, status, search and buttons
-   still fit one row from about 768px; the search starts small. 1000px is
+   do (the theme's name alone), so the title, status, search and buttons
+   still fit one row from about 768px; the search starts small. 1100px is
    about where the full labels stop fitting beside the status. */
-@media (pointer: coarse), (max-width: 1000px) {
+@media (pointer: coarse), (max-width: 1100px) {
   header {
     padding: 8px 12px;
     gap: 8px;
@@ -201,15 +271,14 @@ kbd {
   .search {
     flex-basis: 5rem;
   }
+}
 
-  /* Only the key stays visible; the word stays for assistive technology, as .sr-only. */
-  .keys-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* The narrowest tablets: the icons and their labels together no longer leave
+   the status and the search their room, so the icons stand alone (the labels
+   stay the accessible names). */
+@media (min-width: 768px) and (max-width: 899px) {
+  header .btn-label {
+    display: none;
   }
 }
 
@@ -240,16 +309,23 @@ kbd {
     flex-basis: calc(100% - 8rem);
   }
 
+  .filters {
+    display: flex;
+    flex: 1 1 12rem;
+    align-items: center;
+    gap: 6px;
+  }
+
   .search {
     flex-basis: 3rem;
     max-width: none;
   }
 }
 
-/* Phones held upright: the search and the buttons no longer fit one row, so
-   the search takes a row of its own, above them. */
+/* Phones held upright: the search with its switch and the buttons no longer
+   fit one row, so they take a row of their own, above the buttons. */
 @media (max-width: 499px) {
-  .search {
+  .filters {
     flex-basis: 100%;
   }
 }
@@ -263,7 +339,7 @@ kbd {
 @media (hover: none) {
   .keys-only,
   #graph-bar { display: none; }
-  .touch-only { display: inline-block; }
+  .touch-only { display: inline-flex; }
 }
 
 /* The dialogs in the palette; their Close buttons look like the header's. */
@@ -887,6 +963,9 @@ body > footer {
 }
 
 #graph-bar .legend-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 2px 10px;
 }
 
