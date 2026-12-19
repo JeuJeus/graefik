@@ -1241,6 +1241,16 @@ test("the legend's texts start at one position, right-aligned markers before the
   expect(new Set(markerEnds).size, "markers end at one edge").toBe(1);
 });
 
+test("the legend names its two groups with headings, and the dialog is no narrower than 26rem", async ({ page }) => {
+  await openWith(page, chain);
+  await page.keyboard.press("l");
+
+  const legend = legendDialog(page);
+  await expect(legend.getByRole("heading", { level: 3, name: "Boxes" })).toBeVisible();
+  await expect(legend.getByRole("heading", { level: 3, name: "Middleware chips" })).toBeVisible();
+  expect((await boxOf(legend)).width).toBeGreaterThanOrEqual(26 * 16);
+});
+
 test("l opens the legend; keys wait while it is open, Escape and Close close it", async ({ page }) => {
   await openWith(page, twoHosts);
   await search(page).fill("app");
@@ -1271,7 +1281,13 @@ test("the Keys dialog lists the keys only, with l for the legend", async ({ page
 });
 
 test.describe("on a touch screen", () => {
-  test.use({ hasTouch: true });
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("the Legend button is at least 44px tall: it is the only way in on a touch screen", async ({ page }) => {
+    await openWith(page, chain);
+
+    expect((await boxOf(legendButton(page))).height).toBeGreaterThanOrEqual(44);
+  });
 
   test("the header has no Keys or Legend button; the legend opens from the graph", async ({ page }) => {
     await openWith(page, chain);
@@ -1980,7 +1996,7 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
       await openWith(page, chain);
       await page.keyboard.press("l");
 
-      expect(await illegible([page.locator("#legend-dialog li").first(), page.locator("#legend-dialog h2"), ...chipLocators(page)])).toEqual([]);
+      expect(await illegible([page.locator("#legend-dialog li").first(), page.locator("#legend-dialog h2"), page.locator("#legend-dialog h3").first(), ...chipLocators(page)])).toEqual([]);
     });
   });
 });

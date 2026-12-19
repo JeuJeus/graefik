@@ -886,6 +886,27 @@ body > footer {
 .legend-grid hr {
   grid-column: 1 / -1;
   width: 100%;
+  margin: 4px 0;
+}
+
+.legend-grid h3 {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+#legend-dialog {
+  min-width: min(26rem, calc(100vw - 2rem));
+}
+
+/* The only way to the legend on a touch screen: a finger-sized target. */
+@media (pointer: coarse) {
+  #legend-open {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
 }
 
 #legend-dialog ul,
