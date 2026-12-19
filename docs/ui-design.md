@@ -31,7 +31,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   the API's address, which it doesn't need otherwise.
 - From 900px wide the header is one row of three columns: the two outer ones
   share the room equally, so the centre stays centred whatever length the status
-  has. The status wraps within its column, in as many lines as its text needs (the text is dynamic: it
+  has. Up to about 1100px the status sits under the title, where the columns are narrow. The status wraps within its column, in as many lines as its text needs (the text is dynamic: it
   grows with the hosts and findings, and never pushes the controls onto
   another row). The controls are set at 14px beside the 13px status. Below about 1100px the buttons shorten to what they do, so
   they fit: **At-risk** (accessible name still "At-risk hosts only") and the theme
