@@ -36,7 +36,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   another row), and the search keeps at least a few characters. Below about 1100px the buttons shorten to what they do, so
   they fit: **At-risk** (accessible name still "At-risk hosts only") and the theme
   button, which shows only the theme ("Dark", name still "Theme: dark"). From 768px to
-  about 900px the room is too small for icon and label together: Reload, the theme, Keys and Legend show
+  about 900px the room is too small for icon and label together: Snapshot, Reload, the theme, Keys and Legend show
   only their icon, the label staying the accessible name. No button breaks its label. On a
   phone, below about 768px wide (touch or mouse), the header is two rows: the
   title with the status, then the search with the at-risk switch beside it, and the buttons. Below about 500px

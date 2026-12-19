@@ -15,16 +15,22 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 		path            string
 		wantContentType string
 	}{
-		"index page":   {path: "/", wantContentType: "text/html; charset=utf-8"},
-		"app script":   {path: "/ui/dist/shell/app.js", wantContentType: "text/javascript; charset=utf-8"},
-		"graph module": {path: "/ui/dist/model/graph.js", wantContentType: "text/javascript; charset=utf-8"},
-		"scene module": {path: "/ui/dist/graph/scene.js", wantContentType: "text/javascript; charset=utf-8"},
-		"stylesheet":   {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
-		"favicon":      {path: "/ui/favicon.svg", wantContentType: "image/svg+xml"},
-		"manifest":     {path: "/ui/manifest.webmanifest", wantContentType: "application/manifest+json"},
-		"header icon":  {path: "/ui/icons/reload.svg", wantContentType: "image/svg+xml"},
-		"small icon":   {path: "/ui/icon-192.png", wantContentType: "image/png"},
-		"large icon":   {path: "/ui/icon-512.png", wantContentType: "image/png"},
+		"index page":        {path: "/", wantContentType: "text/html; charset=utf-8"},
+		"app script":        {path: "/ui/dist/shell/app.js", wantContentType: "text/javascript; charset=utf-8"},
+		"graph module":      {path: "/ui/dist/model/graph.js", wantContentType: "text/javascript; charset=utf-8"},
+		"scene module":      {path: "/ui/dist/graph/scene.js", wantContentType: "text/javascript; charset=utf-8"},
+		"stylesheet":        {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
+		"favicon":           {path: "/ui/favicon.svg", wantContentType: "image/svg+xml"},
+		"manifest":          {path: "/ui/manifest.webmanifest", wantContentType: "application/manifest+json"},
+		"snapshot icon":     {path: "/ui/icons/snapshot.svg", wantContentType: "image/svg+xml"},
+		"reload icon":       {path: "/ui/icons/reload.svg", wantContentType: "image/svg+xml"},
+		"theme-system icon": {path: "/ui/icons/theme-system.svg", wantContentType: "image/svg+xml"},
+		"theme-light icon":  {path: "/ui/icons/theme-light.svg", wantContentType: "image/svg+xml"},
+		"theme-dark icon":   {path: "/ui/icons/theme-dark.svg", wantContentType: "image/svg+xml"},
+		"keys icon":         {path: "/ui/icons/keys.svg", wantContentType: "image/svg+xml"},
+		"legend icon":       {path: "/ui/icons/legend.svg", wantContentType: "image/svg+xml"},
+		"small icon":        {path: "/ui/icon-192.png", wantContentType: "image/png"},
+		"large icon":        {path: "/ui/icon-512.png", wantContentType: "image/png"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
