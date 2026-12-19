@@ -867,10 +867,6 @@ body > footer {
 }
 
 /* The legend's button floats over the graph's upper left, so it costs the drawing no height. */
-#graph {
-  position: relative;
-}
-
 #graph-bar {
   position: absolute;
   top: 8px;
