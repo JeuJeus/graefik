@@ -1191,6 +1191,16 @@ const boxOf = async (locator: Locator): Promise<Box> => {
 };
 
 // The boxes look alike at a glance: the legend, opened from the graph's upper left, tells them apart.
+const nodesUnder = (page: Page, area: Area): Promise<number> =>
+  page.locator("#nodes .node").evaluateAll(
+    (nodes, at) =>
+      nodes.filter((node) => {
+        const box = node.getBoundingClientRect();
+        return box.left < at.x + at.width && box.right > at.x && box.top < at.y + at.height && box.bottom > at.y;
+      }).length,
+    area,
+  );
+
 const legendButton = (page: Page): Locator => page.locator("#graph").getByRole("button", { name: "Legend" });
 const legendDialog = (page: Page): Locator => page.getByRole("dialog", { name: "Legend" });
 
@@ -1199,7 +1209,9 @@ test("a Legend button at the graph's upper left opens a dialog with the kinds of
 
   const [button, graph] = await Promise.all([boxOf(legendButton(page)), boxOf(page.locator("#graph"))]);
   expect(button.x - graph.x, "at the left").toBeLessThan(40);
-  expect(button.y, "above the drawing").toBeLessThan((await boxOf(drawing(page))).y);
+  expect(button.y - graph.y, "at the top").toBeLessThan(40);
+  expect((await boxOf(drawing(page))).y, "the drawing starts at the graph's top: the button floats over it").toBe(graph.y);
+  expect(await nodesUnder(page, button), "no box under the button at the first fit").toBe(0);
   await legendButton(page).click();
 
   const legend = legendDialog(page);
