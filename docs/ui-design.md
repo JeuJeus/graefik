@@ -33,7 +33,7 @@ How the routing is analysed (orders, findings, zones, the trace) is in
   controls are set at 14px beside the 13px status, the status wraps within
   the room left, in as many lines as its text needs (the text is dynamic: it
   grows with the hosts and findings, and never pushes the controls onto
-  another row), and the search keeps at least a few characters. Below about 1000px the buttons shorten to what they do, so
+  another row), and the search keeps at least a few characters. Below about 1100px the buttons shorten to what they do, so
   they fit: **At-risk** (accessible name still "At-risk hosts only"), and Reload, the theme
   button (name still "Theme: dark"), Keys and Legend show only their icon, their label staying
   the accessible name. No button breaks its label. On a
