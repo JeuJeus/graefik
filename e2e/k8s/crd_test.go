@@ -43,9 +43,12 @@ func TestCRD(t *testing.T) {
 	t.Run("a missing Middleware makes the router fail", func(t *testing.T) {
 		router := router(t, traefikURL, regexp.MustCompile(`^shop-broken-[0-9a-f]+@kubernetescrd$`))
 
-		t.Logf("router %+v", router)
+		const missing = "shop-no-such-middleware@kubernetescrd"
 		if router.Status != "disabled" {
 			t.Errorf("status of %s = %q, want disabled", router.Name, router.Status)
+		}
+		if !slices.ContainsFunc(router.Error, func(message string) bool { return strings.Contains(message, missing) }) {
+			t.Errorf("errors of %s = %q, want one that names %s", router.Name, router.Error, missing)
 		}
 	})
 }

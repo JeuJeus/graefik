@@ -53,3 +53,19 @@ spec:
         - {name: lan-allow, namespace: platform}
       services:
         - {name: whoami, port: 80}
+---
+# Names a Middleware that does not exist.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: broken
+  namespace: shop
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`broken.example.test`)
+      middlewares:
+        - {name: no-such-middleware}
+      services:
+        - {name: whoami, port: 80}
