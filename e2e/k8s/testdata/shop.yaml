@@ -49,5 +49,7 @@ spec:
   routes:
     - kind: Rule
       match: Host(`shop.example.test`)
+      middlewares:
+        - {name: lan-allow, namespace: platform}
       services:
         - {name: whoami, port: 80}

@@ -14,6 +14,7 @@ import (
 func TestCRD(t *testing.T) {
 	cluster := startCluster(t)
 	traefikURL := cluster.startTraefik(t)
+	cluster.apply(t, "testdata/platform.yaml")
 	cluster.apply(t, "testdata/shop.yaml")
 	shopRouter := regexp.MustCompile(`^shop-web-[0-9a-f]+@kubernetescrd$`)
 

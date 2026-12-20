@@ -1,0 +1,14 @@
+# Middlewares shared by the routes of other namespaces.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: platform
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: lan-allow
+  namespace: platform
+spec:
+  ipAllowList:
+    sourceRange: [192.168.0.0/16, 10.0.0.0/8]

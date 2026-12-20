@@ -70,7 +70,7 @@ spec:
             - --api.insecure=true
             - --entrypoints.web.address=:8000
             - --ping
-            - --providers.kubernetescrd
+            - --providers.kubernetescrd.allowCrossNamespace=true
           ports:
             - {name: web, containerPort: 8000}
             - {name: api, containerPort: 8080}
