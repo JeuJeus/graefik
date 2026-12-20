@@ -39,4 +39,13 @@ func TestCRD(t *testing.T) {
 			t.Errorf("type of %s = %q, want ipallowlist", lanAllow, got)
 		}
 	})
+
+	t.Run("a missing Middleware makes the router fail", func(t *testing.T) {
+		router := router(t, traefikURL, regexp.MustCompile(`^shop-broken-[0-9a-f]+@kubernetescrd$`))
+
+		t.Logf("router %+v", router)
+		if router.Status != "disabled" {
+			t.Errorf("status of %s = %q, want disabled", router.Name, router.Status)
+		}
+	})
 }

@@ -64,6 +64,8 @@ type rawRouter struct {
 	Name        string   `json:"name"`
 	Service     string   `json:"service"`
 	Middlewares []string `json:"middlewares"`
+	Status      string   `json:"status"`
+	Error       []string `json:"error"`
 }
 
 type rawMiddleware struct {
