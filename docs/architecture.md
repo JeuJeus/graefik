@@ -486,4 +486,5 @@ ESLint enforces it, so `shell/` is the only code that crosses panes.
 - `pre-commit` (for the gitleaks hook)
 - Kubernetes e2e: kind and kubectl from `scripts/install-k8s-tools.sh`; on a
   host whose Docker uses zfs also `qemu-system-x86_64` with access to
-  `/dev/kvm`, `qemu-img`, `genisoimage` and `ssh` (the e2e skips without them)
+  `/dev/kvm`, `qemu-img`, `genisoimage` and `ssh` (the e2e skips without them; with `CI` set it fails
+  instead, so a broken install step cannot pass unnoticed)

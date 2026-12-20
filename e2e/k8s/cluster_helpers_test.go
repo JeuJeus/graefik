@@ -60,16 +60,25 @@ func (c cluster) kubectl(t *testing.T, args ...string) string {
 }
 
 // toolPath prefers the repository's bin/ (where the pinned tools are
-// installed) over PATH, and skips the test when the tool is nowhere.
+// installed) over PATH. A missing tool skips the test, except in CI, where a
+// failed install step must not turn into a green run that tested nothing.
 func toolPath(t *testing.T, tool string) string {
 	t.Helper()
+	if os.Getenv("CI") != "" {
+		return resolveTool(tool, t.Fatalf)
+	}
+	return resolveTool(tool, t.Skipf)
+}
+
+// resolveTool calls onMissing, which ends the test, when the tool is nowhere.
+func resolveTool(tool string, onMissing func(format string, args ...any)) string {
 	local := filepath.Join("..", "..", "bin", tool)
 	if _, err := os.Stat(local); err == nil {
 		return local
 	}
 	found, err := exec.LookPath(tool)
 	if err != nil {
-		t.Skipf("%s is not installed; the Kubernetes e2e needs it", tool)
+		onMissing("%s is not installed; the Kubernetes e2e needs it", tool)
 	}
 	return found
 }
