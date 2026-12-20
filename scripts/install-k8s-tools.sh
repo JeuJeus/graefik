@@ -12,11 +12,19 @@ KUBECTL_SHA256=1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd
 bin_dir="$(cd "$(dirname "$0")/.." && pwd)/bin"
 mkdir -p "$bin_dir"
 
+# Only a verified download takes the tool's name: the e2e uses whatever is in
+# bin/, so a broken or tampered file must never land there.
 install_verified() {
   local name=$1 url=$2 sha256=$3
-  curl -fsSL --proto '=https' -o "$bin_dir/$name" "$url"
-  echo "$sha256  $bin_dir/$name" | sha256sum --check --quiet
-  chmod 0755 "$bin_dir/$name"
+  local download="$bin_dir/$name.download"
+  rm -f "$download"
+  curl -fsSL --proto '=https' -o "$download" "$url"
+  if ! echo "$sha256  $download" | sha256sum --check --quiet; then
+    rm -f "$download"
+    return 1
+  fi
+  chmod 0755 "$download"
+  mv "$download" "$bin_dir/$name"
 }
 
 install_verified kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64" "$KIND_SHA256"
