@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os/exec"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
 
@@ -105,17 +106,32 @@ func service(t *testing.T, traefikURL, name string) rawService {
 // needs a moment to read what the cluster holds.
 func router(t *testing.T, traefikURL string, name *regexp.Regexp) rawRouter {
 	t.Helper()
-	var seen []string
-	t.Cleanup(func() {
-		if t.Failed() {
-			t.Logf("Traefik's routers when %s was awaited: %v", name, seen)
-		}
-	})
 	return eventually(t, name.String(), func(ctx context.Context) (rawRouter, bool) {
-		routers := getList[rawRouter](ctx, t, traefikURL+"/api/http/routers")
-		seen = lo.Map(routers, func(r rawRouter, _ int) string { return r.Name })
-		return find(routers, name, func(r rawRouter) string { return r.Name })
+		return find(getList[rawRouter](ctx, t, traefikURL+"/api/http/routers"), name, func(r rawRouter) string { return r.Name })
 	})
+}
+
+// waitForRouters waits until Traefik reports a router for every name, against
+// one deadline, and then says which are missing and what it does report.
+func waitForRouters(t *testing.T, traefikURL string, names ...*regexp.Regexp) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	var reported []string
+	for {
+		reported = lo.Map(getList[rawRouter](ctx, t, traefikURL+"/api/http/routers"), func(r rawRouter, _ int) string { return r.Name })
+		missing := lo.Filter(names, func(name *regexp.Regexp, _ int) bool {
+			return !slices.ContainsFunc(reported, name.MatchString)
+		})
+		if len(missing) == 0 {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatalf("Traefik's API has no router matching %v; it reports %v", missing, reported)
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 func middleware(t *testing.T, traefikURL, name string) rawMiddleware {
