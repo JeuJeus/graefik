@@ -1,6 +1,6 @@
 name: ci
 
-# Three jobs side by side, grouped by the tools they set up: every job is billed
+# Four jobs side by side, grouped by the tools they set up: every job is billed
 # in whole minutes and repeats checkout and setup, so fewer jobs cost less. A
 # job's steps run one after another and stop at the first failure.
 on:

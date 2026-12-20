@@ -9,6 +9,8 @@ KIND_SHA256=aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
 KUBECTL_VERSION=v1.38.0
 KUBECTL_SHA256=1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd
 
+[[ "$(uname -sm)" == "Linux x86_64" ]] || { echo "only Linux x86_64 binaries are pinned here" >&2; exit 1; }
+
 bin_dir="$(cd "$(dirname "$0")/.." && pwd)/bin"
 mkdir -p "$bin_dir"
 

@@ -51,7 +51,8 @@ fetch_base_image() {
     curl -fsSL --proto '=https' -o "$base_image.part" "$IMAGE_URL"
     mv "$base_image.part" "$base_image"
   fi
-  echo "$IMAGE_SHA256  $base_image" | sha256sum --check --quiet
+  echo "$IMAGE_SHA256  $base_image" | sha256sum --check --quiet >&2 ||
+    { log "$base_image does not match the pinned checksum; delete it to download it again"; return 1; }
 }
 
 # The VM's host key is made here and handed to cloud-init, so ssh checks it
