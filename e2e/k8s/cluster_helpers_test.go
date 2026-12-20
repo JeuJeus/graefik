@@ -8,7 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
 )
 
@@ -24,7 +24,9 @@ func startCluster(t *testing.T) cluster {
 	t.Helper()
 	kind := toolPath(t, "kind")
 	toolPath(t, "kubectl")
-	skipOnZFS(t)
+	if vmSkipReason != "" {
+		t.Skip(vmSkipReason)
+	}
 	// Unique per run, so parallel runs on one Docker host don't share a cluster.
 	name := fmt.Sprintf("trg-e2e-%d", os.Getpid())
 	kubeconfig := filepath.Join(t.TempDir(), "kubeconfig")
@@ -32,19 +34,24 @@ func startCluster(t *testing.T) cluster {
 	t.Cleanup(func() {
 		run(context.WithoutCancel(t.Context()), t, kind, "delete", "cluster", "--name", name, "--kubeconfig", kubeconfig)
 	})
-	run(t.Context(), t, kind, "create", "cluster", "--name", name, "--image", nodeImage, "--kubeconfig", kubeconfig, "--wait", "180s")
+	create := []string{"create", "cluster", "--name", name, "--image", nodeImage, "--kubeconfig", kubeconfig, "--wait", "180s"}
+	run(t.Context(), t, kind, slices.Concat(create, kindConfigArgs(t))...)
 	return cluster{kubeconfig: kubeconfig}
 }
 
-// kind's nodes crash on Docker's zfs storage driver (kubelet cannot read the
-// root filesystem; fixed upstream in cAdvisor, not yet released), so the test
-// says so instead of failing after a minute.
-func skipOnZFS(t *testing.T) {
+// kindConfigArgs publishes the API server on the port the VM forwards, when
+// kind runs in one (see TestMain).
+func kindConfigArgs(t *testing.T) []string {
 	t.Helper()
-	driver := strings.TrimSpace(run(t.Context(), t, "docker", "info", "--format", "{{.Driver}}"))
-	if driver == "zfs" {
-		t.Skip("kind does not start on Docker's zfs storage driver; CI runs this test")
+	if apiServerPort == 0 {
+		return nil
 	}
+	config := filepath.Join(t.TempDir(), "kind.yaml")
+	content := fmt.Sprintf("kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnetworking:\n  apiServerPort: %d\n", apiServerPort)
+	if err := os.WriteFile(config, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return []string{"--config", config}
 }
 
 func (c cluster) kubectl(t *testing.T, args ...string) string {
