@@ -61,44 +61,75 @@ func (c cluster) portForward(t *testing.T, namespace, target string, port int) s
 }
 
 type rawRouter struct {
-	Name    string `json:"name"`
-	Service string `json:"service"`
+	Name        string   `json:"name"`
+	Service     string   `json:"service"`
+	Middlewares []string `json:"middlewares"`
 }
 
-// routers waits until Traefik reports a router whose name matches, then
-// returns it; Traefik needs a moment to read what the cluster holds.
-func routers(t *testing.T, traefikURL string, name *regexp.Regexp) rawRouter {
+type rawMiddleware struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+// router waits until Traefik reports a router whose name matches; Traefik
+// needs a moment to read what the cluster holds.
+func router(t *testing.T, traefikURL string, name *regexp.Regexp) rawRouter {
+	t.Helper()
+	return eventually(t, name.String(), func(ctx context.Context) (rawRouter, bool) {
+		return find(getList[rawRouter](ctx, t, traefikURL+"/api/http/routers"), name, func(r rawRouter) string { return r.Name })
+	})
+}
+
+func middleware(t *testing.T, traefikURL, name string) rawMiddleware {
+	t.Helper()
+	exact := regexp.MustCompile("^" + regexp.QuoteMeta(name) + "$")
+	return eventually(t, name, func(ctx context.Context) (rawMiddleware, bool) {
+		return find(getList[rawMiddleware](ctx, t, traefikURL+"/api/http/middlewares"), exact, func(m rawMiddleware) string { return m.Name })
+	})
+}
+
+func find[T any](items []T, name *regexp.Regexp, nameOf func(T) string) (T, bool) {
+	for _, item := range items {
+		if name.MatchString(nameOf(item)) {
+			return item, true
+		}
+	}
+	var none T
+	return none, false
+}
+
+func eventually[T any](t *testing.T, what string, try func(context.Context) (T, bool)) T {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
 	for {
-		for _, router := range getRouters(ctx, t, traefikURL) {
-			if name.MatchString(router.Name) {
-				return router
-			}
+		if found, ok := try(ctx); ok {
+			return found
 		}
 		select {
 		case <-ctx.Done():
-			t.Fatalf("no router matching %s in Traefik's API", name)
+			t.Fatalf("Traefik's API has no %s", what)
 		case <-time.After(time.Second):
 		}
 	}
 }
 
-func getRouters(ctx context.Context, t *testing.T, traefikURL string) []rawRouter {
+// getList is nil when Traefik cannot be reached yet (the port-forward may
+// still be settling): the caller retries.
+func getList[T any](ctx context.Context, t *testing.T, url string) []T {
 	t.Helper()
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, traefikURL+"/api/http/routers", http.NoBody)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
-		return nil // the port-forward may still be settling; the caller retries
-	}
-	defer func() { _ = response.Body.Close() }()
-	var routers []rawRouter
-	if err := json.NewDecoder(response.Body).Decode(&routers); err != nil {
 		return nil
 	}
-	return routers
+	defer func() { _ = response.Body.Close() }()
+	var items []T
+	if err := json.NewDecoder(response.Body).Decode(&items); err != nil {
+		return nil
+	}
+	return items
 }
