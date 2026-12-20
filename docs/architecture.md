@@ -447,7 +447,10 @@ the findings to GitHub's code scanning.
 
 The Kubernetes e2e (`e2e/k8s/`, build tag `e2e_k8s`, the `e2e-k8s` job in
 `ci`) starts a throwaway kind cluster per test, with the node image pinned by
-digest and kind and kubectl pinned by checksum (`scripts/install-k8s-tools.sh`).
+digest and kind, kubectl and Traefik's CRD definitions pinned by checksum
+(`scripts/install-k8s-tools.sh`; the CRDs are downloaded, not kept in the
+repository, and a test in `scripts/` fails when the Traefik image of
+`e2e/compose.yaml` and the Kubernetes e2e's image or CRD version differ).
 kind's kubelet does not start on Docker's zfs storage driver: the cAdvisor it
 uses cannot size the zfs dataset under the node's `/var` (fixed in cAdvisor
 v0.60.6, so in Kubernetes v1.38). On such a host the package's `TestMain`
@@ -484,7 +487,7 @@ ESLint enforces it, so `shell/` is the only code that crosses panes.
 - `golangci-lint` v2 (`go install` or release binary)
 - `govulncheck` (`go install golang.org/x/vuln/cmd/govulncheck@latest`)
 - `pre-commit` (for the gitleaks hook)
-- Kubernetes e2e: kind and kubectl from `scripts/install-k8s-tools.sh`; on a
+- Kubernetes e2e: kind, kubectl and the Traefik CRDs from `scripts/install-k8s-tools.sh`; on a
   host whose Docker uses zfs also `qemu-system-x86_64` with access to
   `/dev/kvm`, `qemu-img`, `genisoimage` and `ssh` (the e2e skips without them; with `CI` set it fails
   instead, so a broken install step cannot pass unnoticed)

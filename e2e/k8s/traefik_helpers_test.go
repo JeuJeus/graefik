@@ -21,11 +21,18 @@ func (c cluster) apply(t *testing.T, manifest string) {
 	c.kubectl(t, "apply", "--filename", manifest)
 }
 
+// crdDefinition is installed by scripts/install-k8s-tools.sh, pinned to the
+// Traefik version of the Compose e2e, and is not kept in the repository.
+func crdDefinition(t *testing.T) string {
+	t.Helper()
+	return toolPath(t, "traefik-crd-definition.yml")
+}
+
 // startTraefik installs Traefik's CRDs and Traefik itself, waits until it is
 // ready and returns the URL of its API, reached through kubectl port-forward.
 func (c cluster) startTraefik(t *testing.T) string {
 	t.Helper()
-	c.kubectl(t, "apply", "--server-side", "--filename", "testdata/traefik-crd-definition-v3.8.1.yml")
+	c.kubectl(t, "apply", "--server-side", "--filename", crdDefinition(t))
 	c.apply(t, "testdata/traefik.yaml")
 	c.kubectl(t, "--namespace", "edge", "rollout", "status", "deployment/traefik", "--timeout=180s")
 	return "http://127.0.0.1:" + c.portForward(t, "edge", "svc/traefik", 8080)

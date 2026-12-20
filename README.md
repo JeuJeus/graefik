@@ -165,7 +165,7 @@ go test -race ./...           # Go tests
 npm test && npm run lint      # UI type check, tests, lint
 golangci-lint run             # Go lint incl. gosec
 go test -tags e2e ./e2e/...   # against a real Traefik (needs Docker)
-scripts/install-k8s-tools.sh  # pinned kind and kubectl into bin/, for:
+scripts/install-k8s-tools.sh  # pinned kind, kubectl and Traefik CRDs into bin/, for:
 go test -timeout 20m -tags e2e_k8s ./e2e/k8s/...  # against Traefik in a throwaway kind cluster (needs Docker)
 npm run test:website          # the project website (website/) in a browser
 ```
