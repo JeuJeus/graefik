@@ -2,7 +2,10 @@
 
 package k8s_test
 
-import "testing"
+import (
+	"regexp"
+	"testing"
+)
 
 // One cluster and one Traefik for every provider: starting them takes most of
 // the time. Each provider's routes live in their own namespaces.
@@ -12,9 +15,9 @@ func TestProviders(t *testing.T) {
 	cluster.apply(t, "testdata/platform.yaml")
 	cluster.apply(t, "testdata/shop.yaml")
 	cluster.apply(t, "testdata/legacy.yaml")
-	router(t, traefikURL, brokenRouter) // Traefik has read the routes
-	router(t, traefikURL, legacyRouter)
-	router(t, traefikURL, secureRouter)
+	for _, name := range []*regexp.Regexp{shopRouter, brokenRouter, legacyRouter, secureRouter} {
+		router(t, traefikURL, name) // Traefik has read the routes
+	}
 	appURL := startGraefik(t, traefikURL)
 	routingGraph := graph(t, appURL)
 

@@ -173,7 +173,7 @@ npm run test:website          # the project website (website/) in a browser
 The Kubernetes e2e covers Traefik's CRD provider (IngressRoute and Middleware
 in two namespaces, including a Middleware from another namespace and a
 reference to one that does not exist) and its Ingress provider (annotations for
-the entrypoint and a Middleware of the CRD provider): the tests read Traefik's
+the entrypoint, a Middleware of the CRD provider and TLS): the tests read Traefik's
 API and check the graph, the findings and the trace graefik makes of it. The
 Gateway API provider and graefik running in the cluster follow.
 

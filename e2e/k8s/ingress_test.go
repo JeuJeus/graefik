@@ -23,6 +23,7 @@ func testIngressProvider(t *testing.T, traefikURL, appURL string, routingGraph g
 	t.Run("an Ingress becomes a router with the entrypoint and middleware its annotations name", checkIngressRouter(traefikURL))
 	t.Run("the Ingress's backend becomes the router's service", checkIngressService(traefikURL))
 	t.Run("graefik draws the Ingress router between its entrypoint and service", checkIngressEdges(routingGraph))
+	t.Run("graefik gives the Ingress router the role of the CRD Middleware it names", checkIngressMiddlewareRole(routingGraph))
 	t.Run("graefik notes that the allow-listed Ingress is public without a login", checkIngressExposure(routingGraph))
 	t.Run("a trace goes through the Ingress router", checkIngressTrace(appURL))
 	t.Run("an Ingress annotated for TLS becomes a TLS router on websecure", checkIngressTLS(traefikURL))
@@ -114,6 +115,22 @@ func checkIngressTLSInGraefik(appURL string, routingGraph graphJSON) func(*testi
 		traced := trace(t, appURL, "websecure", "https://secure.example.test/")
 		if len(traced.Hops) != 1 || traced.Hops[0].Outcome != "routed" {
 			t.Errorf("hops = %+v, want one that is routed", traced.Hops)
+		}
+	}
+}
+
+// The reference crosses providers: @kubernetes names a Middleware of @kubernetescrd.
+func checkIngressMiddlewareRole(routingGraph graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		const lanAllow = "platform-lan-allow@kubernetescrd"
+
+		legacy := nodeWithPrefix(t, routingGraph, "router:"+legacyRouterName)
+
+		if !slices.Contains(legacy.Middlewares, lanAllow) {
+			t.Errorf("middlewares of %s = %v, want %s among them", legacy.ID, legacy.Middlewares, lanAllow)
+		}
+		if i := slices.IndexFunc(routingGraph.Middlewares, func(m middlewareJSON) bool { return m.Name == lanAllow }); i < 0 || routingGraph.Middlewares[i].Role != "allow" {
+			t.Errorf("role of %s is not allow; middlewares = %+v", lanAllow, routingGraph.Middlewares)
 		}
 	}
 }

@@ -446,12 +446,13 @@ TypeScript sources (also on pull requests; Go needs a real build, so it compiles
 the findings to GitHub's code scanning.
 
 The Kubernetes e2e (`e2e/k8s/`, build tag `e2e_k8s`, the `e2e-k8s` job in
-`ci`) starts a throwaway kind cluster per test, with the node image pinned by
+`ci`) starts one throwaway kind cluster for all its provider tests, with the node image pinned by
 digest and kind, kubectl and Traefik's CRD definitions pinned by checksum
 (`scripts/install-k8s-tools.sh`; the CRDs are downloaded, not kept in the
 repository, and a test in `scripts/` fails when the Traefik image of
 `e2e/compose.yaml` and the Kubernetes e2e's image or CRD version differ).
-It runs the Traefik of the Compose e2e with the Kubernetes CRD provider
+It runs the Traefik of the Compose e2e with the Kubernetes CRD and Ingress
+providers
 (`e2e/k8s/testdata/`: Traefik in `edge` with read-only RBAC and the same
 hardening as the Docker example, IngressRoutes and a whoami backend in `shop`,
 a Middleware in `platform` that `shop` references across namespaces, and a
@@ -461,9 +462,10 @@ Traefik's API reports for them (`<namespace>-<name>[-<hash>]@kubernetescrd`,
 Middleware) and what graefik, built from the working tree, draws, finds and
 traces from it. The Ingress provider is covered the same way (`legacy.yaml`: a
 plain Ingress whose annotations set the entrypoint and name the CRD provider's
-Middleware by its qualified name; Traefik reports
-`<namespace>-<name>-<host>@kubernetes` and the backend as
-`<namespace>-<service>-<port>`). The Gateway API provider and graefik deployed
+Middleware by its qualified name, and one with the `router.tls` annotation
+on the `websecure` entrypoint; Traefik reports
+`<namespace>-<name>-<host>@kubernetes`, the backend as
+`<namespace>-<service>-<port>` and TLS on the router). The Gateway API provider and graefik deployed
 in the cluster are not covered yet.
 kind's kubelet does not start on Docker's zfs storage driver: the cAdvisor it
 uses cannot size the zfs dataset under the node's `/var` (fixed in cAdvisor
