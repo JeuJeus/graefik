@@ -97,6 +97,23 @@ jobs:
       - name: Website browser tests (theme toggle, CSP, phone width)
         run: npm run test:website
 
+  # A throwaway kind cluster running the same Traefik as the Compose e2e, with
+  # the Kubernetes providers; kind and kubectl come pinned from the script.
+  e2e-k8s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install the pinned kind and kubectl
+        run: scripts/install-k8s-tools.sh
+      - name: End-to-end test against Traefik's Kubernetes providers
+        run: go test -tags e2e_k8s -count=1 -v ./e2e/k8s/...
+
   # Everything that needs Docker: the app against a real Traefik, in a browser
   # too, and the image - hardened next to Traefik, then for every release platform.
   e2e:
