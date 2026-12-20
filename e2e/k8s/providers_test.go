@@ -14,6 +14,7 @@ func TestProviders(t *testing.T) {
 	cluster.apply(t, "testdata/legacy.yaml")
 	router(t, traefikURL, brokenRouter) // Traefik has read the routes
 	router(t, traefikURL, legacyRouter)
+	router(t, traefikURL, secureRouter)
 	appURL := startGraefik(t, traefikURL)
 	routingGraph := graph(t, appURL)
 

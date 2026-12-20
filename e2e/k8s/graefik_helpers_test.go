@@ -32,6 +32,7 @@ type nodeJSON struct {
 	ID          string   `json:"id"`
 	Middlewares []string `json:"middlewares"`
 	Status      string   `json:"status"`
+	TLS         bool     `json:"tls"`
 	Errors      []string `json:"errors"`
 	Servers     []string `json:"servers"`
 }

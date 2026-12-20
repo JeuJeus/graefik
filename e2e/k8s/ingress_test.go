@@ -11,6 +11,10 @@ import (
 
 const legacyRouterName = "legacy-site-legacy-example-test@kubernetes"
 
+const secureRouterName = "legacy-secure-secure-example-test@kubernetes"
+
+var secureRouter = regexp.MustCompile("^" + regexp.QuoteMeta(secureRouterName) + "$")
+
 var legacyRouter = regexp.MustCompile("^" + regexp.QuoteMeta(legacyRouterName) + "$")
 
 // Traefik names what the Ingress provider reads <namespace>-<name>-<host>@kubernetes
@@ -21,6 +25,8 @@ func testIngressProvider(t *testing.T, traefikURL, appURL string, routingGraph g
 	t.Run("graefik draws the Ingress router between its entrypoint and service", checkIngressEdges(routingGraph))
 	t.Run("graefik notes that the allow-listed Ingress is public without a login", checkIngressExposure(routingGraph))
 	t.Run("a trace goes through the Ingress router", checkIngressTrace(appURL))
+	t.Run("an Ingress annotated for TLS becomes a TLS router on websecure", checkIngressTLS(traefikURL))
+	t.Run("graefik shows the TLS router as TLS and traces https through it", checkIngressTLSInGraefik(appURL, routingGraph))
 }
 
 func checkIngressRouter(traefikURL string) func(*testing.T) {
@@ -83,6 +89,31 @@ func checkIngressTrace(appURL string) func(*testing.T) {
 		}
 		if routers := traced.Hops[0].Routers; len(routers) != 1 || !strings.HasSuffix(routers[0].Router, legacyRouterName) {
 			t.Errorf("routers = %+v, want %s", routers, legacyRouterName)
+		}
+	}
+}
+
+func checkIngressTLS(traefikURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		router := router(t, traefikURL, secureRouter)
+
+		if want := []string{"websecure"}; !slices.Equal(router.EntryPoints, want) {
+			t.Errorf("entrypoints of %s = %v, want %v", router.Name, router.EntryPoints, want)
+		}
+		if router.TLS == nil {
+			t.Errorf("%s has no tls, want the annotation to turn it on", router.Name)
+		}
+	}
+}
+
+func checkIngressTLSInGraefik(appURL string, routingGraph graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if node := nodeWithPrefix(t, routingGraph, "router:"+secureRouterName); !node.TLS {
+			t.Errorf("%s is not shown as TLS", node.ID)
+		}
+		traced := trace(t, appURL, "websecure", "https://secure.example.test/")
+		if len(traced.Hops) != 1 || traced.Hops[0].Outcome != "routed" {
+			t.Errorf("hops = %+v, want one that is routed", traced.Hops)
 		}
 	}
 }
