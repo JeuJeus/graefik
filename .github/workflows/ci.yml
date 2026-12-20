@@ -1,6 +1,6 @@
 name: ci
 
-# Three jobs side by side, grouped by the tools they set up: every job is billed
+# Four jobs side by side, grouped by the tools they set up: every job is billed
 # in whole minutes and repeats checkout and setup, so fewer jobs cost less. A
 # job's steps run one after another and stop at the first failure.
 on:
@@ -96,6 +96,24 @@ jobs:
         run: npm run test:wasm
       - name: Website browser tests (theme toggle, CSP, phone width)
         run: npm run test:website
+
+  # A throwaway kind cluster running the same Traefik as the Compose e2e, with
+  # the Kubernetes providers; kind and kubectl come pinned from the script.
+  e2e-k8s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: ./.github/actions/prepare-ui # graefik is built for the tests, and go:embed needs the generated files
+      - name: Install the pinned kind, kubectl and Traefik CRDs
+        run: scripts/install-k8s-tools.sh
+      - name: End-to-end test against Traefik's Kubernetes providers
+        run: go test -timeout 15m -tags e2e_k8s -count=1 -v ./e2e/k8s/...
 
   # Everything that needs Docker: the app against a real Traefik, in a browser
   # too, and the image - hardened next to Traefik, then for every release platform.

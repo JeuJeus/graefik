@@ -1,7 +1,7 @@
 version: "2"
 
 run:
-  build-tags: [e2e] # lint the e2e tests too
+  build-tags: [e2e, e2e_k8s] # lint the e2e tests too
 
 linters:
   enable:

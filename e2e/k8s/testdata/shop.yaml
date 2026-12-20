@@ -1,0 +1,71 @@
+# A route in its own namespace: an IngressRoute to a whoami backend.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: whoami}
+  template:
+    metadata:
+      labels: {app: whoami}
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.11.0@sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab
+          ports:
+            - {containerPort: 80}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+  namespace: shop
+spec:
+  selector: {app: whoami}
+  ports:
+    - {port: 80}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: web
+  namespace: shop
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`shop.example.test`)
+      middlewares:
+        - {name: lan-allow, namespace: platform}
+      services:
+        - {name: whoami, port: 80}
+---
+# Names a Middleware that does not exist.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: broken
+  namespace: shop
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`broken.example.test`)
+      middlewares:
+        - {name: no-such-middleware}
+      services:
+        - {name: whoami, port: 80}

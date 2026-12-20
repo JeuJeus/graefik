@@ -165,8 +165,22 @@ go test -race ./...           # Go tests
 npm test && npm run lint      # UI type check, tests, lint
 golangci-lint run             # Go lint incl. gosec
 go test -tags e2e ./e2e/...   # against a real Traefik (needs Docker)
+scripts/install-k8s-tools.sh  # pinned kind, kubectl and Traefik CRDs into bin/, for:
+go test -timeout 20m -tags e2e_k8s ./e2e/k8s/...  # against Traefik in a throwaway kind cluster (needs Docker)
 npm run test:website          # the project website (website/) in a browser
 ```
+
+The Kubernetes e2e covers Traefik's CRD provider so far (IngressRoute and
+Middleware in two namespaces, including a Middleware from another namespace
+and a reference to one that does not exist): the tests read Traefik's API and
+check the graph, the findings and the trace graefik makes of it. The Ingress and
+Gateway API providers and graefik running in the cluster follow.
+
+kind does not start on Docker's zfs storage driver. On such a host the
+Kubernetes e2e runs kind in a throwaway QEMU/KVM VM instead, which it starts
+and stops itself (needs `/dev/kvm`, `qemu-system-x86_64`, `qemu-img`,
+`genisoimage` and `ssh`; the first run downloads a pinned Ubuntu cloud image
+into `~/.cache/graefik-e2e/`). Details in the [architecture](docs/architecture.md).
 
 Design: [architecture](docs/architecture.md) and [UI design](docs/ui-design.md).
 
