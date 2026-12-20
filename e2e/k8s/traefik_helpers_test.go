@@ -13,6 +13,8 @@ import (
 	"regexp"
 	"testing"
 	"time"
+
+	"github.com/samber/lo"
 )
 
 var forwardedPort = regexp.MustCompile(`127\.0\.0\.1:(\d+) ->`)
@@ -34,7 +36,13 @@ func crdDefinition(t *testing.T) string {
 func (c cluster) startTraefik(t *testing.T) string {
 	t.Helper()
 	c.kubectl(t, "apply", "--server-side", "--filename", crdDefinition(t))
+	c.kubectl(t, "apply", "--server-side", "--filename", toolPath(t, "gateway-api-standard-install.yaml"))
 	c.apply(t, "testdata/traefik.yaml")
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("Traefik's log:\n%s", run(context.WithoutCancel(t.Context()), t, c.kubectlPath, "--kubeconfig", c.kubeconfig, "--namespace", "edge", "logs", "deployment/traefik", "--tail=15"))
+		}
+	})
 	c.kubectl(t, "--namespace", "edge", "rollout", "status", "deployment/traefik", "--timeout=180s")
 	return "http://127.0.0.1:" + c.portForward(t, "edge", "svc/traefik", 8080)
 }
@@ -68,6 +76,7 @@ type rawRouter struct {
 	Name        string    `json:"name"`
 	Service     string    `json:"service"`
 	EntryPoints []string  `json:"entryPoints"`
+	ParentRefs  []string  `json:"parentRefs"`
 	TLS         *struct{} `json:"tls"`
 	Middlewares []string  `json:"middlewares"`
 	Status      string    `json:"status"`
@@ -96,8 +105,16 @@ func service(t *testing.T, traefikURL, name string) rawService {
 // needs a moment to read what the cluster holds.
 func router(t *testing.T, traefikURL string, name *regexp.Regexp) rawRouter {
 	t.Helper()
+	var seen []string
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("Traefik's routers when %s was awaited: %v", name, seen)
+		}
+	})
 	return eventually(t, name.String(), func(ctx context.Context) (rawRouter, bool) {
-		return find(getList[rawRouter](ctx, t, traefikURL+"/api/http/routers"), name, func(r rawRouter) string { return r.Name })
+		routers := getList[rawRouter](ctx, t, traefikURL+"/api/http/routers")
+		seen = lo.Map(routers, func(r rawRouter, _ int) string { return r.Name })
+		return find(routers, name, func(r rawRouter) string { return r.Name })
 	})
 }
 

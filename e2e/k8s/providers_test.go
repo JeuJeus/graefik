@@ -15,6 +15,7 @@ func TestProviders(t *testing.T) {
 	cluster.apply(t, "testdata/platform.yaml")
 	cluster.apply(t, "testdata/shop.yaml")
 	cluster.apply(t, "testdata/legacy.yaml")
+	cluster.apply(t, "testdata/gateway.yaml")
 	for _, name := range []*regexp.Regexp{shopRouter, brokenRouter, legacyRouter, secureRouter, webRoute} {
 		router(t, traefikURL, name) // Traefik has read the routes
 	}

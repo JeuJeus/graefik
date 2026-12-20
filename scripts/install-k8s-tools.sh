@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the pinned kind, kubectl and Traefik CRD definitions into bin/ for the Kubernetes e2e
+# Installs the pinned kind, kubectl, Traefik CRD definitions and Gateway API CRDs into bin/ for the Kubernetes e2e
 # (go test -tags e2e_k8s ./e2e/k8s/...). Versions and checksums are pinned here;
 # bump both together.
 set -euo pipefail
@@ -14,6 +14,10 @@ TRAEFIK_CRD_VERSION=v3.8.1
 TRAEFIK_CRD_SHA256=bd5d1fe7fd51d2c16c03fb102b13c83f6e0286d76ab5d0d6d097445c4133a483
 
 [[ "$(uname -sm)" == "Linux x86_64" ]] || { echo "only Linux x86_64 binaries are pinned here" >&2; exit 1; }
+# The Gateway API CRDs (standard channel) of the version Traefik's go.mod
+# vendors, for the Gateway provider: bump with TRAEFIK_CRD_VERSION.
+GATEWAY_API_VERSION=v1.7.0
+GATEWAY_API_SHA256=4e2602c4cbe1afbc394d86f4ac6522e1a5263b01133bba1e40a6d1a549e753a1
 
 bin_dir="$(cd "$(dirname "$0")/.." && pwd)/bin"
 mkdir -p "$bin_dir"
@@ -36,3 +40,4 @@ install_verified() {
 install_verified kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64" "$KIND_SHA256"
 install_verified kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" "$KUBECTL_SHA256"
 install_verified traefik-crd-definition.yml "https://raw.githubusercontent.com/traefik/traefik/${TRAEFIK_CRD_VERSION}/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml" "$TRAEFIK_CRD_SHA256" 0644
+install_verified gateway-api-standard-install.yaml "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml" "$GATEWAY_API_SHA256" 0644

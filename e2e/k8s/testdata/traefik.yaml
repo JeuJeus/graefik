@@ -22,6 +22,21 @@ rules:
   - apiGroups: [discovery.k8s.io]
     resources: [endpointslices]
     verbs: [list, watch]
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources:
+      - gatewayclasses
+      - gateways
+      - httproutes
+      - grpcroutes
+      - tcproutes
+      - tlsroutes
+      - referencegrants
+      - backendtlspolicies
+      - listenersets
+    verbs: [list, watch]
   - apiGroups: [networking.k8s.io]
     resources: [ingresses, ingressclasses]
     verbs: [get, list, watch]
@@ -76,6 +91,7 @@ spec:
             - --ping
             - --providers.kubernetescrd.allowCrossNamespace=true
             - --providers.kubernetesingress
+            - --providers.kubernetesgateway
           ports:
             - {name: web, containerPort: 8000}
             - {name: websecure, containerPort: 8443}
