@@ -15,5 +15,6 @@ func TestProviders(t *testing.T) {
 	appURL := startGraefik(t, traefikURL)
 	routingGraph := graph(t, appURL)
 
+	t.Run("Ingress provider", func(t *testing.T) { testIngressProvider(t, traefikURL) })
 	t.Run("CRD provider", func(t *testing.T) { testCRDProvider(t, traefikURL, appURL, routingGraph) })
 }
