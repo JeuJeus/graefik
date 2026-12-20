@@ -14,21 +14,11 @@ var (
 	brokenRouter = regexp.MustCompile(`^shop-broken-[0-9a-f]+@kubernetescrd$`)
 )
 
-// One cluster for all of them: starting it takes most of the time. Traefik
-// names what the CRD provider reads <namespace>-<name>[-<hash>]@kubernetescrd.
-func TestCRD(t *testing.T) {
-	cluster := startCluster(t)
-	traefikURL := cluster.startTraefik(t)
-	cluster.apply(t, "testdata/platform.yaml")
-	cluster.apply(t, "testdata/shop.yaml")
-
+// Traefik names what the CRD provider reads <namespace>-<name>[-<hash>]@kubernetescrd.
+func testCRDProvider(t *testing.T, traefikURL, appURL string, routingGraph graphJSON) {
 	t.Run("an IngressRoute in its own namespace becomes a router with its service", checkRouterWithService(traefikURL))
 	t.Run("a Middleware from another namespace protects the router", checkCrossNamespaceMiddleware(traefikURL))
 	t.Run("a missing Middleware makes the router fail", checkMissingMiddleware(traefikURL))
-
-	router(t, traefikURL, brokenRouter) // Traefik has read both routes
-	appURL := startGraefik(t, traefikURL)
-	routingGraph := graph(t, appURL)
 	t.Run("graefik draws the router between its entrypoint and service", checkGraphEdges(routingGraph))
 	t.Run("graefik gives middlewares their roles, missing ones included", checkGraphRoles(routingGraph))
 	t.Run("graefik reports the broken router as an error", checkGraphErrors(routingGraph))

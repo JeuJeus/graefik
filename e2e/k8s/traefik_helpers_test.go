@@ -65,11 +65,13 @@ func (c cluster) portForward(t *testing.T, namespace, target string, port int) s
 }
 
 type rawRouter struct {
-	Name        string   `json:"name"`
-	Service     string   `json:"service"`
-	Middlewares []string `json:"middlewares"`
-	Status      string   `json:"status"`
-	Error       []string `json:"error"`
+	Name        string    `json:"name"`
+	Service     string    `json:"service"`
+	EntryPoints []string  `json:"entryPoints"`
+	TLS         *struct{} `json:"tls"`
+	Middlewares []string  `json:"middlewares"`
+	Status      string    `json:"status"`
+	Error       []string  `json:"error"`
 }
 
 type rawMiddleware struct {

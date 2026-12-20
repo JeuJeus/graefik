@@ -1,5 +1,5 @@
-# Traefik at the version the Compose e2e pins (e2e/compose.yaml), with the CRD
-# provider and RBAC that only reads.
+# Traefik at the version the Compose e2e pins (e2e/compose.yaml), with the CRD and Ingress
+# providers and RBAC that only reads.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -22,6 +22,9 @@ rules:
   - apiGroups: [discovery.k8s.io]
     resources: [endpointslices]
     verbs: [list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, ingressclasses]
+    verbs: [get, list, watch]
   - apiGroups: [traefik.io]
     resources:
       - middlewares
@@ -69,10 +72,13 @@ spec:
           args:
             - --api.insecure=true
             - --entrypoints.web.address=:8000
+            - --entrypoints.websecure.address=:8443
             - --ping
             - --providers.kubernetescrd.allowCrossNamespace=true
+            - --providers.kubernetesingress
           ports:
             - {name: web, containerPort: 8000}
+            - {name: websecure, containerPort: 8443}
             - {name: api, containerPort: 8080}
           readinessProbe:
             httpGet: {path: /ping, port: 8080}
