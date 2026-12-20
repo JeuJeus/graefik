@@ -16,14 +16,14 @@ import (
 // does not guarantee an image built for that kind release.
 const nodeImage = "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 
-type cluster struct{ kubeconfig string }
+type cluster struct{ kubeconfig, kubectlPath string }
 
 // startCluster creates a throwaway kind cluster and deletes it when the test
 // ends. It skips the test when kind or kubectl is not installed.
 func startCluster(t *testing.T) cluster {
 	t.Helper()
 	kind := toolPath(t, "kind")
-	toolPath(t, "kubectl")
+	kubectl := toolPath(t, "kubectl")
 	if vmSkipReason != "" {
 		t.Skip(vmSkipReason)
 	}
@@ -36,7 +36,7 @@ func startCluster(t *testing.T) cluster {
 	})
 	create := []string{"create", "cluster", "--name", name, "--image", nodeImage, "--kubeconfig", kubeconfig, "--wait", "180s"}
 	run(t.Context(), t, kind, slices.Concat(create, kindConfigArgs(t))...)
-	return cluster{kubeconfig: kubeconfig}
+	return cluster{kubeconfig: kubeconfig, kubectlPath: kubectl}
 }
 
 // kindConfigArgs publishes the API server on the port the VM forwards, when
@@ -56,17 +56,16 @@ func kindConfigArgs(t *testing.T) []string {
 
 func (c cluster) kubectl(t *testing.T, args ...string) string {
 	t.Helper()
-	return run(t.Context(), t, toolPath(t, "kubectl"), append([]string{"--kubeconfig", c.kubeconfig}, args...)...)
+	return run(t.Context(), t, c.kubectlPath, append([]string{"--kubeconfig", c.kubeconfig}, args...)...)
 }
 
 // toolPath prefers the repository's bin/ (where the pinned tools are
 // installed) over PATH, and skips the test when the tool is nowhere.
 func toolPath(t *testing.T, tool string) string {
 	t.Helper()
-	if local, err := filepath.Abs(filepath.Join("..", "..", "bin", tool)); err == nil {
-		if _, statErr := os.Stat(local); statErr == nil {
-			return local
-		}
+	local := filepath.Join("..", "..", "bin", tool)
+	if _, err := os.Stat(local); err == nil {
+		return local
 	}
 	found, err := exec.LookPath(tool)
 	if err != nil {
