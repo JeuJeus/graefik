@@ -44,6 +44,10 @@ func checkRouterWithService(traefikURL string) func(*testing.T) {
 		if want := strings.TrimSuffix(router.Name, "@kubernetescrd"); router.Service != want {
 			t.Errorf("service of %s = %q, want %q", router.Name, router.Service, want)
 		}
+		qualified := router.Service + "@kubernetescrd"
+		if used := service(t, traefikURL, qualified).UsedBy; !slices.Contains(used, router.Name) {
+			t.Errorf("%s is used by %v, want %s among them", qualified, used, router.Name)
+		}
 	}
 }
 

@@ -73,6 +73,19 @@ type rawMiddleware struct {
 	Type string `json:"type"`
 }
 
+type rawService struct {
+	Name   string   `json:"name"`
+	UsedBy []string `json:"usedBy"`
+}
+
+func service(t *testing.T, traefikURL, name string) rawService {
+	t.Helper()
+	exact := regexp.MustCompile("^" + regexp.QuoteMeta(name) + "$")
+	return eventually(t, name, func(ctx context.Context) (rawService, bool) {
+		return find(getList[rawService](ctx, t, traefikURL+"/api/http/services"), exact, func(s rawService) string { return s.Name })
+	})
+}
+
 // router waits until Traefik reports a router whose name matches; Traefik
 // needs a moment to read what the cluster holds.
 func router(t *testing.T, traefikURL string, name *regexp.Regexp) rawRouter {
