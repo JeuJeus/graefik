@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os/exec"
 	"regexp"
@@ -51,8 +52,11 @@ func (c cluster) portForward(t *testing.T, namespace, target string, port int) s
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = forward.Wait() })
-	for scanner := bufio.NewScanner(stdout); scanner.Scan(); {
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
 		if match := forwardedPort.FindStringSubmatch(scanner.Text()); match != nil {
+			// kubectl logs every connection it proxies: a pipe nobody reads fills up and stops it.
+			go func() { _, _ = io.Copy(io.Discard, stdout) }()
 			return match[1]
 		}
 	}
@@ -123,7 +127,7 @@ func eventually[T any](t *testing.T, what string, try func(context.Context) (T, 
 		}
 		select {
 		case <-ctx.Done():
-			t.Fatalf("Traefik's API has no %s", what)
+			t.Fatalf("timed out waiting for %s", what)
 		case <-time.After(time.Second):
 		}
 	}

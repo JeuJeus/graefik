@@ -1,7 +1,7 @@
 //go:build e2e_k8s
 
 // Package k8s_test runs graefik against Traefik's Kubernetes providers in a
-// throwaway kind cluster. Run with: go test -tags e2e_k8s ./e2e/k8s/...
+// throwaway kind cluster. Run with: go test -timeout 20m -tags e2e_k8s ./e2e/k8s/...
 package k8s_test
 
 import (

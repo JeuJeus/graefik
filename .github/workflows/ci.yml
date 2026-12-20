@@ -113,7 +113,7 @@ jobs:
       - name: Install the pinned kind, kubectl and Traefik CRDs
         run: scripts/install-k8s-tools.sh
       - name: End-to-end test against Traefik's Kubernetes providers
-        run: go test -tags e2e_k8s -count=1 -v ./e2e/k8s/...
+        run: go test -timeout 15m -tags e2e_k8s -count=1 -v ./e2e/k8s/...
 
   # Everything that needs Docker: the app against a real Traefik, in a browser
   # too, and the image - hardened next to Traefik, then for every release platform.
