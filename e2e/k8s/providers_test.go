@@ -11,10 +11,12 @@ func TestProviders(t *testing.T) {
 	traefikURL := cluster.startTraefik(t)
 	cluster.apply(t, "testdata/platform.yaml")
 	cluster.apply(t, "testdata/shop.yaml")
+	cluster.apply(t, "testdata/legacy.yaml")
 	router(t, traefikURL, brokenRouter) // Traefik has read the routes
+	router(t, traefikURL, legacyRouter)
 	appURL := startGraefik(t, traefikURL)
 	routingGraph := graph(t, appURL)
 
-	t.Run("Ingress provider", func(t *testing.T) { testIngressProvider(t, traefikURL) })
+	t.Run("Ingress provider", func(t *testing.T) { testIngressProvider(t, traefikURL, appURL, routingGraph) })
 	t.Run("CRD provider", func(t *testing.T) { testCRDProvider(t, traefikURL, appURL, routingGraph) })
 }

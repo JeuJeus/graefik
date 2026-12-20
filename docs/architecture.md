@@ -459,8 +459,12 @@ route that names a Middleware that does not exist). The tests pin what
 Traefik's API reports for them (`<namespace>-<name>[-<hash>]@kubernetescrd`,
 `service` on routers, a `disabled` router with an error for the missing
 Middleware) and what graefik, built from the working tree, draws, finds and
-traces from it. The Ingress and Gateway API providers and graefik deployed in
-the cluster are not covered yet.
+traces from it. The Ingress provider is covered the same way (`legacy.yaml`: a
+plain Ingress whose annotations set the entrypoint and name the CRD provider's
+Middleware by its qualified name; Traefik reports
+`<namespace>-<name>-<host>@kubernetes` and the backend as
+`<namespace>-<service>-<port>`). The Gateway API provider and graefik deployed
+in the cluster are not covered yet.
 kind's kubelet does not start on Docker's zfs storage driver: the cAdvisor it
 uses cannot size the zfs dataset under the node's `/var` (fixed in cAdvisor
 v0.60.6, so in Kubernetes v1.38). On such a host the package's `TestMain`

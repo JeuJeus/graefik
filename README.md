@@ -170,11 +170,12 @@ go test -timeout 20m -tags e2e_k8s ./e2e/k8s/...  # against Traefik in a throwaw
 npm run test:website          # the project website (website/) in a browser
 ```
 
-The Kubernetes e2e covers Traefik's CRD provider so far (IngressRoute and
-Middleware in two namespaces, including a Middleware from another namespace
-and a reference to one that does not exist): the tests read Traefik's API and
-check the graph, the findings and the trace graefik makes of it. The Ingress and
-Gateway API providers and graefik running in the cluster follow.
+The Kubernetes e2e covers Traefik's CRD provider (IngressRoute and Middleware
+in two namespaces, including a Middleware from another namespace and a
+reference to one that does not exist) and its Ingress provider (annotations for
+the entrypoint and a Middleware of the CRD provider): the tests read Traefik's
+API and check the graph, the findings and the trace graefik makes of it. The
+Gateway API provider and graefik running in the cluster follow.
 
 kind does not start on Docker's zfs storage driver. On such a host the
 Kubernetes e2e runs kind in a throwaway QEMU/KVM VM instead, which it starts

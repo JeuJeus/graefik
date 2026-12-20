@@ -22,6 +22,9 @@ rules:
   - apiGroups: [discovery.k8s.io]
     resources: [endpointslices]
     verbs: [list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, ingressclasses]
+    verbs: [get, list, watch]
   - apiGroups: [traefik.io]
     resources:
       - middlewares
@@ -71,6 +74,7 @@ spec:
             - --entrypoints.web.address=:8000
             - --ping
             - --providers.kubernetescrd.allowCrossNamespace=true
+            - --providers.kubernetesingress
           ports:
             - {name: web, containerPort: 8000}
             - {name: api, containerPort: 8080}
