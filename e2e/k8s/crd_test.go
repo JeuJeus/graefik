@@ -4,6 +4,7 @@ package k8s_test
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -11,10 +12,12 @@ import (
 func TestCRD_AnIngressRouteBecomesARouterWithItsService(t *testing.T) {
 	cluster := startCluster(t)
 	traefikURL := cluster.startTraefik(t)
+	cluster.apply(t, "testdata/shop.yaml")
 
 	router := routers(t, traefikURL, regexp.MustCompile(`^shop-web-[0-9a-f]+@kubernetescrd$`))
 
-	if want := "shop-web-whoami-80@kubernetescrd"; router.Service == "" {
-		t.Errorf("router %s has no service, want one like %s", router.Name, want)
+	// The provider names the service of a one-backend route like the router.
+	if want := strings.TrimSuffix(router.Name, "@kubernetescrd"); router.Service != want {
+		t.Errorf("service of %s = %q, want %q", router.Name, router.Service, want)
 	}
 }
