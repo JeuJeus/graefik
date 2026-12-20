@@ -451,6 +451,16 @@ digest and kind, kubectl and Traefik's CRD definitions pinned by checksum
 (`scripts/install-k8s-tools.sh`; the CRDs are downloaded, not kept in the
 repository, and a test in `scripts/` fails when the Traefik image of
 `e2e/compose.yaml` and the Kubernetes e2e's image or CRD version differ).
+It runs the Traefik of the Compose e2e with the Kubernetes CRD provider
+(`e2e/k8s/testdata/`: Traefik in `edge` with read-only RBAC and the same
+hardening as the Docker example, IngressRoutes and a whoami backend in `shop`,
+a Middleware in `platform` that `shop` references across namespaces, and a
+route that names a Middleware that does not exist). The tests pin what
+Traefik's API reports for them (`<namespace>-<name>[-<hash>]@kubernetescrd`,
+`service` on routers, a `disabled` router with an error for the missing
+Middleware) and what graefik, built from the working tree, draws, finds and
+traces from it. The Ingress and Gateway API providers and graefik deployed in
+the cluster are not covered yet.
 kind's kubelet does not start on Docker's zfs storage driver: the cAdvisor it
 uses cannot size the zfs dataset under the node's `/var` (fixed in cAdvisor
 v0.60.6, so in Kubernetes v1.38). On such a host the package's `TestMain`
