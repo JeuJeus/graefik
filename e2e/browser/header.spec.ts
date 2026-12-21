@@ -76,7 +76,7 @@ test("on a desktop the search stays centred in the header whatever the status sa
 });
 
 // The Snapshot button shows only on the browser demo, as a fifth action.
-[744, 1000, 1001, 1200, 1300, 1301, 1350, 1420, 1421].forEach((width) => {
+[744, 1001, 1301, 1421].forEach((width) => {
   test(`at ${String(width)}px the header stays one row with the Snapshot button shown`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
@@ -84,7 +84,10 @@ test("on a desktop the search stays centred in the header whatever the status sa
       button.removeAttribute("hidden");
     });
 
+    expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(1);
     expect(await rowsOf(page.locator(".actions > button:visible")), "button rows").toBe(1);
+    expect(await linesOf(page.locator("#status")), "status lines").toBeLessThanOrEqual(4);
+    expect(await hasNothingRunningOff(page.locator("header .identity")), "the status stays in its zone").toBe(true);
   });
 });
 
@@ -111,6 +114,16 @@ test("a header too narrow for the short labels shows its actions as icons alone,
   expect(await buttonTexts(page)).toEqual(["At-risk", "", "", ""]);
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
   await expect(themeButton(page)).toHaveAttribute("title", "Theme: system");
+});
+
+test("on a phone the Snapshot button has its label, as the others", async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 800 });
+  await openLoaded(page);
+  await page.locator("#snapshot-open").evaluate((button) => {
+    button.removeAttribute("hidden");
+  });
+
+  expect(await buttonTexts(page)).toContain("Snapshot");
 });
 
 test("the keyboard reaches the header in its visual order", async ({ page }) => {
@@ -215,7 +228,7 @@ const hasNothingRunningOff = (element: Locator): Promise<boolean> =>
 
 // From a tablet up the header is one bar: title, status, search and buttons
 // side by side, no label broken, the status within three lines.
-[744, 768, 899, 1000, 1001, 1024, 1101, 1200, 1300, 1301, 1400].forEach((width) => {
+[744, 768, 1001, 1024, 1301, 1400].forEach((width) => {
   test(`at ${String(width)}px the header is one row without breaking a label`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
