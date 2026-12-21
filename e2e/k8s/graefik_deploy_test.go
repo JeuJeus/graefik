@@ -5,7 +5,10 @@ package k8s_test
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -15,6 +18,9 @@ const graefikManifest = "../../deploy/kubernetes/graefik.yaml"
 // The image of the working tree, loaded into the node: nothing is pulled.
 const graefikTestImage = "graefik:e2e"
 
+// releasedImage is what the shipped manifest runs.
+const releasedImage = "ghcr.io/jeujeus/graefik:latest"
+
 // deployGraefik builds the image, loads it into the cluster, applies the
 // shipped manifest with that image and waits until the pod is ready.
 func (c cluster) deployGraefik(t *testing.T) {
@@ -22,14 +28,37 @@ func (c cluster) deployGraefik(t *testing.T) {
 	ctx := t.Context()
 	run(ctx, t, "docker", "build", "--tag", graefikTestImage, "../..")
 	run(ctx, t, toolPath(t, "kind"), "load", "docker-image", graefikTestImage, "--name", c.name)
-	c.apply(t, graefikManifest)
-	c.kubectl(t, "--namespace", "graefik", "set", "image", "deployment/graefik", "graefik="+graefikTestImage)
+	c.apply(t, manifestWithTestImage(t))
 	t.Cleanup(func() {
 		if t.Failed() {
 			t.Logf("graefik's log:\n%s", run(context.WithoutCancel(ctx), t, c.kubectlPath, "--kubeconfig", c.kubeconfig, "--namespace", "graefik", "logs", "deployment/graefik", "--tail=15"))
 		}
 	})
 	c.kubectl(t, "--namespace", "graefik", "rollout", "status", "deployment/graefik", "--timeout=180s")
+}
+
+// manifestWithTestImage writes the shipped manifest with the image of the
+// working tree in place of the released one, so the pod is created once, with
+// an image the node already holds.
+func manifestWithTestImage(t *testing.T) string {
+	t.Helper()
+	shipped, err := os.ReadFile(graefikManifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(shipped), releasedImage) {
+		t.Fatalf("%s does not use %s", graefikManifest, releasedImage)
+	}
+	directory, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = directory.Close() }()
+	replaced := strings.ReplaceAll(string(shipped), releasedImage, graefikTestImage)
+	if err := directory.WriteFile("graefik.yaml", []byte(replaced), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(directory.Name(), "graefik.yaml")
 }
 
 // testGraefikInCluster checks the deployment next to the Traefik of the

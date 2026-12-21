@@ -511,7 +511,7 @@ and need neither the Docker socket nor the Kubernetes API.
 |---|---|---|
 | Reaching Traefik's API | the Docker network, `http://traefik:8080`; the port is not published | a cluster Service, `http://traefik.edge.svc:8080`; the NetworkPolicy allows egress to Traefik's pods on 8080 and to the cluster DNS (to resolve the Service name) only |
 | Reaching Graefik | port published on `127.0.0.1` | ClusterIP Service only; `kubectl port-forward`. The image's host allowlist (`localhost`, loopback IPs) fits the forwarded address |
-| Hardening | `user: 65532`, `read_only`, `cap_drop: [ALL]`, `no-new-privileges` | the same as `securityContext` (`runAsNonRoot`, `readOnlyRootFilesystem`, no privilege escalation, `drop: [ALL]`, `RuntimeDefault` seccomp), resource limits, `automountServiceAccountToken: false` on the account and the pod, namespace label `pod-security.kubernetes.io/enforce: restricted` |
+| Hardening | `user: 65532`, `read_only`, `cap_drop: [ALL]`, `no-new-privileges` | the same as `securityContext` (`runAsNonRoot`, `readOnlyRootFilesystem`, no privilege escalation, `drop: [ALL]`, `RuntimeDefault` seccomp), resource limits, `automountServiceAccountToken: false` on the pod, namespace label `pod-security.kubernetes.io/enforce: restricted` |
 | Probes | none | `/api/version` for readiness and liveness (it needs no Traefik), with a `Host: localhost` header: the kubelet would send the pod IP, which the host allowlist answers with 421 |
 
 The manifests are plain YAML (no Helm, Kustomize or Ingress for Graefik

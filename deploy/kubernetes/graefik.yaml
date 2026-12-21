@@ -9,13 +9,6 @@ metadata:
   labels:
     pod-security.kubernetes.io/enforce: restricted
 ---
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: graefik
-  namespace: graefik
-automountServiceAccountToken: false
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,12 +22,10 @@ spec:
     metadata:
       labels: {app: graefik}
     spec:
-      serviceAccountName: graefik
       automountServiceAccountToken: false
       containers:
         - name: graefik
           image: ghcr.io/jeujeus/graefik:latest # pin a version tag (or digest) in production
-          imagePullPolicy: IfNotPresent
           env:
             - name: GRAEFIK_TRAEFIK_API_URL
               value: http://traefik.edge.svc:8080
