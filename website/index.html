@@ -274,8 +274,7 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
 
   <section id="built" class="wrap" aria-labelledby="built-title">
     <h2 id="built-title">How it's built</h2>
-    <p>Graefik is built with the assistance of AI, under strict test-driven
-      development. Nothing merges without the
+    <p>Graefik is built under strict test-driven development. Nothing merges without the
       <a href="https://github.com/JeuJeus/graefik/blob/main/.github/workflows/ci.yml" target="_blank" rel="noopener">CI</a>
       passing: race tests, linters including gosec, govulncheck and gitleaks, with
       the measured test coverage of the Go and the TypeScript code, the browser tests included
@@ -285,6 +284,7 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
       CodeQL scans the code, and the
       <a href="https://scorecard.dev/viewer/?uri=github.com/JeuJeus/graefik" target="_blank" rel="noopener">OpenSSF Scorecard</a>
       rates the repository's security practices.
+      Development happens with the assistance of AI, under these same rules.
       Design and risks are written down in the
       <a href="https://github.com/JeuJeus/graefik/blob/main/docs/architecture.md" target="_blank" rel="noopener">architecture</a>
       and the

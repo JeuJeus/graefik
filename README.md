@@ -170,12 +170,12 @@ not as a public issue: see the [security policy](SECURITY.md).
 
 ## How it's built
 
-Graefik is built with the assistance of AI, under strict test-driven
-development. Nothing merges without the [CI](.github/workflows/ci.yml) passing:
-race tests, linters including gosec, govulncheck and gitleaks, with the measured
+Graefik is built under strict test-driven development. Nothing merges without the [CI](.github/workflows/ci.yml)
+passing: race tests, linters including gosec, govulncheck and gitleaks, with the measured
 test coverage (Go and TypeScript, browser tests included) in the badges above.
 [CodeQL](.github/workflows/codeql.yml) scans the code; the OpenSSF [Scorecard](.github/workflows/scorecard.yml)
-rates the repository's practices. Design and risks: [architecture](docs/architecture.md), [threat model](docs/threat-model.md).
+rates the repository's practices. Development happens with the assistance of AI, under these same rules.
+Design and risks: [architecture](docs/architecture.md), [threat model](docs/threat-model.md).
 
 ## Development
 
