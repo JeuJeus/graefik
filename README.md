@@ -175,7 +175,9 @@ in two namespaces, including a Middleware from another namespace and a
 reference to one that does not exist) and its Ingress provider (annotations for
 the entrypoint, a Middleware of the CRD provider and TLS): the tests read Traefik's
 API and check the graph, the findings and the trace graefik makes of it. The
-Gateway API provider and graefik running in the cluster follow.
+Gateway API provider (a Gateway, HTTPRoutes with a header filter and an
+ExtensionRef to a Traefik Middleware, and a host shared with a CRD route) is
+covered the same way; graefik running in the cluster follows.
 
 kind does not start on Docker's zfs storage driver. On such a host the
 Kubernetes e2e runs kind in a throwaway QEMU/KVM VM instead, which it starts

@@ -447,12 +447,13 @@ the findings to GitHub's code scanning.
 
 The Kubernetes e2e (`e2e/k8s/`, build tag `e2e_k8s`, the `e2e-k8s` job in
 `ci`) starts one throwaway kind cluster for all its provider tests, with the node image pinned by
-digest and kind, kubectl and Traefik's CRD definitions pinned by checksum
+digest and kind, kubectl, Traefik's CRD definitions and the Gateway API's
+standard CRDs (v1.7.0, the version Traefik vendors) pinned by checksum
 (`scripts/install-k8s-tools.sh`; the CRDs are downloaded, not kept in the
 repository, and a test in `scripts/` fails when the Traefik image of
 `e2e/compose.yaml` and the Kubernetes e2e's image or CRD version differ).
-It runs the Traefik of the Compose e2e with the Kubernetes CRD and Ingress
-providers
+It runs the Traefik of the Compose e2e with the Kubernetes CRD, Ingress and
+Gateway providers
 (`e2e/k8s/testdata/`: Traefik in `edge` with read-only RBAC and the same
 hardening as the Docker example, IngressRoutes and a whoami backend in `shop`,
 a Middleware in `platform` that `shop` references across namespaces, and a
@@ -465,8 +466,16 @@ plain Ingress whose annotations set the entrypoint and name the CRD provider's
 Middleware by its qualified name, and one with the `router.tls` annotation
 on the `websecure` entrypoint; Traefik reports
 `<namespace>-<name>-<host>@kubernetes`, the backend as
-`<namespace>-<service>-<port>` and TLS on the router). The Gateway API provider and graefik deployed
-in the cluster are not covered yet.
+`<namespace>-<service>-<port>` and TLS on the router). The Gateway provider
+(`gateway.yaml`) is covered too: Traefik makes a router per listener
+(`listener-<name>-<protocol>-<hash>@kubernetesgateway`, on the listener's
+entrypoint) and each HTTPRoute a child router of it (`parentRefs`, no
+entrypoint of its own), with a filter as a `...-requestheadermodifier-0` middleware and an ExtensionRef as the
+named Traefik Middleware. graefik draws entrypoint, listener, route and
+service in a chain and traces through both routers. A CRD route of the same
+host wins on priority (the rule's length against the route's lower one and the
+listener's 9), so provider precedence never decides between a Gateway route
+and a top-level router. graefik deployed in the cluster is not covered yet.
 kind's kubelet does not start on Docker's zfs storage driver: the cAdvisor it
 uses cannot size the zfs dataset under the node's `/var` (fixed in cAdvisor
 v0.60.6, so in Kubernetes v1.38). On such a host the package's `TestMain`
