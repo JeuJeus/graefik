@@ -38,7 +38,14 @@ func testGraefikInCluster(t *testing.T, cluster cluster, traefikGraph graphJSON)
 	cluster.deployGraefik(t)
 	appURL := "http://127.0.0.1:" + cluster.portForward(t, "graefik", "svc/graefik", 9000)
 
-	t.Run("the graph it serves is the one it draws from outside the cluster", func(t *testing.T) {
+	t.Run("the graph it serves is the one it draws from outside the cluster", checkServedGraph(appURL, traefikGraph))
+	t.Run("the pod runs hardened, without a service account token", checkHardenedPod(cluster))
+	t.Run("a NetworkPolicy lets it out to Traefik's API and DNS only", checkNetworkPolicy(cluster))
+	t.Run("its Service is reachable inside the cluster only", checkClusterIPService(cluster))
+}
+
+func checkServedGraph(appURL string, traefikGraph graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
 		inCluster := eventually(t, "graefik in the cluster serving the graph", func(ctx context.Context) (graphJSON, bool) {
 			var served graphJSON
 			return served, getJSON(ctx, appURL+"/api/graph", &served) == nil && len(served.Nodes) == len(traefikGraph.Nodes)
@@ -47,8 +54,11 @@ func testGraefikInCluster(t *testing.T, cluster cluster, traefikGraph graphJSON)
 		if len(inCluster.Edges) != len(traefikGraph.Edges) {
 			t.Errorf("edges in the cluster = %d, want %d", len(inCluster.Edges), len(traefikGraph.Edges))
 		}
-	})
-	t.Run("the pod runs hardened, without a service account token", func(t *testing.T) {
+	}
+}
+
+func checkHardenedPod(cluster cluster) func(*testing.T) {
+	return func(t *testing.T) {
 		pod := cluster.graefikPod(t)
 
 		container := pod.Spec.Containers[0]
@@ -65,22 +75,28 @@ func testGraefikInCluster(t *testing.T, cluster cluster, traefikGraph graphJSON)
 		if len(container.Resources.Limits) == 0 {
 			t.Error("the container has no resource limits")
 		}
-	})
-	t.Run("a NetworkPolicy lets it out to Traefik's API and DNS only", func(t *testing.T) {
+	}
+}
+
+func checkNetworkPolicy(cluster cluster) func(*testing.T) {
+	return func(t *testing.T) {
 		got := cluster.kubectl(t, "--namespace", "graefik", "get", "networkpolicy", "graefik", "-o",
 			"jsonpath={.spec.policyTypes} {.spec.egress[*].ports[*].port}")
 
 		if want := `["Egress"] 8080 53 53`; got != want {
 			t.Errorf("policy types and egress ports = %q, want %q", got, want)
 		}
-	})
-	t.Run("its Service is reachable inside the cluster only", func(t *testing.T) {
+	}
+}
+
+func checkClusterIPService(cluster cluster) func(*testing.T) {
+	return func(t *testing.T) {
 		got := cluster.kubectl(t, "--namespace", "graefik", "get", "service", "graefik", "-o", "jsonpath={.spec.type}")
 
 		if got != "ClusterIP" {
 			t.Errorf("Service type = %q, want ClusterIP", got)
 		}
-	})
+	}
 }
 
 type graefikPodJSON struct {
