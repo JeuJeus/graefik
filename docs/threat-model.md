@@ -13,6 +13,32 @@
 3. Traefik config sources (Docker labels, k8s objects, files) → Traefik → this app:
    anyone who can set a container label controls strings we render.
 
+The arrows show how data flows; each numbered one crosses the trust boundary of
+that number. The assets are highlighted.
+
+```mermaid
+flowchart LR
+  subgraph sources["Config sources (untrusted strings)"]
+    config["Docker labels,<br/>k8s objects, files"]
+  end
+  subgraph traefik["Traefik"]
+    api[("Traefik API<br/>whole runtime configuration,<br/>credentials included")]
+  end
+  subgraph app["Graefik (no login)"]
+    topology[("Routing topology<br/>hostnames, paths, service URLs,<br/>middleware configuration")]
+  end
+  subgraph browser["Browser"]
+    ui["Graefik UI"]
+  end
+
+  config -- "3: names, rules, labels" --> api
+  api -- "2: GET only,<br/>allowlisted fields" --> topology
+  topology -- "1: HTTP,<br/>allowed hosts only" --> ui
+
+  classDef asset fill:#fbe9e7,stroke:#b42318,stroke-width:2px,color:#17202a
+  class api,topology asset
+```
+
 ## Threats and mitigations
 
 | Threat | Mitigation |
