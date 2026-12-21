@@ -31,7 +31,8 @@ spec:
               value: http://traefik.edge.svc:8080
           ports:
             - {name: http, containerPort: 9000}
-          # The probes' Host header is the pod IP, which the host allowlist refuses (421).
+          # The probes' Host header would be the pod IP, which the host allowlist refuses (421),
+          # so they send localhost: keep it in GRAEFIK_ALLOWED_HOSTS if you set that variable.
           readinessProbe:
             httpGet: {path: /api/version, port: http, httpHeaders: [{name: Host, value: localhost}]}
           livenessProbe:
@@ -62,6 +63,8 @@ spec:
     - {name: http, port: 9000, targetPort: http}
 ---
 # Egress: Traefik's API and the cluster DNS (to resolve its Service name).
+# Adapt the DNS rule too when your resolver is not CoreDNS labelled k8s-app=kube-dns
+# in kube-system (NodeLocal DNSCache, OpenShift, ...).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -99,7 +99,8 @@ manifests (no Helm): a `graefik` namespace, a Deployment, a ClusterIP Service
 and a NetworkPolicy. They expect Traefik's API in a Service
 `traefik.edge.svc:8080` (the pods labelled `app: traefik` in namespace `edge`);
 change `GRAEFIK_TRAEFIK_API_URL` and the NetworkPolicy's selectors together if
-yours lives elsewhere, and pin the image to a version tag. The pod runs as
+yours lives elsewhere (and its DNS rule if your resolver is not CoreDNS in
+`kube-system`), and pin the image to a version tag. The pod runs as
 non-root with a read-only root filesystem, all capabilities dropped, no
 privilege escalation, no service account token (it needs no RBAC) and resource
 limits. The NetworkPolicy lets it out to Traefik's API and the cluster DNS only

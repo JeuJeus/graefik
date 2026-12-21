@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/samber/lo"
 )
 
 // What the repository ships for Kubernetes users, applied as it is.
@@ -68,7 +70,8 @@ func testGraefikInCluster(t *testing.T, cluster cluster, traefikGraph graphJSON)
 	appURL := "http://127.0.0.1:" + cluster.portForward(t, "graefik", "svc/graefik", 9000)
 
 	t.Run("the graph it serves is the one it draws from outside the cluster", checkServedGraph(appURL, traefikGraph))
-	t.Run("the pod runs hardened, without a service account token", checkHardenedPod(cluster))
+	t.Run("the container runs hardened, with resource limits", checkHardenedContainer(cluster))
+	t.Run("the pod mounts no service account token", checkNoToken(cluster))
 	t.Run("a NetworkPolicy lets it out to Traefik's API and DNS only", checkNetworkPolicy(cluster))
 	t.Run("its Service is reachable inside the cluster only", checkClusterIPService(cluster))
 }
@@ -80,26 +83,45 @@ func checkServedGraph(appURL string, traefikGraph graphJSON) func(*testing.T) {
 			return served, getJSON(ctx, appURL+"/api/graph", &served) == nil && len(served.Nodes) == len(traefikGraph.Nodes)
 		})
 
-		if len(inCluster.Edges) != len(traefikGraph.Edges) {
-			t.Errorf("edges in the cluster = %d, want %d", len(inCluster.Edges), len(traefikGraph.Edges))
+		if got, want := nodeIDs(inCluster), nodeIDs(traefikGraph); !slices.Equal(got, want) {
+			t.Errorf("nodes in the cluster = %v, want %v", got, want)
+		}
+		if got, want := edgePairs(inCluster), edgePairs(traefikGraph); !slices.Equal(got, want) {
+			t.Errorf("edges in the cluster = %v, want %v", got, want)
 		}
 	}
 }
 
-func checkHardenedPod(cluster cluster) func(*testing.T) {
+func nodeIDs(routingGraph graphJSON) []string {
+	return slices.Sorted(slices.Values(lo.Map(routingGraph.Nodes, func(n nodeJSON, _ int) string { return n.ID })))
+}
+
+func edgePairs(routingGraph graphJSON) []string {
+	return slices.Sorted(slices.Values(lo.Map(routingGraph.Edges, func(e edgeJSON, _ int) string { return e.From + " -> " + e.To })))
+}
+
+func checkNoToken(cluster cluster) func(*testing.T) {
 	return func(t *testing.T) {
 		pod := cluster.graefikPod(t)
 
-		container := pod.Spec.Containers[0]
+		if len(pod.Spec.Volumes) != 0 || pod.Spec.AutomountServiceAccountToken {
+			t.Errorf("volumes = %v, automount = %v, want no token mounted", pod.Spec.Volumes, pod.Spec.AutomountServiceAccountToken)
+		}
+	}
+}
+
+func checkHardenedContainer(cluster cluster) func(*testing.T) {
+	return func(t *testing.T) {
+		container := cluster.graefikPod(t).Spec.Containers[0]
 		securityContext := container.SecurityContext
 		if !securityContext.RunAsNonRoot || !securityContext.ReadOnlyRootFilesystem || securityContext.AllowPrivilegeEscalation {
 			t.Errorf("securityContext = %+v, want non-root, read-only root filesystem, no privilege escalation", securityContext)
 		}
+		if securityContext.SeccompProfile.Type != "RuntimeDefault" {
+			t.Errorf("seccomp profile = %q, want RuntimeDefault", securityContext.SeccompProfile.Type)
+		}
 		if !slices.Equal(securityContext.Capabilities.Drop, []string{"ALL"}) {
 			t.Errorf("dropped capabilities = %v, want [ALL]", securityContext.Capabilities.Drop)
-		}
-		if len(pod.Spec.Volumes) != 0 || pod.Spec.AutomountServiceAccountToken {
-			t.Errorf("volumes = %v, automount = %v, want no token mounted", pod.Spec.Volumes, pod.Spec.AutomountServiceAccountToken)
 		}
 		if len(container.Resources.Limits) == 0 {
 			t.Error("the container has no resource limits")
@@ -139,6 +161,7 @@ type graefikPodJSON struct {
 				ReadOnlyRootFilesystem   bool `json:"readOnlyRootFilesystem"`
 				AllowPrivilegeEscalation bool `json:"allowPrivilegeEscalation"`
 				Capabilities             struct{ Drop []string }
+				SeccompProfile           struct{ Type string } `json:"seccompProfile"`
 			} `json:"securityContext"`
 		} `json:"containers"`
 	} `json:"spec"`
