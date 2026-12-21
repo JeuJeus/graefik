@@ -1,0 +1,1017 @@
+{
+  "nodes": [
+    {
+      "id": "router:<img src=x onerror=alert(1)>@file",
+      "kind": "router",
+      "name": "<img src=x onerror=alert(1)>@file",
+      "middlewares": [
+        "<b>bold</b>@file"
+      ],
+      "status": "disabled",
+      "errors": [
+        "middleware \"<b>bold</b>@file\" does not exist"
+      ],
+      "rule": "Host(`cacodemon.localhost`)",
+      "priority": "27",
+      "hosts": [
+        "cacodemon.localhost"
+      ],
+      "anyPath": true
+    },
+    {
+      "id": "router:api@internal",
+      "kind": "router",
+      "name": "api@internal",
+      "status": "enabled",
+      "rule": "PathPrefix(`/api`)",
+      "priority": "9223372036854775806",
+      "anyHost": true,
+      "paths": [
+        "/api"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:traefik",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:biff-a@file",
+      "kind": "router",
+      "name": "biff-a@file",
+      "status": "enabled",
+      "rule": "Host(`biff.localhost`) && Path(`/a`)",
+      "priority": "36",
+      "hosts": [
+        "biff.localhost"
+      ],
+      "paths": [
+        "/a"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:web",
+          "guard": "redirect"
+        }
+      ]
+    },
+    {
+      "id": "router:biff-b@file",
+      "kind": "router",
+      "name": "biff-b@file",
+      "status": "enabled",
+      "rule": "Host(`biff.localhost`) && Path(`/b`)",
+      "priority": "36",
+      "hosts": [
+        "biff.localhost"
+      ],
+      "paths": [
+        "/b"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:web",
+          "guard": "redirect"
+        }
+      ]
+    },
+    {
+      "id": "router:bounce-to-websecure@internal",
+      "kind": "router",
+      "name": "bounce-to-websecure@internal",
+      "middlewares": [
+        "redirect-bounce-to-websecure@internal"
+      ],
+      "status": "enabled",
+      "rule": "HostRegexp(`^.+$`)",
+      "priority": "50",
+      "hostPatterns": [
+        "^.+$"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:bounce",
+          "guard": "redirect"
+        }
+      ],
+      "entryPointRedirect": true
+    },
+    {
+      "id": "router:clocktower-health@file",
+      "kind": "router",
+      "name": "clocktower-health@file",
+      "status": "enabled",
+      "rule": "Host(`clocktower.localhost`) && Path(`/health`)",
+      "priority": "47",
+      "hosts": [
+        "clocktower.localhost"
+      ],
+      "paths": [
+        "/health"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:open",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:clocktower-spare@file",
+      "kind": "router",
+      "name": "clocktower-spare@file",
+      "status": "enabled",
+      "rule": "Host(`clocktower.localhost`)",
+      "priority": "28",
+      "hosts": [
+        "clocktower.localhost"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:spare",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:clocktower@file",
+      "kind": "router",
+      "name": "clocktower@file",
+      "middlewares": [
+        "admin-chain@file"
+      ],
+      "status": "enabled",
+      "rule": "Host(`clocktower.localhost`)",
+      "priority": "28",
+      "hosts": [
+        "clocktower.localhost"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:open",
+          "guard": "login"
+        }
+      ]
+    },
+    {
+      "id": "router:dashboard@internal",
+      "kind": "router",
+      "name": "dashboard@internal",
+      "middlewares": [
+        "dashboard_redirect@internal",
+        "dashboard_stripprefix@internal"
+      ],
+      "status": "enabled",
+      "rule": "PathPrefix(`/`)",
+      "priority": "9223372036854775805",
+      "anyHost": true,
+      "paths": [
+        "/"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:traefik",
+          "guard": "redirect"
+        }
+      ]
+    },
+    {
+      "id": "router:delorean@file",
+      "kind": "router",
+      "name": "delorean@file",
+      "middlewares": [
+        "strip@file"
+      ],
+      "status": "enabled",
+      "rule": "Host(`delorean.localhost`)",
+      "priority": "26",
+      "hosts": [
+        "delorean.localhost"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:open",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:doc@file",
+      "kind": "router",
+      "name": "doc@file",
+      "status": "enabled",
+      "rule": "Host(`doc.localhost`) && Path(`/x`)",
+      "priority": "35",
+      "hosts": [
+        "doc.localhost"
+      ],
+      "paths": [
+        "/x"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:web",
+          "guard": "redirect"
+        }
+      ]
+    },
+    {
+      "id": "router:gigawatt@file",
+      "kind": "router",
+      "name": "gigawatt@file",
+      "middlewares": [
+        "lan-allow@file",
+        "secure-headers@file",
+        "lan-allow@file",
+        "crowdsec@file"
+      ],
+      "entryPointMiddlewares": 2,
+      "status": "enabled",
+      "rule": "Host(`gigawatt.localhost`)",
+      "priority": "26",
+      "hosts": [
+        "gigawatt.localhost"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:websecure",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:hell@file",
+      "kind": "router",
+      "name": "hell@file",
+      "status": "disabled",
+      "errors": [
+        "the service \"does-not-exist@file\" does not exist"
+      ],
+      "rule": "Host(`hell.localhost`)",
+      "priority": "22",
+      "hosts": [
+        "hell.localhost"
+      ],
+      "anyPath": true
+    },
+    {
+      "id": "router:hillvalley@file",
+      "kind": "router",
+      "name": "hillvalley@file",
+      "status": "enabled",
+      "rule": "Host(`hillvalley.localhost`)",
+      "priority": "50",
+      "hosts": [
+        "hillvalley.localhost"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:bounce",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:marty@file",
+      "kind": "router",
+      "name": "marty@file",
+      "status": "enabled",
+      "rule": "Host(`marty.localhost`) && Path(`/x`)",
+      "priority": "37",
+      "hosts": [
+        "marty.localhost"
+      ],
+      "paths": [
+        "/x"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:web",
+          "guard": "redirect"
+        }
+      ]
+    },
+    {
+      "id": "router:timeline-1955@file",
+      "kind": "router",
+      "name": "timeline-1955@file",
+      "status": "enabled",
+      "rule": "PathPrefix(`/api/v1`)",
+      "priority": "21",
+      "anyHost": true,
+      "paths": [
+        "/api/v1"
+      ],
+      "effectiveHosts": {
+        "anyHost": true
+      },
+      "ways": [
+        {
+          "entryPoint": "entrypoint:websecure",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:timeline@file",
+      "kind": "router",
+      "name": "timeline@file",
+      "middlewares": [
+        "lan-allow@file",
+        "secure-headers@file"
+      ],
+      "entryPointMiddlewares": 2,
+      "status": "enabled",
+      "rule": "PathPrefix(`/api`)",
+      "priority": "18",
+      "anyHost": true,
+      "paths": [
+        "/api"
+      ]
+    },
+    {
+      "id": "router:twinpines-admin-plain@file",
+      "kind": "router",
+      "name": "twinpines-admin-plain@file",
+      "middlewares": [
+        "lan-allow@file",
+        "secure-headers@file"
+      ],
+      "entryPointMiddlewares": 2,
+      "status": "enabled",
+      "rule": "Host(`twinpines.localhost`) && PathPrefix(`/admin`)",
+      "priority": "1985",
+      "hosts": [
+        "twinpines.localhost"
+      ],
+      "paths": [
+        "/admin"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:websecure",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "router:twinpines-admin@file",
+      "kind": "router",
+      "name": "twinpines-admin@file",
+      "middlewares": [
+        "lan-allow@file",
+        "secure-headers@file",
+        "admin-auth@file"
+      ],
+      "entryPointMiddlewares": 2,
+      "status": "enabled",
+      "rule": "Host(`twinpines.localhost`) && PathPrefix(`/admin`)",
+      "priority": "1985",
+      "tls": true,
+      "hosts": [
+        "twinpines.localhost"
+      ],
+      "paths": [
+        "/admin"
+      ],
+      "ways": [
+        {
+          "entryPoint": "entrypoint:websecure",
+          "guard": "login"
+        }
+      ]
+    },
+    {
+      "id": "router:twinpines@file",
+      "kind": "router",
+      "name": "twinpines@file",
+      "middlewares": [
+        "strip@file"
+      ],
+      "status": "enabled",
+      "rule": "Host(`twinpines.localhost`)",
+      "priority": "27",
+      "hosts": [
+        "twinpines.localhost"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:web",
+          "guard": "redirect"
+        }
+      ]
+    },
+    {
+      "id": "router:web-to-websecure@internal",
+      "kind": "router",
+      "name": "web-to-websecure@internal",
+      "middlewares": [
+        "redirect-web-to-websecure@internal"
+      ],
+      "status": "enabled",
+      "rule": "HostRegexp(`^.+$`)",
+      "priority": "9223372036854775806",
+      "hostPatterns": [
+        "^.+$"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:web",
+          "guard": "redirect"
+        }
+      ],
+      "entryPointRedirect": true
+    },
+    {
+      "id": "router:websecure-twinpines@file",
+      "kind": "router",
+      "name": "websecure-twinpines@file",
+      "middlewares": [
+        "lan-allow@file",
+        "secure-headers@file",
+        "strip@file"
+      ],
+      "entryPointMiddlewares": 2,
+      "status": "enabled",
+      "rule": "Host(`twinpines.localhost`)",
+      "priority": "27",
+      "hosts": [
+        "twinpines.localhost"
+      ],
+      "anyPath": true,
+      "ways": [
+        {
+          "entryPoint": "entrypoint:websecure",
+          "guard": "none"
+        }
+      ]
+    },
+    {
+      "id": "entrypoint:web",
+      "kind": "entrypoint",
+      "name": "web",
+      "address": ":80",
+      "redirectTo": "entrypoint:websecure",
+      "zone": "public",
+      "zoneSource": "configured"
+    },
+    {
+      "id": "service:delorean@file",
+      "kind": "service",
+      "name": "delorean@file",
+      "servers": [
+        "http://127.0.0.1:9"
+      ],
+      "status": "enabled"
+    },
+    {
+      "id": "entrypoint:traefik",
+      "kind": "entrypoint",
+      "name": "traefik",
+      "address": ":8080",
+      "zone": "unknown"
+    },
+    {
+      "id": "service:api@internal",
+      "kind": "service",
+      "name": "api@internal",
+      "status": "enabled"
+    },
+    {
+      "id": "entrypoint:bounce",
+      "kind": "entrypoint",
+      "name": "bounce",
+      "address": ":2015",
+      "redirectTo": "entrypoint:websecure",
+      "zone": "unknown"
+    },
+    {
+      "id": "service:noop@internal",
+      "kind": "service",
+      "name": "noop@internal",
+      "placeholder": true,
+      "status": "enabled"
+    },
+    {
+      "id": "entrypoint:open",
+      "kind": "entrypoint",
+      "name": "open",
+      "address": ":666",
+      "zone": "public",
+      "zoneSource": "configured"
+    },
+    {
+      "id": "entrypoint:spare",
+      "kind": "entrypoint",
+      "name": "spare",
+      "address": ":1985",
+      "zone": "unknown"
+    },
+    {
+      "id": "service:dashboard@internal",
+      "kind": "service",
+      "name": "dashboard@internal",
+      "status": "enabled"
+    },
+    {
+      "id": "entrypoint:websecure",
+      "kind": "entrypoint",
+      "name": "websecure",
+      "middlewares": [
+        "lan-allow@file",
+        "secure-headers"
+      ],
+      "address": ":443",
+      "zone": "lan",
+      "zoneSource": "inferred"
+    },
+    {
+      "id": "service:does-not-exist@file",
+      "kind": "service",
+      "name": "does-not-exist@file"
+    },
+    {
+      "id": "service:hoverboard@file",
+      "kind": "service",
+      "name": "hoverboard@file",
+      "servers": [
+        "http://127.0.0.1:9"
+      ],
+      "status": "enabled"
+    }
+  ],
+  "edges": [
+    {
+      "from": "entrypoint:web",
+      "to": "router:<img src=x onerror=alert(1)>@file"
+    },
+    {
+      "from": "router:<img src=x onerror=alert(1)>@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:traefik",
+      "to": "router:api@internal"
+    },
+    {
+      "from": "router:api@internal",
+      "to": "service:api@internal"
+    },
+    {
+      "from": "entrypoint:web",
+      "to": "router:biff-a@file"
+    },
+    {
+      "from": "router:biff-a@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:web",
+      "to": "router:biff-b@file"
+    },
+    {
+      "from": "router:biff-b@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:bounce",
+      "to": "router:bounce-to-websecure@internal"
+    },
+    {
+      "from": "router:bounce-to-websecure@internal",
+      "to": "service:noop@internal"
+    },
+    {
+      "from": "entrypoint:open",
+      "to": "router:clocktower-health@file"
+    },
+    {
+      "from": "router:clocktower-health@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:spare",
+      "to": "router:clocktower-spare@file"
+    },
+    {
+      "from": "router:clocktower-spare@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:open",
+      "to": "router:clocktower@file"
+    },
+    {
+      "from": "router:clocktower@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:traefik",
+      "to": "router:dashboard@internal"
+    },
+    {
+      "from": "router:dashboard@internal",
+      "to": "service:dashboard@internal"
+    },
+    {
+      "from": "entrypoint:open",
+      "to": "router:delorean@file"
+    },
+    {
+      "from": "router:delorean@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:web",
+      "to": "router:doc@file"
+    },
+    {
+      "from": "router:doc@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:websecure",
+      "to": "router:gigawatt@file"
+    },
+    {
+      "from": "router:gigawatt@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:web",
+      "to": "router:hell@file"
+    },
+    {
+      "from": "router:hell@file",
+      "to": "service:does-not-exist@file"
+    },
+    {
+      "from": "entrypoint:bounce",
+      "to": "router:hillvalley@file"
+    },
+    {
+      "from": "router:hillvalley@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:web",
+      "to": "router:marty@file"
+    },
+    {
+      "from": "router:marty@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "router:timeline@file",
+      "to": "router:timeline-1955@file"
+    },
+    {
+      "from": "router:timeline-1955@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:websecure",
+      "to": "router:timeline@file"
+    },
+    {
+      "from": "entrypoint:websecure",
+      "to": "router:twinpines-admin-plain@file"
+    },
+    {
+      "from": "router:twinpines-admin-plain@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:websecure",
+      "to": "router:twinpines-admin@file"
+    },
+    {
+      "from": "router:twinpines-admin@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:web",
+      "to": "router:twinpines@file"
+    },
+    {
+      "from": "router:twinpines@file",
+      "to": "service:delorean@file"
+    },
+    {
+      "from": "entrypoint:web",
+      "to": "router:web-to-websecure@internal"
+    },
+    {
+      "from": "router:web-to-websecure@internal",
+      "to": "service:noop@internal"
+    },
+    {
+      "from": "entrypoint:websecure",
+      "to": "router:websecure-twinpines@file"
+    },
+    {
+      "from": "router:websecure-twinpines@file",
+      "to": "service:delorean@file"
+    }
+  ],
+  "middlewares": [
+    {
+      "name": "add-prefix@file",
+      "type": "addprefix",
+      "status": "enabled",
+      "role": "other"
+    },
+    {
+      "name": "admin-auth@file",
+      "type": "basicauth",
+      "status": "enabled",
+      "role": "login"
+    },
+    {
+      "name": "admin-chain@file",
+      "type": "chain",
+      "status": "enabled",
+      "chain": [
+        "admin-auth@file"
+      ],
+      "role": "other"
+    },
+    {
+      "name": "crowdsec@file",
+      "type": "crowdsec",
+      "status": "enabled",
+      "role": "ban"
+    },
+    {
+      "name": "dashboard_redirect@internal",
+      "type": "redirectregex",
+      "status": "enabled",
+      "role": "redirect"
+    },
+    {
+      "name": "dashboard_stripprefix@internal",
+      "type": "stripprefix",
+      "status": "enabled",
+      "role": "other"
+    },
+    {
+      "name": "lan-allow@file",
+      "type": "ipallowlist",
+      "status": "enabled",
+      "sourceRanges": [
+        "10.0.0.0/8",
+        "192.168.0.0/16"
+      ],
+      "role": "allow"
+    },
+    {
+      "name": "redirect-bounce-to-websecure@internal",
+      "type": "redirectscheme",
+      "status": "enabled",
+      "role": "redirect"
+    },
+    {
+      "name": "redirect-web-to-websecure@internal",
+      "type": "redirectscheme",
+      "status": "enabled",
+      "role": "redirect"
+    },
+    {
+      "name": "replace-regex@file",
+      "type": "replacepathregex",
+      "status": "enabled",
+      "role": "other"
+    },
+    {
+      "name": "replace@file",
+      "type": "replacepath",
+      "status": "enabled",
+      "role": "other"
+    },
+    {
+      "name": "secure-headers@file",
+      "type": "headers",
+      "status": "enabled",
+      "role": "other"
+    },
+    {
+      "name": "strip-chain@file",
+      "type": "chain",
+      "status": "enabled",
+      "chain": [
+        "strip@file",
+        "add-prefix@file"
+      ],
+      "role": "other"
+    },
+    {
+      "name": "strip-regex@file",
+      "type": "stripprefixregex",
+      "status": "enabled",
+      "role": "other"
+    },
+    {
+      "name": "strip@file",
+      "type": "stripprefix",
+      "status": "enabled",
+      "role": "other"
+    },
+    {
+      "name": "<b>bold</b>@file",
+      "type": "",
+      "role": "missing"
+    }
+  ],
+  "routerOrders": [
+    {
+      "entryPoint": "entrypoint:bounce",
+      "routers": [
+        "router:hillvalley@file",
+        "router:bounce-to-websecure@internal"
+      ],
+      "precedenceTies": [
+        {
+          "first": "router:hillvalley@file",
+          "second": "router:bounce-to-websecure@internal"
+        }
+      ]
+    },
+    {
+      "entryPoint": "entrypoint:open",
+      "routers": [
+        "router:clocktower-health@file",
+        "router:clocktower@file",
+        "router:delorean@file"
+      ]
+    },
+    {
+      "entryPoint": "entrypoint:spare",
+      "routers": [
+        "router:clocktower-spare@file"
+      ]
+    },
+    {
+      "entryPoint": "entrypoint:traefik",
+      "routers": [
+        "router:api@internal",
+        "router:dashboard@internal"
+      ]
+    },
+    {
+      "entryPoint": "entrypoint:web",
+      "routers": [
+        "router:web-to-websecure@internal",
+        "router:marty@file",
+        "router:biff-a@file",
+        "router:biff-b@file",
+        "router:doc@file",
+        "router:twinpines@file"
+      ],
+      "ties": [
+        {
+          "first": "router:biff-a@file",
+          "second": "router:biff-b@file"
+        }
+      ]
+    },
+    {
+      "entryPoint": "entrypoint:websecure",
+      "routers": [
+        "router:twinpines-admin-plain@file",
+        "router:websecure-twinpines@file",
+        "router:gigawatt@file",
+        "router:timeline@file"
+      ]
+    },
+    {
+      "entryPoint": "entrypoint:websecure",
+      "tls": true,
+      "routers": [
+        "router:twinpines-admin@file"
+      ]
+    }
+  ],
+  "childOrders": [
+    {
+      "parent": "router:timeline@file",
+      "routers": [
+        "router:timeline-1955@file"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "check": "status",
+      "level": "error",
+      "node": "router:<img src=x onerror=alert(1)>@file",
+      "router": "<img src=x onerror=alert(1)>@file",
+      "hosts": [
+        "cacodemon.localhost"
+      ],
+      "title": "Router disabled",
+      "detail": "middleware \"<b>bold</b>@file\" does not exist"
+    },
+    {
+      "check": "public-without-login",
+      "level": "note",
+      "node": "router:clocktower-health@file",
+      "router": "clocktower-health@file",
+      "hosts": [
+        "clocktower.localhost"
+      ],
+      "title": "Public router without login",
+      "detail": "public entrypoints: open"
+    },
+    {
+      "check": "before-login",
+      "level": "note",
+      "node": "router:clocktower-health@file",
+      "router": "clocktower-health@file",
+      "hosts": [
+        "clocktower.localhost"
+      ],
+      "title": "Tried before a router with login",
+      "detail": "skips the login of: clocktower@file on open"
+    },
+    {
+      "check": "login-elsewhere",
+      "level": "note",
+      "node": "router:clocktower-spare@file",
+      "router": "clocktower-spare@file",
+      "hosts": [
+        "clocktower.localhost"
+      ],
+      "title": "Login on other entrypoints only",
+      "detail": "login on: open; none on: spare"
+    },
+    {
+      "check": "public-without-login",
+      "level": "note",
+      "node": "router:delorean@file",
+      "router": "delorean@file",
+      "hosts": [
+        "delorean.localhost"
+      ],
+      "title": "Public router without login",
+      "detail": "public entrypoints: open"
+    },
+    {
+      "check": "runs-twice",
+      "level": "warning",
+      "node": "router:gigawatt@file",
+      "router": "gigawatt@file",
+      "hosts": [
+        "gigawatt.localhost"
+      ],
+      "title": "Middleware runs twice",
+      "detail": "on the entrypoint and the router: lan-allow@file"
+    },
+    {
+      "check": "status",
+      "level": "error",
+      "node": "router:hell@file",
+      "router": "hell@file",
+      "hosts": [
+        "hell.localhost"
+      ],
+      "title": "Router disabled",
+      "detail": "the service \"does-not-exist@file\" does not exist"
+    },
+    {
+      "check": "unknown-zone",
+      "level": "note",
+      "node": "entrypoint:traefik",
+      "title": "Unknown zone, serves without login",
+      "detail": "routers without login: api@internal"
+    },
+    {
+      "check": "unknown-zone",
+      "level": "note",
+      "node": "entrypoint:bounce",
+      "title": "Unknown zone, serves without login",
+      "detail": "routers without login: hillvalley@file"
+    },
+    {
+      "check": "unknown-zone",
+      "level": "note",
+      "node": "entrypoint:spare",
+      "title": "Unknown zone, serves without login",
+      "detail": "routers without login: clocktower-spare@file"
+    },
+    {
+      "check": "unused-service",
+      "level": "note",
+      "node": "service:hoverboard@file",
+      "title": "Service used by no router"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "hops": [
+    {
+      "entryPoint": "entrypoint:web",
+      "outcome": "redirected",
+      "routers": [
+        {
+          "router": "router:web-to-websecure@internal",
+          "middlewares": [
+            "redirect-web-to-websecure@internal"
+          ]
+        }
+      ],
+      "redirectedBy": "redirect-web-to-websecure@internal",
+      "service": "service:noop@internal"
+    },
+    {
+      "entryPoint": "entrypoint:websecure",
+      "tls": true,
+      "outcome": "routed",
+      "entryPointMiddlewares": [
+        "lan-allow@file",
+        "secure-headers@file"
+      ],
+      "routers": [
+        {
+          "router": "router:twinpines-admin@file",
+          "middlewares": [
+            "admin-auth@file"
+          ]
+        }
+      ],
+      "service": "service:delorean@file",
+      "servers": [
+        "http://127.0.0.1:9"
+      ]
+    }
+  ]
+}

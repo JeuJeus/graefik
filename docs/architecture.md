@@ -281,6 +281,7 @@ internal/traefik/            adapter: read-only Traefik API client
 internal/traefik/wire/       pure: the Traefik API's JSON (field allowlists, conversion to the graph model), no net/http
 internal/web/                adapter: HTTP handlers, JSON API, security headers, embedded assets
 internal/web/ui/             static frontend (HTML/CSS, TypeScript in src/; generated dist/)
+e2e/visual/                  screenshot comparisons of the UI: views, fixed API answers and the baseline images; `scripts/test-visual.sh`
 scripts/screenshots/         the list of screenshots (pure, tested) and the Playwright runs that take them and the steps of the usage GIF; `make screenshots` / `scripts/screenshots.sh`
 website/                     project website (plain HTML/CSS, assembled by scripts/build-website.sh, no bundler), deployed to GitHub Pages; with the live demo built from the UI and the Wasm module (docs/wasm-demo.md)
 ```
@@ -419,7 +420,15 @@ workflow (`scripts/check-pr-screenshots.sh`, a required check) fails a pull
 request whose last change to the UI, the demo routing or the shot list is newer
 than its last change to `res/img/screenshots/` (the GIF included), unless its
 description ticks "no visual change". It reads git history only; it does not compare pixels, because fonts differ between
-machines.
+machines and these are taken on the contributor's.
+
+`scripts/test-visual.sh` (`npm run test:visual`, part of `ci`) is what compares
+pixels: the main views on desktop, tablet and phone, light and dark, against the
+images in `e2e/visual/baselines`. Browser and fonts come from the Playwright image
+pinned in `scripts/playwright/Dockerfile`, whose version a test keeps equal to
+`@playwright/test`. The page is served from disk with fixed API answers, so the
+container has no network. Any differing pixel fails;
+`e2e/visual/sensitivity.spec.ts` checks that a change of one pixel does.
 
 The README stays the source of truth; `website/page_test.go` checks the
 site's quick start, description and `llms.txt` against it.
