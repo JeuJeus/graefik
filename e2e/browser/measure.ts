@@ -2,14 +2,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./coverage.ts";
 
-export type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-
-export const areaOf = async (element: Locator): Promise<Area> => {
-  const box = await element.boundingBox();
-  expect(box, "not drawn").not.toBeNull();
-  return box ?? { x: 0, y: 0, width: 0, height: 0 };
-};
-
 // A palette colour as the browser computes it.
 export const paletteColourOf = (page: Page, name: string): Promise<string> =>
   page.evaluate((variable) => {
@@ -20,7 +12,7 @@ export const paletteColourOf = (page: Page, name: string): Promise<string> =>
     return colour;
   }, name);
 
-export type Box = { x: number; y: number; width: number; height: number };
+export type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 export const boxOf = async (locator: Locator): Promise<Box> => {
   const box = await locator.boundingBox();

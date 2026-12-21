@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { drawing, nodesOf, openWith, row } from "./app.ts";
 import { chain, publicWithoutLogin, twoHosts } from "./graphs.ts";
-import { areaOf, paletteColourOf } from "./measure.ts";
+import { boxOf, paletteColourOf } from "./measure.ts";
 
 const centreXOf = async (node: Locator): Promise<number> => {
   const box = await node.boundingBox();
@@ -23,7 +23,7 @@ test("requests flow left to right: entrypoint, then router, then service", async
 
 test("+ and - zoom about the middle, 0 fits the graph again", async ({ page }) => {
   await openWith(page, twoHosts);
-  const widthOf = async (node: Locator): Promise<number> => (await areaOf(node)).width;
+  const widthOf = async (node: Locator): Promise<number> => (await boxOf(node)).width;
   const app = row(page, "app");
   const fitted = await widthOf(app);
 

@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { drawing, expectNothingSelected, expectSelected, hostCard, nodesOf, openWith, openWithAppSelected, row } from "./app.ts";
 import { chain, twoHosts } from "./graphs.ts";
-import { type Area, areaOf } from "./measure.ts";
+import { type Box, boxOf } from "./measure.ts";
 
 test("clicking a router lights the ways into its host and marks the host's card on Exposure", async ({ page }) => {
   await openWith(page, twoHosts);
@@ -102,7 +102,7 @@ test("a host card's name selects its ways in the graph", async ({ page }) => {
 });
 
 // Zooms in at the top left corner, then drags that corner to the bottom right.
-const zoomAndDragOff = async (page: Page, area: Area): Promise<void> => {
+const zoomAndDragOff = async (page: Page, area: Box): Promise<void> => {
   await drawing(page).hover({ position: { x: 10, y: 10 } });
   await page.mouse.wheel(0, -600);
   await page.mouse.down();
@@ -110,16 +110,16 @@ const zoomAndDragOff = async (page: Page, area: Area): Promise<void> => {
   await page.mouse.up();
 };
 
-const isInside = (box: Area, area: Area): boolean => box.x >= area.x && box.x + box.width <= area.x + area.width;
+const isInside = (box: Box, area: Box): boolean => box.x >= area.x && box.x + box.width <= area.x + area.width;
 
 // Zoomed in and dragged off: the selection must come into view.
 test("selecting in the panel brings the lit boxes into view", async ({ page }) => {
   await openWith(page, twoHosts);
-  const area = await areaOf(drawing(page));
+  const area = await boxOf(drawing(page));
   await zoomAndDragOff(page, area);
-  expect(isInside(await areaOf(row(page, "other")), area), "dragged off").toBe(false);
+  expect(isInside(await boxOf(row(page, "other")), area), "dragged off").toBe(false);
 
   await hostCard(page, "other.example").getByRole("button", { name: "other.example", exact: true }).click();
 
-  expect(isInside(await areaOf(row(page, "other")), area), "row inside the drawing").toBe(true);
+  expect(isInside(await boxOf(row(page, "other")), area), "row inside the drawing").toBe(true);
 });

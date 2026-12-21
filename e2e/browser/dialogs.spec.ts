@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { chipMeanings, drawing, openWith, search } from "./app.ts";
 import { chain, twoHosts } from "./graphs.ts";
-import { type Area, boxOf } from "./measure.ts";
+import { type Box, boxOf } from "./measure.ts";
 
 test("? opens the help with the keys; Escape closes only the help, keys wait while it is open", async ({ page }) => {
   await openWith(page, twoHosts);
@@ -33,7 +33,7 @@ test("the help button opens the help, its Close button closes it", async ({ page
 });
 
 // The boxes look alike at a glance: the legend, opened from the graph's upper left, tells them apart.
-const nodesUnder = (page: Page, area: Area): Promise<number> =>
+const nodesUnder = (page: Page, area: Box): Promise<number> =>
   page.locator("#nodes .node").evaluateAll(
     (nodes, at) =>
       nodes.filter((node) => {
