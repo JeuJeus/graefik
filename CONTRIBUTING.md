@@ -65,9 +65,8 @@ GRAEFIK_E2E_BROWSER=1 go test -tags e2e ./e2e/...       # with the UI in a brows
 GRAEFIK_E2E_IMAGE=1 go test -tags e2e ./e2e/...         # with the Docker image
 ```
 
-End-to-end tests against Traefik in a throwaway Kubernetes cluster (needs
-Docker). On a host whose Docker uses the zfs storage driver they run in a VM,
-which needs more tools: see the [toolchain](docs/architecture.md#toolchain).
+In a throwaway Kubernetes cluster (needs Docker; more
+[tools](docs/architecture.md#toolchain) if it uses zfs):
 
 ```sh
 scripts/install-k8s-tools.sh    # pinned kind, kubectl and Traefik CRDs into bin/
@@ -82,14 +81,8 @@ npm run test:website
 npm run test:wasm
 ```
 
-## Screenshots
-
-`make screenshots` (needs Docker, cwebp and ffmpeg) retakes the images and the
-usage GIF of the README and the website in `res/img/screenshots/`. A pull
-request that changes the UI, the demo routing (`e2e/dynamic.yaml`) or the list
-of shots must commit retaken images after its last such change; otherwise the
-[screenshots check](.github/workflows/screenshots.yml) fails. If nothing looks
-different, tick "no visual change" in the pull request description.
+If your change alters how the UI looks, run `make screenshots` (needs Docker,
+cwebp and ffmpeg) and commit the images last; CI checks this.
 
 ## Test-driven development
 
