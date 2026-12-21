@@ -20,4 +20,5 @@ func TestProviders(t *testing.T) {
 	t.Run("Ingress provider", func(t *testing.T) { testIngressProvider(t, traefikURL, appURL, routingGraph) })
 	t.Run("Gateway provider", func(t *testing.T) { testGatewayProvider(t, traefikURL, appURL, routingGraph) })
 	t.Run("CRD provider", func(t *testing.T) { testCRDProvider(t, traefikURL, appURL, routingGraph) })
+	t.Run("graefik in the cluster", func(t *testing.T) { testGraefikInCluster(t, cluster, routingGraph) })
 }

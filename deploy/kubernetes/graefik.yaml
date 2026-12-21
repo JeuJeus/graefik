@@ -1,0 +1,98 @@
+# Graefik next to an in-cluster Traefik whose API Service is
+# traefik.edge.svc:8080. Change GRAEFIK_TRAEFIK_API_URL and the NetworkPolicy's
+# Traefik selectors together when yours lives elsewhere. Graefik needs no
+# Kubernetes RBAC: it talks to Traefik's API only.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: graefik
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: graefik
+  namespace: graefik
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graefik
+  namespace: graefik
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: graefik}
+  template:
+    metadata:
+      labels: {app: graefik}
+    spec:
+      serviceAccountName: graefik
+      automountServiceAccountToken: false
+      containers:
+        - name: graefik
+          image: ghcr.io/jeujeus/graefik:latest # pin a version tag (or digest) in production
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: GRAEFIK_TRAEFIK_API_URL
+              value: http://traefik.edge.svc:8080
+          ports:
+            - {name: http, containerPort: 9000}
+          # The probes' Host header is the pod IP, which the host allowlist refuses (421).
+          readinessProbe:
+            httpGet: {path: /api/version, port: http, httpHeaders: [{name: Host, value: localhost}]}
+          livenessProbe:
+            httpGet: {path: /api/version, port: http, httpHeaders: [{name: Host, value: localhost}]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+---
+# ClusterIP only: reach it with
+#   kubectl --namespace graefik port-forward svc/graefik 9000:9000
+apiVersion: v1
+kind: Service
+metadata:
+  name: graefik
+  namespace: graefik
+spec:
+  type: ClusterIP
+  selector: {app: graefik}
+  ports:
+    - {name: http, port: 9000, targetPort: http}
+---
+# Egress: Traefik's API and the cluster DNS (to resolve its Service name).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: graefik
+  namespace: graefik
+spec:
+  podSelector:
+    matchLabels: {app: graefik}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: edge}
+          podSelector:
+            matchLabels: {app: traefik}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
