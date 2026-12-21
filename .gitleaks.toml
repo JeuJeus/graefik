@@ -1,0 +1,10 @@
+# Keep gitleaks' default rules; allow only the public SHA-256 pins of the
+# tool downloads (they are checksums of public files, not secrets).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SHA-256 pins in the e2e tool installer"
+paths = ['''^scripts/install-k8s-tools\.sh$''']
+regexes = ['''^[A-Z_]+_SHA256=[0-9a-f]{64}$''']
+regexTarget = "line"
