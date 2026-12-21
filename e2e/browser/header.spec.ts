@@ -76,7 +76,7 @@ test("on a desktop the search stays centred in the header whatever the status sa
 });
 
 // The Snapshot button shows only on the browser demo, as a fifth action.
-[1101, 1200, 1300, 1400].forEach((width) => {
+[744, 1000, 1001, 1200, 1300, 1301, 1350, 1420, 1421].forEach((width) => {
   test(`at ${String(width)}px the header stays one row with the Snapshot button shown`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
@@ -102,6 +102,15 @@ test("the header shortens its labels when it is narrow itself, in a wide window 
   });
 
   expect(await buttonTexts(page)).toEqual(["At-risk", "Reload", "System", "Keys"]);
+});
+
+test("a header too narrow for the short labels shows its actions as icons alone, still named", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await openLoaded(page);
+
+  expect(await buttonTexts(page)).toEqual(["At-risk", "", "", ""]);
+  await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
+  await expect(themeButton(page)).toHaveAttribute("title", "Theme: system");
 });
 
 test("the keyboard reaches the header in its visual order", async ({ page }) => {
@@ -204,9 +213,9 @@ const rowsOf = (elements: Locator): Promise<number> =>
 const hasNothingRunningOff = (element: Locator): Promise<boolean> =>
   element.evaluate((node) => node.scrollWidth <= node.clientWidth);
 
-// Above 1100px the header is one bar: title, status, search and buttons
+// From a tablet up the header is one bar: title, status, search and buttons
 // side by side, no label broken, the status within three lines.
-[1101, 1200, 1400].forEach((width) => {
+[744, 768, 899, 1000, 1001, 1024, 1101, 1200, 1300, 1301, 1400].forEach((width) => {
   test(`at ${String(width)}px the header is one row without breaking a label`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
@@ -242,23 +251,23 @@ const expectHeaderRows = async (page: Page, rows: number): Promise<void> => {
   expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
 };
 
-test("with a long status the header is still one row above 1100px, its search readable and the red part whole", async ({ page }) => {
-  await page.setViewportSize({ width: 1101, height: 800 });
+test("with a long status the header is still one row on a tablet, its search readable and the red part whole", async ({ page }) => {
+  await page.setViewportSize({ width: 744, height: 800 });
 
   await expectHeaderRows(page, 1);
   expect((await page.locator(".search").boundingBox())?.width ?? 0, "search width").toBeGreaterThanOrEqual(110);
   expect(await linesOf(page.locator("#status strong")), "lines of the red part").toBe(1);
 });
 
-test("with a long status the header is still three rows (the zones) up to 1100px", async ({ page }) => {
+test("with a long status the header is still three rows (the zones) when narrower than a tablet", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 800 });
 
   await expectHeaderRows(page, 3);
 });
 
-// Up to 1100px the header is three rows, with a mouse too: the identity, the
-// search with its switch, then all buttons on one line.
-[641, 700, 768, 899, 1024, 1100].forEach((width) => {
+// Narrower than a tablet the header is three rows, with a mouse too: the
+// identity, the search with its switch, then all buttons on one line.
+[500, 641, 700, 740].forEach((width) => {
   test(`at ${String(width)}px the header is three rows with the buttons on one line`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await openLoaded(page);
@@ -268,11 +277,11 @@ test("with a long status the header is still three rows (the zones) up to 1100px
   });
 });
 
-// A tablet with touch gets the tablet's one row too, not the phone's two.
+// A tablet with touch gets one row too, not the phone's three.
 test.describe("on a touch tablet", () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  [1101, 1280].forEach((width) => {
+  [744, 1024, 1101, 1280].forEach((width) => {
     test(`at ${String(width)}px the header is one row`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await openLoaded(page);
