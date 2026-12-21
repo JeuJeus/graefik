@@ -47,7 +47,7 @@ Requests flow left to right: entrypoints, router rows, services.
   its row.
 - **Help bubbles** explain boxes the user's configuration never mentions: the
   placeholder and an unused `@docker` service.
-- **The legend** explains every kind of box and chip.
+- **The legend** explains the main boxes and the chips.
 
 ### Placement
 
@@ -140,11 +140,11 @@ Both filter hosts, not findings.
 - The `?` dialog lists the shortcuts. One table drives both, so the dialog never
   lists a key that does something else.
 - A shortcut does what its button or a click would.
-- Shortcuts are single keys that work outside text fields, with no switch to turn
+- Shortcuts are single keys that work outside form fields, with no switch to turn
   them off. That misses WCAG 2.1.4 (speech input can set one off by accident), a
   trade-off accepted for a tool used mostly with a keyboard and mouse.
-- Keys pressed with Ctrl, Alt or Meta stay the browser's. In a text field only
-  `Esc` is a shortcut, and an open dialog pauses them all.
+- Keys pressed with Ctrl, Alt or Meta stay the browser's. In a form field only
+  `Esc` is a shortcut, and the open help or legend pauses them all.
 
 ## Implementation constraints
 

@@ -109,7 +109,7 @@ TinyGo: about 0.7 MB gzipped instead of 1.9 MB, for the same answers.
 
 The build scripts run TinyGo in Docker, in the image pinned in
 `scripts/tinygo/Dockerfile`, so the only thing to install is Docker.
-Dependabot proposes new TinyGo versions there; CI's `wasm` job tests each one.
+Dependabot proposes new TinyGo versions there; CI tests each one.
 A new TinyGo can lag a new Go release by a few weeks, so a Go update may wait
 for it.
 

@@ -187,7 +187,8 @@ website/                     project website and the page of the browser demo
 
 In `internal/web/ui/src/`, each pane has its own folder and imports only
 `model/`, which holds what the panes share. `shell/` alone touches the DOM and
-the network and connects the panes. ESLint enforces both.
+the network and connects the panes. ESLint enforces the imports and allows side
+effects only in `shell/`.
 
 ### Components
 
@@ -285,8 +286,8 @@ Requests that arrive while a fetch is running share it, so several tabs don't
 multiply the load on Traefik. A fetch that fails answers `502` with a fixed
 message; the details go to the log.
 
-The JSON names nodes by id (`router:app@file`) wherever it refers to one; the UI
-looks names up and never builds ids. A router's `priority` is sent as text: JSON
+The JSON refers to nodes by id (`router:app@file`), and the UI looks names up
+instead of building ids; only a finding's `router` is a plain name. A router's `priority` is sent as text: JSON
 numbers lose precision near MaxInt64, where Traefik's internal routers sit.
 
 In the browser demo a WebAssembly module answers instead of the server: see
