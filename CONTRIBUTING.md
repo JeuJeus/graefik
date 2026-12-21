@@ -65,13 +65,16 @@ GRAEFIK_E2E_BROWSER=1 go test -tags e2e ./e2e/...       # with the UI in a brows
 GRAEFIK_E2E_IMAGE=1 go test -tags e2e ./e2e/...         # with the Docker image
 ```
 
-In a throwaway Kubernetes cluster (needs Docker; more
-[tools](docs/architecture.md#toolchain) if it uses zfs):
+In a throwaway Kubernetes cluster (needs Docker):
 
 ```sh
 scripts/install-k8s-tools.sh    # pinned kind, kubectl and Traefik CRDs into bin/
 go test -timeout 20m -tags e2e_k8s ./e2e/k8s/...
 ```
+
+If your Docker uses the zfs storage driver, the cluster runs in a throwaway VM.
+That also needs `qemu-system-x86_64` with access to `/dev/kvm`, `qemu-img`,
+`genisoimage` and `ssh`; without them these tests are skipped.
 
 The website and the browser build have their own browser tests (need Docker and
 the Chromium above; the website tests also need Python 3):
@@ -92,7 +95,8 @@ npm run test:visual -- update   # redraw the images your change alters on purpos
 Look at every redrawn image before you commit it.
 
 If your change alters how the UI looks, also run `make screenshots` (needs Docker,
-cwebp and ffmpeg) and commit the images last; CI checks this.
+cwebp and ffmpeg) and commit the images last; CI checks this. If nothing looks
+different, tick "no visual change" in the pull request instead.
 
 ## Test-driven development
 

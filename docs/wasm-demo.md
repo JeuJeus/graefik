@@ -63,11 +63,9 @@ flowchart LR
   csp["demo page CSP:<br/>script-src self, wasm-unsafe-eval<br/>connect-src self"] -. "no other host reachable" .- text
 ```
 
-- A loaded snapshot is untrusted input and is handled like a Traefik response.
-- `'wasm-unsafe-eval'` allows compiling the module, not `eval()` of strings.
-  Only the demo page has it; the start page keeps its script-hash policy.
-- A snapshot never leaves the tab: a browser test asserts that loading one
-  makes no network request.
+A loaded snapshot is untrusted input and never leaves the tab. The
+[threat model](threat-model.md) has the details ("Untrusted snapshot" and "The
+project website").
 
 ## Website
 
@@ -115,7 +113,5 @@ Dependabot proposes new TinyGo versions there; CI's `wasm` job tests each one.
 A new TinyGo can lag a new Go release by a few weeks, so a Go update may wait
 for it.
 
-TinyGo's stacks do not grow. The build gives them 256 KB. The rule parser
-refuses deep nesting before it recurses, and parent routers and chain
-middlewares are walked without recursion, so a hostile snapshot cannot
-overflow them.
+TinyGo's stacks do not grow; the build gives them 256 KB. How a hostile snapshot
+is kept from overflowing them is in the [threat model](threat-model.md).
