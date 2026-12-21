@@ -81,7 +81,17 @@ npm run test:website
 npm run test:wasm
 ```
 
-If your change alters how the UI looks, run `make screenshots` (needs Docker,
+CI compares screenshots of the UI with the images in `e2e/visual/baselines`,
+drawn in a pinned container so that fonts don't differ (needs Docker):
+
+```sh
+npm run test:visual             # what differed: test-results/visual/run
+npm run test:visual -- update   # redraw the images your change alters on purpose
+```
+
+Look at every redrawn image before you commit it.
+
+If your change alters how the UI looks, also run `make screenshots` (needs Docker,
 cwebp and ffmpeg) and commit the images last; CI checks this.
 
 ## Test-driven development

@@ -19,9 +19,9 @@ const shell = [
 ].map((module) => `internal/web/ui/src/shell/${module}.ts`);
 const themeScript = "internal/web/ui/src/shell/stored-theme.ts"; // and in this head script, for the theme
 const paneFolders = ["graph", "exposure", "lanes", "trace"];
-const browserTests = ["e2e/browser/**/*.ts", "e2e/wasm/**/*.ts", "website/browser/**/*.ts", "scripts/screenshots/*.spec.ts"];
+const browserTests = ["e2e/browser/**/*.ts", "e2e/visual/**/*.ts", "e2e/wasm/**/*.ts", "website/browser/**/*.ts", "scripts/screenshots/*.spec.ts"];
 const playwrightConfig = "playwright.config.ts";
-const playwrightConfigs = [playwrightConfig, "playwright.website.config.ts", "playwright.wasm.config.ts", "playwright.screenshots.config.ts"];
+const playwrightConfigs = [playwrightConfig, "playwright.website.config.ts", "playwright.wasm.config.ts", "playwright.visual.config.ts", "playwright.screenshots.config.ts"];
 
 export default defineConfig(
   { ignores: ["internal/web/ui/dist/**", "node_modules/**"] },
