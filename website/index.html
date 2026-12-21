@@ -238,12 +238,12 @@
       - <span class="s">no-new-privileges:true</span></code></pre>
     <p>Then open <code>http://127.0.0.1:9000/</code>.</p>
     <h3>Kubernetes</h3>
-    <p>Plain manifests (no Helm) in <code>deploy/kubernetes/</code> run it as
-      non-root with a read-only root filesystem, no capabilities, no service
-      account token and resource limits. Its Service is ClusterIP only, and a
-      NetworkPolicy lets it out to Traefik's API and DNS only. Reach it with
-      <code>kubectl port-forward</code>:</p>
-    <pre class="code" tabindex="0"><code>kubectl apply -f deploy/kubernetes/graefik.yaml
+    <p>Plain manifests (no Helm). Adapt Traefik's address and the NetworkPolicy
+      before you apply them; the
+      <a href="https://github.com/JeuJeus/graefik#kubernetes" target="_blank" rel="noopener">README</a>
+      says how.</p>
+    <pre class="code" tabindex="0"><code>curl -fsSLO https://raw.githubusercontent.com/JeuJeus/graefik/main/deploy/kubernetes/graefik.yaml
+kubectl apply -f graefik.yaml
 kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
     <p>Then open <code>http://localhost:9000/</code>. The README lists what differs
       between the two. No Traefik at hand? Clone the

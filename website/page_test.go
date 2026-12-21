@@ -226,6 +226,26 @@ func TestQuickStartReadsLikeTheReadme(t *testing.T) {
 	}
 }
 
+var readmeKubernetesPattern = regexp.MustCompile("(?s)### Kubernetes\n.*?```sh\n(.*?)\n```")
+
+// Readers of the README on GitHub and of the site have no clone: the steps
+// download the manifest, and it must exist where they look for it.
+func TestKubernetesStepsReadLikeTheReadmeAndNeedNoClone(t *testing.T) {
+	const manifest = "deploy/kubernetes/graefik.yaml"
+	want := readmeKubernetesPattern.FindStringSubmatch(readRepositoryFile(t, "README.md"))
+	snippets := quickStartPattern.FindAllStringSubmatch(sitePages(t)["index.html"], -1)
+	if want == nil || len(snippets) != 2 {
+		t.Fatalf("Kubernetes steps missing: README %t, page has %d snippets, want 2", want != nil, len(snippets))
+	}
+	if !strings.Contains(want[1], "https://raw.githubusercontent.com/JeuJeus/graefik/main/"+manifest) {
+		t.Errorf("the steps don't download the manifest:\n%s", want[1])
+	}
+	readRepositoryFile(t, manifest)
+	if text := html.UnescapeString(tagPattern.ReplaceAllString(snippets[1][1], "")); text != want[1] {
+		t.Errorf("Kubernetes steps differ from the README:\n%s\nwant:\n%s", text, want[1])
+	}
+}
+
 var (
 	metaPattern       = regexp.MustCompile(`<meta (?:property|name)="([^"]+)" content="([^"]*)">`)
 	linkedImgPattern  = regexp.MustCompile(`<a\s[^>]*href="([^"]+)"[^>]*>\s*<img src="([^"]+)"`)

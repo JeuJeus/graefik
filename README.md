@@ -94,26 +94,24 @@ Open <http://127.0.0.1:9000/>.
 
 ### Kubernetes
 
-[`deploy/kubernetes/graefik.yaml`](deploy/kubernetes/graefik.yaml) holds plain
-manifests (no Helm): a `graefik` namespace, a Deployment, a ClusterIP Service
-and a NetworkPolicy. They expect Traefik's API in a Service
-`traefik.edge.svc:8080` (the pods labelled `app: traefik` in namespace `edge`);
-change `GRAEFIK_TRAEFIK_API_URL` and the NetworkPolicy's selectors together if
-yours lives elsewhere (and its DNS rule if your resolver is not CoreDNS in
-`kube-system`), and pin the image to a version tag. The pod runs as
-non-root with a read-only root filesystem, all capabilities dropped, no
-privilege escalation, no service account token (it needs no RBAC) and resource
-limits. The NetworkPolicy lets it out to Traefik's API and the cluster DNS only
-(your cluster needs a CNI that enforces NetworkPolicies).
+[`graefik.yaml`](deploy/kubernetes/graefik.yaml) holds plain manifests (no
+Helm). Before you apply it:
+
+- Traefik's API is expected at `traefik.edge.svc:8080`, in pods labelled
+  `app: traefik`. If yours differs, change `GRAEFIK_TRAEFIK_API_URL` and the
+  NetworkPolicy's selectors together.
+- If your DNS is not CoreDNS in `kube-system`, change the NetworkPolicy's DNS
+  rule. The policy only works with a CNI that enforces NetworkPolicies.
+- Pin the image to a version tag.
 
 ```sh
-kubectl apply -f deploy/kubernetes/graefik.yaml
+curl -fsSLO https://raw.githubusercontent.com/JeuJeus/graefik/main/deploy/kubernetes/graefik.yaml
+kubectl apply -f graefik.yaml
 kubectl --namespace graefik port-forward svc/graefik 9000:9000
 ```
 
-Open <http://localhost:9000/>. The Service is ClusterIP only: nothing is exposed
-outside the cluster unless you add an Ingress or route yourself, and then the
-authentication that goes with it.
+Open <http://localhost:9000/>. If you add an Ingress or route, add
+authentication with it.
 
 ### Using it
 
