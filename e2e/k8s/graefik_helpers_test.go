@@ -55,8 +55,9 @@ type findingJSON struct {
 
 type traceJSON struct {
 	Hops []struct {
-		Outcome string `json:"outcome"`
-		Routers []struct {
+		Outcome        string   `json:"outcome"`
+		PrecedenceOver []string `json:"precedenceOver"`
+		Routers        []struct {
 			Router string `json:"router"`
 		} `json:"routers"`
 	} `json:"hops"`

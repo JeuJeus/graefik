@@ -11,8 +11,11 @@ import (
 	"net/http"
 	"os/exec"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/samber/lo"
 )
 
 var forwardedPort = regexp.MustCompile(`127\.0\.0\.1:(\d+) ->`)
@@ -34,7 +37,13 @@ func crdDefinition(t *testing.T) string {
 func (c cluster) startTraefik(t *testing.T) string {
 	t.Helper()
 	c.kubectl(t, "apply", "--server-side", "--filename", crdDefinition(t))
+	c.kubectl(t, "apply", "--server-side", "--filename", toolPath(t, "gateway-api-standard-install.yaml"))
 	c.apply(t, "testdata/traefik.yaml")
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("Traefik's log:\n%s", run(context.WithoutCancel(t.Context()), t, c.kubectlPath, "--kubeconfig", c.kubeconfig, "--namespace", "edge", "logs", "deployment/traefik", "--tail=15"))
+		}
+	})
 	c.kubectl(t, "--namespace", "edge", "rollout", "status", "deployment/traefik", "--timeout=180s")
 	return "http://127.0.0.1:" + c.portForward(t, "edge", "svc/traefik", 8080)
 }
@@ -68,6 +77,7 @@ type rawRouter struct {
 	Name        string    `json:"name"`
 	Service     string    `json:"service"`
 	EntryPoints []string  `json:"entryPoints"`
+	ParentRefs  []string  `json:"parentRefs"`
 	TLS         *struct{} `json:"tls"`
 	Middlewares []string  `json:"middlewares"`
 	Status      string    `json:"status"`
@@ -99,6 +109,29 @@ func router(t *testing.T, traefikURL string, name *regexp.Regexp) rawRouter {
 	return eventually(t, name.String(), func(ctx context.Context) (rawRouter, bool) {
 		return find(getList[rawRouter](ctx, t, traefikURL+"/api/http/routers"), name, func(r rawRouter) string { return r.Name })
 	})
+}
+
+// waitForRouters waits until Traefik reports a router for every name, against
+// one deadline, and then says which are missing and what it does report.
+func waitForRouters(t *testing.T, traefikURL string, names ...*regexp.Regexp) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	var reported []string
+	for {
+		reported = lo.Map(getList[rawRouter](ctx, t, traefikURL+"/api/http/routers"), func(r rawRouter, _ int) string { return r.Name })
+		missing := lo.Filter(names, func(name *regexp.Regexp, _ int) bool {
+			return !slices.ContainsFunc(reported, name.MatchString)
+		})
+		if len(missing) == 0 {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatalf("Traefik's API has no router matching %v; it reports %v", missing, reported)
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 func middleware(t *testing.T, traefikURL, name string) rawMiddleware {
