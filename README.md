@@ -59,9 +59,21 @@ API itself.
 
 ## Quick start
 
-Run it next to Traefik, in the same Docker network, with Traefik's API enabled.
-`--api.insecure=true` serves it on Traefik's `traefik` entrypoint (port 8080):
-don't publish that port, Graefik reaches it over the Docker network.
+Run it next to Traefik, with Traefik's API enabled: in Docker or in Kubernetes.
+Either way Graefik reaches the API over the internal network, so that port is
+never published, and neither needs access to the Docker socket or the
+Kubernetes API.
+
+| | Docker | Kubernetes |
+|---|---|---|
+| Reaches Traefik's API | over the Docker network (`http://traefik:8080`) | over a cluster Service (`http://traefik.edge.svc:8080`) |
+| You reach Graefik | published on `127.0.0.1:9000` | `kubectl port-forward` (Service is ClusterIP only) |
+| Hardening | `user`, `read_only`, `cap_drop`, `no-new-privileges` | the same as `securityContext`, plus no service account token and a NetworkPolicy |
+
+### Docker
+
+`--api.insecure=true` serves Traefik's API on its `traefik` entrypoint
+(port 8080): don't publish that port.
 
 ```yaml
 services:
@@ -78,7 +90,33 @@ services:
       - no-new-privileges:true
 ```
 
-Open <http://127.0.0.1:9000/>. Chromium-based browsers can install it as an app
+Open <http://127.0.0.1:9000/>.
+
+### Kubernetes
+
+[`deploy/kubernetes/graefik.yaml`](deploy/kubernetes/graefik.yaml) holds plain
+manifests (no Helm): a `graefik` namespace, a Deployment, a ClusterIP Service
+and a NetworkPolicy. They expect Traefik's API in a Service
+`traefik.edge.svc:8080` (the pods labelled `app: traefik` in namespace `edge`);
+change `GRAEFIK_TRAEFIK_API_URL` and the NetworkPolicy's selectors together if
+yours lives elsewhere, and pin the image to a version tag. The pod runs as
+non-root with a read-only root filesystem, all capabilities dropped, no
+privilege escalation, no service account token (it needs no RBAC) and resource
+limits. The NetworkPolicy lets it out to Traefik's API and the cluster DNS only
+(your cluster needs a CNI that enforces NetworkPolicies).
+
+```sh
+kubectl apply -f deploy/kubernetes/graefik.yaml
+kubectl --namespace graefik port-forward svc/graefik 9000:9000
+```
+
+Open <http://localhost:9000/>. The Service is ClusterIP only: nothing is exposed
+outside the cluster unless you add an Ingress or route yourself, and then the
+authentication that goes with it.
+
+### Using it
+
+Chromium-based browsers can install Graefik as an app
 with its own window and icon (from `127.0.0.1`, `localhost` or over HTTPS).
 Installing stores no routing data: there is no service worker and no cache, the
 app shows live data like the tab does.
@@ -177,7 +215,9 @@ the entrypoint, a Middleware of the CRD provider and TLS): the tests read Traefi
 API and check the graph, the findings and the trace graefik makes of it. The
 Gateway API provider (a Gateway, HTTPRoutes with a header filter and an
 ExtensionRef to a Traefik Middleware, and a host shared with a CRD route) is
-covered the same way; graefik running in the cluster follows.
+covered the same way, and so is graefik itself, deployed in the cluster from
+`deploy/kubernetes/` (the image of the working tree, hardening, ClusterIP
+Service, NetworkPolicy, the graph through a port-forward).
 
 kind does not start on Docker's zfs storage driver. On such a host the
 Kubernetes e2e runs kind in a throwaway QEMU/KVM VM instead, which it starts
