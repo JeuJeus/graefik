@@ -67,6 +67,7 @@ func manifestWithTestImage(t *testing.T) string {
 // cluster, reached from outside only through kubectl port-forward.
 func testGraefikInCluster(t *testing.T, cluster cluster, traefikGraph graphJSON) {
 	cluster.deployGraefik(t)
+	t.Run("a pod created under the NetworkPolicy becomes ready", checkReadyUnderPolicy(cluster))
 	appURL := "http://127.0.0.1:" + cluster.portForward(t, "graefik", "svc/graefik", 9000)
 
 	t.Run("the graph it serves is the one it draws from outside the cluster", checkServedGraph(appURL, traefikGraph))
@@ -74,6 +75,16 @@ func testGraefikInCluster(t *testing.T, cluster cluster, traefikGraph graphJSON)
 	t.Run("the pod mounts no service account token", checkNoToken(cluster))
 	t.Run("a NetworkPolicy lets it out to Traefik's API and DNS only", checkNetworkPolicy(cluster))
 	t.Run("its Service is reachable inside the cluster only", checkClusterIPService(cluster))
+	t.Run("other pods cannot connect to it", checkOtherPodsCannotConnect(cluster))
+}
+
+// checkReadyUnderPolicy replaces the pod: the manifest creates the first one
+// before the policy, so that one could have become ready without it.
+func checkReadyUnderPolicy(cluster cluster) func(*testing.T) {
+	return func(t *testing.T) {
+		cluster.kubectl(t, "--namespace", "graefik", "delete", "pod", "--selector", "app=graefik")
+		cluster.kubectl(t, "--namespace", "graefik", "wait", "pod", "--selector", "app=graefik", "--for=condition=Ready", "--timeout=60s")
+	}
 }
 
 func checkServedGraph(appURL string, traefikGraph graphJSON) func(*testing.T) {
@@ -134,7 +145,7 @@ func checkNetworkPolicy(cluster cluster) func(*testing.T) {
 		got := cluster.kubectl(t, "--namespace", "graefik", "get", "networkpolicy", "graefik", "-o",
 			"jsonpath={.spec.policyTypes} {.spec.egress[*].ports[*].port}")
 
-		if want := `["Egress"] 8080 53 53`; got != want {
+		if want := `["Ingress","Egress"] 8080 53 53`; got != want {
 			t.Errorf("policy types and egress ports = %q, want %q", got, want)
 		}
 	}

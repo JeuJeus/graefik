@@ -64,7 +64,7 @@ Run it next to Traefik, with Traefik's API enabled:
 | | Docker | Kubernetes |
 |---|---|---|
 | Reaches Traefik's API | over the Docker network, `traefik:8080` | over a cluster Service, `traefik.edge.svc:8080` |
-| You reach Graefik | on `127.0.0.1:9000` only | through `kubectl port-forward`; other pods in the cluster can reach it too |
+| You reach Graefik | on `127.0.0.1:9000` only | through `kubectl port-forward` only |
 | Runs | as non-root, with a read-only filesystem and no capabilities | the same, with resource limits and a NetworkPolicy |
 | Needs no | Docker socket | Kubernetes API access |
 
@@ -99,7 +99,9 @@ Helm). Before you apply it:
   `app: traefik` in namespace `edge`. If yours differs, change
   `GRAEFIK_TRAEFIK_API_URL` and the NetworkPolicy's selectors and port together.
 - If your DNS is not CoreDNS in `kube-system`, change the NetworkPolicy's DNS
-  rule. The policy only works with a CNI that enforces NetworkPolicies.
+  rule.
+- The NetworkPolicy also keeps other pods from reading the graph. It only works
+  with a CNI that enforces NetworkPolicies.
 - Pin the image to a version tag.
 
 ```sh
@@ -110,7 +112,7 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000
 ```
 
 Open <http://localhost:9000/>. If you add an Ingress or route, add
-authentication with it.
+authentication with it and allow its controller in the NetworkPolicy.
 
 ### Configuration
 
