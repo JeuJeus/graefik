@@ -111,6 +111,26 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000
 Open <http://localhost:9000/>. If you add an Ingress or route, add
 authentication with it.
 
+### Configuration
+
+| Variable                     | Default         | Meaning                                                  |
+|------------------------------|-----------------|----------------------------------------------------------|
+| `GRAEFIK_TRAEFIK_API_URL`    | — (required)    | Traefik API base URL, `http(s)://`, no credentials       |
+| `GRAEFIK_LISTEN_ADDR`        | `:9000` (image) | Address the tool listens on inside the container         |
+| `GRAEFIK_TRAEFIK_TIMEOUT`    | `5s`            | Timeout per request to the Traefik API                   |
+| `GRAEFIK_ALLOWED_HOSTS`      | loopback names¹ | Comma-separated host names the tool may be reached by    |
+| `GRAEFIK_PUBLIC_ENTRYPOINTS` | — (none)        | Comma-separated entrypoints reachable from the internet² |
+
+¹ `localhost`, `127.0.0.1`, `::1` (set in the image; outside it, the default when
+listening on loopback only, otherwise required). Requests for any other host get
+`421`, which blocks DNS rebinding. Reaching it via a reverse proxy? Add that host name.
+
+² Traefik can't know which ports are forwarded from the internet. Entrypoints
+listed here are shown as **public**. Others are shown as **LAN (inferred)** when
+an entrypoint middleware is an IP allow-list admitting only private, loopback or
+link-local ranges and takes the client address from the connection (not from
+`X-Forwarded-For`), otherwise as **unknown**.
+
 ### Image and app
 
 `ghcr.io/jeujeus/graefik` has the tags `latest`, `X.Y` and `X.Y.Z`
@@ -138,26 +158,6 @@ The graph is also served as JSON at `GET /api/graph`, and
 `GET /api/trace?entrypoint=<name>&url=<http(s) URL>` traces where Traefik would
 route a request for that URL (the URL is only parsed, never requested).
 `GET /api/version` reports the running version: the release tag, or `dev`.
-
-## Configuration
-
-| Variable                     | Default         | Meaning                                                  |
-|------------------------------|-----------------|----------------------------------------------------------|
-| `GRAEFIK_TRAEFIK_API_URL`    | — (required)    | Traefik API base URL, `http(s)://`, no credentials       |
-| `GRAEFIK_LISTEN_ADDR`        | `:9000` (image) | Address the tool listens on inside the container         |
-| `GRAEFIK_TRAEFIK_TIMEOUT`    | `5s`            | Timeout per request to the Traefik API                   |
-| `GRAEFIK_ALLOWED_HOSTS`      | loopback names¹ | Comma-separated host names the tool may be reached by    |
-| `GRAEFIK_PUBLIC_ENTRYPOINTS` | — (none)        | Comma-separated entrypoints reachable from the internet² |
-
-¹ `localhost`, `127.0.0.1`, `::1` (set in the image; outside it, the default when
-listening on loopback only, otherwise required). Requests for any other host get
-`421`, which blocks DNS rebinding. Reaching it via a reverse proxy? Add that host name.
-
-² Traefik can't know which ports are forwarded from the internet. Entrypoints
-listed here are shown as **public**. Others are shown as **LAN (inferred)** when
-an entrypoint middleware is an IP allow-list admitting only private, loopback or
-link-local ranges and takes the client address from the connection (not from
-`X-Forwarded-For`), otherwise as **unknown**.
 
 ## Security
 
