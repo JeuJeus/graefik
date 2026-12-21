@@ -226,6 +226,62 @@ func TestQuickStartReadsLikeTheReadme(t *testing.T) {
 	}
 }
 
+var readmeKubernetesPattern = regexp.MustCompile("(?s)### Kubernetes\n.*?```sh\n(.*?)\n```")
+
+// Readers of the README on GitHub and of the site have no clone: the steps
+// download the manifest, and it must exist where they look for it.
+func TestKubernetesStepsReadLikeTheReadmeAndNeedNoClone(t *testing.T) {
+	const manifest = "deploy/kubernetes/graefik.yaml"
+	want := readmeKubernetesPattern.FindStringSubmatch(readRepositoryFile(t, "README.md"))
+	snippets := quickStartPattern.FindAllStringSubmatch(sitePages(t)["index.html"], -1)
+	if want == nil || len(snippets) != 2 {
+		t.Fatalf("Kubernetes steps missing: README %t, page has %d snippets, want 2", want != nil, len(snippets))
+	}
+	if !strings.Contains(want[1], "https://raw.githubusercontent.com/JeuJeus/graefik/main/"+manifest) {
+		t.Errorf("the steps don't download the manifest:\n%s", want[1])
+	}
+	readRepositoryFile(t, manifest)
+	if text := html.UnescapeString(tagPattern.ReplaceAllString(snippets[1][1], "")); text != want[1] {
+		t.Errorf("Kubernetes steps differ from the README:\n%s\nwant:\n%s", text, want[1])
+	}
+}
+
+var (
+	readmeTablePattern = regexp.MustCompile(`(?m)^\| \| Docker \| Kubernetes \|\n(?:\|.*\|\n)+`)
+	pageTablePattern   = regexp.MustCompile(`(?s)<table[^>]*>(.*?)</table>`)
+	pageRowPattern     = regexp.MustCompile(`(?s)<tr>(.*?)</tr>`)
+	pageCellPattern    = regexp.MustCompile(`(?s)<t[hd][^>]*>(.*?)</t[hd]>`)
+)
+
+func readmeTableRows(table string) [][]string {
+	lines := strings.Split(strings.TrimSpace(table), "\n")
+	return lo.Map(slices.Delete(lines, 1, 2), func(line string, _ int) []string {
+		cells := strings.Split(strings.Trim(line, "|"), "|")
+		return lo.Map(cells, func(cell string, _ int) string { return strings.TrimSpace(strings.ReplaceAll(cell, "`", "")) })
+	})
+}
+
+func pageTableRows(table string) [][]string {
+	return lo.Map(pageRowPattern.FindAllStringSubmatch(table, -1), func(row []string, _ int) []string {
+		return lo.Map(pageCellPattern.FindAllStringSubmatch(row[1], -1), func(cell []string, _ int) string {
+			return strings.Join(strings.Fields(html.UnescapeString(tagPattern.ReplaceAllString(cell[1], ""))), " ")
+		})
+	})
+}
+
+// How Docker and Kubernetes differ is one table, the same in both places.
+func TestDeploymentTableReadsLikeTheReadme(t *testing.T) {
+	want := readmeTablePattern.FindString(readRepositoryFile(t, "README.md"))
+	got := pageTablePattern.FindStringSubmatch(sitePages(t)["index.html"])
+	if want == "" || got == nil {
+		t.Fatalf("deployment table missing: README %t, page %t", want != "", got != nil)
+	}
+	readmeRows, pageRows := readmeTableRows(want), pageTableRows(got[1])
+	if !slices.EqualFunc(readmeRows, pageRows, slices.Equal[[]string]) {
+		t.Errorf("deployment table differs from the README:\n%q\nwant:\n%q", pageRows, readmeRows)
+	}
+}
+
 var (
 	metaPattern       = regexp.MustCompile(`<meta (?:property|name)="([^"]+)" content="([^"]*)">`)
 	linkedImgPattern  = regexp.MustCompile(`<a\s[^>]*href="([^"]+)"[^>]*>\s*<img src="([^"]+)"`)
@@ -436,7 +492,7 @@ func TestStartPageSpeaksTheWordsPeopleSearchFor(t *testing.T) {
 		text  string
 		words []string
 	}{
-		{"headings", strings.Join(headings, " "), []string{"traefik", "routing", "routers", "middlewares"}},
+		{"headings", strings.Join(headings, " "), []string{"traefik", "routing", "accidental exposure", "routers", "middlewares"}},
 		{"alt texts", strings.Join(altTexts, " "), []string{"traefik", "routing", "graph"}},
 	} {
 		for _, word := range scope.words {
@@ -593,8 +649,8 @@ func TestEveryScreenshotIsInLightAndDarkAsWebP(t *testing.T) {
 		themesByView[view] = append(themesByView[view], match[2])
 	}
 
-	if len(themesByView) != 5 {
-		t.Errorf("screenshots by view: %v, want the five views", themesByView)
+	if views := slices.Sorted(maps.Keys(themesByView)); !slices.Equal(views, []string{"desktop-exposure", "desktop-lanes", "mobile", "tablet"}) {
+		t.Errorf("screenshots of %v, want exposure, lanes, phone and tablet", views)
 	}
 	for view, themes := range themesByView {
 		if !slices.Equal(slices.Sorted(slices.Values(themes)), []string{"dark", "light"}) {

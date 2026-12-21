@@ -14,8 +14,7 @@ const openShot = async (page: Page, shot: Shot): Promise<void> => {
   await openApp(page, "/");
   await expect(page.locator("#refresh")).toBeEnabled();
   await page.locator(`#tab-${shot.tab}`).click();
-  await (shot.showsHelp ? page.locator("#help").click() : Promise.resolve());
-  // Text, the help dialog's too, drawn before the fonts settled would differ pixel by pixel between runs.
+  // Text drawn before the fonts settled would differ pixel by pixel between runs.
   await page.evaluate(() => document.fonts.ready);
 };
 

@@ -35,7 +35,6 @@ git clone https://github.com/JeuJeus/graefik.git
 cd graefik
 make ui      # run again after UI changes: Go embeds the files it generates
 make demo    # UI against a real Traefik (Docker): http://127.0.0.1:9000
-make screenshots  # retake the README and website screenshots (Docker, cwebp, ffmpeg)
 ```
 
 `make ui` installs the npm packages with install scripts disabled.
@@ -66,6 +65,14 @@ GRAEFIK_E2E_BROWSER=1 go test -tags e2e ./e2e/...       # with the UI in a brows
 GRAEFIK_E2E_IMAGE=1 go test -tags e2e ./e2e/...         # with the Docker image
 ```
 
+In a throwaway Kubernetes cluster (needs Docker; more
+[tools](docs/architecture.md#toolchain) if it uses zfs):
+
+```sh
+scripts/install-k8s-tools.sh    # pinned kind, kubectl and Traefik CRDs into bin/
+go test -timeout 20m -tags e2e_k8s ./e2e/k8s/...
+```
+
 The website and the browser build have their own browser tests (need Docker and
 the Chromium above; the website tests also need Python 3):
 
@@ -73,6 +80,9 @@ the Chromium above; the website tests also need Python 3):
 npm run test:website
 npm run test:wasm
 ```
+
+If your change alters how the UI looks, run `make screenshots` (needs Docker,
+cwebp and ffmpeg) and commit the images last; CI checks this.
 
 ## Test-driven development
 

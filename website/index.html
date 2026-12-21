@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://graefik.de/">
 <meta property="og:title" content="Graefik: your Traefik routing as a live graph">
 <meta property="og:site_name" content="Graefik">
-<meta property="og:description" content="Your Traefik routing as one live graph, read-only: what is exposed, and where a request goes.">
+<meta property="og:description" content="Your Traefik routing as one live graph, read-only: catch accidental exposure, see where a request goes.">
 <meta property="og:image" content="https://graefik.de/og-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -129,12 +129,12 @@
   <section class="hero" id="top" aria-labelledby="pitch">
     <div class="wrap">
       <p class="eyebrow">For Traefik v3 · read-only · open source</p>
-      <h1 id="pitch">See your Traefik routing as one live graph.</h1>
+      <h1 id="pitch">See your Traefik routing. Catch accidental exposure.</h1>
       <p class="lede">
-        Graefik draws entrypoint → router → middlewares → service, read-only from
-        the Traefik API. Routing spread across labels and files is hard to follow:
-        Traefik's dashboard shows each router on its own, Graefik shows them
-        together, what is exposed, and where a request goes.
+        Make sure every service is exposed the way you intend: Graefik shows how
+        each host can be reached, which middlewares guard it, and which hosts have
+        no login. One live graph from entrypoint to service, read-only from the
+        Traefik API.
       </p>
       <p class="actions">
         <a class="button primary" href="#start">Quick start</a>
@@ -179,9 +179,7 @@
     </ul>
     <p class="in-step">Graph and tabs stay in step: select a router, host, finding or
       trace and its part of the graph lights up. Search and filter hosts in the
-      header; press <kbd>?</kbd> for the keyboard shortcuts. A question mark on a
-      service that looks out of place (<code>noop@internal</code> behind entrypoint
-      redirects, an unused Docker default service) says where it comes from.</p>
+      header; press <kbd>?</kbd> for the keyboard shortcuts.</p>
     <div class="showcase">
     <h3 class="visually-hidden">Screenshots</h3>
     <figure class="shot">
@@ -190,13 +188,6 @@
       <a class="full-size theme-dark" href="img/desktop-darkmode-lanes.webp"><img src="img/desktop-darkmode-lanes.webp" width="3840" height="1968" loading="lazy"
            alt="Graefik's Lanes tab for Traefik routing: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares"><span class="visually-hidden"> (full size)</span></a>
       <figcaption>Lanes</figcaption>
-    </figure>
-    <figure class="shot">
-      <a class="full-size theme-light" href="img/desktop-lightmode-trace-shortcuts.webp"><img src="img/desktop-lightmode-trace-shortcuts.webp" width="3840" height="1968" loading="lazy"
-           alt="Graefik's Trace tab for Traefik routing, with the Keys dialog listing the keyboard shortcuts"><span class="visually-hidden"> (full size)</span></a>
-      <a class="full-size theme-dark" href="img/desktop-darkmode-trace-shortcuts.webp"><img src="img/desktop-darkmode-trace-shortcuts.webp" width="3840" height="1968" loading="lazy"
-           alt="Graefik's Trace tab for Traefik routing, with the Keys dialog listing the keyboard shortcuts"><span class="visually-hidden"> (full size)</span></a>
-      <figcaption>Keys</figcaption>
     </figure>
     <div class="devices">
       <figure class="shot">
@@ -219,11 +210,21 @@
 
   <section id="start" class="wrap" aria-labelledby="start-title">
     <h2 id="start-title">Quick start</h2>
-    <p>Run it next to Traefik, in Docker or in Kubernetes, with Traefik's API
-      enabled. Graefik reaches the API over the internal network (the Docker
-      network, or a cluster Service), so that port stays unpublished; neither
-      needs the Docker socket or the Kubernetes API.</p>
+    <p>Run it next to Traefik, with Traefik's API enabled:</p>
+    <table class="deployments">
+      <thead>
+        <tr><td></td><th scope="col">Docker</th><th scope="col">Kubernetes</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Reaches Traefik's API</th><td>over the Docker network, <code>traefik:8080</code></td><td>over a cluster Service, <code>traefik.edge.<wbr>svc:8080</code></td></tr>
+        <tr><th scope="row">You reach Graefik</th><td>on <code>127.0.0.1:9000</code> only</td><td>from inside the cluster, or through <code>kubectl port-forward</code></td></tr>
+        <tr><th scope="row">Runs</th><td>as non-root, with a read-only filesystem and no capabilities</td><td>the same, with resource limits and a NetworkPolicy</td></tr>
+        <tr><th scope="row">Needs no</th><td>Docker socket</td><td>Kubernetes API access</td></tr>
+      </tbody>
+    </table>
     <h3>Docker</h3>
+    <p>Keep the port of Traefik's API unpublished: Graefik reaches it over the
+      Docker network.</p>
     <pre class="code" tabindex="0"><code><span class="k">services</span>:
   <span class="k">graefik</span>:
     <span class="k">image</span>: <span class="s">ghcr.io/jeujeus/graefik:latest</span>
@@ -238,22 +239,19 @@
       - <span class="s">no-new-privileges:true</span></code></pre>
     <p>Then open <code>http://127.0.0.1:9000/</code>.</p>
     <h3>Kubernetes</h3>
-    <p>Plain manifests (no Helm) in <code>deploy/kubernetes/</code> run it as
-      non-root with a read-only root filesystem, no capabilities, no service
-      account token and resource limits. Its Service is ClusterIP only, and a
-      NetworkPolicy lets it out to Traefik's API and DNS only. Reach it with
-      <code>kubectl port-forward</code>:</p>
-    <pre class="code" tabindex="0"><code>kubectl apply -f deploy/kubernetes/graefik.yaml
+    <p>Plain manifests (no Helm). Adapt Traefik's address and the NetworkPolicy
+      before you apply them; the
+      <a href="https://github.com/JeuJeus/graefik#kubernetes" target="_blank" rel="noopener">README</a>
+      says how.</p>
+    <pre class="code" tabindex="0"><code>curl -fsSLO https://raw.githubusercontent.com/JeuJeus/graefik/main/deploy/kubernetes/graefik.yaml
+# adapt graefik.yaml, then:
+kubectl apply -f graefik.yaml
 kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
-    <p>Then open <code>http://localhost:9000/</code>. The README lists what differs
-      between the two. No Traefik at hand? Clone the
-      repository and run <code>make demo</code>: it starts a Traefik with example
-      routes and Graefik against it.</p>
-    <p>Chromium-based browsers can install Graefik as an app with its own window
-      and icon. Installing stores no routing data: it shows live data like the tab.</p>
-    <p class="note">Configuration, the JSON API and development live in the
-      <a href="https://github.com/JeuJeus/graefik#readme" target="_blank" rel="noopener">README</a>, the source
-      of truth for every detail.</p>
+    <p>Then open <code>http://localhost:9000/</code>.</p>
+    <p>Browsers supporting this feature can install Graefik as a PWA with its own window
+      and icon, from <code>localhost</code> or over HTTPS.</p>
+    <p class="note">Configuration, the JSON API and development are in the
+      <a href="https://github.com/JeuJeus/graefik#readme" target="_blank" rel="noopener">README</a>.</p>
   </section>
 
   <section id="security" class="wrap" aria-labelledby="security-title">
@@ -264,9 +262,8 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
       <li><strong>No login, on purpose.</strong> The graph reveals your internal
         routing: publish its port on localhost only, or put it behind
         authentication.</li>
-      <li><strong>Small and locked down.</strong> A distroless image that runs as
-        non-root, with a read-only filesystem and no capabilities, for amd64 and
-        arm64.</li>
+      <li><strong>Small.</strong> A distroless image, for amd64 and arm64: no shell,
+        no package manager.</li>
       <li><strong>Verifiable.</strong> Each image comes with an SBOM and signed
         build provenance.</li>
     </ul>
@@ -278,8 +275,7 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
 
   <section id="built" class="wrap" aria-labelledby="built-title">
     <h2 id="built-title">How it's built</h2>
-    <p>Graefik is built with the assistance of AI, under strict test-driven
-      development. Nothing merges without the
+    <p>Graefik is built under strict test-driven development. Nothing merges without the
       <a href="https://github.com/JeuJeus/graefik/blob/main/.github/workflows/ci.yml" target="_blank" rel="noopener">CI</a>
       passing: race tests, linters including gosec, govulncheck and gitleaks, with
       the measured test coverage of the Go and the TypeScript code, the browser tests included
@@ -289,10 +285,13 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
       CodeQL scans the code, and the
       <a href="https://scorecard.dev/viewer/?uri=github.com/JeuJeus/graefik" target="_blank" rel="noopener">OpenSSF Scorecard</a>
       rates the repository's security practices.
+      Development happens with the assistance of AI, under these same rules.
       Design and risks are written down in the
       <a href="https://github.com/JeuJeus/graefik/blob/main/docs/architecture.md" target="_blank" rel="noopener">architecture</a>
       and the
-      <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md" target="_blank" rel="noopener">threat model</a>.</p>
+      <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md" target="_blank" rel="noopener">threat model</a>;
+      <a href="https://github.com/JeuJeus/graefik/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING</a>
+      explains how to take part.</p>
   </section>
 
   <section id="feedback" class="wrap" aria-labelledby="feedback-title">
