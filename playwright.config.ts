@@ -12,7 +12,7 @@ export default defineConfig({
   testDir: "e2e/browser",
   forbidOnly: true,
   // Each test opens its own page against the shared, read-only app and
-  // Traefik, so the tests of the one spec file need not wait for each other.
+  // Traefik, so the tests within a spec file need not wait for each other either.
   fullyParallel: true,
   reporter: "list",
   use: { baseURL: appURL, trace: "retain-on-failure" },
