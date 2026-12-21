@@ -96,47 +96,32 @@ ports are published and forwarded outside it. The [threat model](threat-model.md
 
 ## Findings
 
-Router status and errors are kept in the graph (decision: show broken routes).
-`findings` in the JSON lists what an operator should look at, each naming
-its `node` (and `router` for router findings) and the `check` that found
-it (one stable name per kind of finding), with a level
-`error`/`warning`/`note`, a router's hosts, a fixed title and
-a detail that may hold Traefik's untrusted error texts
-(`internal/graph/findings.go`). A disabled router is an error, and so is a
-child router with warnings (its parent leaves it out) or with an unknown
-status (Traefik v3.8.1 reports only enabled, disabled and warning; taken
-as left out, as the trace takes it); a root router with warnings or an
-unknown status is a warning.
-A router with a service that a public entrypoint reaches without a `login`
-or redirect middleware is a note (it may be meant to be open;
-`internal/graph/exposure.go`). A child is judged through its parents: their
-entrypoints and middlewares, chains expanded, count with its own. Only
-`login` counts as protection so far, not allow-lists. Serving a LAN-only
-entrypoint without a login is no finding: that is a common, deliberate
-setup.
-A router serving without a login on entrypoints where a router with the
-identical rule asks for one elsewhere is a note too: the login can be
-bypassed. A way in that redirects first serves nothing and isn't compared.
-Each router with a service lists its `ways` in the JSON: per entrypoint
-that reaches it (through its parents for a child), the `guard` that first
-stops a request there, `none`, `login` or `redirect`. On an entrypoint
-whose redirect router comes before the root router in that entrypoint's
-order, the guard is `redirect`: that router matches every host, so no
-request reaches the root router there (with the default priority
-`MaxInt64-1` that is every user router; a lowered
-`redirections.entryPoint.priority` lets higher ones serve). Such a way is
-no exposure, and the "tried before a login" note skips it.
-A serving root router without a login that an entrypoint tries before a
-router with a login for a host name they share is a note as well: the first
-match wins, so its requests skip that login (`internal/graph/priority.go`).
-Where only the assumed provider precedence puts it first, or equal
-priority within one provider leaves the order undefined, the detail says so.
-A middleware that both the entrypoint prepends and the router's own part
-runs (chains expanded) is a warning: it runs twice, and a rewrite run twice
-changes the request (`internal/graph/duplicates.go`).
-A service no router uses is a note (Traefik's own `@internal` services
-aside), and so is an entrypoint of unknown zone through which routers serve
-without a login: graefik can't tell whether it faces the internet.
+Findings list what an operator should look at. Broken routes stay in the graph,
+so they show up here instead of disappearing.
+
+| Finding | Level | Why it matters |
+|---|---|---|
+| Router disabled, or a child router left out by its parent | error | It serves nothing. |
+| Router has warnings, or an unknown status | warning | It may serve less than configured. |
+| Child router no request reaches | warning | Its parents never pass its hosts. |
+| Middleware runs twice (on the entrypoint and the router) | warning | A path rewrite run twice changes the request. |
+| Public router without login | note | It may be meant to be open. |
+| Login on other entrypoints only | note | The same rule without a login elsewhere bypasses it. |
+| Tried before a router with login | note | For a host they share the first match wins, so its requests skip that login. |
+| Unknown zone, serves without login | note | Graefik can't tell whether the entrypoint faces the internet. |
+| Service used by no router | note | It serves nothing. Traefik's own `@internal` services are left out. |
+
+How exposure is judged:
+
+- Each entrypoint that reaches a router is a way in, with what stops a request
+  there first: a login, a redirect or nothing.
+- A child router is judged through its parents: their entrypoints and
+  middlewares count with its own.
+- A way that redirects first serves nothing, so it is no exposure. An
+  entrypoint redirect matches every host and by default comes before every user
+  router; one with a lowered priority lets higher ones serve.
+- Serving a LAN-only entrypoint without a login is no finding: that is a common,
+  deliberate setup.
 
 ## Known limits (accepted)
 
