@@ -247,6 +247,42 @@ func TestKubernetesStepsReadLikeTheReadmeAndNeedNoClone(t *testing.T) {
 }
 
 var (
+	readmeTablePattern = regexp.MustCompile(`(?m)^\| \| Docker \| Kubernetes \|\n(?:\|.*\|\n)+`)
+	pageTablePattern   = regexp.MustCompile(`(?s)<table[^>]*>(.*?)</table>`)
+	pageRowPattern     = regexp.MustCompile(`(?s)<tr>(.*?)</tr>`)
+	pageCellPattern    = regexp.MustCompile(`(?s)<t[hd][^>]*>(.*?)</t[hd]>`)
+)
+
+func readmeTableRows(table string) [][]string {
+	lines := strings.Split(strings.TrimSpace(table), "\n")
+	return lo.Map(slices.Delete(lines, 1, 2), func(line string, _ int) []string {
+		cells := strings.Split(strings.Trim(line, "|"), "|")
+		return lo.Map(cells, func(cell string, _ int) string { return strings.TrimSpace(strings.ReplaceAll(cell, "`", "")) })
+	})
+}
+
+func pageTableRows(table string) [][]string {
+	return lo.Map(pageRowPattern.FindAllStringSubmatch(table, -1), func(row []string, _ int) []string {
+		return lo.Map(pageCellPattern.FindAllStringSubmatch(row[1], -1), func(cell []string, _ int) string {
+			return strings.Join(strings.Fields(html.UnescapeString(tagPattern.ReplaceAllString(cell[1], ""))), " ")
+		})
+	})
+}
+
+// How Docker and Kubernetes differ is one table, the same in both places.
+func TestDeploymentTableReadsLikeTheReadme(t *testing.T) {
+	want := readmeTablePattern.FindString(readRepositoryFile(t, "README.md"))
+	got := pageTablePattern.FindStringSubmatch(sitePages(t)["index.html"])
+	if want == "" || got == nil {
+		t.Fatalf("deployment table missing: README %t, page %t", want != "", got != nil)
+	}
+	readmeRows, pageRows := readmeTableRows(want), pageTableRows(got[1])
+	if !slices.EqualFunc(readmeRows, pageRows, slices.Equal[[]string]) {
+		t.Errorf("deployment table differs from the README:\n%q\nwant:\n%q", pageRows, readmeRows)
+	}
+}
+
+var (
 	metaPattern       = regexp.MustCompile(`<meta (?:property|name)="([^"]+)" content="([^"]*)">`)
 	linkedImgPattern  = regexp.MustCompile(`<a\s[^>]*href="([^"]+)"[^>]*>\s*<img src="([^"]+)"`)
 	screenshotPattern = regexp.MustCompile(`<img src="(img/[^"]+)"`)

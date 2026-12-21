@@ -59,16 +59,14 @@ API itself.
 
 ## Quick start
 
-Run it next to Traefik, with Traefik's API enabled: in Docker or in Kubernetes.
-Either way Graefik reaches the API over the internal network, so that port is
-never published, and neither needs access to the Docker socket or the
-Kubernetes API.
+Run it next to Traefik, with Traefik's API enabled:
 
 | | Docker | Kubernetes |
 |---|---|---|
-| Reaches Traefik's API | over the Docker network (`http://traefik:8080`) | over a cluster Service (`http://traefik.edge.svc:8080`) |
-| You reach Graefik | published on `127.0.0.1:9000` | `kubectl port-forward` (Service is ClusterIP only) |
-| Hardening | `user`, `read_only`, `cap_drop`, `no-new-privileges` | the same as `securityContext`, plus no service account token and a NetworkPolicy |
+| Reaches Traefik's API | over the Docker network, `http://traefik:8080` | over a cluster Service, `http://traefik.edge.svc:8080` |
+| You reach Graefik | on `127.0.0.1:9000` only | through `kubectl port-forward` only |
+| Runs | as non-root, with a read-only filesystem and no capabilities | the same, with resource limits and a NetworkPolicy |
+| Needs no | Docker socket | Kubernetes API access |
 
 ### Docker
 

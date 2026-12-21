@@ -219,10 +219,18 @@
 
   <section id="start" class="wrap" aria-labelledby="start-title">
     <h2 id="start-title">Quick start</h2>
-    <p>Run it next to Traefik, in Docker or in Kubernetes, with Traefik's API
-      enabled. Graefik reaches the API over the internal network (the Docker
-      network, or a cluster Service), so that port stays unpublished; neither
-      needs the Docker socket or the Kubernetes API.</p>
+    <p>Run it next to Traefik, with Traefik's API enabled:</p>
+    <table class="deployments">
+      <thead>
+        <tr><td></td><th scope="col">Docker</th><th scope="col">Kubernetes</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Reaches Traefik's API</th><td>over the Docker network, <code>http://traefik:8080</code></td><td>over a cluster Service, <code>http://traefik.edge.svc:8080</code></td></tr>
+        <tr><th scope="row">You reach Graefik</th><td>on <code>127.0.0.1:9000</code> only</td><td>through <code>kubectl port-forward</code> only</td></tr>
+        <tr><th scope="row">Runs</th><td>as non-root, with a read-only filesystem and no capabilities</td><td>the same, with resource limits and a NetworkPolicy</td></tr>
+        <tr><th scope="row">Needs no</th><td>Docker socket</td><td>Kubernetes API access</td></tr>
+      </tbody>
+    </table>
     <h3>Docker</h3>
     <pre class="code" tabindex="0"><code><span class="k">services</span>:
   <span class="k">graefik</span>:
@@ -245,12 +253,9 @@
     <pre class="code" tabindex="0"><code>curl -fsSLO https://raw.githubusercontent.com/JeuJeus/graefik/main/deploy/kubernetes/graefik.yaml
 kubectl apply -f graefik.yaml
 kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
-    <p>Then open <code>http://localhost:9000/</code>. The README lists what differs
-      between the two. No Traefik at hand? Clone the
-      repository and run <code>make demo</code>: it starts a Traefik with example
-      routes and Graefik against it.</p>
+    <p>Then open <code>http://localhost:9000/</code>.</p>
     <p>Chromium-based browsers can install Graefik as an app with its own window
-      and icon. Installing stores no routing data: it shows live data like the tab.</p>
+      and icon.</p>
     <p class="note">Configuration, the JSON API and development live in the
       <a href="https://github.com/JeuJeus/graefik#readme" target="_blank" rel="noopener">README</a>, the source
       of truth for every detail.</p>

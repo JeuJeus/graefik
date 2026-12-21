@@ -242,6 +242,10 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
   font-size: 0.9375rem; line-height: 1.5;
 }
+/* Fits a phone: long addresses break rather than widen the page. */
+.deployments { width: 100%; max-width: var(--measure); border-collapse: collapse; margin: 0 0 1.75rem; font-size: 0.9375rem; line-height: 1.5; }
+.deployments :is(th, td) { padding: 0.625rem 0.75rem 0.625rem 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.deployments code { overflow-wrap: anywhere; }
 /* Hand-set highlighting of the one static snippet: keys, values, comments. */
 .code .k { color: var(--note); }
 .code .s { color: var(--ok); }
