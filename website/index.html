@@ -216,7 +216,7 @@
         <tr><td></td><th scope="col">Docker</th><th scope="col">Kubernetes</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Reaches Traefik's API</th><td>over the Docker network, <code>http://traefik:8080</code></td><td>over a cluster Service, <code>http://traefik.edge.svc:8080</code></td></tr>
+        <tr><th scope="row">Reaches Traefik's API</th><td>over the Docker network, <code>traefik:8080</code></td><td>over a cluster Service, <code>traefik.edge.<wbr>svc:8080</code></td></tr>
         <tr><th scope="row">You reach Graefik</th><td>on <code>127.0.0.1:9000</code> only</td><td>through <code>kubectl port-forward</code> only</td></tr>
         <tr><th scope="row">Runs</th><td>as non-root, with a read-only filesystem and no capabilities</td><td>the same, with resource limits and a NetworkPolicy</td></tr>
         <tr><th scope="row">Needs no</th><td>Docker socket</td><td>Kubernetes API access</td></tr>

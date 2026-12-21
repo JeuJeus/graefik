@@ -57,7 +57,7 @@ Run it next to Traefik, with Traefik's API enabled:
 
 | | Docker | Kubernetes |
 |---|---|---|
-| Reaches Traefik's API | over the Docker network, `http://traefik:8080` | over a cluster Service, `http://traefik.edge.svc:8080` |
+| Reaches Traefik's API | over the Docker network, `traefik:8080` | over a cluster Service, `traefik.edge.svc:8080` |
 | You reach Graefik | on `127.0.0.1:9000` only | through `kubectl port-forward` only |
 | Runs | as non-root, with a read-only filesystem and no capabilities | the same, with resource limits and a NetworkPolicy |
 | Needs no | Docker socket | Kubernetes API access |
