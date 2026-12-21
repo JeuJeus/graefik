@@ -179,9 +179,7 @@
     </ul>
     <p class="in-step">Graph and tabs stay in step: select a router, host, finding or
       trace and its part of the graph lights up. Search and filter hosts in the
-      header; press <kbd>?</kbd> for the keyboard shortcuts. A question mark on a
-      service that looks out of place (<code>noop@internal</code> behind entrypoint
-      redirects, an unused Docker default service) says where it comes from.</p>
+      header; press <kbd>?</kbd> for the keyboard shortcuts.</p>
     <div class="showcase">
     <h3 class="visually-hidden">Screenshots</h3>
     <figure class="shot">
@@ -225,6 +223,8 @@
       </tbody>
     </table>
     <h3>Docker</h3>
+    <p>Keep the port of Traefik's API unpublished: Graefik reaches it over the
+      Docker network.</p>
     <pre class="code" tabindex="0"><code><span class="k">services</span>:
   <span class="k">graefik</span>:
     <span class="k">image</span>: <span class="s">ghcr.io/jeujeus/graefik:latest</span>
@@ -249,9 +249,8 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
     <p>Then open <code>http://localhost:9000/</code>.</p>
     <p>Chromium-based browsers can install Graefik as an app with its own window
       and icon.</p>
-    <p class="note">Configuration, the JSON API and development live in the
-      <a href="https://github.com/JeuJeus/graefik#readme" target="_blank" rel="noopener">README</a>, the source
-      of truth for every detail.</p>
+    <p class="note">Configuration, the JSON API and development are in the
+      <a href="https://github.com/JeuJeus/graefik#readme" target="_blank" rel="noopener">README</a>.</p>
   </section>
 
   <section id="security" class="wrap" aria-labelledby="security-title">
@@ -262,9 +261,8 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
       <li><strong>No login, on purpose.</strong> The graph reveals your internal
         routing: publish its port on localhost only, or put it behind
         authentication.</li>
-      <li><strong>Small and locked down.</strong> A distroless image that runs as
-        non-root, with a read-only filesystem and no capabilities, for amd64 and
-        arm64.</li>
+      <li><strong>Small.</strong> A distroless image, for amd64 and arm64: no shell,
+        no package manager.</li>
       <li><strong>Verifiable.</strong> Each image comes with an SBOM and signed
         build provenance.</li>
     </ul>
@@ -290,7 +288,9 @@ kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
       Design and risks are written down in the
       <a href="https://github.com/JeuJeus/graefik/blob/main/docs/architecture.md" target="_blank" rel="noopener">architecture</a>
       and the
-      <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md" target="_blank" rel="noopener">threat model</a>.</p>
+      <a href="https://github.com/JeuJeus/graefik/blob/main/docs/threat-model.md" target="_blank" rel="noopener">threat model</a>;
+      <a href="https://github.com/JeuJeus/graefik/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING</a>
+      explains how to take part.</p>
   </section>
 
   <section id="feedback" class="wrap" aria-labelledby="feedback-title">

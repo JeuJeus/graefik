@@ -35,7 +35,6 @@ git clone https://github.com/JeuJeus/graefik.git
 cd graefik
 make ui      # run again after UI changes: Go embeds the files it generates
 make demo    # UI against a real Traefik (Docker): http://127.0.0.1:9000
-make screenshots  # retake the README and website screenshots (Docker, cwebp, ffmpeg)
 ```
 
 `make ui` installs the npm packages with install scripts disabled.
@@ -66,6 +65,15 @@ GRAEFIK_E2E_BROWSER=1 go test -tags e2e ./e2e/...       # with the UI in a brows
 GRAEFIK_E2E_IMAGE=1 go test -tags e2e ./e2e/...         # with the Docker image
 ```
 
+End-to-end tests against Traefik in a throwaway Kubernetes cluster (needs
+Docker). On a host whose Docker uses the zfs storage driver they run in a VM,
+which needs more tools: see the [toolchain](docs/architecture.md#toolchain).
+
+```sh
+scripts/install-k8s-tools.sh    # pinned kind, kubectl and Traefik CRDs into bin/
+go test -timeout 20m -tags e2e_k8s ./e2e/k8s/...
+```
+
 The website and the browser build have their own browser tests (need Docker and
 the Chromium above; the website tests also need Python 3):
 
@@ -73,6 +81,15 @@ the Chromium above; the website tests also need Python 3):
 npm run test:website
 npm run test:wasm
 ```
+
+## Screenshots
+
+`make screenshots` (needs Docker, cwebp and ffmpeg) retakes the images and the
+usage GIF of the README and the website in `res/img/screenshots/`. A pull
+request that changes the UI, the demo routing (`e2e/dynamic.yaml`) or the list
+of shots must commit retaken images after its last such change; otherwise the
+[screenshots check](.github/workflows/screenshots.yml) fails. If nothing looks
+different, tick "no visual change" in the pull request description.
 
 ## Test-driven development
 
