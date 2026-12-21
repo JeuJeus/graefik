@@ -56,11 +56,10 @@ func checkHTTPRouteFilters(traefikURL string) func(*testing.T) {
 
 		route := router(t, traefikURL, filteredRoute)
 
-		t.Logf("middlewares %v", route.Middlewares)
 		if !slices.Contains(route.Middlewares, extension) {
 			t.Errorf("middlewares of %s = %v, want %s among them", route.Name, route.Middlewares, extension)
 		}
-		if !slices.ContainsFunc(route.Middlewares, func(name string) bool { return strings.HasSuffix(name, "@kubernetesgateway") }) {
+		if !slices.ContainsFunc(route.Middlewares, func(name string) bool { return strings.HasSuffix(name, "-requestheadermodifier-0@kubernetesgateway") }) {
 			t.Errorf("middlewares of %s = %v, want one the provider made of the header filter", route.Name, route.Middlewares)
 		}
 	}
