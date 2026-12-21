@@ -9,6 +9,9 @@ import (
 	"testing"
 )
 
+// A Traefik Middleware that an ExtensionRef names.
+const adminOnly = "gw-admin-only@kubernetescrd"
+
 var (
 	webRoute           = regexp.MustCompile(`^httproute-gw-web-.*@kubernetesgateway$`)
 	webListener        = regexp.MustCompile(`^listener-web-http-[0-9a-f]+@kubernetesgateway$`)
@@ -58,12 +61,10 @@ func checkHTTPRouteParent(traefikURL string) func(*testing.T) {
 
 func checkHTTPRouteFilters(traefikURL string) func(*testing.T) {
 	return func(t *testing.T) {
-		const extension = "gw-admin-only@kubernetescrd" // a Traefik Middleware, named by an ExtensionRef
-
 		route := router(t, traefikURL, filteredRoute)
 
-		if !slices.Contains(route.Middlewares, extension) {
-			t.Errorf("middlewares of %s = %v, want %s among them", route.Name, route.Middlewares, extension)
+		if !slices.Contains(route.Middlewares, adminOnly) {
+			t.Errorf("middlewares of %s = %v, want %s among them", route.Name, route.Middlewares, adminOnly)
 		}
 		if !slices.ContainsFunc(route.Middlewares, func(name string) bool { return strings.HasSuffix(name, "-requestheadermodifier-0@kubernetesgateway") }) {
 			t.Errorf("middlewares of %s = %v, want one the provider made of the header filter", route.Name, route.Middlewares)
@@ -90,8 +91,6 @@ func checkGatewayEdges(routingGraph graphJSON) func(*testing.T) {
 
 func checkGatewayMiddlewareRole(routingGraph graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
-		const adminOnly = "gw-admin-only@kubernetescrd"
-
 		route := nodeWithPrefix(t, routingGraph, "router:httproute-gw-filtered-")
 
 		if !slices.Contains(route.Middlewares, adminOnly) {

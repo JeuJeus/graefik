@@ -473,8 +473,8 @@ entrypoint) and each HTTPRoute a child router of it (`parentRefs`, no
 entrypoint of its own), with a filter as a `...-requestheadermodifier-0` middleware and an ExtensionRef as the
 named Traefik Middleware. graefik draws entrypoint, listener, route and
 service in a chain and traces through both routers. A CRD route of the same
-host wins on priority (the rule's length against the route's lower one and the
-listener's 9), so provider precedence never decides between a Gateway route
+host wins on priority (the rule's length, 30 in the test, against the route's 24 and the
+listener's 9 as Traefik reported them), so provider precedence never decides between a Gateway route
 and a top-level router. graefik deployed in the cluster is not covered yet.
 kind's kubelet does not start on Docker's zfs storage driver: the cAdvisor it
 uses cannot size the zfs dataset under the node's `/var` (fixed in cAdvisor

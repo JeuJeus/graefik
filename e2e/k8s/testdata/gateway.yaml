@@ -103,7 +103,7 @@ spec:
       backendRefs:
         - {name: whoami, port: 80}
 ---
-# The same host from two providers: Traefik's provider precedence decides.
+# The same host from two providers: priority decides (the CRD route's is higher), not provider precedence.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
