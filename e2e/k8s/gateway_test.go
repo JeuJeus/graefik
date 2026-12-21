@@ -19,10 +19,11 @@ var (
 // listener-<listener>-http-<hash>@kubernetesgateway, that holds the entrypoint
 // and is the parent of a router per route rule,
 // httproute-<namespace>-<route>-gw-<namespace>-<gateway>-ep-<entrypoint>-<rule>-<hash>@kubernetesgateway.
-func testGatewayProvider(t *testing.T, traefikURL string) {
+func testGatewayProvider(t *testing.T, traefikURL string, routingGraph graphJSON) {
 	t.Run("a Gateway listener becomes a router on the entrypoint of its port", checkListenerEntryPoint(traefikURL))
 	t.Run("an HTTPRoute becomes a child router of the listener", checkHTTPRouteParent(traefikURL))
 	t.Run("a filter and an ExtensionRef become middlewares of the route", checkHTTPRouteFilters(traefikURL))
+	t.Run("graefik draws the HTTPRoute below its listener, between the entrypoint and its service", checkGatewayEdges(routingGraph))
 }
 
 func checkListenerEntryPoint(traefikURL string) func(*testing.T) {
@@ -61,6 +62,23 @@ func checkHTTPRouteFilters(traefikURL string) func(*testing.T) {
 		}
 		if !slices.ContainsFunc(route.Middlewares, func(name string) bool { return strings.HasSuffix(name, "-requestheadermodifier-0@kubernetesgateway") }) {
 			t.Errorf("middlewares of %s = %v, want one the provider made of the header filter", route.Name, route.Middlewares)
+		}
+	}
+}
+
+// A route has no entrypoint of its own: graefik reaches it from the entrypoint
+// through the listener router that Traefik names as its parent, and Traefik
+// puts a weighted service between the route and its backend.
+func checkGatewayEdges(routingGraph graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		listener := nodeWithPrefix(t, routingGraph, "router:listener-web-http-")
+		route := nodeWithPrefix(t, routingGraph, "router:httproute-gw-web-")
+		weighted := nodeWithPrefix(t, routingGraph, "service:httproute-gw-web-")
+
+		for _, edge := range [][2]string{{"entrypoint:web", listener.ID}, {listener.ID, route.ID}, {route.ID, weighted.ID}} {
+			if !hasEdge(routingGraph, edge[0], edge[1]) {
+				t.Errorf("no edge from %s to %s", edge[0], edge[1])
+			}
 		}
 	}
 }
