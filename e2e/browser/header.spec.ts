@@ -88,6 +88,22 @@ test("on a desktop the search stays centred in the header whatever the status sa
   });
 });
 
+const buttonTexts = async (page: Page): Promise<readonly string[]> =>
+  (await page.locator("header button:visible").allInnerTexts()).map((text) => text.trim());
+
+// The window alone does not tell the room: the header may have less of it.
+test("the header shortens its labels when it is narrow itself, in a wide window too", async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 700 });
+  await openLoaded(page);
+  expect(await buttonTexts(page)).toEqual(["At-risk hosts only", "Reload", "Theme: system", "Keys"]);
+
+  await page.locator("body").evaluate((body) => {
+    body.style.setProperty("width", "1200px");
+  });
+
+  expect(await buttonTexts(page)).toEqual(["At-risk", "Reload", "System", "Keys"]);
+});
+
 test("the keyboard reaches the header in its visual order", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 700 });
   await openLoaded(page);
@@ -264,6 +280,13 @@ test.describe("on a touch tablet", () => {
       expect(await rowsOf(page.locator("header > :visible")), "header rows").toBe(1);
       expect(await hasNothingRunningOff(page.locator("header")), "nothing runs off").toBe(true);
     });
+  });
+
+  test("with room for them the labels are full, as with a mouse", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 1024 });
+    await openLoaded(page);
+
+    expect(await buttonTexts(page)).toEqual(["At-risk hosts only", "Reload", "Theme: system", "Legend"]);
   });
 });
 
