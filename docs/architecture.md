@@ -302,7 +302,7 @@ API.
 | | Docker (Compose example in the README) | Kubernetes (`deploy/kubernetes/graefik.yaml`) |
 |---|---|---|
 | Reaching Traefik's API | the Docker network; the port is not published | a cluster Service |
-| Reaching Graefik | port published on `127.0.0.1` | `kubectl port-forward` to a ClusterIP Service |
+| Reaching Graefik | port published on `127.0.0.1` | `kubectl port-forward` to a ClusterIP Service; the NetworkPolicy denies other pods |
 | Probes | none | `/api/version`, which needs no Traefik, with a `Host: localhost` header: the kubelet would send the pod IP, which the host allowlist answers with 421 |
 
 The container's limits and the NetworkPolicy are in the

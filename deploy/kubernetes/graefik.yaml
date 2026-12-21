@@ -62,6 +62,8 @@ spec:
   ports:
     - {name: http, port: 9000, targetPort: http}
 ---
+# Ingress: none. Graefik has no login, so other pods must not reach it. Port-forwarding
+# and the kubelet's probes come from the pod's own node, which the policy does not limit.
 # Egress: Traefik's API and the cluster DNS (to resolve its Service name).
 # Adapt the DNS rule too when your resolver is not CoreDNS labelled k8s-app=kube-dns
 # in kube-system (NodeLocal DNSCache, OpenShift, ...).
@@ -73,7 +75,16 @@ metadata:
 spec:
   podSelector:
     matchLabels: {app: graefik}
-  policyTypes: [Egress]
+  policyTypes: [Ingress, Egress]
+  # Behind an Ingress or route (add authentication there), allow its controller's pods:
+  # ingress:
+  #   - from:
+  #       - namespaceSelector:
+  #           matchLabels: {kubernetes.io/metadata.name: <controller's namespace>}
+  #         podSelector:
+  #           matchLabels: {app: <controller's label>}
+  #     ports:
+  #       - {protocol: TCP, port: 9000}
   egress:
     - to:
         - namespaceSelector:
