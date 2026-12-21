@@ -1,6 +1,6 @@
 # Graefik next to an in-cluster Traefik whose API Service is
 # traefik.edge.svc:8080. Change GRAEFIK_TRAEFIK_API_URL and the NetworkPolicy's
-# Traefik selectors together when yours lives elsewhere. Graefik needs no
+# Traefik selectors and port together when yours lives elsewhere. Graefik needs no
 # Kubernetes RBAC: it talks to Traefik's API only.
 apiVersion: v1
 kind: Namespace

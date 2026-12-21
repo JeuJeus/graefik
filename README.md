@@ -64,7 +64,7 @@ Run it next to Traefik, with Traefik's API enabled:
 | | Docker | Kubernetes |
 |---|---|---|
 | Reaches Traefik's API | over the Docker network, `traefik:8080` | over a cluster Service, `traefik.edge.svc:8080` |
-| You reach Graefik | on `127.0.0.1:9000` only | through `kubectl port-forward` only |
+| You reach Graefik | on `127.0.0.1:9000` only | from inside the cluster, or through `kubectl port-forward` |
 | Runs | as non-root, with a read-only filesystem and no capabilities | the same, with resource limits and a NetworkPolicy |
 | Needs no | Docker socket | Kubernetes API access |
 
@@ -96,14 +96,15 @@ Open <http://127.0.0.1:9000/>.
 Helm). Before you apply it:
 
 - Traefik's API is expected at `traefik.edge.svc:8080`, in pods labelled
-  `app: traefik` in namespace `edge`. If yours differs, change `GRAEFIK_TRAEFIK_API_URL` and the
-  NetworkPolicy's selectors together.
+  `app: traefik` in namespace `edge`. If yours differs, change
+  `GRAEFIK_TRAEFIK_API_URL` and the NetworkPolicy's selectors and port together.
 - If your DNS is not CoreDNS in `kube-system`, change the NetworkPolicy's DNS
   rule. The policy only works with a CNI that enforces NetworkPolicies.
 - Pin the image to a version tag.
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/JeuJeus/graefik/main/deploy/kubernetes/graefik.yaml
+# adapt graefik.yaml, then:
 kubectl apply -f graefik.yaml
 kubectl --namespace graefik port-forward svc/graefik 9000:9000
 ```
@@ -135,8 +136,8 @@ link-local ranges and takes the client address from the connection (not from
 
 `ghcr.io/jeujeus/graefik` has the tags `latest`, `X.Y` and `X.Y.Z`
 ([all versions](https://github.com/JeuJeus/graefik/pkgs/container/graefik)),
-for amd64 and arm64. Browsers supporting this feature can install Graefik as a PWA
-with its own window and icon.
+for amd64 and arm64. Browsers supporting this feature can install Graefik as a
+PWA with its own window and icon, from `localhost` or over HTTPS.
 
 ## Export a snapshot
 
@@ -147,7 +148,7 @@ file keeps the fields Graefik shows and no middleware secrets, and records
 optionally `GRAEFIK_TRAEFIK_TIMEOUT`), for example on Traefik's Docker network:
 
 ```sh
-docker run --rm --network <traefik-network> \
+docker run --rm --network TRAEFIK_NETWORK \
   -e GRAEFIK_TRAEFIK_API_URL=http://traefik:8080 \
   ghcr.io/jeujeus/graefik:latest export-snapshot > snapshot.json
 ```
@@ -179,8 +180,8 @@ Design and risks: [architecture](docs/architecture.md), [threat model](docs/thre
 
 ## Development
 
-Contributions are welcome. You need Go, Node (see `.nvmrc`) and, for the demo,
-Docker.
+Contributions are welcome. You need Go, Node (see `.nvmrc`), golangci-lint
+and, for the demo, Docker.
 
 ```sh
 make ui                     # after cloning and after UI changes: the browser files Go embeds
