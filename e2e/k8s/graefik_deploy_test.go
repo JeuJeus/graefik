@@ -4,6 +4,8 @@ package k8s_test
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"testing"
 )
 
@@ -46,4 +48,63 @@ func testGraefikInCluster(t *testing.T, cluster cluster, traefikGraph graphJSON)
 			t.Errorf("edges in the cluster = %d, want %d", len(inCluster.Edges), len(traefikGraph.Edges))
 		}
 	})
+	t.Run("the pod runs hardened, without a service account token", func(t *testing.T) {
+		pod := cluster.graefikPod(t)
+
+		container := pod.Spec.Containers[0]
+		securityContext := container.SecurityContext
+		if !securityContext.RunAsNonRoot || !securityContext.ReadOnlyRootFilesystem || securityContext.AllowPrivilegeEscalation {
+			t.Errorf("securityContext = %+v, want non-root, read-only root filesystem, no privilege escalation", securityContext)
+		}
+		if !slices.Equal(securityContext.Capabilities.Drop, []string{"ALL"}) {
+			t.Errorf("dropped capabilities = %v, want [ALL]", securityContext.Capabilities.Drop)
+		}
+		if len(pod.Spec.Volumes) != 0 || pod.Spec.AutomountServiceAccountToken {
+			t.Errorf("volumes = %v, automount = %v, want no token mounted", pod.Spec.Volumes, pod.Spec.AutomountServiceAccountToken)
+		}
+		if len(container.Resources.Limits) == 0 {
+			t.Error("the container has no resource limits")
+		}
+	})
+	t.Run("a NetworkPolicy lets it out to Traefik's API and DNS only", func(t *testing.T) {
+		got := cluster.kubectl(t, "--namespace", "graefik", "get", "networkpolicy", "graefik", "-o",
+			"jsonpath={.spec.policyTypes} {.spec.egress[*].ports[*].port}")
+
+		if want := `["Egress"] 8080 53 53`; got != want {
+			t.Errorf("policy types and egress ports = %q, want %q", got, want)
+		}
+	})
+	t.Run("its Service is reachable inside the cluster only", func(t *testing.T) {
+		got := cluster.kubectl(t, "--namespace", "graefik", "get", "service", "graefik", "-o", "jsonpath={.spec.type}")
+
+		if got != "ClusterIP" {
+			t.Errorf("Service type = %q, want ClusterIP", got)
+		}
+	})
+}
+
+type graefikPodJSON struct {
+	Spec struct {
+		AutomountServiceAccountToken bool              `json:"automountServiceAccountToken"`
+		Volumes                      []json.RawMessage `json:"volumes"`
+		Containers                   []struct {
+			Resources       struct{ Limits map[string]string } `json:"resources"`
+			SecurityContext struct {
+				RunAsNonRoot             bool `json:"runAsNonRoot"`
+				ReadOnlyRootFilesystem   bool `json:"readOnlyRootFilesystem"`
+				AllowPrivilegeEscalation bool `json:"allowPrivilegeEscalation"`
+				Capabilities             struct{ Drop []string }
+			} `json:"securityContext"`
+		} `json:"containers"`
+	} `json:"spec"`
+}
+
+func (c cluster) graefikPod(t *testing.T) graefikPodJSON {
+	t.Helper()
+	var pod graefikPodJSON
+	out := c.kubectl(t, "--namespace", "graefik", "get", "pod", "--selector", "app=graefik", "-o", "jsonpath={.items[0]}")
+	if err := json.Unmarshal([]byte(out), &pod); err != nil {
+		t.Fatal(err)
+	}
+	return pod
 }
