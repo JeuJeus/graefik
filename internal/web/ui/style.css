@@ -10,13 +10,15 @@ body {
   font-family: system-ui, sans-serif;
 }
 
-/* The header bar in three zones: identity left, search and filter in the
-   centre, actions right. The side columns share the room equally, so the
-   centre stays centred whatever length the status has. */
+/* An element cannot be styled by its own container query, so the header's
+   width is asked of the wrapper around it. */
 .header-room {
   container: header / inline-size;
 }
 
+/* The header bar in three zones: identity left, search and filter in the
+   centre, actions right. The side columns share the room equally, so the
+   centre stays centred whatever length the status has. */
 header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -255,10 +257,10 @@ header button[hidden] {
 }
 
 /* The header by the room it has: each step takes a little more away, down to
-   the stacked zones. These are the only widths in it; the browser tests hold
-   them to what the labels need in two fonts. */
+   the stacked zones. The browser tests hold the widths to what the labels need. */
 
-/* The rare Snapshot button (the browser demo) is the first to be an icon alone. */
+/* The rare Snapshot button (the browser demo) is the first to be an icon alone.
+   :where, so that the stacked zones can show its label again. */
 @container header (max-width: 1420px) {
   :where(#snapshot-open) .btn-label {
     display: none;
@@ -291,7 +293,8 @@ header button[hidden] {
 }
 
 /* The actions as icons alone. Equal side columns would leave the status too
-   little, so it gets all that the search and the icons do not need. */
+   little, so it gets all that the icons and the 15rem of the filters (the
+   switch beside a readable search) do not need. */
 @container header (max-width: 1000px) {
   header {
     grid-template-columns: minmax(0, 1fr) 15rem auto;
@@ -316,10 +319,6 @@ header button[hidden] {
 
   header button {
     padding: 4px;
-  }
-
-  .search {
-    flex-basis: 3rem;
   }
 
   .actions {
