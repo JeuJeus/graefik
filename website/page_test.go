@@ -649,8 +649,8 @@ func TestEveryScreenshotIsInLightAndDarkAsWebP(t *testing.T) {
 		themesByView[view] = append(themesByView[view], match[2])
 	}
 
-	if len(themesByView) != 5 {
-		t.Errorf("screenshots by view: %v, want the five views", themesByView)
+	if views := slices.Sorted(maps.Keys(themesByView)); !slices.Equal(views, []string{"desktop-exposure", "desktop-lanes", "mobile", "tablet"}) {
+		t.Errorf("screenshots of %v, want exposure, lanes, phone and tablet", views)
 	}
 	for view, themes := range themesByView {
 		if !slices.Equal(slices.Sorted(slices.Values(themes)), []string{"dark", "light"}) {

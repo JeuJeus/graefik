@@ -7,10 +7,8 @@ test("every view is shot in light and dark, named after device, theme and view",
   assert.deepEqual(shots.map((shot) => shot.fileName).toSorted(), [
     "desktop-darkmode-exposure.png",
     "desktop-darkmode-lanes.png",
-    "desktop-darkmode-trace-shortcuts.png",
     "desktop-lightmode-exposure.png",
     "desktop-lightmode-lanes.png",
-    "desktop-lightmode-trace-shortcuts.png",
     "mobile-darkmode.png",
     "mobile-lightmode.png",
     "tablet-darkmode.png",
@@ -26,11 +24,11 @@ test("the viewports reproduce the README's image sizes at twice the pixel densit
   assert.deepEqual(Object.fromEntries(pixelSizes), { desktop: "3840x1968", tablet: "2266x1488", mobile: "786x1702" });
 });
 
-test("each shot shows the tab the README's image shows, the help dialog only on the keys image", () => {
-  const shownBy = (device: string) => shots.filter((shot) => shot.fileName.startsWith(`${device}-darkmode`)).map((shot) => [shot.tab, shot.showsHelp]);
+test("the desktop is shown with Exposure and Lanes, the tablet with Lanes, the phone with Exposure", () => {
+  const shownBy = (device: string) => shots.filter((shot) => shot.fileName.startsWith(`${device}-darkmode`)).map((shot) => shot.tab);
 
-  assert.deepEqual(shownBy("desktop"), [["exposure", false], ["lanes", false], ["trace", true]]);
-  assert.deepEqual([...shownBy("tablet"), ...shownBy("mobile")], [["lanes", false], ["exposure", false]]);
+  assert.deepEqual(shownBy("desktop"), ["exposure", "lanes"]);
+  assert.deepEqual([...shownBy("tablet"), ...shownBy("mobile")], ["lanes", "exposure"]);
 });
 
 test("a shot's theme is the one its file name says", () => {

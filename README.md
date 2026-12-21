@@ -23,7 +23,7 @@ where a request goes.
 Try it without Traefik: the [live demo](https://graefik.de/demo.html) runs in your browser on sample data or a snapshot you load ([how it works](docs/wasm-demo.md)). The [website](https://graefik.de/) gives the overview; this
 README is the source of truth for the details.
 
-![Graefik in dark mode: the routing graph from entrypoints through routers to services, beside the Exposure tab listing hosts worst first](res/img/screenshots/desktop-darkmode-exposure.png)
+![Graefik in use: filtering to the at-risk hosts, selecting a router and a host, tracing a URL, switching tabs and the theme](res/img/screenshots/usage.gif)
 
 Beside the graph, three tabs answer the questions you'd otherwise dig through
 labels for:
@@ -37,8 +37,6 @@ labels for:
 - **Where does this URL end up?** *Trace* gives the verdict (service, 404,
   redirect, rejected), the path to it, and the routers that might take the
   request instead.
-
-![Graefik in use: filtering to the at-risk hosts, selecting a router and a host, tracing a URL, switching tabs and the theme](res/img/screenshots/usage.gif)
 
 Graph and tabs stay in step: select a router, host, finding or trace and its
 part of the graph lights up. Search and filter hosts in the header; press `?`
@@ -236,20 +234,17 @@ nothing looks different, tick "no visual change" in the pull request description
 
 ## Screenshots
 
-### Lanes, in light mode
+### Light mode
 
-![The Lanes tab: each entrypoint's routers in the order Traefik tries them, with priority, rule and middlewares](res/img/screenshots/desktop-lightmode-lanes.png)
+![Graefik in light mode: the graph beside the Lanes tab, each entrypoint's routers in the order Traefik tries them](res/img/screenshots/desktop-lightmode-lanes.png)
 
-### Keys
+### Dark mode
 
-![The Keys dialog over the Trace tab, listing the keyboard shortcuts](res/img/screenshots/desktop-lightmode-trace-shortcuts.png)
+![Graefik in dark mode: the graph beside the Exposure tab, hosts listed worst first](res/img/screenshots/desktop-darkmode-exposure.png)
 
-### Tablet and phone
+### Phone
 
-<p>
-  <img src="res/img/screenshots/tablet-darkmode.png" width="74%" alt="Graefik on a tablet: the graph beside the Lanes tab">
-  <img src="res/img/screenshots/mobile-darkmode.png" width="22.4%" alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
-</p>
+<img src="res/img/screenshots/mobile-darkmode.png" width="300" alt="Graefik on a phone: the graph above a details sheet with the Exposure tab">
 
 ## Contributing
 
