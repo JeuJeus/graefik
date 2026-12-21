@@ -15,6 +15,9 @@ How the routing is analysed is in [architecture](architecture.md).
 - The header reads identity and status, then search and **At-risk hosts only**,
   then the actions. The keyboard order is the visual one. A long status or a
   wider font never moves the controls or adds a row.
+- The header shortens its labels by its own width, not the window's or the kind
+  of device: full labels, then short ones, then icons alone, all in one row from
+  a tablet up. Narrower, the three zones stack and the short labels return.
 - The status sums up the exposure: hosts reachable from the internet, those
   without a login in red, and hosts of unknown reach. Without the last, a setup
   that configures no public entrypoints would read as all clear. A way that
@@ -152,5 +155,5 @@ Both filter hosts, not findings.
   markup; why and how: [threat model](threat-model.md), "Stored XSS".
 - Every box is a keyboard-reachable button with an accessible name; the tabs
   follow the ARIA tab pattern.
-- Media queries on width and touch choose the phone layout. The graph still opens
-  fitted as a whole there; pinch zooms in.
+- Media queries on width and touch choose the phone layout, except the header's.
+  The graph still opens fitted as a whole there; pinch zooms in.

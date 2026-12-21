@@ -10,6 +10,12 @@ body {
   font-family: system-ui, sans-serif;
 }
 
+/* An element cannot be styled by its own container query, so the header's
+   width is asked of the wrapper around it. */
+.header-room {
+  container: header / inline-size;
+}
+
 /* The header bar in three zones: identity left, search and filter in the
    centre, actions right. The side columns share the room equally, so the
    centre stays centred whatever length the status has. */
@@ -250,10 +256,19 @@ header button[hidden] {
   display: none;
 }
 
-/* Tablets and phones: the buttons a little closer and shortened to what they
-   do (the theme's name alone). 1300px is about where the full labels stop
-   fitting in a side column beside the centred search, with Snapshot too. */
-@media (pointer: coarse), (max-width: 1300px) {
+/* The header by the room it has: each step takes a little more away, down to
+   the stacked zones. The browser tests hold the widths to what the labels need. */
+
+/* The rare Snapshot button (the browser demo) is the first to be an icon alone.
+   :where, so that the stacked zones can show its label again. */
+@container header (max-width: 1420px) {
+  :where(#snapshot-open) .btn-label {
+    display: none;
+  }
+}
+
+/* The buttons closer and shortened to what they do (the theme's name alone). */
+@container header (max-width: 1300px) {
   header {
     padding: 8px 12px;
     gap: 8px;
@@ -261,11 +276,6 @@ header button[hidden] {
 
   header button {
     padding: 4px 6px;
-  }
-
-  header button,
-  .search input {
-    font-size: inherit;
   }
 
   .wide-only {
@@ -280,50 +290,44 @@ header button[hidden] {
   #status strong {
     white-space: nowrap;
   }
-
-  .search {
-    flex-basis: 5rem;
-  }
 }
 
-/* Beside the centred search the side column has room for four labelled
-   buttons, not five: the rare Snapshot button (the browser demo) is icon-only. */
-@media (min-width: 1101px) and (max-width: 1300px) {
-  #snapshot-open .btn-label {
+/* The actions as icons alone. Equal side columns would leave the status too
+   little, so it gets all that the icons and the 240px of the filters (the
+   switch beside a readable search) do not need. */
+@container header (max-width: 1000px) {
+  header {
+    grid-template-columns: minmax(0, 1fr) 240px auto;
+  }
+
+  .actions .btn-label {
     display: none;
   }
 }
 
-/* Up to 1100px the side zones are too narrow for the status beside the
-   title: the zones stack in their order, identity, search with the switch,
-   actions, each row as wide as the screen. */
-@media (max-width: 1100px) {
+/* Too narrow for one row: the zones stack in their order, identity, search
+   with the switch, actions with their labels, each as wide as the header. */
+@container header (max-width: 740px) {
   header {
     grid-template-columns: minmax(0, 1fr);
     padding: 10px 16px;
-    gap: 8px;
   }
 
   header h1 {
     gap: 8px;
   }
 
-  header button,
-  .search input {
-    font-size: 14px;
-  }
-
   header button {
     padding: 4px;
-  }
-
-  .search {
-    flex-basis: 3rem;
   }
 
   .actions {
     justify-content: flex-start;
     gap: 6px;
+  }
+
+  .actions .btn-label {
+    display: inline;
   }
 }
 
