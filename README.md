@@ -16,9 +16,13 @@
 Graefik draws your Traefik v3 routing as a live graph (entrypoint → router →
 middlewares → service), read-only from the Traefik API.
 
-Routing spread across labels and files is hard to follow. Traefik's dashboard
-shows each router on its own; Graefik shows them together, what is exposed, and
-where a request goes.
+**Make sure every service is exposed the way you intend, and none by accident.**
+Graefik shows how each host can be reached, which middlewares guard it, and
+which hosts have no login.
+
+Routing spread across labels and files is hard to follow, and one forgotten
+middleware can leave a service open. Traefik's dashboard shows each router on
+its own; Graefik shows them together, and where a request goes.
 
 Try it without Traefik: the [live demo](https://graefik.de/demo.html) runs in
 your browser, on sample data or a snapshot you load

@@ -492,7 +492,7 @@ func TestStartPageSpeaksTheWordsPeopleSearchFor(t *testing.T) {
 		text  string
 		words []string
 	}{
-		{"headings", strings.Join(headings, " "), []string{"traefik", "routing", "routers", "middlewares"}},
+		{"headings", strings.Join(headings, " "), []string{"traefik", "routing", "accidental exposure", "routers", "middlewares"}},
 		{"alt texts", strings.Join(altTexts, " "), []string{"traefik", "routing", "graph"}},
 	} {
 		for _, word := range scope.words {
