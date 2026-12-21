@@ -293,11 +293,11 @@ header button[hidden] {
 }
 
 /* The actions as icons alone. Equal side columns would leave the status too
-   little, so it gets all that the icons and the 15rem of the filters (the
+   little, so it gets all that the icons and the 240px of the filters (the
    switch beside a readable search) do not need. */
 @container header (max-width: 1000px) {
   header {
-    grid-template-columns: minmax(0, 1fr) 15rem auto;
+    grid-template-columns: minmax(0, 1fr) 240px auto;
   }
 
   .actions .btn-label {

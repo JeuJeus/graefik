@@ -272,6 +272,18 @@ test("with a long status the header is still one row on a tablet, its search rea
   expect(await linesOf(page.locator("#status strong")), "lines of the red part").toBe(1);
 });
 
+test("a larger font size in the browser leaves the status its room beside the search", async ({ page }) => {
+  await page.setViewportSize({ width: 744, height: 800 });
+  await openLoaded(page);
+  const { width } = await boxOf(page.locator("#status"));
+
+  await page.locator("html").evaluate((root) => {
+    root.style.setProperty("font-size", "24px");
+  });
+
+  expect((await boxOf(page.locator("#status"))).width).toBeCloseTo(width, 0);
+});
+
 test("with a long status the header is still three rows (the zones) when narrower than a tablet", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 800 });
 
