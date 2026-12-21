@@ -219,9 +219,11 @@
 
   <section id="start" class="wrap" aria-labelledby="start-title">
     <h2 id="start-title">Quick start</h2>
-    <p>Run it next to Traefik, in the same Docker network, with Traefik's API
-      enabled. Graefik reaches the API over that network, so its port stays
-      unpublished.</p>
+    <p>Run it next to Traefik, in Docker or in Kubernetes, with Traefik's API
+      enabled. Graefik reaches the API over the internal network (the Docker
+      network, or a cluster Service), so that port stays unpublished; neither
+      needs the Docker socket or the Kubernetes API.</p>
+    <h3>Docker</h3>
     <pre class="code" tabindex="0"><code><span class="k">services</span>:
   <span class="k">graefik</span>:
     <span class="k">image</span>: <span class="s">ghcr.io/jeujeus/graefik:latest</span>
@@ -234,7 +236,17 @@
     <span class="k">cap_drop</span>: [ <span class="s">ALL</span> ]
     <span class="k">security_opt</span>:
       - <span class="s">no-new-privileges:true</span></code></pre>
-    <p>Then open <code>http://127.0.0.1:9000/</code>. No Traefik at hand? Clone the
+    <p>Then open <code>http://127.0.0.1:9000/</code>.</p>
+    <h3>Kubernetes</h3>
+    <p>Plain manifests (no Helm) in <code>deploy/kubernetes/</code> run it as
+      non-root with a read-only root filesystem, no capabilities, no service
+      account token and resource limits. Its Service is ClusterIP only, and a
+      NetworkPolicy lets it out to Traefik's API and DNS only. Reach it with
+      <code>kubectl port-forward</code>:</p>
+    <pre class="code" tabindex="0"><code>kubectl apply -f deploy/kubernetes/graefik.yaml
+kubectl --namespace graefik port-forward svc/graefik 9000:9000</code></pre>
+    <p>Then open <code>http://localhost:9000/</code>. The README lists what differs
+      between the two. No Traefik at hand? Clone the
       repository and run <code>make demo</code>: it starts a Traefik with example
       routes and Graefik against it.</p>
     <p>Chromium-based browsers can install Graefik as an app with its own window

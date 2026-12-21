@@ -475,7 +475,11 @@ named Traefik Middleware. graefik draws entrypoint, listener, route and
 service in a chain and traces through both routers. A CRD route of the same
 host wins on priority (the rule's length, 30 in the test, against the route's 24 and the
 listener's 9 as Traefik reported them), so provider precedence never decides between a Gateway route
-and a top-level router. graefik deployed in the cluster is not covered yet.
+and a top-level router. graefik itself is covered as deployed (`deploy/kubernetes/`):
+the test builds the image from the working tree, loads it into the cluster
+and applies the shipped manifest with that image; it checks the graph through
+`kubectl port-forward`, the pod's `securityContext` and token, the ClusterIP
+Service and the NetworkPolicy's ports.
 kind's kubelet does not start on Docker's zfs storage driver: the cAdvisor it
 uses cannot size the zfs dataset under the node's `/var` (fixed in cAdvisor
 v0.60.6, so in Kubernetes v1.38). On such a host the package's `TestMain`
@@ -496,6 +500,23 @@ the pure keys, tabs and theme sit next to them. `dist/` mirrors these
 folders.
 A pane imports only `model/`, never another pane, and `model/` knows no pane;
 ESLint enforces it, so `shell/` is the only code that crosses panes.
+
+## Deployment
+
+Graefik runs next to Traefik, in Docker or in Kubernetes; the image and the
+binary are the same. Both read only Traefik's API (`GRAEFIK_TRAEFIK_API_URL`)
+and need neither the Docker socket nor the Kubernetes API.
+
+| | Docker (Compose example in the README) | Kubernetes (`deploy/kubernetes/graefik.yaml`) |
+|---|---|---|
+| Reaching Traefik's API | the Docker network, `http://traefik:8080`; the port is not published | a cluster Service, `http://traefik.edge.svc:8080`; the NetworkPolicy allows egress to Traefik's pods on 8080 and to the cluster DNS (to resolve the Service name) only |
+| Reaching Graefik | port published on `127.0.0.1` | ClusterIP Service only; `kubectl port-forward`. The image's host allowlist (`localhost`, loopback IPs) fits the forwarded address |
+| Hardening | `user: 65532`, `read_only`, `cap_drop: [ALL]`, `no-new-privileges` | the same as `securityContext` (`runAsNonRoot`, `readOnlyRootFilesystem`, no privilege escalation, `drop: [ALL]`, `RuntimeDefault` seccomp), resource limits, `automountServiceAccountToken: false` on the pod, namespace label `pod-security.kubernetes.io/enforce: restricted` |
+| Probes | none | `/api/version` for readiness and liveness (it needs no Traefik), with a `Host: localhost` header: the kubelet would send the pod IP, which the host allowlist answers with 421 |
+
+The manifests are plain YAML (no Helm, Kustomize or Ingress for Graefik
+itself). The image reference is `latest` in the file and a pinned tag is the
+operator's job; the e2e replaces it with the image it built.
 
 ## Delivery slices (each test-first)
 
