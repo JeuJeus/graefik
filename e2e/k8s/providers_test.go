@@ -18,6 +18,6 @@ func TestProviders(t *testing.T) {
 	routingGraph := graph(t, appURL)
 
 	t.Run("Ingress provider", func(t *testing.T) { testIngressProvider(t, traefikURL, appURL, routingGraph) })
-	t.Run("Gateway provider", func(t *testing.T) { testGatewayProvider(t, traefikURL, routingGraph) })
+	t.Run("Gateway provider", func(t *testing.T) { testGatewayProvider(t, traefikURL, appURL, routingGraph) })
 	t.Run("CRD provider", func(t *testing.T) { testCRDProvider(t, traefikURL, appURL, routingGraph) })
 }

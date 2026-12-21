@@ -19,11 +19,13 @@ var (
 // listener-<listener>-http-<hash>@kubernetesgateway, that holds the entrypoint
 // and is the parent of a router per route rule,
 // httproute-<namespace>-<route>-gw-<namespace>-<gateway>-ep-<entrypoint>-<rule>-<hash>@kubernetesgateway.
-func testGatewayProvider(t *testing.T, traefikURL string, routingGraph graphJSON) {
+func testGatewayProvider(t *testing.T, traefikURL, appURL string, routingGraph graphJSON) {
 	t.Run("a Gateway listener becomes a router on the entrypoint of its port", checkListenerEntryPoint(traefikURL))
 	t.Run("an HTTPRoute becomes a child router of the listener", checkHTTPRouteParent(traefikURL))
 	t.Run("a filter and an ExtensionRef become middlewares of the route", checkHTTPRouteFilters(traefikURL))
 	t.Run("graefik draws the HTTPRoute below its listener, between the entrypoint and its service", checkGatewayEdges(routingGraph))
+	t.Run("graefik gives the ExtensionRef Middleware its role on the route", checkGatewayMiddlewareRole(routingGraph))
+	t.Run("a trace goes through the listener to the HTTPRoute", checkGatewayTrace(appURL))
 }
 
 func checkListenerEntryPoint(traefikURL string) func(*testing.T) {
@@ -79,6 +81,35 @@ func checkGatewayEdges(routingGraph graphJSON) func(*testing.T) {
 			if !hasEdge(routingGraph, edge[0], edge[1]) {
 				t.Errorf("no edge from %s to %s", edge[0], edge[1])
 			}
+		}
+	}
+}
+
+func checkGatewayMiddlewareRole(routingGraph graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		const adminOnly = "gw-admin-only@kubernetescrd"
+
+		route := nodeWithPrefix(t, routingGraph, "router:httproute-gw-filtered-")
+
+		if !slices.Contains(route.Middlewares, adminOnly) {
+			t.Errorf("middlewares of %s = %v, want %s among them", route.ID, route.Middlewares, adminOnly)
+		}
+		if i := slices.IndexFunc(routingGraph.Middlewares, func(m middlewareJSON) bool { return m.Name == adminOnly }); i < 0 || routingGraph.Middlewares[i].Role != "allow" {
+			t.Errorf("role of %s is not allow; middlewares = %+v", adminOnly, routingGraph.Middlewares)
+		}
+	}
+}
+
+func checkGatewayTrace(appURL string) func(*testing.T) {
+	return func(t *testing.T) {
+		traced := trace(t, appURL, "web", "http://gateway.example.test/")
+
+		if len(traced.Hops) != 1 || traced.Hops[0].Outcome != "routed" {
+			t.Fatalf("hops = %+v, want one that is routed", traced.Hops)
+		}
+		routers := traced.Hops[0].Routers
+		if len(routers) != 2 || !strings.Contains(routers[0].Router, "listener-web-http-") || !strings.Contains(routers[1].Router, "httproute-gw-web-") {
+			t.Errorf("routers = %+v, want the listener router, then the HTTPRoute", routers)
 		}
 	}
 }
