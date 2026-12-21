@@ -27,3 +27,5 @@ export const linesOf = (element: Locator): Promise<number> =>
     range.selectNodeContents(node);
     return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
   });
+
+export const opacityOf = (element: Locator): Promise<number> => element.evaluate((node) => Number(getComputedStyle(node).opacity));

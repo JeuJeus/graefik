@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
-import { drawing, expectNothingSelected, expectSelected, hostCard, nodesOf, openWith, openWithAppSelected, row } from "./app.ts";
+import { drawing, expectNothingSelected, expectSelected, hostCard, hostName, nodesOf, openWith, openWithAppSelected, row } from "./app.ts";
 import { chain, twoHosts } from "./graphs.ts";
 import { type Box, boxOf } from "./measure.ts";
 
@@ -95,7 +95,7 @@ test("clicking the background clears the selection", async ({ page }) => {
 test("a host card's name selects its ways in the graph", async ({ page }) => {
   await openWith(page, twoHosts);
 
-  await hostCard(page, "app.example").getByRole("button", { name: "app.example", exact: true }).click();
+  await hostName(page, "app.example").click();
 
   await expectSelected(page, "app", "other");
   await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
@@ -119,7 +119,7 @@ test("selecting in the panel brings the lit boxes into view", async ({ page }) =
   await zoomAndDragOff(page, area);
   expect(isInside(await boxOf(row(page, "other")), area), "dragged off").toBe(false);
 
-  await hostCard(page, "other.example").getByRole("button", { name: "other.example", exact: true }).click();
+  await hostName(page, "other.example").click();
 
   expect(isInside(await boxOf(row(page, "other")), area), "row inside the drawing").toBe(true);
 });

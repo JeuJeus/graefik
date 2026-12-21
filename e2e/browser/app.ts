@@ -4,7 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { GraphJSON } from "../../internal/web/ui/src/model/graph.ts";
 import { expect } from "./coverage.ts";
 import { twoHosts } from "./graphs.ts";
-import { paletteColourOf } from "./measure.ts";
+import { opacityOf, paletteColourOf } from "./measure.ts";
 import { openApp } from "./open.ts";
 
 // A load has finished well: Reload is back and the status is neither empty,
@@ -41,7 +41,7 @@ export const expectSelected = async (page: Page, name: string, other: string): P
   await expect(row(page, name)).toHaveClass(/\blit\b/);
   await expect(nodesOf(page, "entrypoint")).toHaveClass(/\blit\b/);
   await expect(row(page, other)).not.toHaveClass(/\blit\b/);
-  expect(Number(await row(page, other).evaluate((node) => getComputedStyle(node).opacity)), "the rest dimmed").toBeLessThan(1);
+  expect(await opacityOf(row(page, other)), "the rest dimmed").toBeLessThan(1);
 };
 
 // Selected for good, ready for a test of what clears it.

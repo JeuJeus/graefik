@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { chipMeanings, drawing, hostName, isDark, nodesOf, openWith, row, search, themeButton, traceOn } from "./app.ts";
 import { chain, publicWithoutLogin, traced, withWarning } from "./graphs.ts";
+import { opacityOf } from "./measure.ts";
 
 const routeTrace = async (page: Page): Promise<void> => {
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
@@ -249,7 +250,6 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
 test("what a selection or the filter fades stays at least 45% opaque", async ({ page }) => {
   await openWith(page, withWarning);
   await row(page, "app").click();
-  const opacityOf = (node: Locator): Promise<number> => node.evaluate((element) => Number(getComputedStyle(element).opacity));
 
   expect(await opacityOf(row(page, "other"))).toBeGreaterThanOrEqual(0.45);
 

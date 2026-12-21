@@ -1,9 +1,7 @@
-import type { Locator } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { hostCard, nodesOf, openWith, refreshGraph, row, search } from "./app.ts";
 import { manyHosts, twoHosts, withWarning } from "./graphs.ts";
-
-const opacityOf = (element: Locator): Promise<number> => element.evaluate((node) => Number(getComputedStyle(node).opacity));
+import { opacityOf } from "./measure.ts";
 
 test("the search hides the cards of the hosts it doesn't match and fades their rows", async ({ page }) => {
   await openWith(page, twoHosts);
