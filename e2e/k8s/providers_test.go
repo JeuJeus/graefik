@@ -13,7 +13,7 @@ func TestProviders(t *testing.T) {
 	cluster.apply(t, "testdata/shop.yaml")
 	cluster.apply(t, "testdata/legacy.yaml")
 	cluster.apply(t, "testdata/gateway.yaml")
-	waitForRouters(t, traefikURL, shopRouter, brokenRouter, legacyRouter, secureRouter, webListener, webRoute)
+	waitForRouters(t, traefikURL, shopRouter, brokenRouter, legacyRouter, secureRouter, webListener, webRoute, filteredRoute)
 	appURL := startGraefik(t, traefikURL)
 	routingGraph := graph(t, appURL)
 
