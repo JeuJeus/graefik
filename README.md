@@ -135,7 +135,7 @@ link-local ranges and takes the client address from the connection (not from
 
 `ghcr.io/jeujeus/graefik` has the tags `latest`, `X.Y` and `X.Y.Z`
 ([all versions](https://github.com/JeuJeus/graefik/pkgs/container/graefik)),
-for amd64 and arm64. Chromium-based browsers can install Graefik as a PWA
+for amd64 and arm64. Browsers supporting this feature can install Graefik as a PWA
 with its own window and icon.
 
 ## Export a snapshot
