@@ -54,10 +54,14 @@ test("the Trace tab shows the verdict and the path taken, Traefik's names as tex
   await expect(hop.locator("b, i")).toHaveCount(0);
 });
 
-test("an entrypoint's middleware carries its ep badge inside a chip of one line", async ({ page }) => {
+const openTraced = async (page: Page): Promise<void> => {
   await openWith(page, chain);
   await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
   await traceOn(page, "web · Unknown reach", "http://app.example/");
+};
+
+test("an entrypoint's middleware carries its ep badge inside a chip of one line", async ({ page }) => {
+  await openTraced(page);
 
   const result = page.locator("#trace-result");
   const [marked, plain] = [await boxOf(result.locator(".chip.ep")), await boxOf(result.locator(".chip:not(.ep)").first())];
@@ -67,9 +71,7 @@ test("an entrypoint's middleware carries its ep badge inside a chip of one line"
 });
 
 test("a trace step's notes stay on their own line", async ({ page }) => {
-  await openWith(page, chain);
-  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
-  await traceOn(page, "web · Unknown reach", "http://app.example/");
+  await openTraced(page);
 
   const step = page.locator("#trace-result .step").last();
   const [name, note] = [await boxOf(step.locator(":scope > span").first()), await boxOf(step.locator(":scope > small"))];

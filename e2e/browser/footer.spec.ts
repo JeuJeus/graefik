@@ -66,8 +66,9 @@ test("a release version links to its release notes", async ({ page }) => {
 const gapBeforeCommaOf = (line: Locator): Promise<number> =>
   line.locator(".product").evaluate((product) => {
     const comma = document.createRange();
-    comma.setStart(product.nextSibling ?? product, 0);
-    comma.setEnd(product.nextSibling ?? product, 1);
+    const after = product.nextSibling ?? product;
+    comma.setStart(after, 0);
+    comma.setEnd(after, 1);
     return comma.getBoundingClientRect().left - product.getBoundingClientRect().right;
   });
 

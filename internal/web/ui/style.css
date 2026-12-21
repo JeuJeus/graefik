@@ -728,7 +728,7 @@ header button[hidden] {
   overflow-wrap: anywhere;
 }
 
-.route small {
+.route > small {
   color: var(--muted);
 }
 
