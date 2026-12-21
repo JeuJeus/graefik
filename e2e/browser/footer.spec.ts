@@ -62,6 +62,24 @@ test("a release version links to its release notes", async ({ page }) => {
   await expectOpensInNewTab(footer.getByRole("link", { name: "v1.2.3" }), "https://github.com/JeuJeus/graefik/releases/tag/v1.2.3");
 });
 
+// How far the text after the product's name starts from the name's end.
+const gapBeforeCommaOf = (line: Locator): Promise<number> =>
+  line.locator(".product").evaluate((product) => {
+    const comma = document.createRange();
+    comma.setStart(product.nextSibling ?? product, 0);
+    comma.setEnd(product.nextSibling ?? product, 1);
+    return comma.getBoundingClientRect().left - product.getBoundingClientRect().right;
+  });
+
+([["footer", "footer", 1000], ["phone's sheet", "#panel", 400]] as const).forEach(([place, within, width]) => {
+  test(`in the ${place} the comma follows the version directly`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openWith(page, chain);
+
+    expect(await gapBeforeCommaOf(page.locator(`${within} .identity`))).toBeCloseTo(0, 0);
+  });
+});
+
 // On a phone a footer would take the graph's room: the same lines close the sheet instead, scrolling with it.
 (["Exposure", "Lanes", "Trace"] as const).forEach((tab) => {
   test(`on a phone the footer's lines end the sheet's ${tab} content, and no footer sits below the page`, async ({ page }) => {

@@ -23,7 +23,7 @@ header {
   background: var(--paper);
 }
 
-.identity {
+header .identity {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -801,7 +801,7 @@ header button[hidden] {
   margin-right: 6px;
 }
 
-.step small,
+.step > small,
 .hop > small {
   display: block;
   color: var(--muted);

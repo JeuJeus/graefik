@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { expectSelected, nodesOf, openLoaded, openWith, refreshGraph, row, traceOn } from "./app.ts";
+import { boxOf } from "./measure.ts";
 import { chain, publicWithoutLogin, traced, twoHosts } from "./graphs.ts";
 
 // lan has no routers, so the graph draws it below web, though it comes first by name.
@@ -51,6 +52,28 @@ test("the Trace tab shows the verdict and the path taken, Traefik's names as tex
   await expect(hop.locator(".chip.ep")).toContainText("<i>headers</i>");
   await expect(hop).toContainText("by-header@file is tried first");
   await expect(hop.locator("b, i")).toHaveCount(0);
+});
+
+test("an entrypoint's middleware carries its ep badge inside a chip of one line", async ({ page }) => {
+  await openWith(page, chain);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
+
+  const result = page.locator("#trace-result");
+  const [marked, plain] = [await boxOf(result.locator(".chip.ep")), await boxOf(result.locator(".chip:not(.ep)").first())];
+  expect(marked.height, "as high as a chip without a badge").toBeCloseTo(plain.height, 0);
+  const badge = await boxOf(result.locator(".chip.ep small"));
+  expect(Math.abs(badge.y + badge.height / 2 - (marked.y + marked.height / 2)), "badge beside the name").toBeLessThan(2);
+});
+
+test("a trace step's notes stay on their own line", async ({ page }) => {
+  await openWith(page, chain);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+  await traceOn(page, "web · Unknown reach", "http://app.example/");
+
+  const step = page.locator("#trace-result .step").last();
+  const [name, note] = [await boxOf(step.locator(":scope > span").first()), await boxOf(step.locator(":scope > small"))];
+  expect(note.y).toBeGreaterThanOrEqual(name.y + name.height);
 });
 
 test("a URL Go rejects shows why, not the trace of before", async ({ page }) => {
