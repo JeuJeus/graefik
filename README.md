@@ -180,14 +180,13 @@ Design and risks: [architecture](docs/architecture.md), [threat model](docs/thre
 
 ## Development
 
-Contributions are welcome. You need Go, Node (see `.nvmrc`), golangci-lint
-and, for the demo, Docker.
+Contributions are welcome. You need Go, Node (see `.nvmrc`) and, for the demo,
+Docker.
 
 ```sh
 make ui                     # after cloning and after UI changes: the browser files Go embeds
 make demo                   # UI against a real Traefik: http://127.0.0.1:9000
 go test -race ./...         # Go tests
-golangci-lint run           # Go lint incl. gosec
 npm test && npm run lint    # UI type check, tests, lint
 ```
 
