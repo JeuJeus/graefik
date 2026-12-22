@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
 import { scene, type SceneNode } from "./scene.ts";
-import type { Part, SceneEdge } from "./scene-types.ts";
+import type { SceneEdge } from "./scene-types.ts";
 
 export const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };
 export const app: NodeJSON = {
@@ -33,14 +33,14 @@ export const nodeOf = (graph: GraphJSON, id: string): SceneNode => {
   return found;
 };
 
-export const texts = (node: SceneNode): readonly string[] => node.parts.flatMap((part: Part) => part.text ?? []);
+export const texts = (node: SceneNode): readonly string[] => node.parts.flatMap((part) => part.text ?? []);
 
-export type Sides = { readonly left: number; readonly right: number; readonly middle: number };
+type Sides = { readonly left: number; readonly right: number; readonly middle: number };
 
 export const sidesOf = ({ box }: SceneNode): Sides => ({ left: box.x, right: box.x + box.width, middle: box.y + box.height / 2 });
 
 // Entrypoints a, b, c each with a row of their own, so b sits between a and c.
-export const entryPointWithRow = (name: string, redirectTo?: string): readonly [NodeJSON, NodeJSON] => [
+const entryPointWithRow = (name: string, redirectTo?: string): readonly [NodeJSON, NodeJSON] => [
   { ...web, id: `entrypoint:${name}`, name, ...(redirectTo === undefined ? {} : { redirectTo }) },
   { ...app, id: `router:${name}`, name },
 ];

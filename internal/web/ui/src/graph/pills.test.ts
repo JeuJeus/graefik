@@ -5,13 +5,13 @@ import type { GraphJSON } from "../model/graph.ts";
 import type { SceneNode } from "./scene.ts";
 import { app, appService, guarded, nodeOf, texts, web } from "./scene.test-helper.ts";
 
-const pillsOf = (node: SceneNode): readonly string[] =>
+const pillClassesOf = (node: SceneNode): readonly string[] =>
   node.parts.filter((part) => (part.attributes.class ?? "").startsWith("pill ")).map((part) => part.attributes.class ?? "");
 
 test("a row draws its gates as pills at its right end, each with its text", () => {
   const row = nodeOf(guarded, app.id);
 
-  assert.deepEqual(pillsOf(row), ["pill role-other", "pill gap gap-danger"]);
+  assert.deepEqual(pillClassesOf(row), ["pill role-other", "pill gap gap-danger"]);
   assert.deepEqual(texts(row).slice(1), ["auth", "no login"]);
   const lastPill = row.parts.filter((part) => part.tag === "rect").at(-1)?.attributes ?? {};
   assert.ok(Number(lastPill.x) + Number(lastPill.width) <= Number(row.parts[0]?.attributes.width), "inside the row");
