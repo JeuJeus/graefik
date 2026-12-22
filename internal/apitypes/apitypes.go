@@ -7,21 +7,64 @@ import (
 	"fmt"
 	"go/types"
 	"reflect"
+	"slices"
 	"strings"
+
+	"github.com/samber/lo"
 )
 
 // TypeScript is the TypeScript form of the JSON the named root types of pkg
 // encode to, with every type they reach.
 func TypeScript(pkg *types.Package, roots []string) (string, error) {
-	declarations := make([]string, 0, len(roots))
-	for _, root := range roots {
-		declaration, err := structDeclaration(pkg.Scope().Lookup(root).Type().(*types.Named))
+	rootTypes := lo.Map(roots, func(root string, _ int) *types.Named { return pkg.Scope().Lookup(root).Type().(*types.Named) })
+	reached := reachable(rootTypes)
+	declarations := make([]string, 0, len(reached))
+	for _, named := range reached {
+		declaration, err := structDeclaration(named)
 		if err != nil {
 			return "", err
 		}
 		declarations = append(declarations, declaration)
 	}
 	return strings.Join(declarations, "\n"), nil
+}
+
+// reachable are roots and the named types their fields reach, each once, in
+// the order they are first reached.
+func reachable(roots []*types.Named) []*types.Named {
+	var reached []*types.Named
+	for queue := roots; len(queue) > 0; queue = queue[1:] {
+		if slices.Contains(reached, queue[0]) {
+			continue
+		}
+		reached = append(reached, queue[0])
+		queue = append(queue, referenced(queue[0])...)
+	}
+	return reached
+}
+
+// referenced are the named types the fields of named, a struct, refer to.
+func referenced(named *types.Named) []*types.Named {
+	structType, isStruct := named.Underlying().(*types.Struct)
+	if !isStruct {
+		return nil
+	}
+	return lo.FlatMap(fieldsOf(structType), func(field *types.Var, _ int) []*types.Named { return namedIn(field.Type()) })
+}
+
+func namedIn(goType types.Type) []*types.Named {
+	switch goType := goType.(type) {
+	case *types.Named:
+		return []*types.Named{goType}
+	case *types.Slice:
+		return namedIn(goType.Elem())
+	default:
+		return nil
+	}
+}
+
+func fieldsOf(structType *types.Struct) []*types.Var {
+	return slices.Collect(structType.Fields())
 }
 
 func structDeclaration(named *types.Named) (string, error) {
@@ -54,17 +97,33 @@ func optionalMark(options string) string {
 }
 
 func typeScriptType(goType types.Type) (string, error) {
-	basic, _ := goType.(*types.Basic)
-	switch basic.Kind() {
-	case types.String:
-		return "string", nil
-	case types.Bool:
-		return "boolean", nil
+	switch goType := goType.(type) {
+	case *types.Named:
+		return typeName(goType), nil
+	case *types.Slice:
+		element, err := typeScriptType(goType.Elem())
+		return "readonly " + element + "[]", err
+	case *types.Basic:
+		return basicType(goType), nil
 	default:
-		return "number", nil
+		return "", nil
 	}
 }
 
+func basicType(basic *types.Basic) string {
+	switch basic.Kind() {
+	case types.String:
+		return "string"
+	case types.Bool:
+		return "boolean"
+	default:
+		return "number"
+	}
+}
+
+// typeName is the TypeScript name of named: a response type's name without
+// its Response suffix, capitalized, with JSON appended.
 func typeName(named *types.Named) string {
-	return named.Obj().Name() + "JSON"
+	base := strings.TrimSuffix(named.Obj().Name(), "Response")
+	return strings.ToUpper(base[:1]) + base[1:] + "JSON"
 }

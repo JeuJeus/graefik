@@ -56,3 +56,19 @@ func TestTypeScript_AnOmitemptyFieldIsOptional(t *testing.T) {
 
 	assertContains(t, typeScript, "  readonly tls?: boolean;\n")
 }
+
+func TestTypeScript_ASliceIsAReadonlyArray(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tServers []string `json:\"servers\"`\n}", "Trace")
+
+	assertContains(t, typeScript, "  readonly servers: readonly string[];\n")
+}
+
+func TestTypeScript_AStructReachedFromARootGetsItsOwnTypeOnce(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tHops []hopResponse `json:\"hops\"`\n\tLast hopResponse `json:\"last\"`\n}\n"+
+		"type hopResponse struct {\n\tOutcome string `json:\"outcome\"`\n}", "Trace")
+
+	assertContains(t, typeScript, "  readonly hops: readonly HopJSON[];\n  readonly last: HopJSON;\n")
+	if count := strings.Count(typeScript, "export type HopJSON = {\n  readonly outcome: string;\n};\n"); count != 1 {
+		t.Errorf("HopJSON declared %d times, want once, in\n%s", count, typeScript)
+	}
+}
