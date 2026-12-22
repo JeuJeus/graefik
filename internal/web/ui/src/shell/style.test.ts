@@ -74,7 +74,7 @@ const families = [
 
 // Equal to a step by chance, so written as numbers.
 const equalByChance = new Set([
-  ".node text { font: 12px var(--mono) }", // scene.ts fits the graph's text by its size
+  ".node text { font: 12px var(--mono) }", // graph/shapes.ts fits the graph's text by its size
   ".node.entrypoint text { font: 650 12.5px system-ui, sans-serif }", // as .node text
   ".sheet-handle::before { border-radius: 2px }", // half its height
   ".swatch.service { border-radius: 6px }", // a service box's rounder corners, at a swatch's size
