@@ -221,14 +221,30 @@ func fieldLine(field jsonField) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, isPointer := field.Type().(*types.Pointer); isPointer && !isOptional {
-		return "", errors.New("a pointer without omitempty")
+	if err := omitemptyFits(field); err != nil {
+		return "", err
 	}
 	fieldType, err := typeScriptType(field.Type())
 	if err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("  readonly %s%s: %s;\n", name, lo.Ternary(isOptional, "?", ""), fieldType), nil
+}
+
+// omitemptyFits refuses a pointer without omitempty, null when nil, and
+// omitempty on a struct, which encoding/json always writes.
+func omitemptyFits(field jsonField) error {
+	_, isPointer := field.Type().(*types.Pointer)
+	_, isStruct := field.Type().Underlying().(*types.Struct)
+	hasOmitempty := strings.HasSuffix(field.tag.Get("json"), ",omitempty")
+	switch {
+	case isPointer && !hasOmitempty:
+		return errors.New("a pointer without omitempty")
+	case isStruct && hasOmitempty:
+		return errors.New("omitempty on a struct, which encoding/json always writes")
+	default:
+		return nil
+	}
 }
 
 // jsonName is the name field has in JSON and whether omitempty may leave it

@@ -200,3 +200,9 @@ func TestTypeScript_RefusesATypeThatMarshalsItself(t *testing.T) {
 		})
 	}
 }
+
+// encoding/json never leaves a struct value out, so optional would be wrong.
+func TestTypeScript_RefusesOmitemptyOnAStructValue(t *testing.T) {
+	assertRefused(t, "type Trace struct {\n\tHosts hostsResponse `json:\"hosts,omitempty\"`\n}\ntype hostsResponse struct{}",
+		"Trace.Hosts: omitempty on a struct, which encoding/json always writes")
+}
