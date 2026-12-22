@@ -63,7 +63,7 @@ func handlerRouters(routers []Router) []Router {
 // handlers: disabled routers are left out, child routers go into their
 // parent's handler instead.
 func isInEntryPointHandler(r Router) bool {
-	return r.Status != StatusDisabled && len(r.Parents) == 0
+	return !IsLeftOutAsRoot(r.Status) && len(r.Parents) == 0
 }
 
 // entryPointCopies is r once per entrypoint, each on just that entrypoint.
@@ -110,7 +110,7 @@ func childOrders(routers []Router) []ChildOrder {
 // parentCopies is child r once per parent, each with just that parent; none
 // if Traefik leaves r out of its parents' muxers.
 func parentCopies(r Router, _ int) []Router {
-	if r.Status != StatusEnabled {
+	if IsLeftOutAsChild(r.Status) {
 		return nil
 	}
 	return lo.Map(r.Parents, func(parent string, _ int) Router {
