@@ -1,6 +1,6 @@
 // Pure: the bands behind the router rows that say which zone each run of rows
 // belongs to, now that the order of the entrypoints no longer keeps zones together.
-import type { GraphJSON } from "../model/graph.ts";
+import type { GraphJSON, ZoneJSON } from "../model/graph.ts";
 import type { PlacedRow } from "./columns.ts";
 import type { Part } from "./scene.ts";
 import type { Box } from "./viewport.ts";
@@ -17,7 +17,7 @@ const labelPadding = 8;
 // The first row's line arrives below this baseline, so nothing crosses the label.
 const labelBaseline = 10;
 // Short, so the margin they need stays small; the entrypoint's own box says "Unknown reach".
-const zoneLabels: Readonly<Record<string, string>> = { public: "Internet", lan: "LAN", unknown: "Unknown" };
+const zoneLabels: Readonly<Record<string, string>> = { public: "Internet", lan: "LAN", unknown: "Unknown" } satisfies Record<ZoneJSON, string>;
 // The same room on the left for every zone's label, sized for the longest, so the bands look alike.
 const leftMargin = Math.max(...Object.values(zoneLabels).map((label) => label.length)) * labelCharacterWidth + 2 * labelPadding;
 

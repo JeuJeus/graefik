@@ -30,17 +30,13 @@ export const nameOfNode = (graph: GraphJSON, id: string): string => nodeById(gra
 
 export const nodeById = (graph: GraphJSON, id: string): NodeJSON | undefined => graph.nodes.find((node) => node.id === id);
 
+// Derived from the generated values, so a new one needs its style (style.test.ts).
+// An enabled router has the plain look: no class.
 export const knownClasses: ReadonlySet<string> = new Set([
-  "entrypoint",
-  "router",
-  "service",
+  ...kindValues,
   "placeholder",
-  "warning",
-  "disabled",
-  "unknown",
-  "zone-public",
-  "zone-lan",
-  "zone-unknown",
+  ...statusValues.filter((status) => status !== "enabled"),
+  ...zoneValues.map((zone) => `zone-${zone}`),
 ]);
 
 /** The classes that style a node: its kind, a placeholder, a router's status other than enabled, an entrypoint's zone — known values only. */
