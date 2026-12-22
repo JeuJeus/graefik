@@ -71,7 +71,8 @@ const leadsTo = (model: Model, from: string, to: string): boolean =>
 type Path = { readonly chain: readonly string[]; readonly services: readonly string[] };
 
 const litPaths = (model: Model, wanted: readonly Row[]): Lit => {
-  const paths = wanted.map((row) => pathOf(model, row));
+  const depths = model.rows.map((row) => row.depth);
+  const paths = wanted.map((row) => pathOf(model, depths, row));
   return { ...litOf(paths), edges: new Set(paths.flatMap(pathEdges)) };
 };
 
@@ -90,8 +91,8 @@ const pairs = (keys: readonly string[]): readonly string[] =>
   });
 
 // Entrypoint, parents outermost first, the row; then the services it sends to.
-const pathOf = ({ rows, servicesOf }: Model, row: Row): Path => {
-  const parents = parentsOf(rows.map((each) => each.depth), rows.findIndex((candidate) => rowKey(candidate) === rowKey(row)));
+const pathOf = ({ rows, servicesOf }: Model, depths: readonly number[], row: Row): Path => {
+  const parents = parentsOf(depths, rows.findIndex((candidate) => rowKey(candidate) === rowKey(row)));
   return {
     chain: [...(row.entryPoint === undefined ? [] : [row.entryPoint]), ...parents.flatMap((at) => rows[at] ?? []).map(rowKey), rowKey(row)],
     services: servicesOf.get(row.router) ?? [],
@@ -99,10 +100,11 @@ const pathOf = ({ rows, servicesOf }: Model, row: Row): Path => {
 };
 
 // The indexes of a row's parents, outermost first.
-const parentsOf = (depths: readonly number[], index: number): readonly number[] => {
-  const parent = parentIndex(depths, index);
-  return parent === undefined ? [] : [...parentsOf(depths, parent), parent];
-};
+const parentsOf = (depths: readonly number[], index: number): readonly number[] =>
+  Array.from({ length: depths[index] ?? 0 }).reduce<readonly number[]>((above) => {
+    const parent = parentIndex(depths, above[0] ?? index);
+    return parent === undefined ? above : [parent, ...above];
+  }, []);
 
 /** For j and k: the host shown a step from the first selected one, stopping at the ends; the first shown when none is. */
 export const hostAfter = (shown: readonly string[], selected: readonly string[], step: number): string | undefined => {
