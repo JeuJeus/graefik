@@ -1,3 +1,4 @@
+import type { GraphJSON, NodeJSON } from "../../internal/web/ui/src/model/graph.ts";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { chooseTheme, dangerOf, openLoaded, openWith, themeButton } from "./app.ts";
@@ -245,7 +246,7 @@ const hasNothingRunningOff = (element: Locator): Promise<boolean> =>
 const manyPublicHosts = {
   nodes: [
     { id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" },
-    ...Array.from({ length: 480 }, (_, i) => ({
+    ...Array.from({ length: 480 }, (_, i): NodeJSON => ({
       id: `router:p${String(i)}`,
       kind: "router",
       name: `p${String(i)}`,
@@ -255,7 +256,7 @@ const manyPublicHosts = {
     })),
   ],
   edges: Array.from({ length: 480 }, (_, i) => ({ from: "entrypoint:web", to: `router:p${String(i)}` })),
-};
+} satisfies GraphJSON;
 
 const expectHeaderRows = async (page: Page, rows: number): Promise<void> => {
   await openWith(page, manyPublicHosts);

@@ -79,6 +79,7 @@ const invalidGraphs = [
   ["an empty object", {}],
   ["null", null],
   ["nodes that are not a list", { nodes: null, edges: [] }],
+  ["a node of a kind the server never sends", { nodes: [{ id: "middleware:a", kind: "middleware", name: "a" }], edges: [] }],
   ["a node without a name", { nodes: [{ id: "router:a", kind: "router" }], edges: [] }],
   ["a non-string status", { nodes: [{ id: "router:a", kind: "router", name: "a", status: 1 }], edges: [] }],
   ["errors that are not strings", { nodes: [{ id: "router:a", kind: "router", name: "a", errors: [1] }], edges: [] }],

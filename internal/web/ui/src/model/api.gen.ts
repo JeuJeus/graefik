@@ -15,7 +15,7 @@ export type TraceJSON = {
 
 export type NodeJSON = {
   readonly id: string;
-  readonly kind: string;
+  readonly kind: KindJSON;
   readonly name: string;
   readonly middlewares?: readonly string[];
   readonly entryPointMiddlewares?: number;
@@ -98,6 +98,9 @@ export type HopJSON = {
   readonly service?: string;
   readonly servers?: readonly string[];
 };
+
+export const kindValues = ["entrypoint", "router", "service"] as const;
+export type KindJSON = (typeof kindValues)[number];
 
 export type HostsJSON = {
   readonly hosts?: readonly string[];

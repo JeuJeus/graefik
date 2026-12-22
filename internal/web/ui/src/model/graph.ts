@@ -1,6 +1,18 @@
 // Pure: the /api/graph JSON, validated at the boundary, and what follows from it.
-import type { ChildOrderJSON, EdgeJSON, FindingJSON, GraphJSON, HostsJSON, MiddlewareJSON, NodeJSON, RouterOrderJSON, TieJSON, WayJSON } from "./api.gen.ts";
-import { type Check, isBoolean, isNumber, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
+import {
+  type ChildOrderJSON,
+  type EdgeJSON,
+  type FindingJSON,
+  type GraphJSON,
+  type HostsJSON,
+  kindValues,
+  type MiddlewareJSON,
+  type NodeJSON,
+  type RouterOrderJSON,
+  type TieJSON,
+  type WayJSON,
+} from "./api.gen.ts";
+import { type Check, isBoolean, isNumber, isString, listOf, oneOf, optional, optionalStrings, shaped } from "./checks.ts";
 
 // The JSON of GET /api/graph; its types are generated from the Go types (internal/response).
 export type { ChildOrderJSON, EdgeJSON, FindingJSON, GraphJSON, HostsJSON, MiddlewareJSON, NodeJSON, RouterOrderJSON, TieJSON, WayJSON } from "./api.gen.ts";
@@ -51,7 +63,7 @@ const isWayJSON = shaped<WayJSON>({ entryPoint: isString, guard: isString });
 
 const isNodeJSON = shaped<NodeJSON>({
   id: isString,
-  kind: isString,
+  kind: oneOf(kindValues),
   name: isString,
   status: optional(isString),
   middlewares: optionalStrings,

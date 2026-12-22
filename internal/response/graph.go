@@ -28,10 +28,10 @@ type Graph struct {
 }
 
 type nodeResponse struct {
-	ID          string   `json:"id"`
-	Kind        string   `json:"kind"`
-	Name        string   `json:"name"`
-	Middlewares []string `json:"middlewares,omitempty"`
+	ID          string     `json:"id"`
+	Kind        graph.Kind `json:"kind"`
+	Name        string     `json:"name"`
+	Middlewares []string   `json:"middlewares,omitempty"`
 	// EntryPointMiddlewares counts the leading Middlewares the entrypoint prepends.
 	EntryPointMiddlewares int    `json:"entryPointMiddlewares,omitempty"`
 	Address               string `json:"address,omitempty"`
@@ -147,7 +147,7 @@ func GraphOf(routingGraph graph.Graph) Graph {
 func toNodeResponse(n graph.Node, _ int) nodeResponse {
 	return nodeResponse{
 		ID:                    n.ID.String(),
-		Kind:                  string(n.ID.Kind),
+		Kind:                  n.ID.Kind,
 		Name:                  n.ID.Name,
 		Middlewares:           n.Middlewares,
 		EntryPointMiddlewares: n.EntryPointMiddlewares,
