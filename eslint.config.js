@@ -7,7 +7,7 @@ import functional from "eslint-plugin-functional";
 import tseslint from "typescript-eslint";
 
 const uiSources = "internal/web/ui/src/**/*.ts";
-const unitTests = ["internal/web/ui/src/**/*.test.ts", "scripts/coverage/**/*.test.ts", "scripts/screenshots/**/*.test.ts"];
+const unitTests = ["internal/web/ui/src/**/*.test.ts", "internal/web/ui/src/**/*.test-helper.ts", "scripts/coverage/**/*.test.ts", "scripts/screenshots/**/*.test.ts"];
 const coverageTools = "scripts/coverage/**/*.ts"; // the coverage figure; its pure modules keep every rule
 const screenshotTools = "scripts/screenshots/**/*.ts"; // the shot list; pure, keeps every rule
 const coverageShell = "scripts/coverage/typescript.ts"; // the one that reads and writes files

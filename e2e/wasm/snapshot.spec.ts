@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { unloadedStylesheetsOf } from "../browser/stylesheets.ts";
+
 // The snapshot of the parity tests: a router of priority MaxInt64−1 and one
 // named like an <img onerror> element.
 const snapshotText = readFileSync("internal/browser/testdata/snapshot.json", "utf8");
@@ -27,6 +29,15 @@ test("a pasted snapshot is drawn without any network request", async ({ page }) 
 
   await expect(page.locator("#graph g.node").first()).toBeVisible();
   expect((await page.requests()).length).toBe(requestsBefore);
+});
+
+// The styles are split by area: a stylesheet the server or the build forgets
+// would leave its part of the page unstyled without any error.
+test("loads every stylesheet the page links", async ({ page }) => {
+  await openWithSnapshot(page);
+
+  await expect(page.locator('link[rel="stylesheet"]')).not.toHaveCount(0);
+  expect(await unloadedStylesheetsOf(page)).toEqual([]);
 });
 
 test("a priority of MaxInt64−1 reaches the Lanes tab exactly", async ({ page }) => {

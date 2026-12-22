@@ -1,0 +1,59 @@
+/* The dialogs in the palette; their Close buttons look like the header's. */
+#help-dialog,
+#legend-dialog,
+#snapshot-dialog,
+#snapshot-error {
+  border: var(--border-width) solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+#help-dialog::backdrop,
+#legend-dialog::backdrop,
+#snapshot-dialog::backdrop,
+#snapshot-error::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+
+/* Room to both sides on a phone, the width of the legend, and the keys right-aligned before one text column. */
+#help-dialog,
+#legend-dialog {
+  box-sizing: border-box; /* the widths below count the padding and border too */
+  min-width: min(26rem, calc(100vw - 3rem));
+  max-width: calc(100vw - 3rem);
+}
+
+#help-dialog dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-xs) var(--space-l);
+}
+
+#help-dialog dt {
+  justify-self: end;
+}
+
+#help-dialog dd {
+  margin: 0;
+}
+
+#snapshot-dialog textarea {
+  display: block;
+  box-sizing: border-box;
+  width: min(60ch, 80vw);
+  margin-bottom: 0.5rem;
+  font-family: ui-monospace, monospace;
+}
+
+/* The error is marked by its icon and heading as well as by the colour. */
+#snapshot-error {
+  border: 2px solid var(--danger);
+  background: var(--danger-soft);
+  max-width: min(60ch, 90vw);
+}
+
+#snapshot-error h2 {
+  margin-top: 0;
+  color: var(--danger);
+}

@@ -85,7 +85,7 @@ func (pr *pullRequest) check(description string) (passed bool, output string) {
 }
 
 const (
-	uiFile    = "internal/web/ui/style.css"
+	uiFile    = "internal/web/ui/styles/graph.css"
 	imageFile = "res/img/screenshots/desktop-darkmode-exposure.png"
 )
 

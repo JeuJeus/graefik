@@ -1,0 +1,72 @@
+/* Lanes: per entrypoint, its routers as Traefik tries them. */
+.priority-note {
+  margin: var(--space-m) 0 0;
+  color: var(--muted);
+  font-size: var(--text-note);
+}
+
+.lane h3 {
+  display: flex;
+  gap: var(--space-s);
+  align-items: baseline;
+  margin: 14px 0 var(--space-xs);
+  font-size: var(--text-l);
+}
+
+.lane h3 span {
+  color: var(--muted);
+  font-size: var(--text-note);
+  font-weight: 400;
+}
+
+.lane .redirect {
+  margin: 0 0 var(--space-xs);
+  padding: var(--space-xs) 0;
+  border-top: var(--border-width) solid var(--line);
+  font-size: var(--text-m);
+}
+
+.lane .disabled-heading {
+  margin: var(--space-m) 0 0;
+  color: var(--muted);
+  font-size: var(--text-note);
+  font-weight: 400;
+}
+
+.route {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: var(--space-3xs) var(--space-s);
+  padding: var(--space-xs) 0;
+  border-top: var(--border-width) solid var(--line);
+  font-size: var(--text-m);
+}
+
+.route > * {
+  grid-column: 2;
+}
+
+.route .priority {
+  grid-column: 1;
+  grid-row: span 4;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.route code {
+  font: var(--text-s) var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.route > small {
+  color: var(--muted);
+}
+
+.route.child {
+  margin-left: var(--space-xl);
+}
+
+.route.disabled {
+  color: var(--muted);
+  border-top-style: dashed;
+}

@@ -1,0 +1,40 @@
+/* A gate's colours by its role, or by the gap where a login is missing:
+   the chips (HTML) and the graph's pills (SVG) take them. */
+.role-allow { --gate-stroke: var(--ok); }
+.role-ban { --gate-fill: var(--ok-soft); --gate-stroke: var(--ok); }
+.role-login { --gate-fill: var(--ok); --gate-stroke: var(--ok); }
+.role-redirect { --gate-fill: var(--note-soft); --gate-stroke: var(--note); }
+.role-missing { --gate-fill: var(--warn-soft); --gate-stroke: var(--warn); }
+.twice { --gate-stroke: var(--warn); }
+.gap { --gate-fill: transparent; }
+.gap-danger { --gate-fill: var(--danger-soft); --gate-stroke: var(--danger); }
+
+/* Gates as on the graph's rows, as HTML. */
+.chip {
+  padding: 0 5px;
+  border: 1.2px solid var(--gate-stroke, var(--muted));
+  border-radius: var(--radius-s);
+  background: var(--gate-fill, var(--paper));
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.chip.role-login { color: var(--paper); font-weight: 650; }
+.chip.twice { border-width: 2.5px; }
+.chip.gap { border-style: dashed; }
+.chip.gap-danger { color: var(--danger); font-weight: 650; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+.chip small {
+  margin-left: var(--space-2xs);
+  padding: 0 3px;
+  border-radius: var(--radius-s);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 9px;
+}

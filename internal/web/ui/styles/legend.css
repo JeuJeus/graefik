@@ -1,0 +1,69 @@
+/* The legend dialog: the graph's boxes and gates, each with its meaning. */
+
+.chip-legend {
+  list-style: none;
+  padding: 0;
+}
+
+#legend-dialog .chip {
+  flex: none; /* a chip keeps its one line; the meaning wraps */
+  white-space: nowrap;
+}
+
+/* One grid for both lists: the markers (swatches, chips) share a column, right-aligned,
+   so every text starts at the same place whatever the marker's width. */
+.legend-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-xs);
+}
+
+.legend-grid hr {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: var(--space-2xs) 0;
+}
+
+.legend-grid h3 {
+  grid-column: 1 / -1;
+  margin: var(--space-2xs) 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+#legend-dialog ul,
+#legend-dialog li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+#legend-dialog li > :first-child {
+  justify-self: end;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border: var(--stroke-width) solid var(--muted);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+}
+
+.swatch.entrypoint {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.swatch.service {
+  border-radius: 6px;
+}
+
+.swatch.placeholder {
+  border-style: dotted;
+  background: var(--ground);
+}

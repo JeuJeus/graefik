@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-const pageText = readFile(new URL("../../index.html", import.meta.url), "utf8");
-const stylesheetText = readFile(new URL("../../style.css", import.meta.url), "utf8");
+import { readPageStyles, readUiFile } from "./page-styles.test-helper.ts";
+
+const pageText = readUiFile("index.html");
+const stylesheetText = readPageStyles();
 const iconsDirectory = new URL("../../icons/", import.meta.url);
 
 const iconNames = ["snapshot", "reload", "theme-system", "theme-light", "theme-dark", "keys", "legend"] as const;

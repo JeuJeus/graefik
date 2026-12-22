@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { drawing, expectLoaded, expectNothingSelected, nodesOf, openLoaded, openWithAppSelected, refreshGraph } from "./app.ts";
 import { openApp } from "./open.ts";
+import { unloadedStylesheetsOf } from "./stylesheets.ts";
 
 test("loads and draws the routing graph", async ({ page }) => {
   await openApp(page, "/");
@@ -19,6 +20,15 @@ test("runs without Content Security Policy violations", async ({ page }) => {
     .map((m) => m.text())
     .filter((text) => text.includes("Content Security Policy"));
   expect(violations).toEqual([]);
+});
+
+// The styles are split by area: a stylesheet the server or the build forgets
+// would leave its part of the page unstyled without any error.
+test("loads every stylesheet the page links", async ({ page }) => {
+  await openLoaded(page);
+
+  await expect(page.locator('link[rel="stylesheet"]')).not.toHaveCount(0);
+  expect(await unloadedStylesheetsOf(page)).toEqual([]);
 });
 
 // e2e/dynamic.yaml has a router named "<img src=x onerror=alert(1)>" with a

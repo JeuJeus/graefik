@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { unloadedStylesheetsOf } from "../../e2e/browser/stylesheets.ts";
+
 test("the demo shows its sample at once, labelled as a demo, with a link to the repository", async ({ page }) => {
   await page.goto("/demo.html");
 
@@ -39,6 +41,16 @@ test("the demo runs without Content Security Policy violations", async ({ page }
 
   const violations = (await page.consoleMessages()).map((m) => m.text()).filter((text) => text.includes("Content Security Policy"));
   expect(violations).toEqual([]);
+});
+
+// The styles are split by area: a stylesheet the server or the build forgets
+// would leave its part of the page unstyled without any error.
+test("loads every stylesheet the page links", async ({ page }) => {
+  await page.goto("/demo.html");
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+
+  await expect(page.locator('link[rel="stylesheet"]')).not.toHaveCount(0);
+  expect(await unloadedStylesheetsOf(page)).toEqual([]);
 });
 
 test("Load JSON in the demo bar opens the snapshot dialog, and a loaded snapshot makes no request", async ({ page }) => {

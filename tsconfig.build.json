@@ -7,5 +7,5 @@
     "noEmit": false
   },
   "include": ["internal/web/ui/src"],
-  "exclude": ["internal/web/ui/src/**/*.test.ts"]
+  "exclude": ["internal/web/ui/src/**/*.test.ts", "internal/web/ui/src/**/*.test-helper.ts"]
 }

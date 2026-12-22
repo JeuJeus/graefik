@@ -1,0 +1,321 @@
+/* The header: identity, filters and actions, narrowed step by step. */
+
+/* An element cannot be styled by its own container query, so the header's
+   width is asked of the wrapper around it. */
+.header-room {
+  container: header / inline-size;
+}
+
+/* The header bar in three zones: identity left, search and filter in the
+   centre, actions right. The side columns share the room equally, so the
+   centre stays centred whatever length the status has. */
+header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-l);
+  padding: var(--space-m) var(--space-2xl);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--paper);
+}
+
+header .identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-l);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-l);
+}
+
+header h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* The logo is decoration, so the stylesheet draws it: the page then has no
+   images at all, and any image in it would be injected markup. */
+header h1::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: url("../favicon.svg") center / contain no-repeat;
+}
+
+/* The status takes the room its column leaves and wraps within it, in as
+   many lines as its text needs, so the other zones keep their row
+   whichever font the system has. */
+#status {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-m);
+  color: var(--muted);
+}
+
+#status strong {
+  color: var(--danger);
+}
+
+/* The search and the at-risk switch are neighbours in the centre zone. */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-l);
+}
+
+.search {
+  flex: 1 1 8rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) var(--space-s);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.search:focus-within {
+  outline: var(--focus-width) solid var(--focus);
+}
+
+/* Shared with the graph's Legend button, which graph.css, linked later, gives its own padding. */
+header button,
+#graph-bar .legend-open,
+#legend-close,
+#help-close {
+  padding: var(--space-2xs) var(--space-m);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The controls a size below the page text, beside the status. */
+header button,
+#graph-bar .legend-open,
+.search input {
+  font-size: var(--text-l);
+}
+
+/* The at-risk filter is a switch, not an action: no button frame, and a knob
+   whose side says on or off without colour. The knob is all border, so it
+   survives forced colours. */
+header #at-risk-only {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-inline: var(--space-3xs); /* no frame to keep the label away from */
+  border-color: transparent;
+  background: none;
+}
+
+/* No taller than a line of text in any font, so the header's controls keep one height. */
+.switch {
+  display: inline-flex;
+  width: 26px;
+  padding: 1px;
+  border: var(--border-width) solid var(--stroke);
+  border-radius: 999px;
+}
+
+.knob {
+  border: 5px solid var(--stroke);
+  border-radius: 999px;
+}
+
+[aria-pressed="true"] .switch {
+  justify-content: flex-end;
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+[aria-pressed="true"] .knob {
+  border-color: var(--paper);
+}
+
+/* The theme button is as wide as its longest label, "system", so the items
+   beside it do not jump when the theme changes. The pseudo-element is no
+   text of the page: it only reserves the width. */
+#theme-name {
+  display: inline-grid;
+  justify-items: center;
+}
+
+#theme-name::after {
+  content: "system";
+  height: 0;
+  visibility: hidden;
+}
+
+/* The header's icons are files, drawn through a mask in the ink of their
+   button, so they follow both themes; the theme button shows the icon of the
+   theme in use. */
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.icon-snapshot {
+  mask-image: url(/ui/icons/snapshot.svg);
+}
+
+.icon-reload {
+  mask-image: url(/ui/icons/reload.svg);
+}
+
+.icon-theme-system {
+  mask-image: url(/ui/icons/theme-system.svg);
+}
+
+.icon-theme-light {
+  mask-image: url(/ui/icons/theme-light.svg);
+}
+
+.icon-theme-dark {
+  mask-image: url(/ui/icons/theme-dark.svg);
+}
+
+.icon-keys {
+  mask-image: url(/ui/icons/keys.svg);
+}
+
+.icon-legend {
+  mask-image: url(/ui/icons/legend.svg);
+}
+
+#theme .icon {
+  display: none;
+}
+
+[data-theme="system"] #theme .icon-theme-system,
+[data-theme="light"] #theme .icon-theme-light,
+[data-theme="dark"] #theme .icon-theme-dark {
+  display: block;
+}
+
+/* :where keeps the specificity at zero, so .touch-only and .keys-only still decide who is shown. */
+:where(header button) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: calc(1lh + 10px); /* an icon alone is as tall as a button with text, as the switch */
+}
+
+/* The flex display above must not show what is hidden. */
+header button[hidden] {
+  display: none;
+}
+
+/* The header by the room it has: each step takes a little more away, down to
+   the stacked zones. The browser tests hold the widths to what the labels need. */
+
+/* The rare Snapshot button (the browser demo) is the first to be an icon alone.
+   :where, so that the stacked zones can show its label again. */
+@container header (max-width: 1420px) {
+  :where(#snapshot-open) .btn-label {
+    display: none;
+  }
+}
+
+/* The buttons closer and shortened to what they do (the theme's name alone). */
+@container header (max-width: 1300px) {
+  header {
+    padding: var(--space-s) var(--space-l);
+    gap: var(--space-s);
+  }
+
+  header button {
+    padding: var(--space-2xs) var(--space-xs);
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  #theme-name {
+    text-transform: capitalize;
+  }
+
+  /* The alarm moves to the next line whole, never breaking inside. */
+  #status strong {
+    white-space: nowrap;
+  }
+}
+
+/* The actions as icons alone. Equal side columns would leave the status too
+   little, so it gets all that the icons and the 240px of the filters (the
+   switch beside a readable search) do not need. */
+@container header (max-width: 1000px) {
+  header {
+    grid-template-columns: minmax(0, 1fr) 240px auto;
+  }
+
+  .actions .btn-label {
+    display: none;
+  }
+}
+
+/* Too narrow for one row: the zones stack in their order, identity, search
+   with the switch, actions with their labels, each as wide as the header. */
+@container header (max-width: 740px) {
+  header {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-m) var(--space-xl);
+  }
+
+  header h1 {
+    gap: var(--space-s);
+  }
+
+  header button {
+    padding: var(--space-2xs);
+  }
+
+  .actions {
+    justify-content: flex-start;
+    gap: var(--space-xs);
+  }
+
+  .actions .btn-label {
+    display: inline;
+  }
+}
+
+/* The keys: only where there is a keyboard. On touch the legend button moves from the
+   graph into the header, where the Keys button is missing. */
+.touch-only {
+  display: none;
+}
+
+@media (hover: none) {
+  .keys-only,
+  #graph-bar { display: none; }
+  .touch-only { display: inline-flex; }
+}

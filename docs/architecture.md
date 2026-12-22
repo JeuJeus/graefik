@@ -181,7 +181,7 @@ internal/apitypes/           build tool: TypeScript types from the Go types of i
 internal/traefik/            adapter: read-only Traefik API client
 internal/traefik/wire/       pure: the Traefik API's JSON, converted to the graph model
 internal/web/                adapter: HTTP handlers, security headers, embedded UI
-internal/web/ui/             the UI (HTML, CSS, TypeScript in src/)
+internal/web/ui/             the UI (HTML, CSS by area in styles/, TypeScript in src/)
 e2e/                         tests against a real Traefik, in Docker and Kubernetes
 deploy/kubernetes/           manifests
 website/                     project website and the page of the browser demo

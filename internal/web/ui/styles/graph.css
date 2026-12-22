@@ -1,0 +1,201 @@
+/* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */
+#graph {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ground);
+}
+
+#graph svg {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+/* The legend's button floats over the graph's upper left, so it costs the drawing no height. */
+#graph-bar {
+  position: absolute;
+  top: var(--space-s);
+  left: var(--space-l);
+  z-index: 1;
+}
+
+/* Linked after header.css: this padding replaces the one it shares with the header's buttons. */
+#graph-bar .legend-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-3xs) var(--space-m);
+}
+
+/* The tooltip of a help bubble, placed beside it by the shell. */
+#node-help {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-m) var(--space-l);
+  border: var(--border-width) solid var(--muted);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-m);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  overflow-wrap: anywhere;
+}
+
+#node-help p {
+  margin: 0;
+}
+
+#node-help p + p {
+  margin-top: var(--space-xs);
+}
+
+#node-help button {
+  display: block;
+  margin: var(--space-s) 0 0 auto;
+  padding: 3px var(--space-m);
+  border: var(--border-width) solid var(--muted);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width);
+}
+
+.edge.redirect {
+  stroke: var(--muted);
+  stroke-dasharray: 5 4;
+}
+
+.edge-label {
+  font: 11px system-ui, sans-serif;
+  fill: var(--muted);
+}
+
+/* A selection: its boxes and the edges between them stand out, the rest
+   fades. Lit boxes keep their own look (the border is their risk). */
+svg.has-selection .node:not(.lit),
+svg.has-selection .node:not(.lit) + .help-bubble,
+svg.has-selection .edge:not(.lit),
+svg.has-selection .edge-label:not(.lit) {
+  opacity: 0.45;
+}
+
+/* Rows the search or at-risk switch filter out, and their edges: faded, in
+   place, as far as a selection fades the rest (the ids outrank svg.has-selection). */
+#nodes .node.filtered-out,
+#edges .filtered-out {
+  opacity: 0.45;
+}
+
+/* A box the keyboard reached is never faded, whatever fades it. */
+#nodes .node:focus-visible {
+  opacity: 1;
+}
+
+.edge.lit {
+  stroke: var(--focus);
+  stroke-width: 2.5;
+}
+
+.edge-label.upright {
+  writing-mode: vertical-rl;
+  text-anchor: middle;
+}
+
+#arrow path {
+  fill: var(--stroke);
+}
+
+/* Each node is a box (its first child) with lines of text. The graph's font
+   sizes are numbers, not the page's steps: scene.ts fits the text to its boxes
+   by these sizes, so they change only together with it. */
+.node {
+  cursor: pointer;
+}
+
+.node > rect:first-child {
+  fill: var(--paper);
+  stroke: var(--stroke);
+  stroke-width: var(--stroke-width);
+}
+
+.node text {
+  font: 12px var(--mono);
+  fill: var(--ink);
+}
+
+.node text.sub {
+  font: 11px system-ui, sans-serif;
+  fill: var(--muted);
+}
+
+.node:focus-visible {
+  outline: none;
+}
+
+/* Zone bands lie behind the rows: Internet darkest, LAN lighter, unknown reach dotted like its entrypoint. */
+.band { pointer-events: none; }
+.band > rect { fill: var(--ink); stroke: none; }
+.band.zone-public > rect { fill-opacity: 0.1; }
+.band.zone-lan > rect { fill-opacity: 0.05; }
+.band.zone-unknown > rect { fill: none; stroke: var(--stroke); stroke-dasharray: var(--dash-dotted); }
+.band text { font: 400 10.5px system-ui, sans-serif; fill: var(--muted); }
+
+.node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
+.node.entrypoint text { font: 650 12.5px system-ui, sans-serif; fill: var(--paper); }
+.node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
+.node.zone-public > rect:first-child { stroke: var(--ink); }
+.node.zone-lan > rect:first-child { stroke: var(--ink); }
+.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: var(--dash-dotted); }
+.node.zone-unknown text { fill: var(--ink); }
+.node.router > rect:first-child { fill: var(--paper); }
+.node.service > rect:first-child { fill: var(--paper); }
+.node.warning > rect:first-child { stroke: var(--warn); stroke-width: 2; }
+.node.disabled > rect:first-child { fill: var(--ground); stroke-dasharray: 4 3; }
+.node.disabled text { fill: var(--muted); }
+.node.unknown > rect:first-child { stroke: var(--muted); stroke-dasharray: 2 2; }
+
+/* A row's border is its risk; the service no router uses is dashed. */
+.node.risk-danger > rect:first-child { stroke: var(--danger); stroke-width: 2.5; }
+.node.risk-warn > rect:first-child { stroke: var(--warn); stroke-width: 2; }
+.node.unused > rect:first-child { stroke-dasharray: 4 3; }
+/* No request reaches a placeholder: muted, dotted and in italics. */
+.node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: var(--dash-dotted); }
+.node.placeholder text { font-style: italic; fill: var(--muted); }
+.help-bubble { cursor: pointer; }
+/* As a box, a bubble the keyboard reached is never faded. */
+#nodes .help-bubble:focus-visible { opacity: 1; }
+.help-bubble circle { fill: var(--paper); stroke: var(--muted); stroke-width: var(--stroke-width); }
+.help-bubble text { font: 700 11px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.help-bubble:focus-visible circle { stroke: var(--focus); stroke-width: 3; }
+
+/* Last, so the focus ring outranks a box's kind and risk borders. */
+.node:focus-visible > rect:first-child {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+
+/* Gates: a middleware by role, or the gap where a login is missing. */
+.node .pill { stroke-width: 1.2; fill: var(--gate-fill, var(--paper)); stroke: var(--gate-stroke, var(--muted)); }
+.node .pill.twice { stroke-width: 2.5; }
+.node .pill.gap { stroke-dasharray: 3 2; }
+.node text.pill-text { font: 11px system-ui, sans-serif; fill: var(--muted); }
+.node .pill.role-login + text.pill-text { fill: var(--paper); font-weight: 650; }
+.node .pill.gap-danger + text.pill-text { fill: var(--danger); font-weight: 650; }
