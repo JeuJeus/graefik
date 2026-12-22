@@ -2,7 +2,8 @@
 // shell modules. This one loads the graph and wires the page up.
 import { findingItems } from "../exposure/findings.ts";
 import { type Summary, summary } from "../exposure/summary.ts";
-import { drawnEntryPoints, scene } from "../graph/scene.ts";
+import { drawnEntryPoints } from "../graph/drawn-entrypoints.ts";
+import { scene } from "../graph/scene.ts";
 import { noSelection } from "../graph/selection.ts";
 import { lanes } from "../lanes/lanes.ts";
 import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";

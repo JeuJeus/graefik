@@ -1,6 +1,7 @@
-// Pure: what the SVG shows for a graph: entrypoint boxes,
-// router rows and service boxes in columns. Plain descriptions the shell
-// turns into elements; Traefik strings only ever become text or aria-label values.
+// Pure: what the SVG shows for a graph, put together from its parts: zone
+// bands, entrypoint boxes, router rows and service boxes in columns, and the
+// edges between them. Plain descriptions the shell turns into elements;
+// Traefik strings only ever become text or aria-label values.
 import { type Band, bandsOf } from "./bands.ts";
 import { type Columns, columns, type Placed } from "./columns.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "../model/graph.ts";
@@ -11,7 +12,7 @@ import { type Help, helpOf } from "./help.ts";
 import { redirectGutters } from "./redirects.ts";
 import { rowLook } from "./row-box.ts";
 import { serviceLook, unusedNoteBox } from "./service-box.ts";
-import { type Look, type Looks, type Part, type SceneEdge } from "./shapes.ts";
+import type { Look, Looks, Part, SceneEdge } from "./shapes.ts";
 import { type Box, boundsOf } from "./viewport.ts";
 
 export type Scene = {
@@ -76,12 +77,3 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
   classes: [...nodeClasses(node), ...look.classes],
   parts: look.parts,
 });
-
-/** The entrypoints in the order the graph draws them, top to bottom. */
-export const drawnEntryPoints = ({ nodes }: Lookups, drawn: Scene): readonly NodeJSON[] =>
-  drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((drawnNode) => entryPointsWithId(nodes, drawnNode.id));
-
-const entryPointsWithId = (nodes: ReadonlyMap<string, NodeJSON>, id: string): readonly NodeJSON[] => {
-  const node = nodes.get(id);
-  return node?.kind === "entrypoint" ? [node] : [];
-};

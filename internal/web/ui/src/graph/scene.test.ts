@@ -4,7 +4,8 @@ import { test } from "node:test";
 import type { FindingJSON, GraphJSON, NodeJSON, StatusJSON, ZoneJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
 import { rowKey } from "../model/rows.ts";
-import { drawnEntryPoints, scene, type SceneNode } from "./scene.ts";
+import { drawnEntryPoints } from "./drawn-entrypoints.ts";
+import { scene, type SceneNode } from "./scene.ts";
 import type { Part, SceneEdge } from "./shapes.ts";
 
 const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };
