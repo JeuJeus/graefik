@@ -1,7 +1,8 @@
 // The graph drawn as SVG: selecting in it, lighting the selection, fading what the filter leaves out.
 import type { Band } from "../graph/bands.ts";
 import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
-import { baselineBelowMiddle, helpBubbleRadius, type Part, type Scene, type SceneEdge, type SceneNode } from "../graph/scene.ts";
+import { helpBubbleRadius, type Scene, type SceneNode } from "../graph/scene.ts";
+import { baselineBelowMiddle, type Part, type SceneEdge } from "../graph/shapes.ts";
 import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
 import { boundsOf, focus, reveal } from "../graph/viewport.ts";
 import { openHelp } from "./help-tooltip.ts";

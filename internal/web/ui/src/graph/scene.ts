@@ -9,6 +9,8 @@ import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.t
 import { hostChoices, pathChoices } from "../model/matches.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { parentIndex } from "../model/rows.ts";
+import { curve, leftMiddle, rightMiddle, xy } from "./paths.ts";
+import { baselineBelowMiddle, boxCornerRadius, characterWidths, fitted, frame, type Line, type Look, type Looks, middleBaseline, type Part, type SceneEdge, text, textInset } from "./shapes.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
@@ -39,31 +41,6 @@ export type SceneNode = {
 export type Help =
   | { readonly at: Point; readonly topic: "placeholder" }
   | { readonly at: Point; readonly topic: "default-service"; readonly detail: string };
-
-/** An SVG path's data, its known classes, and an optional text beside it. */
-export type SceneEdge = {
-  readonly path: string;
-  // The keys of the boxes it runs from and to.
-  readonly ends: readonly [string, string];
-  readonly classes: readonly string[];
-  readonly label?: { readonly position: Point; readonly text: string; readonly classes: readonly string[] };
-};
-
-/** An SVG element without children; the shell creates it with these attributes and text. */
-export type Part = {
-  readonly tag: "rect" | "text" | "circle";
-  readonly attributes: Readonly<Record<string, string>>;
-  readonly text?: string;
-};
-
-// What a box shows beyond its node's own classes: its parts and extra classes.
-type Look = {
-  readonly parts: readonly Part[];
-  readonly classes: readonly string[];
-  readonly label?: string;
-  readonly description?: string;
-};
-type Looks = (node: NodeJSON, box: Box) => Look;
 
 export const scene = (lookups: Lookups): Scene => {
   const { graph, nodes } = lookups;
@@ -120,39 +97,7 @@ const helpOf = (graph: GraphJSON, node: NodeJSON, box: Box): Pick<SceneNode, "he
   return detail === undefined ? {} : { help: { at, topic: "default-service", detail } };
 };
 
-const frame = (box: Box, cornerRadius: number): Part => ({
-  tag: "rect",
-  attributes: { width: String(box.width), height: String(box.height), rx: String(cornerRadius) },
-});
-
-// Where a line of text starts inside its box, and its kind of font.
-type Line = { readonly x: number; readonly baseline: number; readonly font: "name" | "sub" };
-
-// Text isn't measured in the pure core: generous estimates per font, in px.
-const characterWidths = { name: 7.8, sub: 6.2 } as const;
-
-const text = (line: Line, content: string, box: Box): Part => ({
-  tag: "text",
-  attributes: { x: String(line.x), y: String(line.baseline), class: line.font },
-  text: fitted(content, box.width - 2 * line.x, characterWidths[line.font]),
-});
-
-const fitted = (content: string, room: number, characterWidth: number): string => {
-  const fits = Math.floor(room / characterWidth);
-  return content.length <= fits ? content : `${content.slice(0, Math.max(0, fits - 1))}…`;
-};
-
-const boxCornerRadius = 3;
 const serviceCornerRadius = 10;
-
-// Where the text of an entrypoint's box and of a row starts, and how far it stays from the right end.
-const textInset = 8;
-
-// A baseline this far below a box's middle centres capitals of 11 to 12.5px
-// on it, the boxes', labels' and help button's text: their cap height is about 8px.
-export const baselineBelowMiddle = 4;
-
-const middleBaseline = (height: number): number => height / 2 + baselineBelowMiddle;
 
 // An entrypoint's three lines, one line height apart around its middle.
 const entryPointLineHeight = 13;
@@ -407,17 +352,6 @@ const gutterBox = ({ from, to }: Redirect): Box => {
   const [top, bottom] = [Math.min(from.y, to.y), Math.max(from.y + from.height, to.y + to.height)];
   return { x: from.x - gutter.width, y: top, width: gutter.width, height: bottom - top };
 };
-
-const rightMiddle = (box: Box): Point => ({ x: box.x + box.width, y: box.y + box.height / 2 });
-const leftMiddle = (box: Box): Point => ({ x: box.x, y: box.y + box.height / 2 });
-
-// A curve leaving to the right and entering from the left.
-const curve = (from: Point, to: Point): string => {
-  const middle = (from.x + to.x) / 2;
-  return `M${xy(from)} C${xy({ x: middle, y: from.y })} ${xy({ x: middle, y: to.y })} ${xy(to)}`;
-};
-
-const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
 
 /** The entrypoints in the order the graph draws them, top to bottom. */
 export const drawnEntryPoints = ({ nodes }: Lookups, drawn: Scene): readonly NodeJSON[] =>

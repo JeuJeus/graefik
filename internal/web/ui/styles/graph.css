@@ -124,7 +124,7 @@ svg.has-selection .edge-label:not(.lit) {
 }
 
 /* Each node is a box (its first child) with lines of text. The graph's font
-   sizes are numbers, not the page's steps: scene.ts fits the text to its boxes
+   sizes are numbers, not the page's steps: graph/shapes.ts fits the text to its boxes
    by these sizes, so they change only together with it. */
 .node {
   cursor: pointer;
