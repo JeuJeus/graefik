@@ -2,7 +2,7 @@
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Band, bandsOf } from "./bands.ts";
-import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
+import { type Columns, columns, entryPointHeight, type Placed, type PlacedRow, rowHeight, serviceHeight } from "./columns.ts";
 import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
@@ -143,10 +143,20 @@ const serviceCornerRadius = 10;
 // Where the text of an entrypoint's box and of a row starts, and how far it stays from the right end.
 const textInset = 8;
 
+// A baseline this far below a box's middle centres the capitals of the
+// graph's 11 and 12px fonts on it: their cap height is about 8px.
+export const baselineBelowMiddle = 4;
+
+const middleBaseline = (height: number): number => height / 2 + baselineBelowMiddle;
+
+// An entrypoint's three lines, one line height apart around its middle.
+const entryPointLineHeight = 13;
+const entryPointMiddle = middleBaseline(entryPointHeight);
+
 const entryPointLines: readonly Line[] = [
-  { x: textInset, baseline: 14, font: "name" },
-  { x: textInset, baseline: 27, font: "sub" },
-  { x: textInset, baseline: 40, font: "sub" },
+  { x: textInset, baseline: entryPointMiddle - entryPointLineHeight, font: "name" },
+  { x: textInset, baseline: entryPointMiddle, font: "sub" },
+  { x: textInset, baseline: entryPointMiddle + entryPointLineHeight, font: "sub" },
 ];
 
 const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
@@ -182,7 +192,7 @@ const namesWithin = (names: readonly string[], characters: number): string => {
   return kept.length === 0 ? fitted(all, characters * characterWidths.sub, characterWidths.sub) : `${kept.join(", ")}, +${String(names.length - kept.length)}`;
 };
 
-const rowLine: Line = { x: textInset, baseline: 17, font: "name" };
+const rowLine: Line = { x: textInset, baseline: middleBaseline(rowHeight), font: "name" };
 
 const rowLook =
   (graph: GraphJSON, item: PlacedRow): Looks =>
@@ -266,7 +276,7 @@ const rowLabel = (node: NodeJSON): string => {
 
 const isRuleUnread = (node: NodeJSON): boolean => (node.ruleError ?? "") !== "";
 
-const serviceLine: Line = { x: 10, baseline: 16, font: "name" };
+const serviceLine: Line = { x: 10, baseline: middleBaseline(serviceHeight), font: "name" };
 
 // Beside the box, outside it: nothing in it is cut short for the note.
 const unusedNoteGap = 8;
@@ -344,7 +354,7 @@ const hanging = (parent: Box, child: Box): string => {
 // A line where the redirecting entrypoint's box meets its target's, named;
 // when other boxes lie between, round them in a gutter left of the column.
 const redirectInset = 24;
-const redirectLabelOffset: Point = { x: 8, y: 4 };
+const redirectLabelOffset: Point = { x: 8, y: baselineBelowMiddle };
 // Distances left of the entrypoint column: the line, the middle of its
 // upright label, and the gutter's whole width.
 const gutter = { line: 12, label: 22, width: 30 } as const;

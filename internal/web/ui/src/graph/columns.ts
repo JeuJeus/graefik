@@ -27,13 +27,13 @@ type Stack = Column & { readonly height: number; readonly gap: number };
 const routerColumn: Column = { x: 241, width: 340 };
 
 const rowPitch = 32;
-const rowHeight = 26;
+export const rowHeight = 26;
 const childIndent = 16;
-const entryPointHeight = 46;
+export const entryPointHeight = 46;
 const entryPointStack: Stack = { x: 0, width: 165, height: entryPointHeight, gap: 12 };
 // Room for the "redirects" line between a redirecting entrypoint and its target.
 const redirectGap = 24;
-const serviceHeight = 24;
+export const serviceHeight = 24;
 const serviceStack: Stack = { x: 631, width: 185, height: serviceHeight, gap: 6 };
 
 export const columns = (graph: GraphJSON): Columns => {
