@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test";
+import type { FindingJSON, GraphJSON } from "../../internal/web/ui/src/model/graph.ts";
 import { expect, test } from "./coverage.ts";
 import { dangerOf, expectSelected, hostCard, openLoaded, openWith, sectionBar } from "./app.ts";
 import { publicWithoutLogin, twoHosts, withWarning } from "./graphs.ts";
@@ -6,7 +7,7 @@ import { publicWithoutLogin, twoHosts, withWarning } from "./graphs.ts";
 const withFinding = {
   ...twoHosts,
   findings: [{ level: "note", node: "router:other", title: "Public without login" }],
-};
+} satisfies GraphJSON;
 
 test("a finding selects its node in the graph", async ({ page }) => {
   await openWith(page, withFinding);
@@ -19,8 +20,8 @@ test("a finding selects its node in the graph", async ({ page }) => {
 // Both hosts serve the Internet without a login: one kind of finding, twice.
 const withTwoOfAKind = {
   ...twoHosts,
-  findings: ["app", "other"].map((name) => ({ level: "note", node: `router:${name}`, title: "Public router without login", detail: "public entrypoints: web" })),
-};
+  findings: ["app", "other"].map((name): FindingJSON => ({ level: "note", node: `router:${name}`, title: "Public router without login", detail: "public entrypoints: web" })),
+} satisfies GraphJSON;
 
 test("findings of one kind are one line with their count, opening to a button per node", async ({ page }) => {
   await openWith(page, withTwoOfAKind);
@@ -139,7 +140,7 @@ const publicWithEntryPointMiddleware = {
   nodes: publicWithoutLogin.nodes.map((node) =>
     node.kind === "router" ? { ...node, middlewares: ["headers@file"], entryPointMiddlewares: 1 } : node,
   ),
-};
+} satisfies GraphJSON;
 
 test("the Exposure tab lists each host with its risk, its ways in and their gates", async ({ page }) => {
   await openWith(page, publicWithEntryPointMiddleware);

@@ -1,21 +1,45 @@
 // Pure: the /api/graph JSON, validated at the boundary, and what follows from it.
 import {
+  checkValues,
   type ChildOrderJSON,
   type EdgeJSON,
   type FindingJSON,
   type GraphJSON,
   type HostsJSON,
   kindValues,
+  levelValues,
   type MiddlewareJSON,
   type NodeJSON,
+  roleValues,
   type RouterOrderJSON,
+  statusValues,
   type TieJSON,
   type WayJSON,
+  zoneSourceValues,
+  zoneValues,
 } from "./api.gen.ts";
 import { type Check, isBoolean, isNumber, isString, listOf, oneOf, optional, optionalStrings, shaped } from "./checks.ts";
 
 // The JSON of GET /api/graph; its types are generated from the Go types (internal/response).
-export type { ChildOrderJSON, EdgeJSON, FindingJSON, GraphJSON, HostsJSON, MiddlewareJSON, NodeJSON, RouterOrderJSON, TieJSON, WayJSON } from "./api.gen.ts";
+export type {
+  CheckJSON,
+  ChildOrderJSON,
+  EdgeJSON,
+  FindingJSON,
+  GraphJSON,
+  HostsJSON,
+  KindJSON,
+  LevelJSON,
+  MiddlewareJSON,
+  NodeJSON,
+  RoleJSON,
+  RouterOrderJSON,
+  StatusJSON,
+  TieJSON,
+  WayJSON,
+  ZoneJSON,
+  ZoneSourceJSON,
+} from "./api.gen.ts";
 
 // Classes drive styling, so only these known values may become one.
 /** The name of the node with this id, or the id itself when the graph has no such node. */
@@ -65,12 +89,12 @@ const isNodeJSON = shaped<NodeJSON>({
   id: isString,
   kind: oneOf(kindValues),
   name: isString,
-  status: optional(isString),
+  status: optional(oneOf(statusValues)),
   middlewares: optionalStrings,
   errors: optionalStrings,
   address: optional(isString),
-  zone: optional(isString),
-  zoneSource: optional(isString),
+  zone: optional(oneOf(zoneValues)),
+  zoneSource: optional(oneOf(zoneSourceValues)),
   redirectTo: optional(isString),
   rule: optional(isString),
   ruleError: optional(isString),
@@ -95,10 +119,10 @@ const isEdgeJSON = shaped<EdgeJSON>({ from: isString, to: isString });
 const isMiddlewareJSON = shaped<MiddlewareJSON>({
   name: isString,
   type: isString,
-  status: optional(isString),
+  status: optional(oneOf(statusValues)),
   sourceRanges: optionalStrings,
   chain: optionalStrings,
-  role: optional(isString),
+  role: optional(oneOf(roleValues)),
 });
 
 const isTieJSON = shaped<TieJSON>({ first: isString, second: isString });
@@ -119,8 +143,8 @@ const isChildOrderJSON = shaped<ChildOrderJSON>({
 });
 
 const isFindingJSON = shaped<FindingJSON>({
-  check: optional(isString),
-  level: isString,
+  check: optional(oneOf(checkValues)),
+  level: oneOf(levelValues),
   node: isString,
   router: optional(isString),
   hosts: optionalStrings,

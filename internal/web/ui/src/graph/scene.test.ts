@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { GraphJSON, NodeJSON } from "../model/graph.ts";
+import type { FindingJSON, GraphJSON, NodeJSON, StatusJSON, ZoneJSON } from "../model/graph.ts";
 import { rowKey } from "../model/rows.ts";
 import { drawnEntryPoints, type Part, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 
@@ -49,17 +49,18 @@ test("entrypoints, router rows and services are drawn left to right, named for a
 });
 
 // Classes drive styling: kind for every node, a router's status unless it is
-// simply enabled, an entrypoint's zone, and only known values (defense in depth, the server
-// already validates kinds and statuses).
+// simply enabled, an entrypoint's zone, and only known values (defense in depth: the
+// server sends, and parseGraphJSON lets through, only the generated values; the casts
+// forge others).
 test("a node is classed by kind, a router by a status other than enabled, an entrypoint by zone, known values only", () => {
   const classes = scene({
     nodes: [
       { id: "router:a", kind: "router", name: "a", status: "warning" },
       { id: "router:b", kind: "router", name: "b", status: "enabled" },
       { id: "service:s", kind: "service", name: "s", status: "disabled" },
-      { id: "router:c", kind: "router", name: "c", status: "<b> onerror=alert(1)" },
+      { id: "router:c", kind: "router", name: "c", status: "<b> onerror=alert(1)" as StatusJSON },
       { id: "entrypoint:e", kind: "entrypoint", name: "e", zone: "unknown" },
-      { id: "entrypoint:f", kind: "entrypoint", name: "f", zone: "<i>" },
+      { id: "entrypoint:f", kind: "entrypoint", name: "f", zone: "<i>" as ZoneJSON },
     ],
     edges: [],
   }).nodes.map((node) => node.classes);
@@ -391,7 +392,7 @@ test("the entrypoints are listed as the graph draws them, top to bottom", () => 
   assert.deepEqual(listed, listed.toSorted((one, other) => topOf(one) - topOf(other)));
 });
 
-const zoned = (zone: string, name: string, routers: readonly string[]): GraphJSON => ({
+const zoned = (zone: ZoneJSON, name: string, routers: readonly string[]): GraphJSON => ({
   nodes: [
     { id: `entrypoint:${name}`, kind: "entrypoint", name, zone },
     ...routers.map((router): NodeJSON => ({ id: `router:${router}`, kind: "router", name: router, status: "enabled" })),
@@ -447,7 +448,7 @@ test("a placeholder and an explained unused service have a help bubble inside th
   const noop: NodeJSON = { id: "service:noop@internal", kind: "service", name: "noop@internal", placeholder: true };
   const byDefault: NodeJSON = { id: "service:a-b@docker", kind: "service", name: "a-b@docker" };
   const own: NodeJSON = { id: "service:own@file", kind: "service", name: "own@file" };
-  const unused = (node: NodeJSON, detail?: string) => ({ check: "unused-service", level: "note", node: node.id, title: "unused", ...(detail === undefined ? {} : { detail }) });
+  const unused = (node: NodeJSON, detail?: string): FindingJSON => ({ check: "unused-service", level: "note", node: node.id, title: "unused", ...(detail === undefined ? {} : { detail }) });
   const drawn = scene({ ...chain, nodes: [...chain.nodes, noop, byDefault, own], findings: [unused(byDefault, "why it is there"), unused(own)] });
   const rightEndOf = (id: string) => {
     const { box } = drawn.nodes.find((node) => node.id === id) ?? assert.fail(`no box ${id}`);

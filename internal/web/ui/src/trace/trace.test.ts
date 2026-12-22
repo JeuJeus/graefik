@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { KindJSON } from "../model/api.gen.ts";
 import type { Way } from "../model/exposure.ts";
-import type { GraphJSON, NodeJSON } from "../model/graph.ts";
+import type { GraphJSON, KindJSON, NodeJSON } from "../model/graph.ts";
 import type { HopJSON } from "../model/trace-json.ts";
 import {
   hopNotes,

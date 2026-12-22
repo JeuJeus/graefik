@@ -21,11 +21,11 @@ export type NodeJSON = {
   readonly entryPointMiddlewares?: number;
   readonly address?: string;
   readonly redirectTo?: string;
-  readonly zone?: string;
-  readonly zoneSource?: string;
+  readonly zone?: ZoneJSON;
+  readonly zoneSource?: ZoneSourceJSON;
   readonly servers?: readonly string[];
   readonly placeholder?: boolean;
-  readonly status?: string;
+  readonly status?: StatusJSON;
   readonly errors?: readonly string[];
   readonly rule?: string;
   readonly ruleError?: string;
@@ -50,10 +50,10 @@ export type EdgeJSON = {
 export type MiddlewareJSON = {
   readonly name: string;
   readonly type: string;
-  readonly status?: string;
+  readonly status?: StatusJSON;
   readonly sourceRanges?: readonly string[];
   readonly chain?: readonly string[];
-  readonly role?: string;
+  readonly role?: RoleJSON;
 };
 
 export type RouterOrderJSON = {
@@ -72,8 +72,8 @@ export type ChildOrderJSON = {
 };
 
 export type FindingJSON = {
-  readonly check?: string;
-  readonly level: string;
+  readonly check?: CheckJSON;
+  readonly level: LevelJSON;
   readonly node: string;
   readonly router?: string;
   readonly hosts?: readonly string[];
@@ -102,6 +102,15 @@ export type HopJSON = {
 export const kindValues = ["entrypoint", "router", "service"] as const;
 export type KindJSON = (typeof kindValues)[number];
 
+export const zoneValues = ["public", "lan", "unknown"] as const;
+export type ZoneJSON = (typeof zoneValues)[number];
+
+export const zoneSourceValues = ["configured", "inferred"] as const;
+export type ZoneSourceJSON = (typeof zoneSourceValues)[number];
+
+export const statusValues = ["enabled", "warning", "disabled", "unknown"] as const;
+export type StatusJSON = (typeof statusValues)[number];
+
 export type HostsJSON = {
   readonly hosts?: readonly string[];
   readonly hostPatterns?: readonly string[];
@@ -113,10 +122,19 @@ export type WayJSON = {
   readonly guard: string;
 };
 
+export const roleValues = ["allow", "ban", "login", "redirect", "other", "missing"] as const;
+export type RoleJSON = (typeof roleValues)[number];
+
 export type TieJSON = {
   readonly first: string;
   readonly second: string;
 };
+
+export const checkValues = ["status", "public-without-login", "login-elsewhere", "before-login", "runs-twice", "unused-service", "unknown-zone", "unreachable-child"] as const;
+export type CheckJSON = (typeof checkValues)[number];
+
+export const levelValues = ["error", "warning", "note"] as const;
+export type LevelJSON = (typeof levelValues)[number];
 
 export type RouterStepJSON = {
   readonly router: string;

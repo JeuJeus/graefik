@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import type { GraphJSON } from "../../internal/web/ui/src/model/graph.ts";
 import { expect, test } from "./coverage.ts";
 import { chipMeanings, drawing, hostName, isDark, nodesOf, openWith, row, search, themeButton, traceOn } from "./app.ts";
 import { chain, publicWithoutLogin, traced, withWarning } from "./graphs.ts";
@@ -73,7 +74,7 @@ const inEveryTone = {
     { level: "warning", node: "service:other", title: "A warning" },
     { level: "note", node: "router:other", title: "A note" },
   ],
-};
+} satisfies GraphJSON;
 
 const pressedButtonAndHelpText = (page: Page): readonly Locator[] => [
   page.getByRole("button", { name: "At-risk hosts only" }),
@@ -156,7 +157,7 @@ const withSecondaryText = {
   ...publicWithoutLogin,
   nodes: publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, rule: "Host(`app.example`)", priority: "1000", tls: true } : node)),
   findings: [{ level: "note", node: "router:app", title: "Public router without login", detail: "public entrypoints: web" }],
-};
+} satisfies GraphJSON;
 
 const secondaryText = (page: Page): readonly Locator[] =>
   ["#findings .finding p", "#hosts .via span", ".lane h3 span", ".route .priority", ".route small", "#hidden-note"].map((selector) =>

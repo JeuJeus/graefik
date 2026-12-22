@@ -33,16 +33,16 @@ type nodeResponse struct {
 	Name        string     `json:"name"`
 	Middlewares []string   `json:"middlewares,omitempty"`
 	// EntryPointMiddlewares counts the leading Middlewares the entrypoint prepends.
-	EntryPointMiddlewares int    `json:"entryPointMiddlewares,omitempty"`
-	Address               string `json:"address,omitempty"`
-	RedirectTo            string `json:"redirectTo,omitempty"`
-	Zone                  string `json:"zone,omitempty"`
-	ZoneSource            string `json:"zoneSource,omitempty"`
+	EntryPointMiddlewares int              `json:"entryPointMiddlewares,omitempty"`
+	Address               string           `json:"address,omitempty"`
+	RedirectTo            string           `json:"redirectTo,omitempty"`
+	Zone                  graph.Zone       `json:"zone,omitempty"`
+	ZoneSource            graph.ZoneSource `json:"zoneSource,omitempty"`
 	serviceResponse
-	Status    string   `json:"status,omitempty"`
-	Errors    []string `json:"errors,omitempty"`
-	Rule      string   `json:"rule,omitempty"`
-	RuleError string   `json:"ruleError,omitempty"`
+	Status    graph.Status `json:"status,omitempty"`
+	Errors    []string     `json:"errors,omitempty"`
+	Rule      string       `json:"rule,omitempty"`
+	RuleError string       `json:"ruleError,omitempty"`
 	// Priority is decimal text, as a JSON number loses precision near
 	// MaxInt64; it is shown only, the order comes from RouterOrders.
 	Priority string `json:"priority,omitempty"`
@@ -81,12 +81,12 @@ type hostsResponse struct {
 }
 
 type middlewareResponse struct {
-	Name         string   `json:"name"`
-	Type         string   `json:"type"`
-	Status       string   `json:"status,omitempty"`
-	SourceRanges []string `json:"sourceRanges,omitempty"`
-	Chain        []string `json:"chain,omitempty"`
-	Role         string   `json:"role,omitempty"`
+	Name         string       `json:"name"`
+	Type         string       `json:"type"`
+	Status       graph.Status `json:"status,omitempty"`
+	SourceRanges []string     `json:"sourceRanges,omitempty"`
+	Chain        []string     `json:"chain,omitempty"`
+	Role         graph.Role   `json:"role,omitempty"`
 }
 
 // routerOrderResponse is the order an entrypoint tries its plain or its TLS
@@ -118,10 +118,10 @@ type tieResponse struct {
 // findingResponse is something an operator should look at, about the node it
 // names; Check tells its kind.
 type findingResponse struct {
-	Check  string `json:"check,omitempty"`
-	Level  string `json:"level"`
-	Node   string `json:"node"`
-	Router string `json:"router,omitempty"`
+	Check  graph.Check `json:"check,omitempty"`
+	Level  graph.Level `json:"level"`
+	Node   string      `json:"node"`
+	Router string      `json:"router,omitempty"`
 	hostsResponse
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitempty"`
@@ -153,10 +153,10 @@ func toNodeResponse(n graph.Node, _ int) nodeResponse {
 		EntryPointMiddlewares: n.EntryPointMiddlewares,
 		Address:               n.Address,
 		RedirectTo:            entryPointID(n.RedirectTo),
-		Zone:                  string(n.Zone),
-		ZoneSource:            string(n.ZoneSource),
+		Zone:                  n.Zone,
+		ZoneSource:            n.ZoneSource,
 		serviceResponse:       serviceResponse{Servers: n.Servers, Placeholder: n.Placeholder},
-		Status:                string(n.Status),
+		Status:                n.Status,
 		Errors:                n.Errors,
 		Rule:                  n.Rule,
 		RuleError:             n.RuleError,
@@ -214,8 +214,7 @@ func toEdgeResponse(e graph.Edge, _ int) edgeResponse {
 
 func toMiddlewareResponse(m graph.Middleware, _ int) middlewareResponse {
 	return middlewareResponse{
-		Name: m.Name, Type: m.Type, Status: string(m.Status), SourceRanges: m.SourceRanges, Chain: m.Chain,
-		Role: string(m.Role),
+		Name: m.Name, Type: m.Type, Status: m.Status, SourceRanges: m.SourceRanges, Chain: m.Chain, Role: m.Role,
 	}
 }
 
@@ -244,8 +243,8 @@ func toTieResponse(t graph.Tie, _ int) tieResponse {
 
 func toFindingResponse(f graph.Finding, _ int) findingResponse {
 	return findingResponse{
-		Check:         string(f.Check),
-		Level:         string(f.Level),
+		Check:         f.Check,
+		Level:         f.Level,
 		Node:          f.Node.String(),
 		Router:        f.Router,
 		hostsResponse: toHostsResponse(f.Hosts),
