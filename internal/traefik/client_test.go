@@ -12,7 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JeuJeus/graefik/internal/graph"
+	"github.com/samber/lo"
+
 	"github.com/JeuJeus/graefik/internal/traefik"
 	"github.com/JeuJeus/graefik/internal/traefik/wire"
 )
@@ -102,10 +103,7 @@ func TestSnapshot_MultiplePages_ReturnsRoutersOfAllPages(t *testing.T) {
 
 	got := mustRouters(t, server)
 
-	assertRouters(t, got, []graph.Router{
-		{Name: "a@file", Service: "svc@file", Status: graph.StatusEnabled},
-		{Name: "b@file", Service: "svc@file", Status: graph.StatusEnabled},
-	})
+	assertRouters(t, got, []string{"a@file → svc@file", "b@file → svc@file"})
 }
 
 // Traefik's configuration can change between page requests, shifting a router
@@ -118,10 +116,7 @@ func TestSnapshot_RouterOnTwoPages_IsReturnedOnce(t *testing.T) {
 
 	got := mustRouters(t, server)
 
-	assertRouters(t, got, []graph.Router{
-		{Name: "a@file", Service: "svc@file", Status: graph.StatusEnabled},
-		{Name: "b@file", Service: "svc@file", Status: graph.StatusEnabled},
-	})
+	assertRouters(t, got, []string{"a@file → svc@file", "b@file → svc@file"})
 }
 
 // Traefik's json.Encoder ends each body with a newline the JSON decoder never
@@ -171,10 +166,7 @@ func TestSnapshot_RouterOnTwoPages_NewestCopyWins(t *testing.T) {
 
 	got := mustRouters(t, server)
 
-	assertRouters(t, got, []graph.Router{
-		{Name: "a@file", Service: "new@file", Status: graph.StatusEnabled},
-		{Name: "b@file", Service: "svc@file", Status: graph.StatusEnabled},
-	})
+	assertRouters(t, got, []string{"a@file → new@file", "b@file → svc@file"})
 }
 
 // Fewer, larger pages: 10x fewer sequential round trips than Traefik's default of 100.
@@ -252,22 +244,12 @@ func TestNewClient_HTTPClientWithoutTimeout_ReturnsMissingTimeoutError(t *testin
 	}
 }
 
-// assertRouters compares field by field; nil and empty slices are equal.
-func assertRouters(t *testing.T, got, want []graph.Router) {
+// assertRouters compares the routers fetched by name and service, as listed in want.
+func assertRouters(t *testing.T, got []wire.Router, want []string) {
 	t.Helper()
-	if !slices.EqualFunc(got, want, routersEqual) {
-		t.Errorf("routers = %+v, want %+v", got, want)
+	if routes := lo.Map(got, func(r wire.Router, _ int) string { return r.Name + " → " + r.Service }); !slices.Equal(routes, want) {
+		t.Errorf("routers = %q, want %q", routes, want)
 	}
-}
-
-func routersEqual(a, b graph.Router) bool {
-	return a.Name == b.Name && a.Provider == b.Provider && a.Service == b.Service && a.Status == b.Status &&
-		a.Rule == b.Rule && a.RuleSyntax == b.RuleSyntax && a.Priority == b.Priority && a.TLS == b.TLS && routerListsEqual(a, b)
-}
-
-func routerListsEqual(a, b graph.Router) bool {
-	return slices.Equal(a.EntryPoints, b.EntryPoints) && slices.Equal(a.Middlewares, b.Middlewares) &&
-		slices.Equal(a.Parents, b.Parents) && slices.Equal(a.Errors, b.Errors)
 }
 
 // fakeTraefik serves body as the only page of GET /api/http/routers.
@@ -300,14 +282,14 @@ func pagesHandler(t *testing.T, pages map[string]page) http.HandlerFunc {
 	}
 }
 
-// mustRouters is the routers of a snapshot fetched from server, converted.
-func mustRouters(t *testing.T, server *httptest.Server) []graph.Router {
+// mustRouters is the routers of a snapshot fetched from server, as the client returns them.
+func mustRouters(t *testing.T, server *httptest.Server) []wire.Router {
 	t.Helper()
 	snapshot, err := newClient(t, server).Snapshot(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("Snapshot: unexpected error: %v", err)
 	}
-	return wire.ToRouting(snapshot).Routers
+	return snapshot.Routers
 }
 
 // routersServer fakes the Traefik API: handle answers GET /api/http/routers,
