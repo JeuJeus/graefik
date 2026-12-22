@@ -1,6 +1,9 @@
 // Package response shapes the routing graph and traces into the JSON the UI
 // reads. It is pure, so the HTTP adapter and the WebAssembly entry share it.
+// The UI's TypeScript types are generated from its types.
 package response
+
+//go:generate go run -C ../.. ./cmd/apitypes
 
 import (
 	"cmp"
