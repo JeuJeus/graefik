@@ -106,3 +106,14 @@ func TestTypeScript_RefusesANamedTypeThatIsNeitherAStructNorStringConstants(t *t
 	assertRefused(t, "type Trace struct {\n\tCount Count `json:\"count\"`\n}\ntype Count int\nconst One Count = 1",
 		"Count: unsupported type int")
 }
+
+func TestTypeScript_AnEmbeddedStructsFieldsAreInlined(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tName string `json:\"name\"`\n\thostsResponse\n\tTLS bool `json:\"tls\"`\n}\n"+
+		"type hostsResponse struct {\n\tHosts []string `json:\"hosts\"`\n\tZone Zone `json:\"zone\"`\n}\ntype Zone string\nconst ZoneLAN Zone = \"lan\"", "Trace")
+
+	assertContains(t, typeScript, "  readonly name: string;\n  readonly hosts: readonly string[];\n  readonly zone: ZoneJSON;\n  readonly tls: boolean;\n")
+	assertContains(t, typeScript, "export type ZoneJSON")
+	if strings.Contains(typeScript, "HostsJSON") {
+		t.Errorf("an embedded struct got a type of its own:\n%s", typeScript)
+	}
+}

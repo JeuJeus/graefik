@@ -52,7 +52,7 @@ func referenced(named *types.Named) []*types.Named {
 	if !isStruct {
 		return nil
 	}
-	return lo.FlatMap(fieldsOf(structType), func(field *types.Var, _ int) []*types.Named { return namedIn(field.Type()) })
+	return lo.FlatMap(jsonFields(named, structType), func(field jsonField, _ int) []*types.Named { return namedIn(field.Type()) })
 }
 
 func namedIn(goType types.Type) []*types.Named {
@@ -66,8 +66,30 @@ func namedIn(goType types.Type) []*types.Named {
 	}
 }
 
-func fieldsOf(structType *types.Struct) []*types.Var {
-	return slices.Collect(structType.Fields())
+// jsonField is a field as encoding/json writes it, with the struct that
+// declares it.
+type jsonField struct {
+	*types.Var
+	tag   reflect.StructTag
+	owner *types.Named
+}
+
+// jsonFields are the fields of owner, a struct, in order; an embedded
+// struct's fields count as owner's, as encoding/json inlines them.
+func jsonFields(owner *types.Named, structType *types.Struct) []jsonField {
+	return lo.FlatMap(lo.Range(structType.NumFields()), func(i int, _ int) []jsonField {
+		field := jsonField{Var: structType.Field(i), tag: reflect.StructTag(structType.Tag(i)), owner: owner}
+		if embedded, isEmbedded := embeddedStruct(field); isEmbedded {
+			return jsonFields(embedded, embedded.Underlying().(*types.Struct))
+		}
+		return []jsonField{field}
+	})
+}
+
+func embeddedStruct(field jsonField) (*types.Named, bool) {
+	named, isNamed := field.Type().(*types.Named)
+	_, isStruct := field.Type().Underlying().(*types.Struct)
+	return named, field.Embedded() && isNamed && isStruct
 }
 
 // declaration is the TypeScript declaration of named: an object type for a
@@ -111,23 +133,24 @@ func constantsOf(named *types.Named) []*types.Const {
 }
 
 func structDeclaration(named *types.Named, structType *types.Struct) (string, error) {
-	fields := make([]string, 0, structType.NumFields())
-	for i := range structType.NumFields() {
-		field, err := fieldLine(structType.Field(i), structType.Tag(i))
+	fields := jsonFields(named, structType)
+	lines := make([]string, 0, len(fields))
+	for _, field := range fields {
+		line, err := fieldLine(field)
 		if err != nil {
-			return "", fmt.Errorf("%s.%s: %w", named.Obj().Name(), structType.Field(i).Name(), err)
+			return "", fmt.Errorf("%s.%s: %w", field.owner.Obj().Name(), field.Name(), err)
 		}
-		fields = append(fields, field)
+		lines = append(lines, line)
 	}
-	return fmt.Sprintf("export type %s = {\n%s};\n", typeName(named), strings.Join(fields, "")), nil
+	return fmt.Sprintf("export type %s = {\n%s};\n", typeName(named), strings.Join(lines, "")), nil
 }
 
-func fieldLine(field *types.Var, tag string) (string, error) {
+func fieldLine(field jsonField) (string, error) {
 	fieldType, err := typeScriptType(field.Type())
 	if err != nil {
 		return "", err
 	}
-	name, options, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
+	name, options, _ := strings.Cut(field.tag.Get("json"), ",")
 	return fmt.Sprintf("  readonly %s%s: %s;\n", name, optionalMark(options), fieldType), nil
 }
 
