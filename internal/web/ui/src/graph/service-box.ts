@@ -2,7 +2,8 @@
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { serviceHeight } from "./columns.ts";
 import { helpOf, helpRoom } from "./help.ts";
-import { characterWidths, frame, type Line, type Looks, middleBaseline, type Part, text } from "./shapes.ts";
+import type { Looks, Part } from "./scene-types.ts";
+import { characterWidths, frame, type Line, middleBaseline, text } from "./shapes.ts";
 import type { Box } from "./viewport.ts";
 
 const serviceCornerRadius = 10;

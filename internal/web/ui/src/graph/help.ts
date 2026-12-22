@@ -1,6 +1,6 @@
 // Pure: the button that explains a box, and the room it takes there.
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-import type { Box, Point } from "./viewport.ts";
+import { type Box, centreY, type Point } from "./viewport.ts";
 
 /** Where a help button goes and what it explains; detail is untrusted text from the API. */
 export type Help =
@@ -15,7 +15,7 @@ export const helpRoom = 2 * (helpBubbleRadius + helpBubbleClearance);
 
 // A placeholder, and an unused service whose finding says where it comes from.
 export const helpOf = (graph: GraphJSON, node: NodeJSON, box: Box): { readonly help?: Help } => {
-  const at = { x: box.x + box.width - helpRoom / 2, y: box.y + box.height / 2 };
+  const at = { x: box.x + box.width - helpRoom / 2, y: centreY(box) };
   if (node.placeholder === true) return { help: { at, topic: "placeholder" } };
   const detail = graph.findings?.find((finding) => finding.check === "unused-service" && finding.node === node.id)?.detail;
   return detail === undefined ? {} : { help: { at, topic: "default-service", detail } };

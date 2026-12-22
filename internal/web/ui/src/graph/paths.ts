@@ -1,8 +1,8 @@
 // Pure: the points and SVG path data the edges and redirect lines are drawn with.
-import type { Box, Point } from "./viewport.ts";
+import { type Box, centreY, type Point } from "./viewport.ts";
 
-export const rightMiddle = (box: Box): Point => ({ x: box.x + box.width, y: box.y + box.height / 2 });
-export const leftMiddle = (box: Box): Point => ({ x: box.x, y: box.y + box.height / 2 });
+export const rightMiddle = (box: Box): Point => ({ x: box.x + box.width, y: centreY(box) });
+export const leftMiddle = (box: Box): Point => ({ x: box.x, y: centreY(box) });
 
 // A curve leaving to the right and entering from the left.
 export const curve = (from: Point, to: Point): string => {

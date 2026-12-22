@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
 import { scene, type SceneNode } from "./scene.ts";
-import type { Part, SceneEdge } from "./shapes.ts";
+import type { Part, SceneEdge } from "./scene-types.ts";
 
 export const web: NodeJSON = { id: "entrypoint:web", kind: "entrypoint", name: "web", address: ":80", zone: "public", zoneSource: "configured" };
 export const app: NodeJSON = {

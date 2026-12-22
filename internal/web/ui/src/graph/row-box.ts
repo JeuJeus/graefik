@@ -6,7 +6,8 @@ import { hostChoices, pathChoices } from "../model/matches.ts";
 import { rowHeight } from "./columns.ts";
 import { pillsOf } from "./pills.ts";
 import type { PlacedRow } from "./placed.ts";
-import { boxCornerRadius, frame, type Line, type Looks, middleBaseline, text, textInset } from "./shapes.ts";
+import type { Looks } from "./scene-types.ts";
+import { boxCornerRadius, frame, type Line, middleBaseline, text, textInset } from "./shapes.ts";
 import type { Box } from "./viewport.ts";
 
 const rowLine: Line = { x: textInset, baseline: middleBaseline(rowHeight), font: "name" };

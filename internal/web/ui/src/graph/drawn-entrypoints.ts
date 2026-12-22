@@ -1,4 +1,4 @@
-// Pure: the entrypoints in the order a drawn scene shows them.
+// Pure: reads a drawn scene back.
 import type { NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
 import type { Scene } from "./scene.ts";

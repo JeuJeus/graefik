@@ -1,7 +1,7 @@
 // What the shell keeps between events.
 import type { Filter, Kept } from "../graph/filter.ts";
 import { type Scene, scene } from "../graph/scene.ts";
-import type { SceneEdge } from "../graph/shapes.ts";
+import type { SceneEdge } from "../graph/scene-types.ts";
 import { noSelection, type Selection } from "../graph/selection.ts";
 import type { Point, Viewport } from "../graph/viewport.ts";
 import { type Model, modelOf } from "../model/model.ts";

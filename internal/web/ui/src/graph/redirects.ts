@@ -2,7 +2,8 @@
 import type { GraphJSON } from "../model/graph.ts";
 import { leftMiddle, xy } from "./paths.ts";
 import type { Placed } from "./placed.ts";
-import { baselineBelowMiddle, type SceneEdge } from "./shapes.ts";
+import type { SceneEdge } from "./scene-types.ts";
+import { baselineBelowMiddle } from "./shapes.ts";
 import type { Box, Point } from "./viewport.ts";
 
 export const redirectEdges = (graph: GraphJSON, placedEntryPoints: readonly Placed[]): readonly SceneEdge[] =>

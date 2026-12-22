@@ -2,18 +2,18 @@
 // bands, entrypoint boxes, router rows and service boxes in columns, and the
 // edges between them. Plain descriptions the shell turns into elements;
 // Traefik strings only ever become text or aria-label values.
-import { type Band, bandsOf } from "./bands.ts";
-import { columns } from "./columns.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
+import { type Band, bandsOf } from "./bands.ts";
+import { columns } from "./columns.ts";
 import { edgesOf } from "./edges.ts";
 import { entryPointLook } from "./entrypoint-box.ts";
 import { type Help, helpOf } from "./help.ts";
 import type { Columns, Placed } from "./placed.ts";
 import { redirectGutters } from "./redirects.ts";
 import { rowLook } from "./row-box.ts";
+import type { Look, Looks, Part, SceneEdge } from "./scene-types.ts";
 import { serviceLook, unusedNoteBox } from "./service-box.ts";
-import type { Look, Looks, Part, SceneEdge } from "./shapes.ts";
 import { type Box, boundsOf } from "./viewport.ts";
 
 export type Scene = {

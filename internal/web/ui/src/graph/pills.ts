@@ -1,6 +1,7 @@
 // Pure: a row's gates as pills at its right end, as many as leave its label room.
 import type { Gate } from "../model/gates.ts";
-import { fitted, type Part } from "./shapes.ts";
+import type { Part } from "./scene-types.ts";
+import { fitted } from "./shapes.ts";
 import type { Box } from "./viewport.ts";
 
 type Pills = { readonly parts: readonly Part[]; readonly width: number };

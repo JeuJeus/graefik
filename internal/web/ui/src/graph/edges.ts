@@ -5,7 +5,7 @@ import { parentIndex } from "../model/rows.ts";
 import { curve, leftMiddle, rightMiddle, xy } from "./paths.ts";
 import type { Columns, Placed, PlacedRow } from "./placed.ts";
 import { redirectEdges } from "./redirects.ts";
-import type { SceneEdge } from "./shapes.ts";
+import type { SceneEdge } from "./scene-types.ts";
 import type { Box } from "./viewport.ts";
 
 export const edgesOf = ({ graph, servicesOf }: Lookups, placed: Columns): readonly SceneEdge[] => {

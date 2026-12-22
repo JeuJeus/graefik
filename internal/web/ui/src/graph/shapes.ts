@@ -1,32 +1,7 @@
-// Pure: what every part of the drawing is made of: SVG elements without
-// children, lines and boxes' text, and the frame of a box.
-import type { NodeJSON } from "../model/graph.ts";
-import type { Box, Point } from "./viewport.ts";
-
-/** An SVG element without children; the shell creates it with these attributes and text. */
-export type Part = {
-  readonly tag: "rect" | "text" | "circle";
-  readonly attributes: Readonly<Record<string, string>>;
-  readonly text?: string;
-};
-
-/** An SVG path's data, its known classes, and an optional text beside it. */
-export type SceneEdge = {
-  readonly path: string;
-  // The keys of the boxes it runs from and to.
-  readonly ends: readonly [string, string];
-  readonly classes: readonly string[];
-  readonly label?: { readonly position: Point; readonly text: string; readonly classes: readonly string[] };
-};
-
-// What a box shows beyond its node's own classes: its parts and extra classes.
-export type Look = {
-  readonly parts: readonly Part[];
-  readonly classes: readonly string[];
-  readonly label?: string;
-  readonly description?: string;
-};
-export type Looks = (node: NodeJSON, box: Box) => Look;
+// Pure: what every box is made of: its frame and its lines of text, cut
+// short to fit.
+import type { Part } from "./scene-types.ts";
+import type { Box } from "./viewport.ts";
 
 // Where a line of text starts inside its box, and its kind of font.
 export type Line = { readonly x: number; readonly baseline: number; readonly font: "name" | "sub" };

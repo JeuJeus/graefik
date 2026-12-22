@@ -2,7 +2,8 @@
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { nameOfNode, type NodeJSON } from "../model/graph.ts";
 import { entryPointHeight } from "./columns.ts";
-import { boxCornerRadius, characterWidths, fitted, frame, type Line, type Looks, middleBaseline, text, textInset } from "./shapes.ts";
+import type { Looks } from "./scene-types.ts";
+import { boxCornerRadius, characterWidths, fitted, frame, type Line, middleBaseline, text, textInset } from "./shapes.ts";
 import type { Box } from "./viewport.ts";
 
 // An entrypoint's three lines, one line height apart around its middle.
