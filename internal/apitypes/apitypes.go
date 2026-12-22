@@ -28,7 +28,7 @@ func TypeScript(pkg *types.Package, roots []string) (string, error) {
 	if err := distinctNames(reached); err != nil {
 		return "", err
 	}
-	declarations, err := declarationsOf(reached)
+	declarations, err := lo.MapErr(reached, func(named *types.Named, _ int) (string, error) { return declaration(named) })
 	if err != nil {
 		return "", err
 	}
@@ -37,24 +37,22 @@ func TypeScript(pkg *types.Package, roots []string) (string, error) {
 }
 
 func namedTypes(pkg *types.Package, names []string) ([]*types.Named, error) {
-	named := make([]*types.Named, 0, len(names))
-	for _, name := range names {
+	return lo.MapErr(names, func(name string, _ int) (*types.Named, error) {
 		found, isNamed := namedType(pkg.Scope().Lookup(name))
 		if !isNamed {
 			return nil, fmt.Errorf("%s: no named type in package %s", name, pkg.Name())
 		}
-		named = append(named, found)
-	}
-	return named, nil
+		return found, nil
+	})
 }
 
 func namedType(object types.Object) (*types.Named, bool) {
-	if object == nil {
+	typeName, isTypeName := object.(*types.TypeName)
+	if !isTypeName {
 		return nil, false
 	}
-	named, isNamed := object.Type().(*types.Named)
-	_, isTypeName := object.(*types.TypeName)
-	return named, isNamed && isTypeName
+	named, isNamed := typeName.Type().(*types.Named)
+	return named, isNamed
 }
 
 // distinctNames refuses two types that would share a TypeScript name.
@@ -66,18 +64,6 @@ func distinctNames(reached []*types.Named) error {
 		}
 	}
 	return nil
-}
-
-func declarationsOf(reached []*types.Named) ([]string, error) {
-	declarations := make([]string, 0, len(reached))
-	for _, named := range reached {
-		declaration, err := declaration(named)
-		if err != nil {
-			return nil, err
-		}
-		declarations = append(declarations, declaration)
-	}
-	return declarations, nil
 }
 
 // reachable are roots and the named types their fields reach, each once, in
@@ -199,13 +185,15 @@ func structDeclaration(named *types.Named, structType *types.Struct) (string, er
 	if twice := lo.FindDuplicatesBy(fields, tagName); len(twice) > 0 {
 		return "", fmt.Errorf("%s: the JSON name %q twice", named.Obj().Name(), tagName(twice[0]))
 	}
-	lines := make([]string, 0, len(fields))
-	for _, field := range fields {
+	lines, err := lo.MapErr(fields, func(field jsonField, _ int) (string, error) {
 		line, err := fieldLine(field)
 		if err != nil {
 			return "", fmt.Errorf("%s.%s: %w", field.owner.Obj().Name(), field.Name(), err)
 		}
-		lines = append(lines, line)
+		return line, nil
+	})
+	if err != nil {
+		return "", err
 	}
 	return fmt.Sprintf("export type %s = {\n%s};\n", typeName(named), strings.Join(lines, "")), nil
 }
@@ -227,25 +215,21 @@ func fieldLine(field jsonField) (string, error) {
 
 // jsonName is the name field has in JSON and whether omitempty may leave it
 // out; any other option is refused.
-func jsonName(field jsonField) (name string, isOptional bool, err error) {
+func jsonName(field jsonField) (string, bool, error) {
 	tag, hasTag := field.tag.Lookup("json")
 	if !hasTag {
 		return "", false, errors.New("no json tag")
 	}
-	if options := tagOptions(tag); options != "" && options != "omitempty" {
+	name, options, _ := strings.Cut(tag, ",")
+	if options != "" && options != "omitempty" {
 		return "", false, fmt.Errorf("unsupported json option %q", options)
 	}
-	return tagName(field), tagOptions(tag) == "omitempty", nil
+	return name, options == "omitempty", nil
 }
 
 func tagName(field jsonField) string {
 	name, _, _ := strings.Cut(field.tag.Get("json"), ",")
 	return name
-}
-
-func tagOptions(tag string) string {
-	_, options, _ := strings.Cut(tag, ",")
-	return options
 }
 
 func typeScriptType(goType types.Type) (string, error) {
