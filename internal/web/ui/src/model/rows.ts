@@ -27,8 +27,6 @@ const nothingPlaced: Placed = { rows: [], seen: new Set() };
 // Untrusted data: a chain of parents deeper than this goes on as rows of its own.
 const maxDepth = 32;
 
-export const rows = (graph: GraphJSON): readonly Row[] => allRows(rowBlocks(graph));
-
 /** As the graph draws them, given the rows' depths in drawing order: a row's parent is the nearest row above it one level up; a root has none. */
 export const parentIndex = (depths: readonly number[], index: number): number | undefined => {
   const depth = depths[index] ?? 0;
