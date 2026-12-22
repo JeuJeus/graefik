@@ -57,13 +57,13 @@ func namedType(object types.Object) (*types.Named, bool) {
 
 // distinctNames refuses two types that would share a TypeScript name.
 func distinctNames(reached []*types.Named) error {
-	for _, sameName := range lo.GroupBy(reached, typeName) {
-		if len(sameName) > 1 {
-			return fmt.Errorf("%s: the name of both %s and %s", typeName(sameName[0]),
-				types.TypeString(sameName[0], nil), types.TypeString(sameName[1], nil))
-		}
+	clashes := lo.FindDuplicatesBy(reached, typeName)
+	if len(clashes) == 0 {
+		return nil
 	}
-	return nil
+	first := clashes[0]
+	other, _ := lo.Find(reached, func(named *types.Named) bool { return named != first && typeName(named) == typeName(first) })
+	return fmt.Errorf("%s: the name of both %s and %s", typeName(first), types.TypeString(first, nil), types.TypeString(other, nil))
 }
 
 // reachable are roots and the named types their fields reach, each once, in

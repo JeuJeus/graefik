@@ -206,3 +206,11 @@ func TestTypeScript_RefusesOmitemptyOnAStructValue(t *testing.T) {
 	assertRefused(t, "type Trace struct {\n\tHosts hostsResponse `json:\"hosts,omitempty\"`\n}\ntype hostsResponse struct{}",
 		"Trace.Hosts: omitempty on a struct, which encoding/json always writes")
 }
+
+func TestTypeScript_NamesTheFirstClashOfNamesEveryTime(t *testing.T) {
+	source := "type Trace struct {\n\tA hop `json:\"a\"`\n\tB hopResponse `json:\"b\"`\n\tC way `json:\"c\"`\n\tD wayResponse `json:\"d\"`\n}\n" +
+		"type hop struct{}\ntype hopResponse struct{}\ntype way struct{}\ntype wayResponse struct{}"
+	for range 20 {
+		assertRefused(t, source, "HopJSON: the name of both example.com/response.hop and example.com/response.hopResponse")
+	}
+}
