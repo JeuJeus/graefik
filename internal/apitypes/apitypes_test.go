@@ -188,3 +188,15 @@ func TestTypeScript_ATaggedEmbeddedStructIsAFieldOrLeftOut(t *testing.T) {
 	assertContains(t, typeScript, "export type TraceJSON = {\n  readonly hosts: HostsJSON;\n};\n")
 	assertContains(t, typeScript, "export type HostsJSON = {\n  readonly any: boolean;\n};\n")
 }
+
+func TestTypeScript_RefusesATypeThatMarshalsItself(t *testing.T) {
+	for name, method := range map[string]string{
+		"as JSON": "func (when) MarshalJSON() ([]byte, error) { return nil, nil }",
+		"as text": "func (*when) MarshalText() ([]byte, error) { return nil, nil }",
+	} {
+		t.Run(name, func(t *testing.T) {
+			assertRefused(t, "type Trace struct {\n\tAt when `json:\"at\"`\n}\ntype when struct{}\n"+method,
+				"when: marshals itself, its JSON is not its Go type")
+		})
+	}
+}

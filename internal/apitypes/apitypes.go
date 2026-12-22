@@ -149,6 +149,9 @@ func embeddedStruct(field jsonField) (*types.Named, bool) {
 // declaration is the TypeScript declaration of named: an object type for a
 // struct, a union of its constants' values for a string type.
 func declaration(named *types.Named) (string, error) {
+	if marshalsItself(named) {
+		return "", fmt.Errorf("%s: marshals itself, its JSON is not its Go type", named.Obj().Name())
+	}
 	switch underlying := named.Underlying().(type) {
 	case *types.Struct:
 		return structDeclaration(named, underlying)
@@ -157,6 +160,15 @@ func declaration(named *types.Named) (string, error) {
 	default:
 		return "", fmt.Errorf("%s: %w", named.Obj().Name(), unsupported(underlying))
 	}
+}
+
+// marshalsItself reports whether named, or a pointer to it, has a method
+// encoding/json uses instead of its fields or value.
+func marshalsItself(named *types.Named) bool {
+	methods := types.NewMethodSet(types.NewPointer(named))
+	return lo.SomeBy([]string{"MarshalJSON", "MarshalText"}, func(name string) bool {
+		return methods.Lookup(named.Obj().Pkg(), name) != nil
+	})
 }
 
 // enumDeclaration lists the values of named's constants, in the order they
