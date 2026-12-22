@@ -9,6 +9,7 @@ import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.t
 import { hostChoices, pathChoices } from "../model/matches.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { parentIndex } from "../model/rows.ts";
+import { type Help, helpOf, helpRoom } from "./help.ts";
 import { curve, leftMiddle, rightMiddle, xy } from "./paths.ts";
 import { baselineBelowMiddle, boxCornerRadius, characterWidths, fitted, frame, type Line, type Look, type Looks, middleBaseline, type Part, type SceneEdge, text, textInset } from "./shapes.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
@@ -36,11 +37,6 @@ export type SceneNode = {
   // The button that explains the box, for boxes that need it.
   readonly help?: Help;
 };
-
-/** Where a help button goes and what it explains; detail is untrusted text from the API. */
-export type Help =
-  | { readonly at: Point; readonly topic: "placeholder" }
-  | { readonly at: Point; readonly topic: "default-service"; readonly detail: string };
 
 export const scene = (lookups: Lookups): Scene => {
   const { graph, nodes } = lookups;
@@ -82,20 +78,6 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
   classes: [...nodeClasses(node), ...look.classes],
   parts: look.parts,
 });
-
-export const helpBubbleRadius = 8;
-// The help button keeps this far from the box's right end and from the box's text.
-const helpBubbleClearance = 4;
-// The right end of a box that its help button takes.
-const helpRoom = 2 * (helpBubbleRadius + helpBubbleClearance);
-
-// A placeholder, and an unused service whose finding says where it comes from.
-const helpOf = (graph: GraphJSON, node: NodeJSON, box: Box): Pick<SceneNode, "help"> => {
-  const at = { x: box.x + box.width - helpRoom / 2, y: box.y + box.height / 2 };
-  if (node.placeholder === true) return { help: { at, topic: "placeholder" } };
-  const detail = graph.findings?.find((finding) => finding.check === "unused-service" && finding.node === node.id)?.detail;
-  return detail === undefined ? {} : { help: { at, topic: "default-service", detail } };
-};
 
 const serviceCornerRadius = 10;
 

@@ -1,5 +1,5 @@
 // The tooltip a help button opens beside it, filled with what its box needs explained.
-import type { Help } from "../graph/scene.ts";
+import type { Help } from "../graph/help.ts";
 import { tooltipAt } from "../graph/viewport.ts";
 import type { Page } from "./page.ts";
 
