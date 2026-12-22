@@ -2,8 +2,8 @@
 // its services, and the redirect lines between entrypoints.
 import type { Lookups } from "../model/lookups.ts";
 import { parentIndex } from "../model/rows.ts";
-import type { Columns, Placed, PlacedRow } from "./columns.ts";
 import { curve, leftMiddle, rightMiddle, xy } from "./paths.ts";
+import type { Columns, Placed, PlacedRow } from "./placed.ts";
 import { redirectEdges } from "./redirects.ts";
 import type { SceneEdge } from "./shapes.ts";
 import type { Box } from "./viewport.ts";

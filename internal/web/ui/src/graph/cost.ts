@@ -1,7 +1,7 @@
 // Pure: what makes a layout hard to follow: links that cross, and links
 // that run far up or down.
 import type { Lookups } from "../model/lookups.ts";
-import type { Columns } from "./columns.ts";
+import type { Columns } from "./placed.ts";
 import { centreY } from "./viewport.ts";
 
 /** A line between two neighbouring columns: the y where it leaves and where it arrives. */

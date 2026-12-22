@@ -1,7 +1,7 @@
 // Pure: the lines from a redirecting entrypoint to the one it redirects to.
 import type { GraphJSON } from "../model/graph.ts";
-import type { Placed } from "./columns.ts";
 import { leftMiddle, xy } from "./paths.ts";
+import type { Placed } from "./placed.ts";
 import { baselineBelowMiddle, type SceneEdge } from "./shapes.ts";
 import type { Box, Point } from "./viewport.ts";
 

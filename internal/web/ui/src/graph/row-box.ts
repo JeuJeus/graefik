@@ -3,8 +3,9 @@ import { gates, riskOf } from "../model/gates.ts";
 import type { NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
-import { type PlacedRow, rowHeight } from "./columns.ts";
+import { rowHeight } from "./columns.ts";
 import { pillsOf } from "./pills.ts";
+import type { PlacedRow } from "./placed.ts";
 import { boxCornerRadius, frame, type Line, type Looks, middleBaseline, text, textInset } from "./shapes.ts";
 import type { Box } from "./viewport.ts";
 

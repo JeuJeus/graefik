@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { GraphJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
 import { bandsOf } from "./bands.ts";
-import type { PlacedRow } from "./columns.ts";
+import type { PlacedRow } from "./placed.ts";
 
 const graph: GraphJSON = { nodes: [{ id: "entrypoint:web", kind: "entrypoint", name: "web", zone: "public" }], edges: [] };
 

@@ -3,7 +3,7 @@
 import type { NodeJSON, ZoneJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
 import type { Row } from "../model/rows.ts";
-import type { PlacedRow } from "./columns.ts";
+import type { PlacedRow } from "./placed.ts";
 import type { Part } from "./shapes.ts";
 import type { Box } from "./viewport.ts";
 
