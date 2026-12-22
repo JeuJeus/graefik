@@ -23,29 +23,29 @@ header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--space-l);
+  padding: var(--space-m) var(--space-2xl);
+  border-bottom: var(--border-width) solid var(--line);
   background: var(--paper);
 }
 
 header .identity {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-l);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--space-l);
 }
 
 header h1 {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   margin: 0;
   font-size: 15px;
   font-weight: 650;
@@ -67,7 +67,7 @@ header h1::before {
   flex: 1 1 0;
   min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-m);
   color: var(--muted);
 }
 
@@ -79,17 +79,17 @@ header h1::before {
 .filters {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-l);
 }
 
 .search {
   flex: 1 1 8rem;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) var(--space-s);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
   background: var(--ground);
 }
 
@@ -104,16 +104,16 @@ header h1::before {
 }
 
 .search:focus-within {
-  outline: 2px solid var(--focus);
+  outline: var(--focus-width) solid var(--focus);
 }
 
 header button,
 #graph-bar .legend-open,
 #legend-close,
 #help-close {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  padding: var(--space-2xs) var(--space-m);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -121,11 +121,11 @@ header button,
   cursor: pointer;
 }
 
-/* The controls a size below the page text, beside the 13px status. */
+/* The controls a size below the page text, beside the status. */
 header button,
 #graph-bar .legend-open,
 .search input {
-  font-size: 14px;
+  font-size: var(--text-l);
 }
 
 /* The at-risk filter is a switch, not an action: no button frame, and a knob
@@ -134,8 +134,8 @@ header button,
 header #at-risk-only {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding-inline: 2px; /* no frame to keep the label away from */
+  gap: var(--space-xs);
+  padding-inline: var(--space-3xs); /* no frame to keep the label away from */
   border-color: transparent;
   background: none;
 }
@@ -145,7 +145,7 @@ header #at-risk-only {
   display: inline-flex;
   width: 26px;
   padding: 1px;
-  border: 1px solid var(--stroke);
+  border: var(--border-width) solid var(--stroke);
   border-radius: 999px;
 }
 
@@ -170,12 +170,12 @@ header #at-risk-only {
 }
 
 kbd {
-  padding: 2px 5px;
-  border: 1px solid var(--line);
+  padding: var(--space-3xs) 5px;
+  border: var(--border-width) solid var(--line);
   border-bottom-width: 2px;
   border-radius: 4px;
   background: var(--paper);
-  font: 600 12px/1 var(--mono);
+  font: 600 var(--text-s)/1 var(--mono);
 }
 
 /* The theme button is as wide as its longest label, "system", so the items
@@ -247,7 +247,7 @@ kbd {
 :where(header button) {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: calc(1lh + 10px); /* an icon alone is as tall as a button with text, as the switch */
 }
 
@@ -270,12 +270,12 @@ header button[hidden] {
 /* The buttons closer and shortened to what they do (the theme's name alone). */
 @container header (max-width: 1300px) {
   header {
-    padding: 8px 12px;
-    gap: 8px;
+    padding: var(--space-s) var(--space-l);
+    gap: var(--space-s);
   }
 
   header button {
-    padding: 4px 6px;
+    padding: var(--space-2xs) var(--space-xs);
   }
 
   .wide-only {
@@ -310,20 +310,20 @@ header button[hidden] {
 @container header (max-width: 740px) {
   header {
     grid-template-columns: minmax(0, 1fr);
-    padding: 10px 16px;
+    padding: var(--space-m) var(--space-xl);
   }
 
   header h1 {
-    gap: 8px;
+    gap: var(--space-s);
   }
 
   header button {
-    padding: 4px;
+    padding: var(--space-2xs);
   }
 
   .actions {
     justify-content: flex-start;
-    gap: 6px;
+    gap: var(--space-xs);
   }
 
   .actions .btn-label {
@@ -348,7 +348,7 @@ header button[hidden] {
 #legend-dialog,
 #snapshot-dialog,
 #snapshot-error {
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
@@ -372,7 +372,7 @@ header button[hidden] {
 #help-dialog dl {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 6px 12px;
+  gap: var(--space-xs) var(--space-l);
 }
 
 #help-dialog dt {
@@ -399,19 +399,19 @@ header button[hidden] {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--line);
+  border-left: var(--border-width) solid var(--line);
   background: var(--paper);
 }
 
 [role="tablist"] {
   display: flex;
-  gap: 4px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--space-2xs);
+  padding: 0 var(--space-l);
+  border-bottom: var(--border-width) solid var(--line);
 }
 
 [role="tab"] {
-  padding: 10px 12px 8px;
+  padding: var(--space-m) var(--space-l) var(--space-s);
   border: 0;
   border-bottom: 3px solid transparent;
   background: none;
@@ -427,7 +427,7 @@ header button[hidden] {
 }
 
 [role="tab"]:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: var(--focus-width) solid var(--focus);
 }
 
 /* Weight and fill, not colour alone, say which is current. */
@@ -477,37 +477,37 @@ header button[hidden] {
   top: 0;
   z-index: 1;
   display: flex;
-  gap: 8px;
+  gap: var(--space-s);
   margin: 0 -1rem;
-  padding: 6px 1rem;
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-xs) 1rem;
+  border-bottom: var(--border-width) solid var(--line);
   background: var(--paper);
 }
 
 .section-bar button {
-  padding: 4px 10px;
+  padding: var(--space-2xs) var(--space-m);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   cursor: pointer;
 }
 
 #hidden-note {
-  margin: 12px 0 0;
-  padding: 6px 10px;
-  border-left: 4px solid var(--note);
+  margin: var(--space-l) 0 0;
+  padding: var(--space-xs) var(--space-m);
+  border-left: var(--bar-width) solid var(--note);
   background: var(--note-soft);
-  font-size: 13px;
+  font-size: var(--text-m);
   overflow-wrap: anywhere;
 }
 
 .section-note,
 .empty-note {
-  margin-top: -8px;
-  font-size: 13px;
+  margin-top: calc(-1 * var(--space-s));
+  font-size: var(--text-m);
   color: var(--muted);
 }
 
@@ -518,10 +518,10 @@ header button[hidden] {
 }
 
 .finding {
-  padding: 6px 0 6px 10px;
-  border-left: 4px solid var(--tone, var(--line));
-  margin-bottom: 8px;
-  font-size: 13px;
+  padding: var(--space-xs) 0 var(--space-xs) var(--space-m);
+  border-left: var(--bar-width) solid var(--tone, var(--line));
+  margin-bottom: var(--space-s);
+  font-size: var(--text-m);
   overflow-wrap: anywhere;
 }
 
@@ -536,12 +536,12 @@ header button[hidden] {
 }
 
 .finding details ul {
-  margin: 4px 0 0;
+  margin: var(--space-2xs) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.finding details li { margin-top: 4px; }
+.finding details li { margin-top: var(--space-2xs); }
 
 /* The title, then the node it is about on a line of its own. */
 .finding .pick {
@@ -550,30 +550,30 @@ header button[hidden] {
 }
 
 .finding code {
-  font: 12px var(--mono);
+  font: var(--text-s) var(--mono);
 }
 
 .finding p {
-  margin: 2px 0 0;
+  margin: var(--space-3xs) 0 0;
   color: var(--muted);
 }
 
 #section-findings {
-  margin-top: 24px;
-  border-top: 1px solid var(--line);
+  margin-top: var(--space-3xl);
+  border-top: var(--border-width) solid var(--line);
 }
 
 /* Hosts and findings read alike: a bar in the item's tone down its left side,
    and the same room between one item and the next. */
 .host-card {
-  margin-bottom: 8px;
-  padding: 4px 0 6px 10px;
-  border-left: 4px solid var(--tone, var(--line));
+  margin-bottom: var(--space-s);
+  padding: var(--space-2xs) 0 var(--space-xs) var(--space-m);
+  border-left: var(--bar-width) solid var(--tone, var(--line));
 }
 
 .host-card h3 {
   margin: 0;
-  font: 600 14px var(--mono);
+  font: 600 var(--text-l) var(--mono);
   overflow-wrap: anywhere;
 }
 
@@ -592,7 +592,7 @@ header button[hidden] {
 }
 
 .pick:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: var(--focus-width) solid var(--focus);
 }
 
 .host-card[aria-current="true"] {
@@ -608,9 +608,9 @@ header button[hidden] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 8px;
-  margin-top: 10px;
-  font-size: 12px;
+  gap: var(--space-3xs) var(--space-s);
+  margin-top: var(--space-m);
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -618,9 +618,9 @@ header button[hidden] {
   grid-column: 2;
   grid-row: 1 / span 2;
   min-height: 24px;
-  padding: 2px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  padding: var(--space-3xs) var(--space-m);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
   background: none;
   color: var(--ink);
   font: inherit;
@@ -634,7 +634,7 @@ header button[hidden] {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 /* A gate's colours by its role, or by the gap where a login is missing:
@@ -652,7 +652,7 @@ header button[hidden] {
 .chip {
   padding: 0 5px;
   border: 1.2px solid var(--gate-stroke, var(--muted));
-  border-radius: 2px;
+  border-radius: var(--radius-s);
   background: var(--gate-fill, var(--paper));
   color: var(--muted);
   font-size: 10.5px;
@@ -665,46 +665,46 @@ header button[hidden] {
 
 /* Lanes: per entrypoint, its routers as Traefik tries them. */
 .priority-note {
-  margin: 10px 0 0;
+  margin: var(--space-m) 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-note);
 }
 
 .lane h3 {
   display: flex;
-  gap: 8px;
+  gap: var(--space-s);
   align-items: baseline;
-  margin: 14px 0 6px;
-  font-size: 14px;
+  margin: 14px 0 var(--space-xs);
+  font-size: var(--text-l);
 }
 
 .lane h3 span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-note);
   font-weight: 400;
 }
 
 .lane .redirect {
-  margin: 0 0 6px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
+  margin: 0 0 var(--space-xs);
+  padding: var(--space-xs) 0;
+  border-top: var(--border-width) solid var(--line);
+  font-size: var(--text-m);
 }
 
 .lane .disabled-heading {
-  margin: 10px 0 0;
+  margin: var(--space-m) 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-note);
   font-weight: 400;
 }
 
 .route {
   display: grid;
   grid-template-columns: 4rem 1fr;
-  gap: 2px 8px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
+  gap: var(--space-3xs) var(--space-s);
+  padding: var(--space-xs) 0;
+  border-top: var(--border-width) solid var(--line);
+  font-size: var(--text-m);
 }
 
 .route > * {
@@ -728,7 +728,7 @@ header button[hidden] {
 }
 
 .route code {
-  font: 12px var(--mono);
+  font: var(--text-s) var(--mono);
   overflow-wrap: anywhere;
 }
 
@@ -737,7 +737,7 @@ header button[hidden] {
 }
 
 .route.child {
-  margin-left: 16px;
+  margin-left: var(--space-xl);
 }
 
 .route.disabled {
@@ -748,22 +748,22 @@ header button[hidden] {
 /* Trace: where a URL goes, hop by hop; the verdict coloured as the graph draws its router. */
 #trace-form {
   display: grid;
-  gap: 6px;
-  margin: 12px 0;
-  font-size: 13px;
+  gap: var(--space-xs);
+  margin: var(--space-l) 0;
+  font-size: var(--text-m);
 }
 
 #trace-form label {
   display: grid;
-  gap: 2px;
+  gap: var(--space-3xs);
 }
 
 #trace-form select,
 #trace-form input,
 #trace-form button {
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  padding: var(--space-2xs) var(--space-s);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -775,14 +775,14 @@ header button[hidden] {
 }
 
 .hop {
-  margin: 12px 0;
-  font-size: 13px;
+  margin: var(--space-l) 0;
+  font-size: var(--text-m);
 }
 
 .hop .verdict {
-  margin: 0 0 6px;
-  padding: 4px 8px;
-  border-left: 4px solid var(--line);
+  margin: 0 0 var(--space-xs);
+  padding: var(--space-2xs) var(--space-s);
+  border-left: var(--bar-width) solid var(--line);
   font-weight: 650;
 }
 
@@ -792,8 +792,8 @@ header button[hidden] {
 
 .path {
   display: grid;
-  gap: 4px;
-  margin: 0 0 6px;
+  gap: var(--space-2xs);
+  margin: 0 0 var(--space-xs);
   padding-left: 1.5rem;
 }
 
@@ -802,7 +802,7 @@ header button[hidden] {
 }
 
 .step > * {
-  margin-right: 6px;
+  margin-right: var(--space-xs);
 }
 
 .step > small,
@@ -812,9 +812,9 @@ header button[hidden] {
 }
 
 .chip small {
-  margin-left: 4px;
+  margin-left: var(--space-2xs);
   padding: 0 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-s);
   background: var(--ink);
   color: var(--paper);
   font-size: 9px;
@@ -851,10 +851,10 @@ header button[hidden] {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-s);
     text-align: center;
-    padding: 10px 16px 16px;
-    border-top: 1px solid var(--line);
+    padding: var(--space-m) var(--space-xl) var(--space-xl);
+    border-top: var(--border-width) solid var(--line);
   }
 
   #panel {
@@ -874,11 +874,11 @@ header button[hidden] {
 
   .sheet-handle {
     display: block;
-    padding: 8px 0 0;
+    padding: var(--space-s) 0 0;
     border: 0;
     background: none;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-s);
     cursor: pointer;
   }
 
@@ -887,8 +887,8 @@ header button[hidden] {
     display: block;
     width: 40px;
     height: 4px;
-    margin: 0 auto 2px;
-    border-radius: 2px;
+    margin: 0 auto var(--space-3xs);
+    border-radius: 2px; /* half its height: round ends */
     background: var(--line);
   }
 }
@@ -899,8 +899,8 @@ h2 {
 
 /* What Graefik is on the left, where to go on the right; stacked when narrow. */
 body > footer {
-  padding: 6px 20px;
-  border-top: 1px solid var(--line);
+  padding: var(--space-xs) var(--space-2xl);
+  border-top: var(--border-width) solid var(--line);
   background: var(--paper);
 }
 
@@ -908,8 +908,8 @@ body > footer {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 2px 24px;
-  font-size: 12px;
+  gap: var(--space-3xs) var(--space-3xl);
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -925,7 +925,7 @@ body > footer {
 .project-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
+  gap: var(--space-3xs) var(--space-xl);
 }
 
 .about a {
@@ -933,7 +933,7 @@ body > footer {
 }
 
 .about a:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: var(--focus-width) solid var(--focus);
 }
 
 /* The graph: pan and zoom handle touch themselves, the rest of the page scrolls. */
@@ -958,16 +958,16 @@ body > footer {
 /* The legend's button floats over the graph's upper left, so it costs the drawing no height. */
 #graph-bar {
   position: absolute;
-  top: 8px;
-  left: 12px;
+  top: var(--space-s);
+  left: var(--space-l);
   z-index: 1;
 }
 
 #graph-bar .legend-open {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
+  gap: var(--space-xs);
+  padding: var(--space-3xs) var(--space-m);
 }
 
 #legend-dialog .chip {
@@ -980,18 +980,18 @@ body > footer {
 .legend-grid {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .legend-grid hr {
   grid-column: 1 / -1;
   width: 100%;
-  margin: 4px 0;
+  margin: var(--space-2xs) 0;
 }
 
 .legend-grid h3 {
   grid-column: 1 / -1;
-  margin: 4px 0 0;
+  margin: var(--space-2xs) 0 0;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--muted);
@@ -1003,7 +1003,7 @@ body > footer {
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 #legend-dialog li > :first-child {
@@ -1014,8 +1014,8 @@ body > footer {
   display: inline-block;
   width: 14px;
   height: 10px;
-  border: 1.5px solid var(--muted);
-  border-radius: 2px;
+  border: var(--stroke-width) solid var(--muted);
+  border-radius: var(--radius-s);
   background: var(--paper);
 }
 
@@ -1042,12 +1042,12 @@ body > footer {
   max-height: calc(100vh - 16px);
   overflow: auto;
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--muted);
-  border-radius: 6px;
+  padding: var(--space-m) var(--space-l);
+  border: var(--border-width) solid var(--muted);
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-m);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
   overflow-wrap: anywhere;
 }
@@ -1057,19 +1057,44 @@ body > footer {
 }
 
 #node-help p + p {
-  margin-top: 6px;
+  margin-top: var(--space-xs);
 }
 
 #node-help button {
   display: block;
-  margin: 8px 0 0 auto;
-  padding: 3px 10px;
-  border: 1px solid var(--muted);
-  border-radius: 6px;
+  margin: var(--space-s) 0 0 auto;
+  padding: 3px var(--space-m);
+  border: var(--border-width) solid var(--muted);
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* The lengths the page repeats: one name for one step, so a change to a
+   step is one change, and two equal lengths say they are the same step. */
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 10px;
+  --space-l: 12px;
+  --space-xl: 16px;
+  --space-2xl: 20px;
+  --space-3xl: 24px;
+  --text-s: 12px;
+  --text-note: 12.5px; /* the lanes' notes beside and below their headings */
+  --text-m: 13px;
+  --text-l: 14px;
+  --radius: 6px;
+  --radius-s: 2px;
+  --border-width: 1px;
+  --bar-width: 4px; /* the tone bar down an item's left side */
+  --focus-width: 2px;
+  --stroke-width: 1.5px; /* the graph's boxes and lines, and the legend's swatches of them */
+  --dash-dotted: 1 3; /* unknown reach and placeholders */
 }
 
 /* The palette, each colour light and dark; color-scheme picks which, the
@@ -1107,7 +1132,7 @@ body > footer {
 .edge {
   fill: none;
   stroke: var(--stroke);
-  stroke-width: 1.5;
+  stroke-width: var(--stroke-width);
 }
 
 .edge.redirect {
@@ -1155,7 +1180,9 @@ svg.has-selection .edge-label:not(.lit) {
   fill: var(--stroke);
 }
 
-/* Each node is a box (its first child) with lines of text. */
+/* Each node is a box (its first child) with lines of text. The graph's font
+   sizes are numbers, not the page's steps: scene.ts fits the text to its boxes
+   by these sizes, so they change only together with it. */
 .node {
   cursor: pointer;
 }
@@ -1163,7 +1190,7 @@ svg.has-selection .edge-label:not(.lit) {
 .node > rect:first-child {
   fill: var(--paper);
   stroke: var(--stroke);
-  stroke-width: 1.5;
+  stroke-width: var(--stroke-width);
 }
 
 .node text {
@@ -1185,7 +1212,7 @@ svg.has-selection .edge-label:not(.lit) {
 .band > rect { fill: var(--ink); stroke: none; }
 .band.zone-public > rect { fill-opacity: 0.1; }
 .band.zone-lan > rect { fill-opacity: 0.05; }
-.band.zone-unknown > rect { fill: none; stroke: var(--stroke); stroke-dasharray: 1 3; }
+.band.zone-unknown > rect { fill: none; stroke: var(--stroke); stroke-dasharray: var(--dash-dotted); }
 .band text { font: 400 10.5px system-ui, sans-serif; fill: var(--muted); }
 
 .node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
@@ -1193,7 +1220,7 @@ svg.has-selection .edge-label:not(.lit) {
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
 .node.zone-public > rect:first-child { stroke: var(--ink); }
 .node.zone-lan > rect:first-child { stroke: var(--ink); }
-.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: 1 3; }
+.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: var(--dash-dotted); }
 .node.zone-unknown text { fill: var(--ink); }
 .node.router > rect:first-child { fill: var(--paper); }
 .node.service > rect:first-child { fill: var(--paper); }
@@ -1207,12 +1234,12 @@ svg.has-selection .edge-label:not(.lit) {
 .node.risk-warn > rect:first-child { stroke: var(--warn); stroke-width: 2; }
 .node.unused > rect:first-child { stroke-dasharray: 4 3; }
 /* No request reaches a placeholder: muted, dotted and in italics. */
-.node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: 1 3; }
+.node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: var(--dash-dotted); }
 .node.placeholder text { font-style: italic; fill: var(--muted); }
 .help-bubble { cursor: pointer; }
 /* As a box, a bubble the keyboard reached is never faded. */
 #nodes .help-bubble:focus-visible { opacity: 1; }
-.help-bubble circle { fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; }
+.help-bubble circle { fill: var(--paper); stroke: var(--muted); stroke-width: var(--stroke-width); }
 .help-bubble text { font: 700 11px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
 .help-bubble:focus-visible circle { stroke: var(--focus); stroke-width: 3; }
 
