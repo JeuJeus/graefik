@@ -2,15 +2,16 @@
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Band, bandsOf } from "./bands.ts";
-import { type Columns, columns, type Placed, type PlacedRow, serviceHeight } from "./columns.ts";
+import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { parentIndex } from "../model/rows.ts";
 import { entryPointLook } from "./entrypoint-box.ts";
-import { type Help, helpOf, helpRoom } from "./help.ts";
+import { type Help, helpOf } from "./help.ts";
 import { rowLook } from "./row-box.ts";
+import { serviceLook, unusedNoteBox } from "./service-box.ts";
 import { curve, leftMiddle, rightMiddle, xy } from "./paths.ts";
-import { baselineBelowMiddle, characterWidths, frame, type Line, type Look, type Looks, middleBaseline, type Part, type SceneEdge, text } from "./shapes.ts";
+import { baselineBelowMiddle, type Look, type Looks, type Part, type SceneEdge } from "./shapes.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
@@ -76,44 +77,6 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
   box,
   classes: [...nodeClasses(node), ...look.classes],
   parts: look.parts,
-});
-
-const serviceCornerRadius = 10;
-
-const serviceLine: Line = { x: 10, baseline: middleBaseline(serviceHeight), font: "name" };
-
-// Beside the box, outside it: nothing in it is cut short for the note.
-const unusedNoteGap = 8;
-
-const serviceLook =
-  (graph: GraphJSON, isUsed: boolean): Looks =>
-  (node, box) => ({
-    ...(node.placeholder === true ? { label: `${node.name}, placeholder` } : {}),
-    parts: [
-      frame(box, serviceCornerRadius),
-      text(serviceLine, node.name, nameRoom(graph, node, box)),
-      ...(isUsed ? [] : [unusedNote(box)]),
-    ],
-    classes: isUsed ? [] : ["unused"],
-  });
-
-const nameRoom = (graph: GraphJSON, node: NodeJSON, box: Box): Box =>
-  helpOf(graph, node, box).help === undefined ? box : { ...box, width: box.width - helpRoom };
-
-const unusedText = "unused";
-
-const unusedNote = (box: Box): Part => ({
-  tag: "text",
-  attributes: { x: String(box.width + unusedNoteGap), y: String(serviceLine.baseline), class: "sub" },
-  text: unusedText,
-});
-
-// Where the note beside an unused service is written, for the bounds.
-const unusedNoteBox = (box: Box): Box => ({
-  x: box.x + box.width + unusedNoteGap,
-  y: box.y,
-  width: unusedText.length * characterWidths.sub,
-  height: box.height,
 });
 
 const edgesOf = ({ graph, servicesOf }: Lookups, placed: Columns): readonly SceneEdge[] => {
