@@ -4,7 +4,7 @@ import { isBoolean, isString, listOf, oneOf, optional, optionalStrings, shaped }
 
 // The JSON of GET /api/trace, one hop per entrypoint the request passes; its
 // types are generated from the Go types (internal/response).
-export type { HopJSON, OutcomeJSON, RouterStepJSON, TraceJSON } from "./api.gen.ts";
+export type * from "./api.gen.ts";
 
 const isRouterStepJSON = shaped<RouterStepJSON>({ router: isString, middlewares: optionalStrings });
 
@@ -24,7 +24,7 @@ const isHopJSON = shaped<HopJSON>({
   servers: optionalStrings,
 });
 
-const isTraceJSON = (value: unknown): value is TraceJSON => shaped<TraceJSON>({ hops: listOf(isHopJSON) })(value);
+const isTraceJSON = shaped<TraceJSON>({ hops: listOf(isHopJSON) });
 
 /** Validates untrusted JSON as the /api/trace shape; undefined if it isn't. */
 export const parseTraceJSON = (value: unknown): TraceJSON | undefined => (isTraceJSON(value) ? value : undefined);

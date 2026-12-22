@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { entryPointGates, gates, riskOf } from "./gates.ts";
-import type { CheckJSON, GraphJSON, LevelJSON, NodeJSON, ZoneJSON } from "./graph.ts";
+import type { CheckJSON, FindingJSON, GraphJSON, LevelJSON, NodeJSON, ZoneJSON } from "./graph.ts";
 import type { Row } from "./rows.ts";
 
 const entrypoint = (name: string, zone: ZoneJSON): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
@@ -95,7 +95,7 @@ test("a row redirected by its own middleware shows only that middleware", () => 
   assert.deepEqual(labelsAndClasses(graph, rowOn("web")), ["to-https [role-redirect]"]);
 });
 
-const finding = (check: CheckJSON, level: LevelJSON): NonNullable<GraphJSON["findings"]>[number] => ({
+const finding = (check: CheckJSON, level: LevelJSON): FindingJSON => ({
   check,
   level,
   node: "router:app@file",

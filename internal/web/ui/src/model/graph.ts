@@ -19,29 +19,10 @@ import {
   zoneSourceValues,
   zoneValues,
 } from "./api.gen.ts";
-import { type Check, isBoolean, isNumber, isString, listOf, oneOf, optional, optionalStrings, shaped } from "./checks.ts";
+import { type Check, type Checks, isBoolean, isNumber, isString, listOf, oneOf, optional, optionalStrings, shaped } from "./checks.ts";
 
 // The JSON of GET /api/graph; its types are generated from the Go types (internal/response).
-export type {
-  CheckJSON,
-  ChildOrderJSON,
-  EdgeJSON,
-  FindingJSON,
-  GraphJSON,
-  HostsJSON,
-  KindJSON,
-  LevelJSON,
-  MiddlewareJSON,
-  NodeJSON,
-  RoleJSON,
-  RouterOrderJSON,
-  StatusJSON,
-  TieJSON,
-  WayGuardJSON,
-  WayJSON,
-  ZoneJSON,
-  ZoneSourceJSON,
-} from "./api.gen.ts";
+export type * from "./api.gen.ts";
 
 // Classes drive styling, so only these known values may become one.
 /** The name of the node with this id, or the id itself when the graph has no such node. */
@@ -83,7 +64,10 @@ export const parseGraphJSON = (value: unknown): GraphJSON | undefined => (isGrap
 // An int64 sent as text, since a JSON number would lose precision.
 const isIntegerText: Check<string> = (value): value is string => typeof value === "string" && /^-?\d+$/.test(value);
 
-const isHostsJSON = shaped<HostsJSON>({ hosts: optionalStrings, hostPatterns: optionalStrings, anyHost: optional(isBoolean) });
+// Go embeds the hosts in nodes and findings: their checks come along.
+const hostsChecks: Checks<HostsJSON> = { hosts: optionalStrings, hostPatterns: optionalStrings, anyHost: optional(isBoolean) };
+
+const isHostsJSON = shaped<HostsJSON>(hostsChecks);
 
 const isWayJSON = shaped<WayJSON>({ entryPoint: isString, guard: oneOf(wayGuardValues) });
 
@@ -103,9 +87,7 @@ const isNodeJSON = shaped<NodeJSON>({
   priority: optional(isIntegerText),
   tls: optional(isBoolean),
   entryPointMiddlewares: optional(isNumber),
-  hosts: optionalStrings,
-  hostPatterns: optionalStrings,
-  anyHost: optional(isBoolean),
+  ...hostsChecks,
   effectiveHosts: optional(isHostsJSON),
   paths: optionalStrings,
   pathPatterns: optionalStrings,
@@ -149,19 +131,16 @@ const isFindingJSON = shaped<FindingJSON>({
   level: oneOf(levelValues),
   node: isString,
   router: optional(isString),
-  hosts: optionalStrings,
-  hostPatterns: optionalStrings,
-  anyHost: optional(isBoolean),
+  ...hostsChecks,
   title: isString,
   detail: optional(isString),
 });
 
-const isGraphJSON = (value: unknown): value is GraphJSON =>
-  shaped<GraphJSON>({
-    nodes: listOf(isNodeJSON),
-    edges: listOf(isEdgeJSON),
-    middlewares: optional(listOf(isMiddlewareJSON)),
-    routerOrders: optional(listOf(isRouterOrderJSON)),
-    childOrders: optional(listOf(isChildOrderJSON)),
-    findings: optional(listOf(isFindingJSON)),
-  })(value);
+const isGraphJSON = shaped<GraphJSON>({
+  nodes: listOf(isNodeJSON),
+  edges: listOf(isEdgeJSON),
+  middlewares: optional(listOf(isMiddlewareJSON)),
+  routerOrders: optional(listOf(isRouterOrderJSON)),
+  childOrders: optional(listOf(isChildOrderJSON)),
+  findings: optional(listOf(isFindingJSON)),
+});
