@@ -77,16 +77,28 @@ type jsonField struct {
 	owner *types.Named
 }
 
-// jsonFields are the fields of owner, a struct, in order; an embedded
-// struct's fields count as owner's, as encoding/json inlines them.
+// jsonFields are the fields of owner, a struct, that encoding/json writes,
+// in order; an embedded struct's fields count as owner's, as encoding/json
+// inlines them.
 func jsonFields(owner *types.Named, structType *types.Struct) []jsonField {
 	return lo.FlatMap(lo.Range(structType.NumFields()), func(i int, _ int) []jsonField {
 		field := jsonField{Var: structType.Field(i), tag: reflect.StructTag(structType.Tag(i)), owner: owner}
-		if embedded, isEmbedded := embeddedStruct(field); isEmbedded {
+		embedded, isEmbedded := embeddedStruct(field)
+		switch {
+		case isEmbedded:
 			return jsonFields(embedded, embedded.Underlying().(*types.Struct))
+		case isLeftOut(field):
+			return nil
+		default:
+			return []jsonField{field}
 		}
-		return []jsonField{field}
 	})
+}
+
+// isLeftOut reports whether encoding/json leaves field out: unexported, or
+// tagged "-".
+func isLeftOut(field jsonField) bool {
+	return !field.Exported() || field.tag.Get("json") == "-"
 }
 
 func embeddedStruct(field jsonField) (*types.Named, bool) {

@@ -138,3 +138,9 @@ func TestTypeScript_RefusesFieldsWhoseJSONItCannotTell(t *testing.T) {
 		})
 	}
 }
+
+func TestTypeScript_LeavesOutFieldsJSONLeavesOut(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tName string `json:\"name\"`\n\tSecret string `json:\"-\"`\n\tcache map[string]string\n}", "Trace")
+
+	assertContains(t, typeScript, "export type TraceJSON = {\n  readonly name: string;\n};\n")
+}
