@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"go/importer"
 	"go/token"
@@ -13,8 +14,15 @@ import (
 	"github.com/JeuJeus/graefik/internal/apitypes"
 )
 
-// outputFile is where the UI keeps the types, from the module root.
-const outputFile = "internal/web/ui/src/model/api.gen.ts"
+const (
+	// outputFile is where the UI keeps the types, from the module root.
+	outputFile      = "internal/web/ui/src/model/api.gen.ts"
+	responsePackage = "github.com/JeuJeus/graefik/internal/response"
+)
+
+// rootTypes are the response package's types the UI reads: what /api/graph and
+// /api/trace answer.
+func rootTypes() []string { return []string{"Graph", "Trace"} }
 
 func main() {
 	if err := write(); err != nil {
@@ -34,16 +42,19 @@ func write() error {
 // responseTypeScript is the TypeScript of the JSON the UI reads: the response
 // package's Graph and Trace.
 func responseTypeScript() (string, error) {
-	pkg, err := load("github.com/JeuJeus/graefik/internal/response")
+	pkg, err := load(responsePackage)
 	if err != nil {
 		return "", err
 	}
-	return apitypes.TypeScript(pkg, []string{"Graph", "Trace"})
+	return apitypes.TypeScript(pkg, rootTypes())
 }
 
 // load type-checks the Go package of importPath, its tests left out, from
 // source; go/build finds it, in the module of the working directory.
 func load(importPath string) (*types.Package, error) {
-	sources, _ := importer.ForCompiler(token.NewFileSet(), "source", nil).(types.ImporterFrom)
+	sources, isImporterFrom := importer.ForCompiler(token.NewFileSet(), "source", nil).(types.ImporterFrom)
+	if !isImporterFrom {
+		return nil, errors.New("the source importer cannot import from a directory")
+	}
 	return sources.ImportFrom(importPath, ".", 0)
 }
