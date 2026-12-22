@@ -255,7 +255,7 @@ func assertRouters(t *testing.T, got []wire.Router, want []string) {
 // fakeTraefik serves body as the only page of GET /api/http/routers.
 func fakeTraefik(t *testing.T, body string) *httptest.Server {
 	t.Helper()
-	return pagedTraefik(t, map[string]page{"1": {body: body, next: "1"}})
+	return routersServer(t, onePage(t, body))
 }
 
 // page is one response page: its JSON body and the X-Next-Page header value.
@@ -292,15 +292,23 @@ func mustRouters(t *testing.T, server *httptest.Server) []wire.Router {
 	return snapshot.Routers
 }
 
-// routersServer fakes the Traefik API: handle answers GET /api/http/routers,
-// the other lists are empty, and any other request fails the test. configure
-// can adjust the server (e.g. hook connection states) before it starts.
+// routersServer fakes the Traefik API with handle answering GET /api/http/routers.
 func routersServer(t *testing.T, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
 	t.Helper()
+	return apiServer(t, map[string]http.HandlerFunc{"/api/http/routers": handle}, configure...)
+}
+
+// listPaths are the Traefik lists graefik reads.
+var listPaths = []string{"/api/http/routers", "/api/entrypoints", "/api/http/middlewares", "/api/http/services"}
+
+// apiServer fakes the Traefik API: lists answer GET on their paths, the other
+// lists are empty, and any other request fails the test. configure can adjust
+// the server (e.g. hook connection states) before it starts.
+func apiServer(t *testing.T, lists map[string]http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
+	t.Helper()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/http/routers", handle)
-	for _, path := range []string{"/api/entrypoints", "/api/http/middlewares", "/api/http/services"} {
-		mux.HandleFunc("GET "+path, pagesHandler(t, map[string]page{"1": {body: "[]", next: "1"}}))
+	for _, path := range listPaths {
+		mux.HandleFunc("GET "+path, lo.ValueOr(lists, path, onePage(t, "[]")))
 	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
@@ -313,6 +321,12 @@ func routersServer(t *testing.T, handle http.HandlerFunc, configure ...func(*htt
 	server.Start()
 	t.Cleanup(server.Close)
 	return server
+}
+
+// onePage serves body as the only page of a list.
+func onePage(t *testing.T, body string) http.HandlerFunc {
+	t.Helper()
+	return pagesHandler(t, map[string]page{"1": {body: body, next: "1"}})
 }
 
 func newClient(t *testing.T, server *httptest.Server) *traefik.Client {
