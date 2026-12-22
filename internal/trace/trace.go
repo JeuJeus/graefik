@@ -310,8 +310,8 @@ func endingAt(trace Trace, last graph.Router, services []graph.Service) Trace {
 }
 
 // childrenOf are the routers in parent's muxer that the request hasn't passed
-// yet: Traefik leaves out children it doesn't add to a parent, and breaks
-// cycles of parentRefs.
+// yet: Traefik drops children with errors, even warnings
+// (graph.IsLeftOutAsChild), and breaks cycles of parentRefs.
 func childrenOf(parent graph.Router, routers []graph.Router, passed []RouterStep) []graph.Router {
 	return lo.Filter(routers, func(r graph.Router, _ int) bool {
 		return !graph.IsLeftOutAsChild(r.Status) && slices.Contains(r.Parents, parent.Name) &&
