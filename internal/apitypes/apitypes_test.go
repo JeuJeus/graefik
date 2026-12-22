@@ -180,3 +180,11 @@ func TestTypeScript_ATagWithoutANameKeepsTheFieldName(t *testing.T) {
 
 	assertContains(t, typeScript, "  readonly Count?: number;\n  readonly Total?: number;\n")
 }
+
+func TestTypeScript_ATaggedEmbeddedStructIsAFieldOrLeftOut(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\thostsResponse `json:\"hosts\"`\n\tpathsResponse `json:\"-\"`\n}\n"+
+		"type hostsResponse struct {\n\tAny bool `json:\"any\"`\n}\ntype pathsResponse struct {\n\tPaths []string `json:\"paths\"`\n}", "Trace")
+
+	assertContains(t, typeScript, "export type TraceJSON = {\n  readonly hosts: HostsJSON;\n};\n")
+	assertContains(t, typeScript, "export type HostsJSON = {\n  readonly any: boolean;\n};\n")
+}

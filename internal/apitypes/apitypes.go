@@ -118,20 +118,26 @@ func jsonFields(owner *types.Named, structType *types.Struct) []jsonField {
 		field := jsonField{Var: structType.Field(i), tag: reflect.StructTag(structType.Tag(i)), owner: owner}
 		embedded, isEmbedded := embeddedStruct(field)
 		switch {
-		case isEmbedded:
-			return jsonFields(embedded, embedded.Underlying().(*types.Struct))
 		case isLeftOut(field):
 			return nil
+		case isEmbedded && !hasTagName(field):
+			return jsonFields(embedded, embedded.Underlying().(*types.Struct))
 		default:
 			return []jsonField{field}
 		}
 	})
 }
 
-// isLeftOut reports whether encoding/json leaves field out: unexported, or
-// tagged "-".
+// isLeftOut reports whether encoding/json leaves field out: tagged "-", or
+// unexported unless it embeds a struct.
 func isLeftOut(field jsonField) bool {
-	return !field.Exported() || field.tag.Get("json") == "-"
+	_, isEmbedded := embeddedStruct(field)
+	return field.tag.Get("json") == "-" || (!field.Exported() && !isEmbedded)
+}
+
+func hasTagName(field jsonField) bool {
+	name, _, _ := strings.Cut(field.tag.Get("json"), ",")
+	return name != ""
 }
 
 func embeddedStruct(field jsonField) (*types.Named, bool) {
