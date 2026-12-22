@@ -1,0 +1,52 @@
+package apitypes_test
+
+import (
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"strings"
+	"testing"
+
+	"github.com/JeuJeus/graefik/internal/apitypes"
+)
+
+// checked type-checks source as package response, the way the generator sees
+// the real one.
+func checked(t *testing.T, source string) *types.Package {
+	t.Helper()
+	fileSet := token.NewFileSet()
+	file, err := parser.ParseFile(fileSet, "response.go", "package response\n"+source, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	config := types.Config{Importer: importer.Default()}
+	pkg, err := config.Check("example.com/response", fileSet, []*ast.File{file}, nil)
+	if err != nil {
+		t.Fatalf("type check: %v", err)
+	}
+	return pkg
+}
+
+func generated(t *testing.T, source string, roots ...string) string {
+	t.Helper()
+	typeScript, err := apitypes.TypeScript(checked(t, source), roots)
+	if err != nil {
+		t.Fatalf("TypeScript: %v", err)
+	}
+	return typeScript
+}
+
+func assertContains(t *testing.T, typeScript, want string) {
+	t.Helper()
+	if !strings.Contains(typeScript, want) {
+		t.Errorf("generated TypeScript lacks\n%s\nin\n%s", want, typeScript)
+	}
+}
+
+func TestTypeScript_ARootStructBecomesAReadonlyJSONType(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tOutcome string `json:\"outcome\"`\n\tTLS bool `json:\"tls\"`\n\tCount int `json:\"count\"`\n}", "Trace")
+
+	assertContains(t, typeScript, "export type TraceJSON = {\n  readonly outcome: string;\n  readonly tls: boolean;\n  readonly count: number;\n};\n")
+}
