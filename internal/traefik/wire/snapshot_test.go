@@ -35,6 +35,29 @@ func TestDecodeSnapshot_FourLists_AreConvertedLikeTheLiveClientDoes(t *testing.T
 	}
 }
 
+// The server converts the lists it fetched as a pasted snapshot is converted.
+func TestToRouting_FourLists_BecomeTheRoutingWithOneItemPerName(t *testing.T) {
+	lists := wire.Snapshot{
+		Routers:           []wire.Router{{Name: "app@file", Service: "old"}, {Name: "app@file", Provider: "file", Service: "app"}},
+		EntryPoints:       []wire.EntryPoint{{Name: "web", Address: ":80"}},
+		Middlewares:       []wire.Middleware{{Name: "auth@file", Type: "basicauth"}},
+		Services:          []wire.Service{{Name: "app@file"}},
+		PublicEntryPoints: []string{"web"},
+	}
+
+	routing := wire.ToRouting(lists)
+
+	if len(routing.Routers) != 1 || routing.Routers[0].Service != "app@file" {
+		t.Errorf("routers = %+v, want the newest copy with its service qualified", routing.Routers)
+	}
+	if len(routing.EntryPoints) != 1 || len(routing.Middlewares) != 1 || len(routing.Services) != 1 {
+		t.Errorf("routing = %+v, want one entrypoint, middleware and service", routing)
+	}
+	if !slices.Equal(routing.PublicEntryPoints, []string{"web"}) {
+		t.Errorf("PublicEntryPoints = %v, want [web]", routing.PublicEntryPoints)
+	}
+}
+
 func TestDecodeSnapshot_InputAboveTheLimit_IsRefused(t *testing.T) {
 	oversized := strings.NewReader(strings.Repeat(" ", wire.MaxSnapshotBytes) + "{}")
 

@@ -32,6 +32,12 @@ func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
 	if err != nil {
 		return graph.Routing{}, snapshotError(err)
 	}
+	return ToRouting(lists), nil
+}
+
+// ToRouting is the routing data of the four lists, one item per name: the
+// one conversion for the live client's lists and a snapshot file's.
+func ToRouting(lists Snapshot) graph.Routing {
 	return graph.Routing{
 		Routers:     toGraph(lists.Routers),
 		EntryPoints: toGraph(lists.EntryPoints),
@@ -39,7 +45,7 @@ func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
 		Services:    toGraph(lists.Services),
 
 		PublicEntryPoints: lists.PublicEntryPoints,
-	}, nil
+	}
 }
 
 func toGraph[T Item[U], U any](items []T) []U {
