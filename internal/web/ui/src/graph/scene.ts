@@ -140,10 +140,13 @@ const fitted = (content: string, room: number, characterWidth: number): string =
 const boxCornerRadius = 3;
 const serviceCornerRadius = 10;
 
+// Where the text of an entrypoint's box and of a row starts, and how far it stays from the right end.
+const textInset = 8;
+
 const entryPointLines: readonly Line[] = [
-  { x: 8, baseline: 14, font: "name" },
-  { x: 8, baseline: 27, font: "sub" },
-  { x: 8, baseline: 40, font: "sub" },
+  { x: textInset, baseline: 14, font: "name" },
+  { x: textInset, baseline: 27, font: "sub" },
+  { x: textInset, baseline: 40, font: "sub" },
 ];
 
 const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
@@ -160,7 +163,7 @@ const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
 
 const middlewaresOf = (node: NodeJSON, box: Box, graph: GraphJSON): string => {
   const names = node.middlewares ?? [];
-  const characters = Math.floor((box.width - 2 * 8) / characterWidths.sub);
+  const characters = Math.floor((box.width - 2 * textInset) / characterWidths.sub);
   return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, graph) : namesWithin(names, characters);
 };
 
@@ -179,7 +182,7 @@ const namesWithin = (names: readonly string[], characters: number): string => {
   return kept.length === 0 ? fitted(all, characters * characterWidths.sub, characterWidths.sub) : `${kept.join(", ")}, +${String(names.length - kept.length)}`;
 };
 
-const rowLine: Line = { x: 8, baseline: 17, font: "name" };
+const rowLine: Line = { x: textInset, baseline: 17, font: "name" };
 
 const rowLook =
   (graph: GraphJSON, item: PlacedRow): Looks =>
