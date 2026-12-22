@@ -25,13 +25,19 @@ type Snapshot struct {
 	PublicEntryPoints []string `json:"publicEntrypoints"`
 }
 
-// DecodeSnapshot reads a routing snapshot saved from the Traefik API, with
-// the same conversions the live client applies.
+// DecodeSnapshot reads a routing snapshot saved from the Traefik API and
+// converts it with ToRouting, as the server converts the lists it fetches.
 func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
 	lists, err := DecodeJSON[Snapshot](body, MaxSnapshotBytes)
 	if err != nil {
 		return graph.Routing{}, snapshotError(err)
 	}
+	return ToRouting(lists), nil
+}
+
+// ToRouting is the routing data of the four lists, one item per name: the
+// one conversion for the lists the server fetches and a snapshot file's.
+func ToRouting(lists Snapshot) graph.Routing {
 	return graph.Routing{
 		Routers:     toGraph(lists.Routers),
 		EntryPoints: toGraph(lists.EntryPoints),
@@ -39,7 +45,7 @@ func DecodeSnapshot(body io.Reader) (graph.Routing, error) {
 		Services:    toGraph(lists.Services),
 
 		PublicEntryPoints: lists.PublicEntryPoints,
-	}, nil
+	}
 }
 
 func toGraph[T Item[U], U any](items []T) []U {

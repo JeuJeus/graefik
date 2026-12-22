@@ -19,6 +19,7 @@ import (
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/traefik"
+	"github.com/JeuJeus/graefik/internal/traefik/wire"
 	"github.com/JeuJeus/graefik/internal/web"
 )
 
@@ -92,34 +93,14 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 // it, with the entrypoints the operator declared public.
 func newSource(client *traefik.Client, publicEntryPoints []string) web.Source {
 	return func(ctx context.Context) (web.Snapshot, error) {
-		routing, err := fetchRouting(ctx, client)
+		lists, err := client.Snapshot(ctx, publicEntryPoints)
 		if err != nil {
 			return web.Snapshot{}, err
 		}
-		routing.PublicEntryPoints = publicEntryPoints
+		routing := wire.ToRouting(lists)
 		routingGraph, err := graph.Build(routing)
 		return web.Snapshot{Routing: routing, Graph: routingGraph}, err
 	}
-}
-
-func fetchRouting(ctx context.Context, client *traefik.Client) (graph.Routing, error) {
-	routers, routersErr := client.Routers(ctx)
-	if routersErr != nil {
-		return graph.Routing{}, routersErr
-	}
-	entryPoints, entryPointsErr := client.EntryPoints(ctx)
-	if entryPointsErr != nil {
-		return graph.Routing{}, entryPointsErr
-	}
-	middlewares, middlewaresErr := client.Middlewares(ctx)
-	if middlewaresErr != nil {
-		return graph.Routing{}, middlewaresErr
-	}
-	services, servicesErr := client.Services(ctx)
-	if servicesErr != nil {
-		return graph.Routing{}, servicesErr
-	}
-	return graph.Routing{Routers: routers, EntryPoints: entryPoints, Middlewares: middlewares, Services: services}, nil
 }
 
 func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *http.Server {

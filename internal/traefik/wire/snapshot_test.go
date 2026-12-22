@@ -17,7 +17,7 @@ const exampleSnapshot = `{
 	"services": [{"name": "app@file", "status": "enabled", "loadBalancer": {"servers": [{"url": "http://user:secret@10.0.0.5:8080"}]}}]
 }`
 
-func TestDecodeSnapshot_FourLists_AreConvertedLikeTheLiveClientDoes(t *testing.T) {
+func TestDecodeSnapshot_FourLists_AreConvertedToRouting(t *testing.T) {
 	routing, err := wire.DecodeSnapshot(strings.NewReader(exampleSnapshot))
 	if err != nil {
 		t.Fatal(err)
@@ -32,6 +32,29 @@ func TestDecodeSnapshot_FourLists_AreConvertedLikeTheLiveClientDoes(t *testing.T
 	}
 	if got := routing.Services[0].Servers; len(got) != 1 || got[0] != "http://10.0.0.5:8080" {
 		t.Errorf("servers = %v, want the URL without its credentials", got)
+	}
+}
+
+// The server converts the lists it fetched as a pasted snapshot is converted.
+func TestToRouting_FourLists_BecomeTheRoutingWithOneItemPerName(t *testing.T) {
+	lists := wire.Snapshot{
+		Routers:           []wire.Router{{Name: "app@file", Service: "old"}, {Name: "app@file", Provider: "file", Service: "app"}},
+		EntryPoints:       []wire.EntryPoint{{Name: "web", Address: ":80"}},
+		Middlewares:       []wire.Middleware{{Name: "auth@file", Type: "basicauth"}},
+		Services:          []wire.Service{{Name: "app@file"}},
+		PublicEntryPoints: []string{"web"},
+	}
+
+	routing := wire.ToRouting(lists)
+
+	if len(routing.Routers) != 1 || routing.Routers[0].Service != "app@file" {
+		t.Errorf("routers = %+v, want the newest copy with its service qualified", routing.Routers)
+	}
+	if len(routing.EntryPoints) != 1 || len(routing.Middlewares) != 1 || len(routing.Services) != 1 {
+		t.Errorf("routing = %+v, want one entrypoint, middleware and service", routing)
+	}
+	if !slices.Equal(routing.PublicEntryPoints, []string{"web"}) {
+		t.Errorf("PublicEntryPoints = %v, want [web]", routing.PublicEntryPoints)
 	}
 }
 

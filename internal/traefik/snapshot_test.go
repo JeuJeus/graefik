@@ -1,13 +1,11 @@
 package traefik_test
 
 import (
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/traefik"
@@ -48,17 +46,10 @@ func mustWriteSnapshot(t *testing.T, client *traefik.Client, publicEntryPoints [
 // fakeAllLists serves one item per list, with secrets where Traefik leaks them.
 func fakeAllLists(t *testing.T) *httptest.Server {
 	t.Helper()
-	mux := http.NewServeMux()
-	serveList(mux, "/api/http/routers", `[{"name": "app@file", "provider": "file", "using": ["web"], "service": "app", "priority": 9223372036854775806}]`)
-	serveList(mux, "/api/entrypoints", `[{"name": "web", "address": ":80"}]`)
-	serveList(mux, "/api/http/middlewares", `[{"name": "auth@file", "type": "basicauth", "basicAuth": {"users": ["admin:SECRET-HASH"]}}]`)
-	serveList(mux, "/api/http/services", `[{"name": "app@file", "loadBalancer": {"servers": [{"url": "https://user:SECRET-PASSWORD@10.0.0.5"}]}}]`)
-	server := httptest.NewServer(mux)
-	t.Cleanup(server.Close)
-	server.Client().Timeout = 5 * time.Second
-	return server
-}
-
-func serveList(mux *http.ServeMux, path, body string) {
-	mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) })
+	return apiServer(t, map[string]http.HandlerFunc{
+		"/api/http/routers":     onePage(t, `[{"name": "app@file", "provider": "file", "using": ["web"], "service": "app", "priority": 9223372036854775806}]`),
+		"/api/entrypoints":      onePage(t, `[{"name": "web", "address": ":80"}]`),
+		"/api/http/middlewares": onePage(t, `[{"name": "auth@file", "type": "basicauth", "basicAuth": {"users": ["admin:SECRET-HASH"]}}]`),
+		"/api/http/services":    onePage(t, `[{"name": "app@file", "loadBalancer": {"servers": [{"url": "https://user:SECRET-PASSWORD@10.0.0.5"}]}}]`),
+	})
 }
