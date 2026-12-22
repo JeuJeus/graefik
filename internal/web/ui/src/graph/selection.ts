@@ -2,7 +2,7 @@
 // host cards it marks, so the graph and the panel show the same thing.
 import { anyHost } from "../model/matches.ts";
 import type { Model } from "../model/model.ts";
-import { type Row, rowKey } from "../model/rows.ts";
+import { parentIndex, type Row, rowKey } from "../model/rows.ts";
 import type { HopJSON, TraceJSON } from "../model/trace-json.ts";
 
 /** The keys of the boxes lit, the edges lit (by edgeKey) and the host cards marked. */
@@ -90,27 +90,18 @@ const pairs = (keys: readonly string[]): readonly string[] =>
   });
 
 // Entrypoint, parents outermost first, the row; then the services it sends to.
-const pathOf = ({ graph, rows }: Model, row: Row): Path => ({
-  chain: [
-    ...(row.entryPoint === undefined ? [] : [row.entryPoint]),
-    ...parentsOf(rows, rows.findIndex((candidate) => rowKey(candidate) === rowKey(row))).map(rowKey),
-    rowKey(row),
-  ],
-  services: graph.edges.filter((edge) => edge.from === row.router && edge.to.startsWith("service:")).map((edge) => edge.to),
-});
+const pathOf = ({ rows, servicesOf }: Model, row: Row): Path => {
+  const parents = parentsOf(rows.map((each) => each.depth), rows.findIndex((candidate) => rowKey(candidate) === rowKey(row)));
+  return {
+    chain: [...(row.entryPoint === undefined ? [] : [row.entryPoint]), ...parents.flatMap((at) => rows[at] ?? []).map(rowKey), rowKey(row)],
+    services: servicesOf.get(row.router) ?? [],
+  };
+};
 
-// As the graph draws them: a row's parent is the nearest row above it one level up.
-const parentsOf = (all: readonly Row[], index: number): readonly Row[] => {
-  const depth = all[index]?.depth ?? 0;
-  const levels = Array.from({ length: depth }, (_, i) => depth - 1 - i);
-  return levels.reduce<{ readonly above: number; readonly parents: readonly Row[] }>(
-    (soFar, level) => {
-      const at = all.slice(0, soFar.above).findLastIndex((candidate) => candidate.depth === level);
-      const parent = all[at];
-      return parent === undefined ? soFar : { above: at, parents: [parent, ...soFar.parents] };
-    },
-    { above: index, parents: [] },
-  ).parents;
+// The indexes of a row's parents, outermost first.
+const parentsOf = (depths: readonly number[], index: number): readonly number[] => {
+  const parent = parentIndex(depths, index);
+  return parent === undefined ? [] : [...parentsOf(depths, parent), parent];
 };
 
 /** For j and k: the host shown a step from the first selected one, stopping at the ends; the first shown when none is. */

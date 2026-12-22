@@ -8,6 +8,7 @@ import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
 import type { Lookups } from "../model/model.ts";
+import { parentIndex } from "../model/rows.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
@@ -319,20 +320,19 @@ const unusedNoteBox = (box: Box): Box => ({
 const edgesOf = ({ graph, servicesOf }: Lookups, placed: Columns): readonly SceneEdge[] => {
   const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, item]));
   const services = new Map(placed.services.map((item) => [item.id, item]));
+  const depths = placed.rows.map((item) => item.row.depth);
   return [
     ...placed.rows.flatMap((item, i) => [
-      ...incoming(item, placed.rows.slice(0, i), entryPoints),
+      ...incoming(item, placed.rows[parentIndex(depths, i) ?? -1], entryPoints),
       ...(servicesOf.get(item.row.router) ?? []).flatMap((service) => toService(item, services.get(service))),
     ]),
     ...redirectsOf(graph, placed.entryPoints).map(redirectEdge),
   ];
 };
 
-// A root row is reached from its entrypoint; a child from its parent: the
-// nearest row above it one level up.
-const incoming = (item: PlacedRow, above: readonly PlacedRow[], entryPoints: ReadonlyMap<string, Placed>): readonly SceneEdge[] => {
+// A root row is reached from its entrypoint; a child from its parent.
+const incoming = (item: PlacedRow, parent: PlacedRow | undefined, entryPoints: ReadonlyMap<string, Placed>): readonly SceneEdge[] => {
   if (item.row.depth > 0) {
-    const parent = above.findLast((candidate) => candidate.row.depth === item.row.depth - 1);
     return parent === undefined ? [] : [plainEdge(parent, item, hanging(parent.box, item.box))];
   }
   const entryPoint = item.row.entryPoint === undefined ? undefined : entryPoints.get(item.row.entryPoint);

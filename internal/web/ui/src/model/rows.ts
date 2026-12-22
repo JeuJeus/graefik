@@ -29,6 +29,13 @@ const maxDepth = 32;
 
 export const rows = (graph: GraphJSON): readonly Row[] => allRows(rowBlocks(graph));
 
+/** As the graph draws them, given the rows' depths in drawing order: a row's parent is the nearest row above it one level up; a root has none. */
+export const parentIndex = (depths: readonly number[], index: number): number | undefined => {
+  const depth = depths[index] ?? 0;
+  const at = depth === 0 ? -1 : depths.slice(0, index).findLastIndex((above) => above === depth - 1);
+  return at < 0 ? undefined : at;
+};
+
 /** Every row: the entrypoints' in their order, then the unreached. */
 export const allRows = ({ blocks, unreached }: RowBlocks): readonly Row[] => [...blocks.flatMap((block) => block.rows), ...unreached];
 
