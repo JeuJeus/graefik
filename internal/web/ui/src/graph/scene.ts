@@ -2,17 +2,15 @@
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Band, bandsOf } from "./bands.ts";
-import { type Columns, columns, type Placed, type PlacedRow, rowHeight, serviceHeight } from "./columns.ts";
-import { gates, riskOf } from "../model/gates.ts";
+import { type Columns, columns, type Placed, type PlacedRow, serviceHeight } from "./columns.ts";
 import { type GraphJSON, nodeClasses, type NodeJSON } from "../model/graph.ts";
-import { hostChoices, pathChoices } from "../model/matches.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { parentIndex } from "../model/rows.ts";
 import { entryPointLook } from "./entrypoint-box.ts";
 import { type Help, helpOf, helpRoom } from "./help.ts";
-import { pillsOf } from "./pills.ts";
+import { rowLook } from "./row-box.ts";
 import { curve, leftMiddle, rightMiddle, xy } from "./paths.ts";
-import { baselineBelowMiddle, boxCornerRadius, characterWidths, frame, type Line, type Look, type Looks, middleBaseline, type Part, type SceneEdge, text, textInset } from "./shapes.ts";
+import { baselineBelowMiddle, characterWidths, frame, type Line, type Look, type Looks, middleBaseline, type Part, type SceneEdge, text } from "./shapes.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
@@ -81,33 +79,6 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
 });
 
 const serviceCornerRadius = 10;
-
-const rowLine: Line = { x: textInset, baseline: middleBaseline(rowHeight), font: "name" };
-
-const rowLook =
-  (lookups: Lookups, item: PlacedRow): Looks =>
-  (node, box) => {
-    const rowGates = gates(lookups, item.row);
-    const pills = pillsOf(rowGates, box);
-    const risk = riskOf(lookups, item.row);
-    const labelRoom: Box = { ...box, width: box.width - pills.width };
-    return {
-      parts: [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), labelRoom), ...pills.parts],
-      classes: risk === undefined ? [] : [`risk-${risk}`],
-      label: [rowLabel(node), ...rowGates.map((gate) => gate.label)].join(", "),
-      description: node.name,
-    };
-  };
-
-// The first host and path the rule matches, and how many more it does.
-const rowLabel = (node: NodeJSON): string => {
-  if (isRuleUnread(node)) return node.name;
-  const [hosts, paths] = [hostChoices(node), pathChoices(node)];
-  const more = hosts.length - 1 + paths.length - 1;
-  return `${hosts[0] ?? ""}${paths[0] ?? ""}${more > 0 ? ` +${String(more)}` : ""}`;
-};
-
-const isRuleUnread = (node: NodeJSON): boolean => (node.ruleError ?? "") !== "";
 
 const serviceLine: Line = { x: 10, baseline: middleBaseline(serviceHeight), font: "name" };
 
