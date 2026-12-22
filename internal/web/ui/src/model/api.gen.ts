@@ -86,7 +86,7 @@ export type FindingJSON = {
 export type HopJSON = {
   readonly entryPoint: string;
   readonly tls?: boolean;
-  readonly outcome: string;
+  readonly outcome: OutcomeJSON;
   readonly candidates?: readonly string[];
   readonly tied?: readonly string[];
   readonly precedenceOver?: readonly string[];
@@ -135,6 +135,9 @@ export type CheckJSON = (typeof checkValues)[number];
 
 export const levelValues = ["error", "warning", "note"] as const;
 export type LevelJSON = (typeof levelValues)[number];
+
+export const outcomeValues = ["routed", "not found", "redirected", "ambiguous", "redirect loop", "rejected"] as const;
+export type OutcomeJSON = (typeof outcomeValues)[number];
 
 export type RouterStepJSON = {
   readonly router: string;

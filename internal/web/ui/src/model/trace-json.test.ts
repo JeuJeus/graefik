@@ -28,6 +28,7 @@ test("a trace of another shape is rejected", () => {
     { hops: [{ outcome: "routed" }] },
     { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: 1 }] }] },
     { hops: [{ entryPoint: "entrypoint:web", outcome: "routed", servers: [1] }] },
+    { hops: [{ entryPoint: "entrypoint:web", outcome: "lost" }] },
   ];
 
   assert.deepEqual(malformed.map(parseTraceJSON), malformed.map(() => undefined));

@@ -15,9 +15,9 @@ type Trace struct {
 
 // hopResponse is the way through one entrypoint the request passes.
 type hopResponse struct {
-	EntryPoint string `json:"entryPoint"`
-	TLS        bool   `json:"tls,omitempty"`
-	Outcome    string `json:"outcome"`
+	EntryPoint string        `json:"entryPoint"`
+	TLS        bool          `json:"tls,omitempty"`
+	Outcome    trace.Outcome `json:"outcome"`
 	// Candidates are tried before one of Routers, whose rules a URL can't decide.
 	Candidates []string `json:"candidates,omitempty"`
 	// Tied are the matching routers Traefik tries in undefined order: ambiguous.
@@ -42,7 +42,7 @@ type routerStepResponse struct {
 
 func toHopResponse(h trace.Trace, _ int) hopResponse {
 	return hopResponse{
-		EntryPoint: entryPointID(h.EntryPoint), TLS: h.TLS, Outcome: string(h.Outcome),
+		EntryPoint: entryPointID(h.EntryPoint), TLS: h.TLS, Outcome: h.Outcome,
 		Candidates: lo.Map(h.Candidates, routerIDAt), Tied: lo.Map(h.Tied, routerIDAt), PrecedenceOver: lo.Map(h.PrecedenceOver, routerIDAt),
 		EntryPointMiddlewares: h.EntryPointMiddlewares,
 		Routers: lo.Map(h.Routers, func(step trace.RouterStep, _ int) routerStepResponse {
