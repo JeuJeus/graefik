@@ -117,3 +117,11 @@ func TestTypeScript_AnEmbeddedStructsFieldsAreInlined(t *testing.T) {
 		t.Errorf("an embedded struct got a type of its own:\n%s", typeScript)
 	}
 }
+
+func TestTypeScript_AnOmitemptyPointerIsAnOptionalFieldOfItsElement(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tEffective *hostsResponse `json:\"effective,omitempty\"`\n}\n"+
+		"type hostsResponse struct {\n\tAny bool `json:\"any\"`\n}", "Trace")
+
+	assertContains(t, typeScript, "  readonly effective?: HostsJSON;\n")
+	assertContains(t, typeScript, "export type HostsJSON = {\n  readonly any: boolean;\n};\n")
+}

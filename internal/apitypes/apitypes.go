@@ -61,6 +61,8 @@ func namedIn(goType types.Type) []*types.Named {
 		return []*types.Named{goType}
 	case *types.Slice:
 		return namedIn(goType.Elem())
+	case *types.Pointer:
+		return namedIn(goType.Elem())
 	default:
 		return nil
 	}
@@ -168,6 +170,8 @@ func typeScriptType(goType types.Type) (string, error) {
 	case *types.Slice:
 		element, err := typeScriptType(goType.Elem())
 		return "readonly " + element + "[]", err
+	case *types.Pointer:
+		return typeScriptType(goType.Elem())
 	case *types.Basic:
 		return basicType(goType)
 	default:
