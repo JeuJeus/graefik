@@ -57,6 +57,16 @@ linters:
         - name: modifies-value-receiver
         - name: flag-parameter
         - name: unused-parameter
+        # Magic numbers: every number but 0 and 1 (and so -1) outside a
+        # const declaration needs a name that says why it has its value.
+        - name: add-constant
+          arguments:
+            - allowInts: "0,1"
+              allowFloats: "0.0,1.0"
+              allowStrs: '""'
+              # Repeated strings are goconst's: a count no file reaches
+              # leaves this rule to numbers.
+              maxLitCount: "1000000"
 
     funlen:
       lines: 25
@@ -83,6 +93,9 @@ linters:
       # better than constants defined elsewhere.
       - path: _test\.go$
         linters: [funlen, goconst]
+      - path: _test\.go$
+        linters: [revive]
+        text: "^add-constant:"
       # Mutating helpers are banned in the pure domain only.
       - path-except: ^internal/(graph|rule|trace|response)/
         linters: [forbidigo]
