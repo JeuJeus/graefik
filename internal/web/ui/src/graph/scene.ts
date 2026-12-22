@@ -323,11 +323,16 @@ const edgesOf = ({ graph, servicesOf }: Lookups, placed: Columns): readonly Scen
   const depths = placed.rows.map((item) => item.row.depth);
   return [
     ...placed.rows.flatMap((item, i) => [
-      ...incoming(item, placed.rows[parentIndex(depths, i) ?? -1], entryPoints),
+      ...incoming(item, parentRow(placed.rows, depths, i), entryPoints),
       ...(servicesOf.get(item.row.router) ?? []).flatMap((service) => toService(item, services.get(service))),
     ]),
     ...redirectsOf(graph, placed.entryPoints).map(redirectEdge),
   ];
+};
+
+const parentRow = (placedRows: readonly PlacedRow[], depths: readonly number[], index: number): PlacedRow | undefined => {
+  const parent = parentIndex(depths, index);
+  return parent === undefined ? undefined : placedRows[parent];
 };
 
 // A root row is reached from its entrypoint; a child from its parent.

@@ -4,7 +4,7 @@
 import { isRedirecting } from "../model/entrypoints.ts";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
-import { type Block, type Row, rowKey } from "../model/rows.ts";
+import { allRows, type Block, type Row, rowKey } from "../model/rows.ts";
 import { type Cost, layoutCost } from "./cost.ts";
 import { untangled } from "./order.ts";
 import { stacked } from "./stack.ts";
@@ -46,11 +46,10 @@ export const columns = (lookups: Lookups): Columns => {
   const { blocks, unreached } = lookups.blocks;
   const withRows = blocks.filter((block) => block.rows.length > 0);
   const attempt = (inOrder: readonly Block[]): Trial => {
-    const placed = laidOut(lookups, [...inOrder.flatMap((block) => block.rows), ...unreached]);
+    const placed = laidOut(lookups, allRows({ blocks: inOrder, unreached }));
     return { blocks: inOrder, placed, cost: layoutCost(lookups, placed) };
   };
-  const rowCount = unreached.length + withRows.flatMap((block) => block.rows).length;
-  return swappedBlocks({ best: attempt(withRows), trialsLeft: Math.floor(rowsLaidOutAtMost / Math.max(1, rowCount)) }, attempt).placed;
+  return swappedBlocks({ best: attempt(withRows), trialsLeft: Math.floor(rowsLaidOutAtMost / Math.max(1, lookups.rows.length)) }, attempt).placed;
 };
 
 // Each order tried lays all rows out again; this bounds the work however

@@ -30,7 +30,7 @@ export const selectDrawn = (model: Model, key: string): Selection => {
 
 /** A router its hosts (else all its rows); an entrypoint or service itself and the rows it serves or is used by. */
 export const selectNode = (model: Model, id: string): Selection => {
-  if (!model.graph.nodes.some((node) => node.id === id)) return noSelection;
+  if (!model.nodes.has(id)) return noSelection;
   if (id.startsWith("router:")) return hostsOr(model, id, model.rows.filter((row) => row.router === id));
   const users = litPaths(model, model.rows.filter((row) => row.entryPoint === id || leadsTo(model, row.router, id)));
   return { lit: new Set([id, ...users.lit]), edges: users.edges, hosts: [] };
