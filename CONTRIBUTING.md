@@ -39,6 +39,10 @@ make demo    # UI against a real Traefik (Docker): http://127.0.0.1:9000
 
 `make ui` installs the npm packages with install scripts disabled.
 
+The UI's types of the API's JSON are generated from the Go types in
+`internal/response`: after changing those, run `go generate ./internal/response`
+(`go test` fails until you do).
+
 If you use [pre-commit](https://pre-commit.com/), `pre-commit install` scans
 each commit for secrets.
 

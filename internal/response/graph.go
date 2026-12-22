@@ -1,6 +1,9 @@
 // Package response shapes the routing graph and traces into the JSON the UI
 // reads. It is pure, so the HTTP adapter and the WebAssembly entry share it.
+// The UI's TypeScript types are generated from its types.
 package response
+
+//go:generate go run -C ../.. ./cmd/apitypes
 
 import (
 	"cmp"
@@ -25,28 +28,32 @@ type Graph struct {
 }
 
 type nodeResponse struct {
-	ID          string   `json:"id"`
-	Kind        string   `json:"kind"`
-	Name        string   `json:"name"`
-	Middlewares []string `json:"middlewares,omitempty"`
+	ID          string     `json:"id"`
+	Kind        graph.Kind `json:"kind"`
+	Name        string     `json:"name"`
+	Middlewares []string   `json:"middlewares,omitempty"`
 	// EntryPointMiddlewares counts the leading Middlewares the entrypoint prepends.
-	EntryPointMiddlewares int    `json:"entryPointMiddlewares,omitempty"`
-	Address               string `json:"address,omitempty"`
-	RedirectTo            string `json:"redirectTo,omitempty"`
-	Zone                  string `json:"zone,omitempty"`
-	ZoneSource            string `json:"zoneSource,omitempty"`
+	EntryPointMiddlewares int              `json:"entryPointMiddlewares,omitempty"`
+	Address               string           `json:"address,omitempty"`
+	RedirectTo            string           `json:"redirectTo,omitempty"`
+	Zone                  graph.Zone       `json:"zone,omitempty"`
+	ZoneSource            graph.ZoneSource `json:"zoneSource,omitempty"`
 	serviceResponse
-	Status    string   `json:"status,omitempty"`
-	Errors    []string `json:"errors,omitempty"`
-	Rule      string   `json:"rule,omitempty"`
-	RuleError string   `json:"ruleError,omitempty"`
-	Priority  string   `json:"priority,omitempty"` // a string: JSON numbers lose precision near MaxInt64
-	TLS       bool     `json:"tls,omitempty"`
+	Status    graph.Status `json:"status,omitempty"`
+	Errors    []string     `json:"errors,omitempty"`
+	Rule      string       `json:"rule,omitempty"`
+	RuleError string       `json:"ruleError,omitempty"`
+	// Priority is decimal text, as a JSON number loses precision near
+	// MaxInt64; it is shown only, the order comes from RouterOrders.
+	Priority string `json:"priority,omitempty"`
+	TLS      bool   `json:"tls,omitempty"`
 	hostsResponse
 	Paths        []string `json:"paths,omitempty"`
 	PathPatterns []string `json:"pathPatterns,omitempty"`
 	AnyPath      bool     `json:"anyPath,omitempty"`
-	// EffectiveHosts are a child router's hosts as its parents narrow them; sent even when empty.
+	// EffectiveHosts are a child router's hosts as its parents narrow them;
+	// sent even when empty: none named and not any host means no request
+	// reaches the child.
 	EffectiveHosts *hostsResponse `json:"effectiveHosts,omitempty"`
 	Ways           []wayResponse  `json:"ways,omitempty"`
 	// EntryPointRedirect marks the router Traefik generates for an entrypoint's redirect.
@@ -59,10 +66,22 @@ type serviceResponse struct {
 	Placeholder bool     `json:"placeholder,omitempty"` // no request ever reaches it
 }
 
+// wayResponse is an entrypoint a request reaches a router's service through,
+// and what first stops it there.
 type wayResponse struct {
-	EntryPoint string `json:"entryPoint"`
-	Guard      string `json:"guard"` // "none", "login" or "redirect"
+	EntryPoint string   `json:"entryPoint"`
+	Guard      wayGuard `json:"guard"`
 }
+
+// wayGuard is a graph.Guard as the UI reads it, none spelled out. Its
+// constants list the values the UI accepts: its types are generated from them.
+type wayGuard string
+
+const (
+	guardNone     wayGuard = "none"
+	guardLogin             = wayGuard(graph.GuardLogin)
+	guardRedirect          = wayGuard(graph.GuardRedirect)
+)
 
 // hostsResponse are a router's hosts, inlined into the object that embeds it.
 type hostsResponse struct {
@@ -72,14 +91,16 @@ type hostsResponse struct {
 }
 
 type middlewareResponse struct {
-	Name         string   `json:"name"`
-	Type         string   `json:"type"`
-	Status       string   `json:"status,omitempty"`
-	SourceRanges []string `json:"sourceRanges,omitempty"`
-	Chain        []string `json:"chain,omitempty"`
-	Role         string   `json:"role,omitempty"`
+	Name         string       `json:"name"`
+	Type         string       `json:"type"`
+	Status       graph.Status `json:"status,omitempty"`
+	SourceRanges []string     `json:"sourceRanges,omitempty"`
+	Chain        []string     `json:"chain,omitempty"`
+	Role         graph.Role   `json:"role,omitempty"`
 }
 
+// routerOrderResponse is the order an entrypoint tries its plain or its TLS
+// root routers in. Ties are pairs Traefik leaves in undefined order.
 type routerOrderResponse struct {
 	EntryPoint string        `json:"entryPoint"`
 	TLS        bool          `json:"tls,omitempty"`
@@ -89,6 +110,8 @@ type routerOrderResponse struct {
 	PrecedenceTies []tieResponse `json:"precedenceTies,omitempty"`
 }
 
+// childOrderResponse is the order a parent router tries its children in, once
+// its own rule matched; ties as in routerOrderResponse.
 type childOrderResponse struct {
 	Parent         string        `json:"parent"`
 	Routers        []string      `json:"routers"`
@@ -96,16 +119,19 @@ type childOrderResponse struct {
 	PrecedenceTies []tieResponse `json:"precedenceTies,omitempty"`
 }
 
+// tieResponse is two routers of equal priority that may match the same request.
 type tieResponse struct {
 	First  string `json:"first"`
 	Second string `json:"second"`
 }
 
+// findingResponse is something an operator should look at, about the node it
+// names; Check tells its kind.
 type findingResponse struct {
-	Check  string `json:"check,omitempty"`
-	Level  string `json:"level"`
-	Node   string `json:"node"`
-	Router string `json:"router,omitempty"`
+	Check  graph.Check `json:"check,omitempty"`
+	Level  graph.Level `json:"level"`
+	Node   string      `json:"node"`
+	Router string      `json:"router,omitempty"`
 	hostsResponse
 	Title  string `json:"title"`
 	Detail string `json:"detail,omitempty"`
@@ -131,16 +157,16 @@ func GraphOf(routingGraph graph.Graph) Graph {
 func toNodeResponse(n graph.Node, _ int) nodeResponse {
 	return nodeResponse{
 		ID:                    n.ID.String(),
-		Kind:                  string(n.ID.Kind),
+		Kind:                  n.ID.Kind,
 		Name:                  n.ID.Name,
 		Middlewares:           n.Middlewares,
 		EntryPointMiddlewares: n.EntryPointMiddlewares,
 		Address:               n.Address,
 		RedirectTo:            entryPointID(n.RedirectTo),
-		Zone:                  string(n.Zone),
-		ZoneSource:            string(n.ZoneSource),
+		Zone:                  n.Zone,
+		ZoneSource:            n.ZoneSource,
 		serviceResponse:       serviceResponse{Servers: n.Servers, Placeholder: n.Placeholder},
-		Status:                string(n.Status),
+		Status:                n.Status,
 		Errors:                n.Errors,
 		Rule:                  n.Rule,
 		RuleError:             n.RuleError,
@@ -177,7 +203,7 @@ func optionalNodeID(kind graph.Kind, name string) string {
 }
 
 func toWayResponse(way graph.Way, _ int) wayResponse {
-	return wayResponse{EntryPoint: entryPointID(way.EntryPoint), Guard: cmp.Or(string(way.Guard), "none")}
+	return wayResponse{EntryPoint: entryPointID(way.EntryPoint), Guard: cmp.Or(wayGuard(way.Guard), guardNone)}
 }
 
 func toHostsResponse(h graph.Hosts) hostsResponse {
@@ -198,8 +224,7 @@ func toEdgeResponse(e graph.Edge, _ int) edgeResponse {
 
 func toMiddlewareResponse(m graph.Middleware, _ int) middlewareResponse {
 	return middlewareResponse{
-		Name: m.Name, Type: m.Type, Status: string(m.Status), SourceRanges: m.SourceRanges, Chain: m.Chain,
-		Role: string(m.Role),
+		Name: m.Name, Type: m.Type, Status: m.Status, SourceRanges: m.SourceRanges, Chain: m.Chain, Role: m.Role,
 	}
 }
 
@@ -228,8 +253,8 @@ func toTieResponse(t graph.Tie, _ int) tieResponse {
 
 func toFindingResponse(f graph.Finding, _ int) findingResponse {
 	return findingResponse{
-		Check:         string(f.Check),
-		Level:         string(f.Level),
+		Check:         f.Check,
+		Level:         f.Level,
 		Node:          f.Node.String(),
 		Router:        f.Router,
 		hostsResponse: toHostsResponse(f.Hosts),

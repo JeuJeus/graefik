@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { entryPointOptionText } from "./entrypoints.ts";
+import type { NodeJSON } from "./graph.ts";
 
 // The trace form's choice names the port and who can reach it, plainly.
 test("an entrypoint's option names its port and its reach, saying when it is inferred", () => {
-  const base = { id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", address: ":443" };
+  const base: NodeJSON = { id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", address: ":443" };
 
   assert.deepEqual(
     [

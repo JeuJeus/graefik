@@ -1,6 +1,7 @@
 // Pure: what guards a router row, as its chips show it: the router's own
 // middlewares by role, the gap where a login is missing, and the row's risk.
 // Exposure is decided in Go (ways, findings); this only reads it.
+import { roleValues } from "./api.gen.ts";
 import { type FindingJSON, type GraphJSON, nodeById, type NodeJSON, type WayJSON } from "./graph.ts";
 import type { Row } from "./rows.ts";
 
@@ -9,7 +10,7 @@ export type Gate = { readonly label: string; readonly classes: readonly string[]
 
 export type Risk = "danger" | "warn";
 
-const knownRoles: ReadonlySet<string> = new Set(["allow", "ban", "login", "redirect", "other", "missing"]);
+const knownRoles: ReadonlySet<string> = new Set(roleValues);
 
 export const gates = (graph: GraphJSON, row: Row): readonly Gate[] => {
   const router = routerOf(graph, row);

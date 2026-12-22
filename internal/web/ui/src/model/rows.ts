@@ -2,7 +2,7 @@
 // then name; the graph may reorder the entrypoints): each
 // entrypoint's routers in the order Traefik tries them, children right
 // below their parent.
-import type { GraphJSON, NodeJSON } from "./graph.ts";
+import type { GraphJSON, NodeJSON, ZoneJSON } from "./graph.ts";
 
 /** One router on one entrypoint; children sit depth levels below their root. */
 export type Row = { readonly router: string; readonly entryPoint: string | undefined; readonly depth: number };
@@ -66,12 +66,10 @@ const targetsBy = (
   return new Map([...grouped].map(([from, edges]) => [from, edges.map((edge) => edge.to)]));
 };
 
-const zoneRank: readonly string[] = ["public", "lan", "unknown"];
+// Every zone, most exposed first.
+const zoneRanks: ReadonlyMap<string, number> = new Map(Object.entries({ public: 0, lan: 1, unknown: 2 } satisfies Record<ZoneJSON, number>));
 
-const rankOf = (node: NodeJSON): number => {
-  const rank = zoneRank.indexOf(node.zone ?? "unknown");
-  return rank < 0 ? zoneRank.length : rank;
-};
+const rankOf = (node: NodeJSON): number => zoneRanks.get(node.zone ?? "unknown") ?? zoneRanks.size;
 
 // The entrypoints by zone: public, LAN, unknown, each by name.
 const entryPointsByZone = (graph: GraphJSON): readonly NodeJSON[] =>

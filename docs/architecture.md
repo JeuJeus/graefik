@@ -171,11 +171,13 @@ The UI:
 ```
 cmd/graefik/                 main: config from env, wiring, server; `export-snapshot`
 cmd/wasm/                    WebAssembly entry for the browser demo
+cmd/apitypes/                writes the UI's API types (go generate ./internal/response)
 internal/rule/               domain: parse router rules, evaluate them on a request
 internal/graph/              domain: build graph and findings from routing data
 internal/trace/              domain: follow a request URL through the routing
 internal/response/           pure: graph and trace as the JSON the UI reads
 internal/browser/            pure: answers for a snapshot, as the HTTP adapter would give them
+internal/apitypes/           build tool: TypeScript types from the Go types of internal/response
 internal/traefik/            adapter: read-only Traefik API client
 internal/traefik/wire/       pure: the Traefik API's JSON, converted to the graph model
 internal/web/                adapter: HTTP handlers, security headers, embedded UI
@@ -289,6 +291,16 @@ message; the details go to the log.
 The JSON refers to nodes by id (`router:app@file`), and the UI looks names up
 instead of building ids; only a finding's `router` is a plain name. A router's `priority` is sent as text: JSON
 numbers lose precision near MaxInt64, where Traefik's internal routers sit.
+
+The Go types in `internal/response` are the only description of this JSON. The
+UI's types (`internal/web/ui/src/model/api.gen.ts`, committed) are generated
+from them, together with the fixed sets of values: node kinds, statuses, zones
+and their sources, middleware roles, finding checks and levels, guards and trace
+outcomes. A Go test fails when the file is out of date. The UI's hand-written
+validators must name every field of their type, each with a check as narrow as
+the field, or the type check fails, so they refuse any value outside those sets.
+The generator uses only the Go standard library and refuses any Go construct it
+cannot map, such as a map, an `int64` or a field without a `json` tag.
 
 In the browser demo a WebAssembly module answers instead of the server: see
 [browser demo](wasm-demo.md).

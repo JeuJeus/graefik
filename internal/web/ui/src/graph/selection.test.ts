@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { GraphJSON, NodeJSON } from "../model/graph.ts";
+import type { GraphJSON, NodeJSON, ZoneJSON } from "../model/graph.ts";
+import type { TraceJSON } from "../model/trace-json.ts";
 import { rowKey } from "../model/rows.ts";
 import { edgeKey, hostAfter, selectDrawn, selectHosts, selectNode, selectRow, selectTrace, type Selection } from "./selection.ts";
 import { modelOf } from "../model/model.ts";
 
-const entrypoint = (name: string, zone: string): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
+const entrypoint = (name: string, zone: ZoneJSON): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
 const router = (name: string, on: readonly string[], fields: Partial<NodeJSON>): NodeJSON => ({
   id: `router:${name}`,
@@ -112,7 +113,7 @@ test("a trace lights each hop's entrypoint, routers on it and service", () => {
       { entryPoint: "entrypoint:lan", outcome: "redirected" },
       { entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: "router:parent" }, { router: "router:child" }], service: "service:c" },
     ],
-  };
+  } satisfies TraceJSON;
 
   assert.deepEqual(
     sorted(selectTrace(traced)),
@@ -145,7 +146,7 @@ test("a trace lights the redirect from one hop's entrypoint to the next", () => 
       { entryPoint: "entrypoint:lan", outcome: "redirected" },
       { entryPoint: "entrypoint:web", outcome: "routed", routers: [{ router: "router:app" }], service: "service:app" },
     ],
-  };
+  } satisfies TraceJSON;
 
   assert.deepEqual(edgesOf(selectTrace(traced)), chainOf(["entrypoint:lan", "entrypoint:web", row("web", "app"), "service:app"]).toSorted());
 });

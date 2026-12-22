@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Way } from "../model/exposure.ts";
-import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-import type { HopJSON } from "../model/trace-json.ts";
+import type { GraphJSON, KindJSON, NodeJSON } from "../model/graph.ts";
+import type { HopJSON, OutcomeJSON, TraceJSON } from "../model/trace-json.ts";
 import {
   hopNotes,
   hopRisk,
@@ -16,7 +16,7 @@ import {
   verdictOf,
 } from "./trace.ts";
 
-const named = (kind: string, names: readonly string[]): readonly NodeJSON[] => names.map((name) => ({ id: `${kind}:${name}`, kind, name }));
+const named = (kind: KindJSON, names: readonly string[]): readonly NodeJSON[] => names.map((name) => ({ id: `${kind}:${name}`, kind, name }));
 
 const graph: GraphJSON = {
   nodes: [
@@ -44,7 +44,7 @@ const routed = {
       servers: ["http://10.0.0.2:80"],
     },
   ],
-};
+} satisfies TraceJSON;
 
 const hop = (fields: Partial<HopJSON>): HopJSON => ({ entryPoint: "entrypoint:web", outcome: "routed", ...fields });
 
@@ -57,7 +57,7 @@ test("the verdict says in words what happens to the request", () => {
     hop({ outcome: "redirect loop" }),
     hop({ outcome: "rejected", rejectedBy: "lan-allow@file" }),
     hop({ outcome: "rejected", deniedEncodedCharacter: "%2F" }),
-    hop({ outcome: "something new" }),
+    hop({ outcome: "something new" as OutcomeJSON }),
   ];
 
   assert.deepEqual(hops.map((each) => verdictOf(graph, each)), [
@@ -73,7 +73,7 @@ test("the verdict says in words what happens to the request", () => {
 });
 
 test("an outcome named like a built-in property is an unknown outcome", () => {
-  assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(graph, hop({ outcome }))), [
+  assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(graph, hop({ outcome: outcome as OutcomeJSON }))), [
     "Outcome: constructor",
     "Outcome: toString",
   ]);
@@ -141,7 +141,7 @@ test("a hop that reaches no service has no risk", () => {
 // Routed: the graph's risk. A request that goes no further is a note when Traefik stops it on
 // purpose (a rejection, a redirect) and a warning when the routing is at fault (no router, a tie, a loop).
 test("a hop's tone is its risk when routed, else follows how the request ended", () => {
-  const toneOf = (outcome: string): string | undefined => hopTone(exposed, hop({ outcome, entryPoint: "entrypoint:websecure", routers: [{ router: "router:open@file" }], service: "s" }));
+  const toneOf = (outcome: string): string | undefined => hopTone(exposed, hop({ outcome: outcome as OutcomeJSON, entryPoint: "entrypoint:websecure", routers: [{ router: "router:open@file" }], service: "s" }));
 
   assert.deepEqual(["routed", "rejected", "redirected", "not found", "ambiguous", "redirect loop", "other"].map(toneOf), [
     "danger",

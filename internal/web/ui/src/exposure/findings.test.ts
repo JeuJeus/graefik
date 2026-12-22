@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { findingGroups, findingItems, findingTone } from "./findings.ts";
-import type { FindingJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
+import type { FindingJSON, GraphJSON, LevelJSON, NodeJSON, WayGuardJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
 
 const graphWith = (findings: readonly FindingJSON[]): GraphJSON => ({
@@ -28,11 +28,12 @@ test("findings come errors first, then warnings, then notes, each naming its nod
   ]);
 });
 
-// The level becomes a class: only known values (the server sends no others today).
+// The level becomes a class: only known values (defense in depth: parseGraphJSON lets
+// through only the generated levels; the cast forges another).
 test("a finding of an unknown level comes last, without a level", () => {
   const items = findingItems(
     graphWith([
-      { level: "<b>", node: "router:app@file", title: "Odd" },
+      { level: "<b>" as LevelJSON, node: "router:app@file", title: "Odd" },
       { level: "note", node: "router:app@file", title: "A note" },
     ]),
   );
@@ -47,7 +48,7 @@ test("a finding of an unknown level comes last, without a level", () => {
 });
 
 // A router on the public entrypoint web, guarded as given there.
-const routerOn = (name: string, guard: string): NodeJSON => ({
+const routerOn = (name: string, guard: WayGuardJSON): NodeJSON => ({
   id: `router:${name}`,
   kind: "router",
   name,

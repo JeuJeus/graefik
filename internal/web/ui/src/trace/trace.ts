@@ -3,14 +3,7 @@ import { entryPointTitle } from "../model/entrypoints.ts";
 import type { Way } from "../model/exposure.ts";
 import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeById, type NodeJSON } from "../model/graph.ts";
-import type { HopJSON, RouterStepJSON } from "../model/trace-json.ts";
-
-// Each outcome Go reports, in words; Traefik's names only as text. Maps,
-// so an outcome like "constructor" never reaches a built-in property.
-const fixedVerdicts: ReadonlyMap<string, string> = new Map([
-  ["not found", "No router matches: Traefik answers 404"],
-  ["redirect loop", "Redirect loop: the entrypoint redirect leads back to an entrypoint already passed"],
-]);
+import type { HopJSON, OutcomeJSON, RouterStepJSON } from "../model/trace-json.ts";
 
 const rejection: Worded = (_, hop) =>
   hop.deniedEncodedCharacter === undefined
@@ -19,12 +12,24 @@ const rejection: Worded = (_, hop) =>
 
 type Worded = (graph: GraphJSON, hop: HopJSON) => string;
 
-const verdicts: ReadonlyMap<string, Worded> = new Map([
-  ["routed", (graph, hop) => `Reaches ${hop.service === undefined ? "no service" : nameOfNode(graph, hop.service)}`],
-  ["redirected", (_, hop) => `Redirected by ${hop.redirectedBy ?? "a redirect"}`],
-  ["ambiguous", (graph, hop) => `Ambiguous: ${namesOf(graph, hop.tied)} match in undefined order (same priority)`],
-  ["rejected", rejection],
-]);
+// Each outcome Go reports, in words; Traefik's names only as text. Maps, so
+// an outcome like "constructor" never reaches a built-in property.
+const fixedTexts = {
+  "not found": "No router matches: Traefik answers 404",
+  "redirect loop": "Redirect loop: the entrypoint redirect leads back to an entrypoint already passed",
+} satisfies Partial<Record<OutcomeJSON, string>>;
+
+const fixedVerdicts: ReadonlyMap<string, string> = new Map(Object.entries(fixedTexts));
+
+// Together with fixedTexts, every outcome: a new one fails the type check here.
+const verdicts: ReadonlyMap<string, Worded> = new Map(
+  Object.entries({
+    routed: (graph, hop) => `Reaches ${hop.service === undefined ? "no service" : nameOfNode(graph, hop.service)}`,
+    redirected: (_, hop) => `Redirected by ${hop.redirectedBy ?? "a redirect"}`,
+    ambiguous: (graph, hop) => `Ambiguous: ${namesOf(graph, hop.tied)} match in undefined order (same priority)`,
+    rejected: rejection,
+  } satisfies Record<Exclude<OutcomeJSON, keyof typeof fixedTexts>, Worded>),
+);
 
 /** What happens to the request on this hop, in words. */
 export const verdictOf = (graph: GraphJSON, hop: HopJSON): string =>
@@ -85,13 +90,15 @@ export const hopRisk = (graph: GraphJSON, hop: HopJSON): Risk | undefined => {
 export const hopTone = (graph: GraphJSON, hop: HopJSON): Risk | "note" | undefined =>
   hop.outcome === "routed" ? hopRisk(graph, hop) : unroutedTones.get(hop.outcome);
 
-const unroutedTones: ReadonlyMap<string, Risk | "note"> = new Map([
-  ["rejected", "note"],
-  ["redirected", "note"],
-  ["not found", "warn"],
-  ["ambiguous", "warn"],
-  ["redirect loop", "warn"],
-]);
+const unroutedTones: ReadonlyMap<string, Risk | "note"> = new Map(
+  Object.entries({
+    rejected: "note",
+    redirected: "note",
+    "not found": "warn",
+    ambiguous: "warn",
+    "redirect loop": "warn",
+  } satisfies Record<Exclude<OutcomeJSON, "routed">, Risk | "note">),
+);
 
 // Go answers 400 for an unknown entrypoint or an invalid URL, 502 when
 // Traefik's routing can't be fetched.

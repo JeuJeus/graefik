@@ -1,3 +1,4 @@
+import type { GraphJSON, WayJSON } from "../../internal/web/ui/src/model/graph.ts";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { drawing, expectNothingSelected, expectSelected, hostCard, hostName, nodesOf, openWith, openWithAppSelected, row } from "./app.ts";
@@ -54,7 +55,7 @@ const appOnBoth = {
       name: "app",
       status: "enabled",
       hosts: ["app.example"],
-      ways: ["web", "websecure"].map((name) => ({ entryPoint: `entrypoint:${name}`, guard: "none" })),
+      ways: ["web", "websecure"].map((name): WayJSON => ({ entryPoint: `entrypoint:${name}`, guard: "none" })),
     },
     { id: "service:app", kind: "service", name: "app" },
   ],
@@ -63,7 +64,7 @@ const appOnBoth = {
     { from: "entrypoint:websecure", to: "router:app" },
     { from: "router:app", to: "service:app" },
   ],
-};
+} satisfies GraphJSON;
 
 test("selecting a host lights only the edges its ways run along, not the redirect between its entrypoints", async ({ page }) => {
   await openWith(page, appOnBoth);

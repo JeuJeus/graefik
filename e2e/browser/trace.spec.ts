@@ -1,3 +1,4 @@
+import type { GraphJSON, NodeJSON } from "../../internal/web/ui/src/model/graph.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { expectSelected, nodesOf, openLoaded, openWith, refreshGraph, row, traceOn } from "./app.ts";
@@ -120,10 +121,10 @@ test("a trace against the real Traefik follows a parent router to its child", as
 const publicApp = {
   ...publicWithoutLogin,
   nodes: [
-    ...publicWithoutLogin.nodes.map((node) => (node.kind === "router" ? { ...node, hosts: ["app.example"] } : node)),
+    ...publicWithoutLogin.nodes.map((node): NodeJSON => (node.kind === "router" ? { ...node, hosts: ["app.example"] } : node)),
     { id: "service:other", kind: "service", name: "other" },
   ],
-};
+} satisfies GraphJSON;
 
 test("tracing a host card's way in runs the trace of its URL on its entrypoint", async ({ page }) => {
   await openWith(page, publicApp);
