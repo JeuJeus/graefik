@@ -21,6 +21,16 @@ test("runs without Content Security Policy violations", async ({ page }) => {
   expect(violations).toEqual([]);
 });
 
+// The styles are split by area: a stylesheet the server or the build forgets
+// would leave its part of the page unstyled without any error.
+test("loads every stylesheet the page links", async ({ page }) => {
+  await openLoaded(page);
+
+  const stylesheets = page.locator('link[rel="stylesheet"]');
+  await expect(stylesheets).not.toHaveCount(0);
+  expect(await stylesheets.evaluateAll((links) => links.filter((link) => ((link as HTMLLinkElement).sheet?.cssRules.length ?? 0) === 0).map((link) => link.getAttribute("href")))).toEqual([]);
+});
+
 // e2e/dynamic.yaml has a router named "<img src=x onerror=alert(1)>" with a
 // middleware "<b>bold</b>" (Traefik's error message repeats it). Such names
 // may only ever be text: checked in the DOM, since the CSP alone would only

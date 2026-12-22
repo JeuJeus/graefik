@@ -29,6 +29,16 @@ test("a pasted snapshot is drawn without any network request", async ({ page }) 
   expect((await page.requests()).length).toBe(requestsBefore);
 });
 
+// The styles are split by area: a stylesheet the server or the build forgets
+// would leave its part of the page unstyled without any error.
+test("loads every stylesheet the page links", async ({ page }) => {
+  await openWithSnapshot(page);
+
+  const stylesheets = page.locator('link[rel="stylesheet"]');
+  await expect(stylesheets).not.toHaveCount(0);
+  expect(await stylesheets.evaluateAll((links) => links.filter((link) => ((link as HTMLLinkElement).sheet?.cssRules.length ?? 0) === 0).map((link) => link.getAttribute("href")))).toEqual([]);
+});
+
 test("a priority of MaxInt64−1 reaches the Lanes tab exactly", async ({ page }) => {
   await openWithSnapshot(page, snapshotText.replace('"priority": 40', '"priority": 9223372036854775806'));
 

@@ -4,24 +4,28 @@ import { test } from "node:test";
 
 import { knownClasses } from "../model/graph.ts";
 
+const uiRoot = new URL("../../", import.meta.url);
+// The page's styles as the browser applies them: every stylesheet index.html links, in that order.
+const stylesheetText = readFile(new URL("index.html", uiRoot), "utf8").then(async (page) =>
+  (await Promise.all([...page.matchAll(/<link rel="stylesheet" href="\/ui\/([^"]+)">/g)].map(async ([, path = ""]) => readFile(new URL(path, uiRoot), "utf8")))).join("\n"),
+);
+
 test("every class a node can get has a style", async () => {
-  const stylesheet = await readFile(new URL("../../style.css", import.meta.url), "utf8");
+  const stylesheet = await stylesheetText;
 
   assert.deepEqual([...knownClasses].filter((c) => !stylesheet.includes(`.node.${c} `)), []);
 });
 
-const stylesheetUrl = new URL("../../style.css", import.meta.url);
-
 test("a focused box stays fully visible when a selection or the filter fades it", async () => {
-  assert.match(await readFile(stylesheetUrl, "utf8"), /#nodes \.node:focus-visible\s*\{[^}]*opacity:\s*1/);
+  assert.match(await stylesheetText, /#nodes \.node:focus-visible\s*\{[^}]*opacity:\s*1/);
 });
 
 test("placeholders use the muted ink, readable on both themes", async () => {
-  assert.match(await readFile(stylesheetUrl, "utf8"), /::placeholder\s*\{[^}]*color:\s*var\(--muted\)/);
+  assert.match(await stylesheetText, /::placeholder\s*\{[^}]*color:\s*var\(--muted\)/);
 });
 
 test("only what is absent, disabled or unused is dashed: a gate of another role is solid, an unknown reach dotted", async () => {
-  const stylesheet = await readFile(stylesheetUrl, "utf8");
+  const stylesheet = await stylesheetText;
 
   const declarations = declarationsOf(stylesheet);
   const unknownReach = declarations.find((d) => d.selector === ".node.zone-unknown > rect:first-child" && d.property === "stroke-dasharray");
@@ -31,7 +35,7 @@ test("only what is absent, disabled or unused is dashed: a gate of another role 
 });
 
 test("a zone band lies behind the graph: it takes no clicks, and each zone has its own look", async () => {
-  const stylesheet = await readFile(stylesheetUrl, "utf8");
+  const stylesheet = await stylesheetText;
 
   assert.match(stylesheet, /\.band\s*\{[^}]*pointer-events:\s*none/);
   assert.match(stylesheet, /\.band text\s*\{[^}]*fill:\s*var\(--muted\)/);
@@ -96,13 +100,13 @@ const writtenAsNumber = (declarations: readonly Declaration[]) => (family: (type
 };
 
 test("a spacing, font size, radius or border width equal to one of the page's steps is written as that step", async () => {
-  const declarations = declarationsOf(await readFile(stylesheetUrl, "utf8"));
+  const declarations = declarationsOf(await stylesheetText);
 
   assert.deepEqual(families.flatMap(writtenAsNumber(declarations)), []);
 });
 
 test("each length written as a number because it only equals a step by chance is still in the stylesheet", async () => {
-  const declarations = declarationsOf(await readFile(stylesheetUrl, "utf8"));
+  const declarations = declarationsOf(await stylesheetText);
   const written = new Set(declarations.map((d) => `${d.selector} { ${d.property}: ${d.value} }`));
 
   assert.deepEqual([...equalByChance].filter((exception) => !written.has(exception)), []);
@@ -111,5 +115,5 @@ test("each length written as a number because it only equals a step by chance is
 // A phone's address bar makes 100vh taller than what is visible, so the page
 // would scroll; no desktop browser can show it, hence a test on the style.
 test("the app is as tall as the visible window, a phone's address bar included", async () => {
-  assert.match(await readFile(stylesheetUrl, "utf8"), /\nbody \{[^}]*\bheight: 100dvh;/);
+  assert.match(await stylesheetText, /\nbody \{[^}]*\bheight: 100dvh;/);
 });

@@ -2,8 +2,11 @@ package web_test
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/web"
@@ -19,7 +22,6 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 		"app script":        {path: "/ui/dist/shell/app.js", wantContentType: "text/javascript; charset=utf-8"},
 		"graph module":      {path: "/ui/dist/model/graph.js", wantContentType: "text/javascript; charset=utf-8"},
 		"scene module":      {path: "/ui/dist/graph/scene.js", wantContentType: "text/javascript; charset=utf-8"},
-		"stylesheet":        {path: "/ui/style.css", wantContentType: "text/css; charset=utf-8"},
 		"favicon":           {path: "/ui/favicon.svg", wantContentType: "image/svg+xml"},
 		"manifest":          {path: "/ui/manifest.webmanifest", wantContentType: "application/manifest+json"},
 		"snapshot icon":     {path: "/ui/icons/snapshot.svg", wantContentType: "image/svg+xml"},
@@ -44,6 +46,28 @@ func TestUI_ServesPagesAndAssetsWithCorrectTypes(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUI_ServesEveryStylesheetTheIndexPageLinksAsCSS(t *testing.T) {
+	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
+
+	stylesheets := linkedStylesheets(get(t, handler, "/").Body.String())
+
+	if len(stylesheets) == 0 {
+		t.Fatal("index page links no stylesheet")
+	}
+	for _, path := range stylesheets {
+		rec := get(t, handler, path)
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "text/css; charset=utf-8" {
+			t.Errorf("%s: status %d, Content-Type %q", path, rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+}
+
+var stylesheetLink = regexp.MustCompile(`<link rel="stylesheet" href="([^"]+)">`)
+
+func linkedStylesheets(page string) []string {
+	return lo.Map(stylesheetLink.FindAllStringSubmatch(page, -1), func(match []string, _ int) string { return match[1] })
 }
 
 func TestUI_IndexPageShowsNameAndFavicon(t *testing.T) {

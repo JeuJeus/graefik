@@ -41,6 +41,17 @@ test("the demo runs without Content Security Policy violations", async ({ page }
   expect(violations).toEqual([]);
 });
 
+// The styles are split by area: a stylesheet the server or the build forgets
+// would leave its part of the page unstyled without any error.
+test("loads every stylesheet the page links", async ({ page }) => {
+  await page.goto("/demo.html");
+  await expect(page.locator("#status")).toHaveText(/reachable/);
+
+  const stylesheets = page.locator('link[rel="stylesheet"]');
+  await expect(stylesheets).not.toHaveCount(0);
+  expect(await stylesheets.evaluateAll((links) => links.filter((link) => ((link as HTMLLinkElement).sheet?.cssRules.length ?? 0) === 0).map((link) => link.getAttribute("href")))).toEqual([]);
+});
+
 test("Load JSON in the demo bar opens the snapshot dialog, and a loaded snapshot makes no request", async ({ page }) => {
   await page.goto("/demo.html");
   await expect(page.locator("#status")).toHaveText(/reachable/);
