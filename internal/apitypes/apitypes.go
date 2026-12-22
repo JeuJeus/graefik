@@ -220,16 +220,18 @@ func jsonName(field jsonField) (string, bool, error) {
 	if !hasTag {
 		return "", false, errors.New("no json tag")
 	}
-	name, options, _ := strings.Cut(tag, ",")
+	_, options, _ := strings.Cut(tag, ",")
 	if options != "" && options != "omitempty" {
 		return "", false, fmt.Errorf("unsupported json option %q", options)
 	}
-	return name, options == "omitempty", nil
+	return tagName(field), options == "omitempty", nil
 }
 
+// tagName is the name field has in JSON: its tag's, or its own when the tag
+// names none.
 func tagName(field jsonField) string {
 	name, _, _ := strings.Cut(field.tag.Get("json"), ",")
-	return name
+	return cmp.Or(name, field.Name())
 }
 
 func typeScriptType(goType types.Type) (string, error) {

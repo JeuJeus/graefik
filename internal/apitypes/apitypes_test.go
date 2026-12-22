@@ -174,3 +174,9 @@ func TestTypeScript_StartsWithTheGeneratedCodeNotice(t *testing.T) {
 		t.Errorf("generated TypeScript starts\n%s\nwant\n%s", typeScript, want)
 	}
 }
+
+func TestTypeScript_ATagWithoutANameKeepsTheFieldName(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tCount int `json:\",omitempty\"`\n\tTotal int `json:\",omitempty\"`\n}", "Trace")
+
+	assertContains(t, typeScript, "  readonly Count?: number;\n  readonly Total?: number;\n")
+}
