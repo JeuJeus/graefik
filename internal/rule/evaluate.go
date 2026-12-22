@@ -129,8 +129,9 @@ func domainMatches(domain, hostExpr string) bool {
 }
 
 // truth orders verdicts for Kleene logic: And is the lower, Or the higher.
+// A verdict's truth is its place from false through unknown to true.
 func truth(v Verdict) int {
-	return map[Verdict]int{VerdictNoMatch: 0, VerdictUndecidable: 1, VerdictMatch: 2}[v]
+	return slices.Index([]Verdict{VerdictNoMatch, VerdictUndecidable, VerdictMatch}, v)
 }
 
 func kleeneAnd(left, right Verdict) Verdict {

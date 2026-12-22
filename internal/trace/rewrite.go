@@ -130,7 +130,7 @@ func withoutPrefix(requestURL url.URL, prefix string) url.URL {
 func encodedPrefixLen(rawPath, prefix string) int {
 	end := 0
 	for decoded := 0; decoded < len(prefix) && end < len(rawPath); decoded++ {
-		end += lo.Ternary(rawPath[end] == '%', 3, 1)
+		end += lo.Ternary(rawPath[end] == '%', percentEscapeLength, 1)
 	}
 	return min(end, len(rawPath))
 }

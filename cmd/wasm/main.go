@@ -29,13 +29,21 @@ func graphCall(_ js.Value, args []js.Value) any {
 	return toJS(browser.Graph(texts[0]))
 }
 
+// The places of graefik.trace's arguments, and so their count.
+const (
+	traceSnapshotArgument = iota
+	traceEntryPointArgument
+	traceURLArgument
+	traceArgumentCount
+)
+
 // traceCall is graefik.trace(snapshotText, entryPoint, url).
 func traceCall(_ js.Value, args []js.Value) any {
-	texts, isValid := stringArguments(args, 3)
+	texts, isValid := stringArguments(args, traceArgumentCount)
 	if !isValid {
 		return toJS(invalidCall())
 	}
-	return toJS(browser.Trace(texts[0], texts[1], texts[2]))
+	return toJS(browser.Trace(texts[traceSnapshotArgument], texts[traceEntryPointArgument], texts[traceURLArgument]))
 }
 
 // stringArguments are the call's arguments as Go strings, or false unless

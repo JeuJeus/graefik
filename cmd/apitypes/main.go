@@ -18,6 +18,9 @@ const (
 	// outputFile is where the UI keeps the types, from the module root.
 	outputFile      = "internal/web/ui/src/model/api.gen.ts"
 	responsePackage = "github.com/JeuJeus/graefik/internal/response"
+	// outputFileMode is read and write for the owner only: the widest mode
+	// gosec (G306) accepts for a written file.
+	outputFileMode = 0o600
 )
 
 // rootTypes are the response package's types the UI reads: what /api/graph and
@@ -36,7 +39,7 @@ func write() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(outputFile, []byte(typeScript), 0o600)
+	return os.WriteFile(outputFile, []byte(typeScript), outputFileMode)
 }
 
 // responseTypeScript is the TypeScript of the JSON the UI reads: the response

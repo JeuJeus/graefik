@@ -35,20 +35,30 @@ const (
 	MatcherQueryRegexp = "QueryRegexp"
 )
 
+// Arguments of Traefik's matchers: a single one, as in Host(`example.com`), or
+// a name and a value, as in Header(`X-Key`, `secret`).
+const (
+	singleArgument        = 1
+	nameAndValueArguments = 2
+)
+
 // matcherArities lists Traefik v3's HTTP matchers (pkg/muxer/http/matcher.go).
 func matcherArities() map[string]arity {
+	single := arity{singleArgument, singleArgument}
+	nameAndValue := arity{nameAndValueArguments, nameAndValueArguments}
+	nameWithOptionalValue := arity{singleArgument, nameAndValueArguments} // Query(`mobile`) or Query(`lang`, `en`)
 	return map[string]arity{
-		"ClientIP":         {1, 1},
-		"Method":           {1, 1},
-		MatcherHost:        {1, 1},
-		MatcherHostRegexp:  {1, 1},
-		MatcherPath:        {1, 1},
-		MatcherPathRegexp:  {1, 1},
-		MatcherPathPrefix:  {1, 1},
-		"Header":           {2, 2},
-		"HeaderRegexp":     {2, 2},
-		MatcherQuery:       {1, 2},
-		MatcherQueryRegexp: {1, 2},
+		"ClientIP":         single,
+		"Method":           single,
+		MatcherHost:        single,
+		MatcherHostRegexp:  single,
+		MatcherPath:        single,
+		MatcherPathRegexp:  single,
+		MatcherPathPrefix:  single,
+		"Header":           nameAndValue,
+		"HeaderRegexp":     nameAndValue,
+		MatcherQuery:       nameWithOptionalValue,
+		MatcherQueryRegexp: nameWithOptionalValue,
 	}
 }
 
