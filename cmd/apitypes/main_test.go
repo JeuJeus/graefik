@@ -1,25 +1,23 @@
-package apitypes_test
+package main
 
 import (
 	"os"
 	"testing"
-
-	"github.com/JeuJeus/graefik/internal/apitypes"
 )
 
 // The UI compiles against the committed file, so a Go change that alters the
 // JSON fails here until the file is generated again.
 func TestResponseTypeScript_MatchesTheCommittedFile(t *testing.T) {
-	want, err := apitypes.ResponseTypeScript()
+	want, err := responseTypeScript()
 	if err != nil {
-		t.Fatalf("ResponseTypeScript: %v", err)
+		t.Fatalf("responseTypeScript: %v", err)
 	}
-	committed, err := os.ReadFile("../../" + apitypes.ResponseTypeScriptFile)
+	committed, err := os.ReadFile("../../" + outputFile)
 	if err != nil {
 		t.Fatalf("read the committed file: %v", err)
 	}
 
 	if string(committed) != want {
-		t.Errorf("%s is out of date: run go generate ./internal/response", apitypes.ResponseTypeScriptFile)
+		t.Errorf("%s is out of date: run go generate ./internal/response", outputFile)
 	}
 }
