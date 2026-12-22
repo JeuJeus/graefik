@@ -1,7 +1,6 @@
 package response_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/JeuJeus/graefik/internal/graph"
@@ -234,16 +233,4 @@ func TestGraphOf_ServiceServersAndStatus_AreInJSON(t *testing.T) {
 		`{"id":"service:app@file","kind":"service","name":"app@file","servers":["http://10.0.0.5:8080"],"status":"enabled"}],` +
 		`"edges":[]}`
 	assertJSON(t, response.GraphOf(g), want)
-}
-
-// assertJSON checks value's JSON encoding, which escapes HTML as the server's does.
-func assertJSON(t *testing.T, value any, want string) {
-	t.Helper()
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		t.Fatalf("json.Marshal: %v", err)
-	}
-	if got := string(encoded); got != want {
-		t.Errorf("JSON =\n%s\nwant\n%s", got, want)
-	}
 }
