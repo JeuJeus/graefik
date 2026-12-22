@@ -15,6 +15,7 @@ func TestLeftOut_TraefikLeavesOutDisabledRootsAndChildrenNotFullyEnabled(t *test
 		{status: graph.StatusWarning, wantRoot: false, wantChild: true},
 		{status: graph.StatusDisabled, wantRoot: true, wantChild: true},
 		{status: graph.StatusUnknown, wantRoot: false, wantChild: true},
+		{status: "", wantRoot: false, wantChild: false}, // no Traefik status: only tests build such routers
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.status), func(t *testing.T) {
