@@ -13,14 +13,20 @@ type Trace struct {
 	Hops []hopResponse `json:"hops"`
 }
 
+// hopResponse is the way through one entrypoint the request passes.
 type hopResponse struct {
-	EntryPoint             string               `json:"entryPoint"`
-	TLS                    bool                 `json:"tls,omitempty"`
-	Outcome                string               `json:"outcome"`
-	Candidates             []string             `json:"candidates,omitempty"`
-	Tied                   []string             `json:"tied,omitempty"`
-	PrecedenceOver         []string             `json:"precedenceOver,omitempty"`
-	EntryPointMiddlewares  []string             `json:"entryPointMiddlewares,omitempty"`
+	EntryPoint string `json:"entryPoint"`
+	TLS        bool   `json:"tls,omitempty"`
+	Outcome    string `json:"outcome"`
+	// Candidates are tried before one of Routers, whose rules a URL can't decide.
+	Candidates []string `json:"candidates,omitempty"`
+	// Tied are the matching routers Traefik tries in undefined order: ambiguous.
+	Tied []string `json:"tied,omitempty"`
+	// PrecedenceOver may match too, ordered after Routers only by the assumed
+	// providers.precedence.
+	PrecedenceOver        []string `json:"precedenceOver,omitempty"`
+	EntryPointMiddlewares []string `json:"entryPointMiddlewares,omitempty"`
+	// Routers are the routers passed, outermost parent first.
 	Routers                []routerStepResponse `json:"routers,omitempty"`
 	RedirectedBy           string               `json:"redirectedBy,omitempty"`
 	RejectedBy             string               `json:"rejectedBy,omitempty"`

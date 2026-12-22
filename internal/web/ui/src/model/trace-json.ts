@@ -1,34 +1,14 @@
 // Pure: the /api/trace JSON contract, validated at the boundary.
+import type { HopJSON, RouterStepJSON, TraceJSON } from "./api.gen.ts";
 import { isBoolean, isString, listOf, optional, optionalStrings, shaped } from "./checks.ts";
 
-/** JSON contract of GET /api/trace: one hop per entrypoint the request passes. */
-export type TraceJSON = { readonly hops: readonly HopJSON[] };
+// The JSON of GET /api/trace, one hop per entrypoint the request passes; its
+// types are generated from the Go types (internal/response).
+export type { HopJSON, RouterStepJSON, TraceJSON } from "./api.gen.ts";
 
-export type HopJSON = {
-  readonly entryPoint: string;
-  readonly tls?: boolean;
-  readonly outcome: string;
-  // Routers tried before one of routers whose rules a URL can't decide.
-  readonly candidates?: readonly string[];
-  // Ambiguous: the matching routers Traefik tries in undefined order.
-  readonly tied?: readonly string[];
-  // Routers that may match too, ordered after routers only by the assumed providers.precedence.
-  readonly precedenceOver?: readonly string[];
-  readonly entryPointMiddlewares?: readonly string[];
-  // Outermost parent first.
-  readonly routers?: readonly RouterStepJSON[];
-  readonly redirectedBy?: string;
-  readonly rejectedBy?: string;
-  readonly deniedEncodedCharacter?: string;
-  readonly service?: string;
-  readonly servers?: readonly string[];
-};
+const isRouterStepJSON = shaped<RouterStepJSON>({ router: isString, middlewares: optionalStrings });
 
-export type RouterStepJSON = { readonly router: string; readonly middlewares?: readonly string[] };
-
-const isRouterStepJSON = shaped({ router: isString, middlewares: optionalStrings });
-
-const isHopJSON = shaped({
+const isHopJSON = shaped<HopJSON>({
   entryPoint: isString,
   tls: optional(isBoolean),
   outcome: isString,
@@ -44,7 +24,7 @@ const isHopJSON = shaped({
   servers: optionalStrings,
 });
 
-const isTraceJSON = (value: unknown): value is TraceJSON => shaped({ hops: listOf(isHopJSON) })(value);
+const isTraceJSON = (value: unknown): value is TraceJSON => shaped<TraceJSON>({ hops: listOf(isHopJSON) })(value);
 
 /** Validates untrusted JSON as the /api/trace shape; undefined if it isn't. */
 export const parseTraceJSON = (value: unknown): TraceJSON | undefined => (isTraceJSON(value) ? value : undefined);

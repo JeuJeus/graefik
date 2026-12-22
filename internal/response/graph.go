@@ -43,13 +43,17 @@ type nodeResponse struct {
 	Errors    []string `json:"errors,omitempty"`
 	Rule      string   `json:"rule,omitempty"`
 	RuleError string   `json:"ruleError,omitempty"`
-	Priority  string   `json:"priority,omitempty"` // a string: JSON numbers lose precision near MaxInt64
-	TLS       bool     `json:"tls,omitempty"`
+	// Priority is decimal text, as a JSON number loses precision near
+	// MaxInt64; it is shown only, the order comes from RouterOrders.
+	Priority string `json:"priority,omitempty"`
+	TLS      bool   `json:"tls,omitempty"`
 	hostsResponse
 	Paths        []string `json:"paths,omitempty"`
 	PathPatterns []string `json:"pathPatterns,omitempty"`
 	AnyPath      bool     `json:"anyPath,omitempty"`
-	// EffectiveHosts are a child router's hosts as its parents narrow them; sent even when empty.
+	// EffectiveHosts are a child router's hosts as its parents narrow them;
+	// sent even when empty: none named and not any host means no request
+	// reaches the child.
 	EffectiveHosts *hostsResponse `json:"effectiveHosts,omitempty"`
 	Ways           []wayResponse  `json:"ways,omitempty"`
 	// EntryPointRedirect marks the router Traefik generates for an entrypoint's redirect.
@@ -62,6 +66,8 @@ type serviceResponse struct {
 	Placeholder bool     `json:"placeholder,omitempty"` // no request ever reaches it
 }
 
+// wayResponse is an entrypoint a request reaches a router's service through,
+// and what first stops it there.
 type wayResponse struct {
 	EntryPoint string `json:"entryPoint"`
 	Guard      string `json:"guard"` // "none", "login" or "redirect"
@@ -83,6 +89,8 @@ type middlewareResponse struct {
 	Role         string   `json:"role,omitempty"`
 }
 
+// routerOrderResponse is the order an entrypoint tries its plain or its TLS
+// root routers in. Ties are pairs Traefik leaves in undefined order.
 type routerOrderResponse struct {
 	EntryPoint string        `json:"entryPoint"`
 	TLS        bool          `json:"tls,omitempty"`
@@ -92,6 +100,8 @@ type routerOrderResponse struct {
 	PrecedenceTies []tieResponse `json:"precedenceTies,omitempty"`
 }
 
+// childOrderResponse is the order a parent router tries its children in, once
+// its own rule matched; ties as in routerOrderResponse.
 type childOrderResponse struct {
 	Parent         string        `json:"parent"`
 	Routers        []string      `json:"routers"`
@@ -99,11 +109,14 @@ type childOrderResponse struct {
 	PrecedenceTies []tieResponse `json:"precedenceTies,omitempty"`
 }
 
+// tieResponse is two routers of equal priority that may match the same request.
 type tieResponse struct {
 	First  string `json:"first"`
 	Second string `json:"second"`
 }
 
+// findingResponse is something an operator should look at, about the node it
+// names; Check tells its kind.
 type findingResponse struct {
 	Check  string `json:"check,omitempty"`
 	Level  string `json:"level"`

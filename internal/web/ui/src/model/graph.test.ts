@@ -37,10 +37,14 @@ const validGraph = {
       priority: "9223372036854775806",
       tls: true,
     },
-    { id: "service:s@file", kind: "service", name: "s@file" },
+    { id: "service:s@file", kind: "service", name: "s@file", servers: ["http://10.0.0.1:80"] },
   ],
   edges: [{ from: "router:a@file", to: "service:s@file" }],
-  middlewares: [{ name: "auth@file", type: "basicauth", role: "login" }],
+  middlewares: [
+    { name: "auth@file", type: "basicauth", role: "login", status: "enabled" },
+    { name: "lan-allow@file", type: "ipallowlist", role: "allow", sourceRanges: ["10.0.0.0/8"] },
+    { name: "secure@file", type: "chain", role: "other", chain: ["auth@file"] },
+  ],
   routerOrders: [
     {
       entryPoint: "web",
@@ -51,7 +55,10 @@ const validGraph = {
     },
   ],
   childOrders: [{ parent: "a@file", routers: ["b@file"], ties: [{ first: "b@file", second: "c@file" }] }],
-  findings: [{ check: "status", level: "error", node: "router:a@file", title: "Router disabled" }],
+  findings: [
+    { check: "status", level: "error", node: "router:a@file", title: "Router disabled" },
+    { check: "public-without-login", level: "note", node: "router:a@file", router: "a@file", hosts: ["a.example"], hostPatterns: ["^b"], anyHost: true, title: "t" },
+  ],
 };
 
 test("parseGraphJSON accepts the API's graph shape", () => {
@@ -86,6 +93,7 @@ const invalidGraphs = [
     ["an entrypoint-middleware count that is not a number", { entryPointMiddlewares: "1" }],
     ["a redirect mark that is not a boolean", { entryPointRedirect: 1 }],
     ["a placeholder mark that is not a boolean", { placeholder: "yes" }],
+    ["servers that are not strings", { servers: [1] }],
     ["a rule error that is not a string", { ruleError: false }],
     ["a rule that is not a string", { rule: 1 }],
     ["a TLS flag that is not a boolean", { tls: "yes" }],
@@ -96,6 +104,12 @@ const invalidGraphs = [
     ["a priority that is not a whole number", { priority: "9e18 or so" }],
   ]),
   ["a middleware without a name", { nodes: [], edges: [], middlewares: [{ type: "basicauth", role: "login" }] }],
+  ["a middleware whose status is not a string", { nodes: [], edges: [], middlewares: [{ name: "m", type: "chain", status: 1 }] }],
+  ["a middleware whose source ranges are not strings", { nodes: [], edges: [], middlewares: [{ name: "m", type: "ipallowlist", sourceRanges: [1] }] }],
+  ["a middleware whose chain is not a list", { nodes: [], edges: [], middlewares: [{ name: "m", type: "chain", chain: "auth" }] }],
+  ["a finding whose router is not a string", { nodes: [], edges: [], findings: [{ level: "note", node: "x", title: "t", router: 1 }] }],
+  ["a finding whose hosts are not strings", { nodes: [], edges: [], findings: [{ level: "note", node: "x", title: "t", hosts: [1] }] }],
+  ["a finding whose any-host flag is not a boolean", { nodes: [], edges: [], findings: [{ level: "note", node: "x", title: "t", anyHost: "yes" }] }],
   ["a finding without a node", { nodes: [], edges: [], findings: [{ check: "status", level: "error", title: "t" }] }],
   ["a finding whose check is not a string", { nodes: [], edges: [], findings: [{ check: 1, level: "note", node: "x", title: "t" }] }],
   ["a router order with a tie missing its second router", { nodes: [], edges: [], routerOrders: [{ entryPoint: "entrypoint:web", routers: [], ties: [{ first: "a" }] }] }],
