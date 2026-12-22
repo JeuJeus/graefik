@@ -127,7 +127,7 @@ const renderPanel = (page: Page, model: Model): PanelElements => {
   page.findings.hidden = items.length === 0;
   page.noFindings.hidden = items.length > 0;
   const hosts = renderHosts(page.hosts, graph, cards);
-  const lanePicks = renderLanes(page.lanes, graph, lanes(graph));
+  const lanePicks = renderLanes(page.lanes, graph, lanes(model));
   return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };
 };
 
