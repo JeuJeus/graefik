@@ -4,10 +4,13 @@
 package apitypes
 
 import (
+	"cmp"
 	"fmt"
+	"go/constant"
 	"go/types"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/samber/lo"
@@ -20,7 +23,7 @@ func TypeScript(pkg *types.Package, roots []string) (string, error) {
 	reached := reachable(rootTypes)
 	declarations := make([]string, 0, len(reached))
 	for _, named := range reached {
-		declaration, err := structDeclaration(named)
+		declaration, err := declaration(named)
 		if err != nil {
 			return "", err
 		}
@@ -67,8 +70,47 @@ func fieldsOf(structType *types.Struct) []*types.Var {
 	return slices.Collect(structType.Fields())
 }
 
-func structDeclaration(named *types.Named) (string, error) {
-	structType := named.Underlying().(*types.Struct)
+// declaration is the TypeScript declaration of named: an object type for a
+// struct, a union of its constants' values for a string type.
+func declaration(named *types.Named) (string, error) {
+	switch underlying := named.Underlying().(type) {
+	case *types.Struct:
+		return structDeclaration(named, underlying)
+	case *types.Basic:
+		return enumDeclaration(named, underlying)
+	default:
+		return "", fmt.Errorf("%s: %w", named.Obj().Name(), unsupported(underlying))
+	}
+}
+
+// enumDeclaration lists the values of named's constants, in the order they
+// are declared, and names their union.
+func enumDeclaration(named *types.Named, underlying *types.Basic) (string, error) {
+	constants := constantsOf(named)
+	switch {
+	case underlying.Kind() != types.String:
+		return "", fmt.Errorf("%s: %w", named.Obj().Name(), unsupported(underlying))
+	case len(constants) == 0:
+		return "", fmt.Errorf("%s: a string type without constants", named.Obj().Name())
+	}
+	values := lo.Map(constants, func(c *types.Const, _ int) string { return strconv.Quote(constant.StringVal(c.Val())) })
+	valuesName := lowerFirst(baseName(named)) + "Values"
+	return fmt.Sprintf("export const %s = [%s] as const;\nexport type %s = (typeof %s)[number];\n",
+		valuesName, strings.Join(values, ", "), typeName(named), valuesName), nil
+}
+
+// constantsOf are the constants of type named in its package, in the order
+// they are declared.
+func constantsOf(named *types.Named) []*types.Const {
+	scope := named.Obj().Pkg().Scope()
+	constants := lo.FilterMap(scope.Names(), func(name string, _ int) (*types.Const, bool) {
+		c, isConstant := scope.Lookup(name).(*types.Const)
+		return c, isConstant && types.Identical(c.Type(), named)
+	})
+	return slices.SortedFunc(slices.Values(constants), func(a, b *types.Const) int { return cmp.Compare(a.Pos(), b.Pos()) })
+}
+
+func structDeclaration(named *types.Named, structType *types.Struct) (string, error) {
 	fields := make([]string, 0, structType.NumFields())
 	for i := range structType.NumFields() {
 		field, err := fieldLine(structType.Field(i), structType.Tag(i))
@@ -132,6 +174,14 @@ func unsupported(goType types.Type) error {
 // typeName is the TypeScript name of named: a response type's name without
 // its Response suffix, capitalized, with JSON appended.
 func typeName(named *types.Named) string {
-	base := strings.TrimSuffix(named.Obj().Name(), "Response")
+	base := baseName(named)
 	return strings.ToUpper(base[:1]) + base[1:] + "JSON"
+}
+
+func baseName(named *types.Named) string {
+	return strings.TrimSuffix(named.Obj().Name(), "Response")
+}
+
+func lowerFirst(name string) string {
+	return strings.ToLower(name[:1]) + name[1:]
 }

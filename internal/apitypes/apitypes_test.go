@@ -90,3 +90,19 @@ func TestTypeScript_RefusesNumbersOtherThanInt(t *testing.T) {
 	assertRefused(t, "type Trace struct {\n\tPriority int64 `json:\"priority\"`\n}",
 		"Trace.Priority: unsupported type int64")
 }
+
+func TestTypeScript_AStringTypeWithConstantsIsAUnionOfTheirValues(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tOutcome Outcome `json:\"outcome\"`\n}\n"+
+		"type Outcome string\nconst (\n\tOutcomeRouted Outcome = \"routed\"\n\tOutcomeNotFound Outcome = \"not found\"\n)\nconst unrelated = \"other\"", "Trace")
+
+	assertContains(t, typeScript, "  readonly outcome: OutcomeJSON;\n")
+	assertContains(t, typeScript, "export const outcomeValues = [\"routed\", \"not found\"] as const;\n"+
+		"export type OutcomeJSON = (typeof outcomeValues)[number];\n")
+}
+
+func TestTypeScript_RefusesANamedTypeThatIsNeitherAStructNorStringConstants(t *testing.T) {
+	assertRefused(t, "type Trace struct {\n\tZone Zone `json:\"zone\"`\n}\ntype Zone string",
+		"Zone: a string type without constants")
+	assertRefused(t, "type Trace struct {\n\tCount Count `json:\"count\"`\n}\ntype Count int\nconst One Count = 1",
+		"Count: unsupported type int")
+}
