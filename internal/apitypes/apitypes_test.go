@@ -85,3 +85,8 @@ func TestTypeScript_RefusesATypeItCannotWrite(t *testing.T) {
 	assertRefused(t, "type Trace struct {\n\tLabels map[string]string `json:\"labels\"`\n}",
 		"Trace.Labels: unsupported type map[string]string")
 }
+
+func TestTypeScript_RefusesNumbersOtherThanInt(t *testing.T) {
+	assertRefused(t, "type Trace struct {\n\tPriority int64 `json:\"priority\"`\n}",
+		"Trace.Priority: unsupported type int64")
+}

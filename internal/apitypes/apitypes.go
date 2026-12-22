@@ -104,21 +104,29 @@ func typeScriptType(goType types.Type) (string, error) {
 		element, err := typeScriptType(goType.Elem())
 		return "readonly " + element + "[]", err
 	case *types.Basic:
-		return basicType(goType), nil
+		return basicType(goType)
 	default:
-		return "", fmt.Errorf("unsupported type %s", types.TypeString(goType, nil))
+		return "", unsupported(goType)
 	}
 }
 
-func basicType(basic *types.Basic) string {
+// basicType is the TypeScript type of basic. Of the numbers only int is
+// written: an int64 may lose precision as a JSON number.
+func basicType(basic *types.Basic) (string, error) {
 	switch basic.Kind() {
 	case types.String:
-		return "string"
+		return "string", nil
 	case types.Bool:
-		return "boolean"
+		return "boolean", nil
+	case types.Int:
+		return "number", nil
 	default:
-		return "number"
+		return "", unsupported(basic)
 	}
+}
+
+func unsupported(goType types.Type) error {
+	return fmt.Errorf("unsupported type %s", types.TypeString(goType, nil))
 }
 
 // typeName is the TypeScript name of named: a response type's name without
