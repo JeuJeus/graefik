@@ -52,7 +52,7 @@ export default defineConfig(
     },
   },
   {
-    // A number says what it means: named, unless it is -1, 0, 1 or 2 (halving).
+    // A number says what it means: named, unless it is -1, 0, 1 or 2 (halving), or 0n or 1n.
     // Named means a const or an object's key, so detectObjects stays off.
     files: [uiSources],
     ignores: unitTests,

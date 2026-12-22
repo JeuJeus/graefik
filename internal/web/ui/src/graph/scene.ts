@@ -105,7 +105,7 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
 });
 
 export const helpBubbleRadius = 8;
-// Between the help button and the box's right end, and the box's text.
+// The help button keeps this far from the box's right end and from the box's text.
 const helpBubbleClearance = 4;
 // The right end of a box that its help button takes.
 const helpRoom = 2 * (helpBubbleRadius + helpBubbleClearance);
@@ -146,20 +146,20 @@ const serviceCornerRadius = 10;
 // Where the text of an entrypoint's box and of a row starts, and how far it stays from the right end.
 const textInset = 8;
 
-// A baseline this far below a box's middle centres the capitals of the
-// graph's 11 and 12px fonts on it: their cap height is about 8px.
+// A baseline this far below a box's middle centres capitals of 11 to 12.5px
+// on it, the boxes', labels' and help button's text: their cap height is about 8px.
 export const baselineBelowMiddle = 4;
 
 const middleBaseline = (height: number): number => height / 2 + baselineBelowMiddle;
 
 // An entrypoint's three lines, one line height apart around its middle.
 const entryPointLineHeight = 13;
-const entryPointMiddle = middleBaseline(entryPointHeight);
+const entryPointMiddleBaseline = middleBaseline(entryPointHeight);
 
 const entryPointLines: readonly Line[] = [
-  { x: textInset, baseline: entryPointMiddle - entryPointLineHeight, font: "name" },
-  { x: textInset, baseline: entryPointMiddle, font: "sub" },
-  { x: textInset, baseline: entryPointMiddle + entryPointLineHeight, font: "sub" },
+  { x: textInset, baseline: entryPointMiddleBaseline - entryPointLineHeight, font: "name" },
+  { x: textInset, baseline: entryPointMiddleBaseline, font: "sub" },
+  { x: textInset, baseline: entryPointMiddleBaseline + entryPointLineHeight, font: "sub" },
 ];
 
 const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
