@@ -23,8 +23,11 @@ test("placeholders use the muted ink, readable on both themes", async () => {
 test("only what is absent, disabled or unused is dashed: a gate of another role is solid, an unknown reach dotted", async () => {
   const stylesheet = await readFile(stylesheetUrl, "utf8");
 
+  const declarations = declarationsOf(stylesheet);
+  const unknownReach = declarations.find((d) => d.selector === ".node.zone-unknown > rect:first-child" && d.property === "stroke-dasharray");
+
   assert.doesNotMatch(stylesheet, /role-other[^{]*\{[^}]*dash/);
-  assert.match(stylesheet, /\.node\.zone-unknown > rect:first-child \{[^}]*stroke-dasharray: 1 3/);
+  assert.equal(resolved(declarations, unknownReach?.value ?? ""), "1 3");
 });
 
 test("a zone band lies behind the graph: it takes no clicks, and each zone has its own look", async () => {
@@ -50,6 +53,13 @@ const declarationOf = (selector: string, text: string): Declaration => {
 const declarationsOf = (css: string): readonly Declaration[] =>
   [...withoutComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selector = "", body = ""]) =>
     body.split(";").filter((text) => text.includes(":")).map((text) => declarationOf(selector, text)),
+  );
+
+// A value as the browser uses it: a custom property of :root replaced by its value.
+const resolved = (declarations: readonly Declaration[], value: string): string =>
+  value.replace(
+    /^var\((--[\w-]+)\)$/,
+    (written, name: string) => declarations.find((d) => d.selector === ":root" && d.property === name)?.value ?? written,
   );
 
 // Which steps a property's lengths are compared with.
