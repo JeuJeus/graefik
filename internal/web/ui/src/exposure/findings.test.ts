@@ -14,11 +14,13 @@ const graphWith = (findings: readonly FindingJSON[]): GraphJSON => ({
 // The node id stays with the item, so the panel can select the node in the graph.
 test("findings come errors first, then warnings, then notes, each naming its node", () => {
   const items = findingItems(
-    graphWith([
-      { level: "note", node: "router:app@file", title: "A note", detail: "why" },
-      { level: "error", node: "router:app@file", title: "An error" },
-      { level: "warning", node: "router:gone@file", title: "A warning" },
-    ]),
+    modelOf(
+      graphWith([
+        { level: "note", node: "router:app@file", title: "A note", detail: "why" },
+        { level: "error", node: "router:app@file", title: "An error" },
+        { level: "warning", node: "router:gone@file", title: "A warning" },
+      ]),
+    ),
   );
 
   assert.deepEqual(items, [
@@ -32,10 +34,12 @@ test("findings come errors first, then warnings, then notes, each naming its nod
 // through only the generated levels; the cast forges another).
 test("a finding of an unknown level comes last, without a level", () => {
   const items = findingItems(
-    graphWith([
-      { level: "<b>" as LevelJSON, node: "router:app@file", title: "Odd" },
-      { level: "note", node: "router:app@file", title: "A note" },
-    ]),
+    modelOf(
+      graphWith([
+        { level: "<b>" as LevelJSON, node: "router:app@file", title: "Odd" },
+        { level: "note", node: "router:app@file", title: "A note" },
+      ]),
+    ),
   );
 
   assert.deepEqual(
@@ -76,7 +80,7 @@ test("a finding takes the colour of the row it describes when that is more sever
   const model = modelOf(exposed);
 
   assert.deepEqual(
-    findingItems(exposed).map((item) => [item.title, findingTone(model, item)]),
+    findingItems(model).map((item) => [item.title, findingTone(model, item)]),
     [
       ["An error", "danger"],
       ["Public router without login", "danger"],
@@ -97,9 +101,10 @@ test("findings of one level and title form a group, in the list's order, toned b
       { level: "note", node: "service:spare", title: "Unused" },
     ],
   };
+  const model = modelOf(graph);
 
   assert.deepEqual(
-    findingGroups(modelOf(graph), findingItems(graph)).map((group) => [group.level, group.title, group.tone, group.items.map((item) => item.subject)]),
+    findingGroups(model, findingItems(model)).map((group) => [group.level, group.title, group.tone, group.items.map((item) => item.subject)]),
     [
       ["error", "An error", "danger", ["spare"]],
       ["note", "Public router without login", "danger", ["guarded", "open"]],
