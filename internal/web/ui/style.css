@@ -121,7 +121,7 @@ header button,
   cursor: pointer;
 }
 
-/* The controls a size below the page text, beside the 13px status. */
+/* The controls a size below the page text, beside the status. */
 header button,
 #graph-bar .legend-open,
 .search input {
@@ -888,7 +888,7 @@ header button[hidden] {
     width: 40px;
     height: 4px;
     margin: 0 auto var(--space-3xs);
-    border-radius: 2px;
+    border-radius: 2px; /* half its height: round ends */
     background: var(--line);
   }
 }
@@ -1072,6 +1072,30 @@ body > footer {
   cursor: pointer;
 }
 
+/* The lengths the page repeats: one name for one step, so a change to a
+   step is one change, and two equal lengths say they are the same step. */
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 10px;
+  --space-l: 12px;
+  --space-xl: 16px;
+  --space-2xl: 20px;
+  --space-3xl: 24px;
+  --text-s: 12px;
+  --text-note: 12.5px; /* the lanes' notes beside and below their headings */
+  --text-m: 13px;
+  --text-l: 14px;
+  --radius: 6px;
+  --radius-s: 2px;
+  --border-width: 1px;
+  --bar-width: 4px; /* the tone bar down an item's left side */
+  --focus-width: 2px;
+  --stroke-width: 1.5px; /* the graph's boxes and lines, and the legend's swatches of them */
+}
+
 /* The palette, each colour light and dark; color-scheme picks which, the
    native controls included: dark when the system is. */
 :root {
@@ -1096,31 +1120,6 @@ body > footer {
 }
 
 /* A theme chosen with the header button overrides the system's. */
-/* The lengths the page repeats: one name for one step, so a change to a
-   step is one change, and two equal lengths say they are the same step. */
-:root {
-  --space-3xs: 2px;
-  --space-2xs: 4px;
-  --space-xs: 6px;
-  --space-s: 8px;
-  --space-m: 10px;
-  --space-l: 12px;
-  --space-xl: 16px;
-  --space-2xl: 20px;
-  --space-3xl: 24px;
-  --text-xs: 11px; /* the graph's small print: labels, sublines, gates */
-  --text-s: 12px;
-  --text-note: 12.5px; /* the lanes' notes beside and below their headings */
-  --text-m: 13px;
-  --text-l: 14px;
-  --radius: 6px;
-  --radius-s: 2px;
-  --border-width: 1px;
-  --bar-width: 4px; /* the tone bar down an item's left side */
-  --focus-width: 2px;
-  --stroke-width: 1.5px; /* the graph's boxes and lines, and the legend's swatches of them */
-}
-
 :root[data-theme="light"] {
   color-scheme: light;
 }
@@ -1141,7 +1140,7 @@ body > footer {
 }
 
 .edge-label {
-  font: var(--text-xs) system-ui, sans-serif;
+  font: 11px system-ui, sans-serif;
   fill: var(--muted);
 }
 
@@ -1180,7 +1179,9 @@ svg.has-selection .edge-label:not(.lit) {
   fill: var(--stroke);
 }
 
-/* Each node is a box (its first child) with lines of text. */
+/* Each node is a box (its first child) with lines of text. The graph's font
+   sizes are numbers, not the page's steps: scene.ts fits the text to its boxes
+   by these sizes, so they change only together with it. */
 .node {
   cursor: pointer;
 }
@@ -1192,12 +1193,12 @@ svg.has-selection .edge-label:not(.lit) {
 }
 
 .node text {
-  font: var(--text-s) var(--mono);
+  font: 12px var(--mono);
   fill: var(--ink);
 }
 
 .node text.sub {
-  font: var(--text-xs) system-ui, sans-serif;
+  font: 11px system-ui, sans-serif;
   fill: var(--muted);
 }
 
@@ -1238,7 +1239,7 @@ svg.has-selection .edge-label:not(.lit) {
 /* As a box, a bubble the keyboard reached is never faded. */
 #nodes .help-bubble:focus-visible { opacity: 1; }
 .help-bubble circle { fill: var(--paper); stroke: var(--muted); stroke-width: var(--stroke-width); }
-.help-bubble text { font: 700 var(--text-xs) system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.help-bubble text { font: 700 11px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
 .help-bubble:focus-visible circle { stroke: var(--focus); stroke-width: 3; }
 
 /* Last, so the focus ring outranks a box's kind and risk borders. */
@@ -1251,7 +1252,7 @@ svg.has-selection .edge-label:not(.lit) {
 .node .pill { stroke-width: 1.2; fill: var(--gate-fill, var(--paper)); stroke: var(--gate-stroke, var(--muted)); }
 .node .pill.twice { stroke-width: 2.5; }
 .node .pill.gap { stroke-dasharray: 3 2; }
-.node text.pill-text { font: var(--text-xs) system-ui, sans-serif; fill: var(--muted); }
+.node text.pill-text { font: 11px system-ui, sans-serif; fill: var(--muted); }
 .node .pill.role-login + text.pill-text { fill: var(--paper); font-weight: 650; }
 .node .pill.gap-danger + text.pill-text { fill: var(--danger); font-weight: 650; }
 
