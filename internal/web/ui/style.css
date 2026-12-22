@@ -1094,6 +1094,7 @@ body > footer {
   --bar-width: 4px; /* the tone bar down an item's left side */
   --focus-width: 2px;
   --stroke-width: 1.5px; /* the graph's boxes and lines, and the legend's swatches of them */
+  --dash-dotted: 1 3; /* unknown reach and placeholders */
 }
 
 /* The palette, each colour light and dark; color-scheme picks which, the
@@ -1211,7 +1212,7 @@ svg.has-selection .edge-label:not(.lit) {
 .band > rect { fill: var(--ink); stroke: none; }
 .band.zone-public > rect { fill-opacity: 0.1; }
 .band.zone-lan > rect { fill-opacity: 0.05; }
-.band.zone-unknown > rect { fill: none; stroke: var(--stroke); stroke-dasharray: 1 3; }
+.band.zone-unknown > rect { fill: none; stroke: var(--stroke); stroke-dasharray: var(--dash-dotted); }
 .band text { font: 400 10.5px system-ui, sans-serif; fill: var(--muted); }
 
 .node.entrypoint > rect:first-child { fill: var(--ink); stroke: var(--ink); }
@@ -1219,7 +1220,7 @@ svg.has-selection .edge-label:not(.lit) {
 .node.entrypoint text.sub { font-weight: 400; opacity: 0.75; }
 .node.zone-public > rect:first-child { stroke: var(--ink); }
 .node.zone-lan > rect:first-child { stroke: var(--ink); }
-.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: 1 3; }
+.node.zone-unknown > rect:first-child { fill: var(--paper); stroke-dasharray: var(--dash-dotted); }
 .node.zone-unknown text { fill: var(--ink); }
 .node.router > rect:first-child { fill: var(--paper); }
 .node.service > rect:first-child { fill: var(--paper); }
@@ -1233,7 +1234,7 @@ svg.has-selection .edge-label:not(.lit) {
 .node.risk-warn > rect:first-child { stroke: var(--warn); stroke-width: 2; }
 .node.unused > rect:first-child { stroke-dasharray: 4 3; }
 /* No request reaches a placeholder: muted, dotted and in italics. */
-.node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: 1 3; }
+.node.placeholder > rect:first-child { fill: var(--ground); stroke-dasharray: var(--dash-dotted); }
 .node.placeholder text { font-style: italic; fill: var(--muted); }
 .help-bubble { cursor: pointer; }
 /* As a box, a bubble the keyboard reached is never faded. */
