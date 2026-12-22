@@ -30,6 +30,20 @@ var version = "dev"
 // graphFetchTimeout bounds one GET /api/graph, all Traefik pages included.
 const graphFetchTimeout = 30 * time.Second
 
+// The server's limits on slow or large clients (docs/threat-model.md, DoS).
+const (
+	readHeaderTimeout = 5 * time.Second
+	readTimeout       = 10 * time.Second
+	// writeMargin is the backstop after graphFetchTimeout: the handler answers
+	// 502 first, and only a stuck write is cut off.
+	writeMargin           = 5 * time.Second
+	idleTimeout           = 60 * time.Second
+	maxRequestHeaderBytes = 64 << 10
+)
+
+// shutdownTimeout bounds the graceful shutdown on SIGINT or SIGTERM.
+const shutdownTimeout = 10 * time.Second
+
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -111,11 +125,11 @@ func fetchRouting(ctx context.Context, client *traefik.Client) (graph.Routing, e
 func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *http.Server {
 	return &http.Server{
 		Handler:           handler,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      graphFetchTimeout + 5*time.Second, // backstop; the handler answers 502 first
-		IdleTimeout:       60 * time.Second,
-		MaxHeaderBytes:    64 << 10,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      graphFetchTimeout + writeMargin,
+		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxRequestHeaderBytes,
 		// Requests derive from ctx: on SIGTERM, fetches still running are
 		// cancelled, so graceful shutdown finishes within its timeout.
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -146,7 +160,7 @@ func serve(ctx context.Context, server *http.Server, listener net.Listener) erro
 	case <-ctx.Done():
 	}
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("shutdown: %w", err)
