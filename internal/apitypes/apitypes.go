@@ -20,17 +20,48 @@ import (
 // TypeScript is the TypeScript form of the JSON the named root types of pkg
 // encode to, with every type they reach.
 func TypeScript(pkg *types.Package, roots []string) (string, error) {
-	rootTypes := lo.Map(roots, func(root string, _ int) *types.Named { return pkg.Scope().Lookup(root).Type().(*types.Named) })
-	reached := reachable(rootTypes)
+	rootTypes, err := namedTypes(pkg, roots)
+	if err != nil {
+		return "", err
+	}
+	declarations, err := declarationsOf(reachable(rootTypes))
+	if err != nil {
+		return "", err
+	}
+	return strings.Join(declarations, "\n"), nil
+}
+
+func namedTypes(pkg *types.Package, names []string) ([]*types.Named, error) {
+	named := make([]*types.Named, 0, len(names))
+	for _, name := range names {
+		found, isNamed := namedType(pkg.Scope().Lookup(name))
+		if !isNamed {
+			return nil, fmt.Errorf("%s: no named type in package %s", name, pkg.Name())
+		}
+		named = append(named, found)
+	}
+	return named, nil
+}
+
+func namedType(object types.Object) (*types.Named, bool) {
+	if object == nil {
+		return nil, false
+	}
+	named, isNamed := object.Type().(*types.Named)
+	_, isTypeName := object.(*types.TypeName)
+	return named, isNamed && isTypeName
+}
+
+func declarationsOf(reached []*types.Named) ([]string, error) {
 	declarations := make([]string, 0, len(reached))
 	for _, named := range reached {
 		declaration, err := declaration(named)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		declarations = append(declarations, declaration)
 	}
-	return strings.Join(declarations, "\n"), nil
+	return declarations, nil
 }
 
 // reachable are roots and the named types their fields reach, each once, in

@@ -144,3 +144,15 @@ func TestTypeScript_LeavesOutFieldsJSONLeavesOut(t *testing.T) {
 
 	assertContains(t, typeScript, "export type TraceJSON = {\n  readonly name: string;\n};\n")
 }
+
+func TestTypeScript_RefusesARootThatIsNoType(t *testing.T) {
+	for name, source := range map[string]string{
+		"missing":    "type Graph struct{}",
+		"a function": "func Trace() {}",
+		"an alias":   "type Trace = struct{}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			assertRefused(t, source, "Trace: no named type in package response")
+		})
+	}
+}
