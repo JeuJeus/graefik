@@ -263,10 +263,13 @@ func toFindingResponse(f graph.Finding, _ int) findingResponse {
 	}
 }
 
+// decimalBase writes priorities as Traefik's API and docs show them.
+const decimalBase = 10
+
 // priorityText is a router's priority as decimal text; none (0) stays empty.
 func priorityText(priority int64) string {
 	if priority == 0 {
 		return ""
 	}
-	return strconv.FormatInt(priority, 10)
+	return strconv.FormatInt(priority, decimalBase)
 }
