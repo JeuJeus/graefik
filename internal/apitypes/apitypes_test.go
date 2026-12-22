@@ -125,3 +125,16 @@ func TestTypeScript_AnOmitemptyPointerIsAnOptionalFieldOfItsElement(t *testing.T
 	assertContains(t, typeScript, "  readonly effective?: HostsJSON;\n")
 	assertContains(t, typeScript, "export type HostsJSON = {\n  readonly any: boolean;\n};\n")
 }
+
+func TestTypeScript_RefusesFieldsWhoseJSONItCannotTell(t *testing.T) {
+	for name, test := range map[string]struct{ field, wantError string }{
+		"no json tag":               {"Name string", "Trace.Name: no json tag"},
+		"a pointer, null when nil":  {"Hosts *string `json:\"hosts\"`", "Trace.Hosts: a pointer without omitempty"},
+		"an option other than omit": {"Count int `json:\"count,string\"`", "Trace.Count: unsupported json option \"string\""},
+		"omitempty with another":    {"Count int `json:\"count,omitempty,string\"`", "Trace.Count: unsupported json option \"omitempty,string\""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assertRefused(t, "type Trace struct {\n\t"+test.field+"\n}", test.wantError)
+		})
+	}
+}

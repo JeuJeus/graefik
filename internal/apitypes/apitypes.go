@@ -5,6 +5,7 @@ package apitypes
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"go/constant"
 	"go/types"
@@ -148,19 +149,32 @@ func structDeclaration(named *types.Named, structType *types.Struct) (string, er
 }
 
 func fieldLine(field jsonField) (string, error) {
+	name, isOptional, err := jsonName(field)
+	if err != nil {
+		return "", err
+	}
+	if _, isPointer := field.Type().(*types.Pointer); isPointer && !isOptional {
+		return "", errors.New("a pointer without omitempty")
+	}
 	fieldType, err := typeScriptType(field.Type())
 	if err != nil {
 		return "", err
 	}
-	name, options, _ := strings.Cut(field.tag.Get("json"), ",")
-	return fmt.Sprintf("  readonly %s%s: %s;\n", name, optionalMark(options), fieldType), nil
+	return fmt.Sprintf("  readonly %s%s: %s;\n", name, lo.Ternary(isOptional, "?", ""), fieldType), nil
 }
 
-func optionalMark(options string) string {
-	if options == "omitempty" {
-		return "?"
+// jsonName is the name field has in JSON and whether omitempty may leave it
+// out; any other option is refused.
+func jsonName(field jsonField) (name string, isOptional bool, err error) {
+	tag, hasTag := field.tag.Lookup("json")
+	if !hasTag {
+		return "", false, errors.New("no json tag")
 	}
-	return ""
+	name, options, _ := strings.Cut(tag, ",")
+	if options != "" && options != "omitempty" {
+		return "", false, fmt.Errorf("unsupported json option %q", options)
+	}
+	return name, options == "omitempty", nil
 }
 
 func typeScriptType(goType types.Type) (string, error) {
