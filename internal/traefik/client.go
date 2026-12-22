@@ -10,9 +10,6 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/samber/lo"
-
-	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/traefik/wire"
 )
 
@@ -85,20 +82,6 @@ func parseBaseURL(raw string) (*url.URL, error) {
 		return nil, fmt.Errorf("%w: credentials are not allowed in the URL", ErrInvalidBaseURL)
 	}
 	return u, nil
-}
-
-// Routers returns all HTTP routers Traefik knows about, following pagination.
-func (c *Client) Routers(ctx context.Context) ([]graph.Router, error) {
-	return fetchAs[wire.Router](ctx, c, "api/http/routers", "routers")
-}
-
-// fetchAs is every item of a paginated Traefik list, each converted.
-func fetchAs[T wire.Item[U], U any](ctx context.Context, c *Client, path, what string) ([]U, error) {
-	items, err := fetchAll[T](ctx, c, path, what)
-	if err != nil {
-		return nil, err
-	}
-	return lo.Map(items, func(item T, _ int) U { return item.ToGraph() }), nil
 }
 
 // fetchAll reads every page of the list at path; what names the list in errors.
