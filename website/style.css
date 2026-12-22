@@ -1,4 +1,4 @@
-/* The palette is the app's own (internal/web/ui/style.css), so the site and
+/* The palette is the app's own (internal/web/ui/styles/theme.css), so the site and
    the screenshots look like one thing. light-dark() follows color-scheme: the
    system's by default, the toggle's choice via data-theme. */
 :root {

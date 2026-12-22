@@ -1,0 +1,65 @@
+/* Trace: where a URL goes, hop by hop; the verdict coloured as the graph draws its router. */
+#trace-form {
+  display: grid;
+  gap: var(--space-xs);
+  margin: var(--space-l) 0;
+  font-size: var(--text-m);
+}
+
+#trace-form label {
+  display: grid;
+  gap: var(--space-3xs);
+}
+
+#trace-form select,
+#trace-form input,
+#trace-form button {
+  padding: var(--space-2xs) var(--space-s);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+#trace-form button {
+  justify-self: start;
+  cursor: pointer;
+}
+
+.hop {
+  margin: var(--space-l) 0;
+  font-size: var(--text-m);
+}
+
+.hop .verdict {
+  margin: 0 0 var(--space-xs);
+  padding: var(--space-2xs) var(--space-s);
+  border-left: var(--bar-width) solid var(--line);
+  font-weight: 650;
+}
+
+.hop.tone-danger .verdict { border-color: var(--danger); background: var(--danger-soft); }
+.hop.tone-warn .verdict { border-color: var(--warn); background: var(--warn-soft); }
+.hop.tone-note .verdict { border-color: var(--note); background: var(--note-soft); }
+
+.path {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0 0 var(--space-xs);
+  padding-left: 1.5rem;
+}
+
+.step {
+  overflow-wrap: anywhere;
+}
+
+.step > * {
+  margin-right: var(--space-xs);
+}
+
+.step > small,
+.hop > small {
+  display: block;
+  color: var(--muted);
+}

@@ -1,0 +1,156 @@
+/* Exposure: findings, then host cards with their ways in and gates. */
+/* Stays at the top while the pane (on a phone, the sheet) scrolls under it,
+   reaching its edges. */
+.section-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-s);
+  margin: 0 -1rem;
+  padding: var(--space-xs) 1rem;
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--paper);
+}
+
+.section-bar button {
+  padding: var(--space-2xs) var(--space-m);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-m);
+  cursor: pointer;
+}
+
+/* Weight and fill, not colour alone, say which is current. */
+.section-bar button[aria-current="true"] {
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* What is scrolled or focused into view lands below the Exposure pane's bar. */
+#pane-exposure,
+.sheet-body:has(> #pane-exposure:not([hidden])) {
+  scroll-padding-top: 48px;
+}
+
+#hidden-note {
+  margin: var(--space-l) 0 0;
+  padding: var(--space-xs) var(--space-m);
+  border-left: var(--bar-width) solid var(--note);
+  background: var(--note-soft);
+  font-size: var(--text-m);
+  overflow-wrap: anywhere;
+}
+
+.section-note,
+.empty-note {
+  margin-top: calc(-1 * var(--space-s));
+  font-size: var(--text-m);
+  color: var(--muted);
+}
+
+#findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  padding: var(--space-xs) 0 var(--space-xs) var(--space-m);
+  border-left: var(--bar-width) solid var(--tone, var(--line));
+  margin-bottom: var(--space-s);
+  font-size: var(--text-m);
+  overflow-wrap: anywhere;
+}
+
+.finding.tone-danger { --tone: var(--danger); }
+.finding.tone-warn { --tone: var(--warn); }
+.finding.tone-note { --tone: var(--note); }
+.finding .level { color: var(--tone, inherit); }
+
+.finding summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finding details ul {
+  margin: var(--space-2xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding details li { margin-top: var(--space-2xs); }
+
+/* The title, then the node it is about on a line of its own. */
+.finding .pick {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.finding code {
+  font: var(--text-s) var(--mono);
+}
+
+.finding p {
+  margin: var(--space-3xs) 0 0;
+  color: var(--muted);
+}
+
+#section-findings {
+  margin-top: var(--space-3xl);
+  border-top: var(--border-width) solid var(--line);
+}
+
+/* Hosts and findings read alike: a bar in the item's tone down its left side,
+   and the same room between one item and the next. */
+.host-card {
+  margin-bottom: var(--space-s);
+  padding: var(--space-2xs) 0 var(--space-xs) var(--space-m);
+  border-left: var(--bar-width) solid var(--tone, var(--line));
+}
+
+.host-card h3 {
+  margin: 0;
+  font: 600 var(--text-l) var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.host-card[aria-current="true"] {
+  background: var(--note-soft);
+}
+
+/* The colour of the host's worst row border. */
+.host-card.risk-danger { --tone: var(--danger); }
+.host-card.risk-warn { --tone: var(--warn); }
+
+/* The way and its gates, its Trace button beside them. */
+.via {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3xs) var(--space-s);
+  margin-top: var(--space-m);
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.via button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 24px;
+  padding: var(--space-3xs) var(--space-m);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.via button:hover {
+  border-color: var(--ink);
+}

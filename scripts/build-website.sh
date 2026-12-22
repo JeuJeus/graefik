@@ -16,7 +16,7 @@ cp "$root"/res/img/screenshots/*.webp "$out/img/"
 cp "$root"/internal/web/ui/favicon.svg "$root"/res/img/og-preview.png "$out/"
 
 mkdir -p "$out/ui" "$out/demo"
-cp -r "$root"/internal/web/ui/dist "$root"/internal/web/ui/icons "$root"/internal/web/ui/style.css "$out/ui/"
+cp -r "$root"/internal/web/ui/dist "$root"/internal/web/ui/icons "$root"/internal/web/ui/styles "$out/ui/"
 cp "$root"/internal/web/ui/favicon.svg "$out/ui/"
 cp "$root"/website/demo/sample.json "$out/demo/"
 cp "$root"/website/demo.css "$root"/website/demo.js "$out/"
