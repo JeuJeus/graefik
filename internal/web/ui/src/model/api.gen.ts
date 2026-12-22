@@ -119,7 +119,7 @@ export type HostsJSON = {
 
 export type WayJSON = {
   readonly entryPoint: string;
-  readonly guard: string;
+  readonly guard: WayGuardJSON;
 };
 
 export const roleValues = ["allow", "ban", "login", "redirect", "other", "missing"] as const;
@@ -140,3 +140,6 @@ export type RouterStepJSON = {
   readonly router: string;
   readonly middlewares?: readonly string[];
 };
+
+export const wayGuardValues = ["none", "login", "redirect"] as const;
+export type WayGuardJSON = (typeof wayGuardValues)[number];

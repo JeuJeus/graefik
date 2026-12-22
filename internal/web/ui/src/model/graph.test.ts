@@ -94,6 +94,7 @@ const invalidGraphs = [
     ["an any-host flag that is not a boolean", { anyHost: "yes" }],
     ["paths that are not a list", { paths: "/api" }],
     ["a way without a guard", { ways: [{ entryPoint: "web" }] }],
+    ["a way of a guard the server never sends", { ways: [{ entryPoint: "web", guard: "open" }] }],
     ["an entrypoint-middleware count that is not a number", { entryPointMiddlewares: "1" }],
     ["a redirect mark that is not a boolean", { entryPointRedirect: 1 }],
     ["a placeholder mark that is not a boolean", { placeholder: "yes" }],

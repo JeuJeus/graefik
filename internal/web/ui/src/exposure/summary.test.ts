@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { FindingJSON, GraphJSON, NodeJSON, WayJSON, ZoneJSON } from "../model/graph.ts";
+import type { FindingJSON, GraphJSON, NodeJSON, WayGuardJSON, WayJSON, ZoneJSON } from "../model/graph.ts";
 import { summary } from "./summary.ts";
 import { modelOf } from "../model/model.ts";
 
 const entrypoint = (name: string, zone: ZoneJSON): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
 // A router serving host on the entrypoint "on", guarded as given.
-const router = (host: string, on: string, guard: string): NodeJSON => ({
+const router = (host: string, on: string, guard: WayGuardJSON): NodeJSON => ({
   id: `router:${host}`,
   kind: "router",
   name: host,

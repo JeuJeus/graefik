@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { findingGroups, findingItems, findingTone } from "./findings.ts";
-import type { FindingJSON, GraphJSON, LevelJSON, NodeJSON } from "../model/graph.ts";
+import type { FindingJSON, GraphJSON, LevelJSON, NodeJSON, WayGuardJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
 
 const graphWith = (findings: readonly FindingJSON[]): GraphJSON => ({
@@ -48,7 +48,7 @@ test("a finding of an unknown level comes last, without a level", () => {
 });
 
 // A router on the public entrypoint web, guarded as given there.
-const routerOn = (name: string, guard: string): NodeJSON => ({
+const routerOn = (name: string, guard: WayGuardJSON): NodeJSON => ({
   id: `router:${name}`,
   kind: "router",
   name,

@@ -14,6 +14,7 @@ import {
   type RouterOrderJSON,
   statusValues,
   type TieJSON,
+  wayGuardValues,
   type WayJSON,
   zoneSourceValues,
   zoneValues,
@@ -36,6 +37,7 @@ export type {
   RouterOrderJSON,
   StatusJSON,
   TieJSON,
+  WayGuardJSON,
   WayJSON,
   ZoneJSON,
   ZoneSourceJSON,
@@ -83,7 +85,7 @@ const isIntegerText: Check<string> = (value): value is string => typeof value ==
 
 const isHostsJSON = shaped<HostsJSON>({ hosts: optionalStrings, hostPatterns: optionalStrings, anyHost: optional(isBoolean) });
 
-const isWayJSON = shaped<WayJSON>({ entryPoint: isString, guard: isString });
+const isWayJSON = shaped<WayJSON>({ entryPoint: isString, guard: oneOf(wayGuardValues) });
 
 const isNodeJSON = shaped<NodeJSON>({
   id: isString,

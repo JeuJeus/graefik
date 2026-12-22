@@ -69,9 +69,19 @@ type serviceResponse struct {
 // wayResponse is an entrypoint a request reaches a router's service through,
 // and what first stops it there.
 type wayResponse struct {
-	EntryPoint string `json:"entryPoint"`
-	Guard      string `json:"guard"` // "none", "login" or "redirect"
+	EntryPoint string   `json:"entryPoint"`
+	Guard      wayGuard `json:"guard"`
 }
+
+// wayGuard is a graph.Guard as the UI reads it, none spelled out. Its
+// constants list the values the UI accepts: its types are generated from them.
+type wayGuard string
+
+const (
+	guardNone     wayGuard = "none"
+	guardLogin             = wayGuard(graph.GuardLogin)
+	guardRedirect          = wayGuard(graph.GuardRedirect)
+)
 
 // hostsResponse are a router's hosts, inlined into the object that embeds it.
 type hostsResponse struct {
@@ -193,7 +203,7 @@ func optionalNodeID(kind graph.Kind, name string) string {
 }
 
 func toWayResponse(way graph.Way, _ int) wayResponse {
-	return wayResponse{EntryPoint: entryPointID(way.EntryPoint), Guard: cmp.Or(string(way.Guard), "none")}
+	return wayResponse{EntryPoint: entryPointID(way.EntryPoint), Guard: cmp.Or(wayGuard(way.Guard), guardNone)}
 }
 
 func toHostsResponse(h graph.Hosts) hostsResponse {
