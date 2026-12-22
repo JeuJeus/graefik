@@ -27,10 +27,10 @@ const nothingPlaced: Placed = { rows: [], seen: new Set() };
 // Untrusted data: a chain of parents deeper than this goes on as rows of its own.
 const maxDepth = 32;
 
-export const rows = (graph: GraphJSON): readonly Row[] => {
-  const { blocks, unreached } = rowBlocks(graph);
-  return [...blocks.flatMap((block) => block.rows), ...unreached];
-};
+export const rows = (graph: GraphJSON): readonly Row[] => allRows(rowBlocks(graph));
+
+/** Every row: the entrypoints' in their order, then the unreached. */
+export const allRows = ({ blocks, unreached }: RowBlocks): readonly Row[] => [...blocks.flatMap((block) => block.rows), ...unreached];
 
 /** One entrypoint's rows, in the order Traefik tries them. */
 export type Block = { readonly entryPoint: NodeJSON; readonly rows: readonly Row[] };

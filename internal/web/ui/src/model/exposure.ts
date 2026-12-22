@@ -4,7 +4,8 @@ import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { type Risk, riskOf, waysOn } from "./gates.ts";
 import type { GraphJSON, NodeJSON } from "./graph.ts";
 import { pathChoices, reachedHostChoices } from "./matches.ts";
-import { type Row, rows } from "./rows.ts";
+import type { Lookups } from "./model.ts";
+import type { Row } from "./rows.ts";
 
 /** One way into a host: a router row, its entrypoint and the paths it matches. */
 export type Way = { readonly row: Row; readonly entryPoint: NodeJSON | undefined; readonly paths: readonly string[] };
@@ -13,18 +14,17 @@ export type HostCard = { readonly host: string; readonly risk: Risk | undefined;
 
 type Listing = { readonly host: string; readonly way: Way };
 
-export const exposure = (graph: GraphJSON): readonly HostCard[] => {
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  const listings = rows(graph).flatMap((row) => listingsOf(byId, row));
+export const exposure = ({ graph, rows, nodes }: Lookups): readonly HostCard[] => {
+  const listings = rows.flatMap((row) => listingsOf(nodes, row));
   return [...Map.groupBy(listings, (listing) => listing.host)]
     .map(([host, listed]) => hostCard(graph, host, listed.map((listing) => listing.way)))
     .toSorted((a, b) => rankOf(a.risk) - rankOf(b.risk) || a.host.localeCompare(b.host));
 };
 
-const listingsOf = (byId: ReadonlyMap<string, NodeJSON>, row: Row): readonly Listing[] => {
-  const router = byId.get(row.router);
+const listingsOf = (nodes: ReadonlyMap<string, NodeJSON>, row: Row): readonly Listing[] => {
+  const router = nodes.get(row.router);
   if (router === undefined || !servesFrom(router, row)) return [];
-  const way: Way = { row, entryPoint: byId.get(row.entryPoint ?? ""), paths: pathChoices(router).filter(isNamed) };
+  const way: Way = { row, entryPoint: nodes.get(row.entryPoint ?? ""), paths: pathChoices(router).filter(isNamed) };
   return reachedHostChoices(router).map((host) => ({ host, way }));
 };
 
