@@ -42,7 +42,15 @@ func fieldLine(field *types.Var, tag string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("  readonly %s: %s;\n", reflect.StructTag(tag).Get("json"), fieldType), nil
+	name, options, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
+	return fmt.Sprintf("  readonly %s%s: %s;\n", name, optionalMark(options), fieldType), nil
+}
+
+func optionalMark(options string) string {
+	if options == "omitempty" {
+		return "?"
+	}
+	return ""
 }
 
 func typeScriptType(goType types.Type) (string, error) {

@@ -50,3 +50,9 @@ func TestTypeScript_ARootStructBecomesAReadonlyJSONType(t *testing.T) {
 
 	assertContains(t, typeScript, "export type TraceJSON = {\n  readonly outcome: string;\n  readonly tls: boolean;\n  readonly count: number;\n};\n")
 }
+
+func TestTypeScript_AnOmitemptyFieldIsOptional(t *testing.T) {
+	typeScript := generated(t, "type Trace struct {\n\tTLS bool `json:\"tls,omitempty\"`\n}", "Trace")
+
+	assertContains(t, typeScript, "  readonly tls?: boolean;\n")
+}
