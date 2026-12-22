@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON, ZoneJSON } from "../model/graph.ts";
+import { modelOf } from "../model/model.ts";
 import { type Lane, lanes, priorityLabel, routeNotes } from "./lanes.ts";
 
 const entrypoint = (name: string, zone: ZoneJSON): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
@@ -46,11 +47,11 @@ const outline = (all: readonly Lane[]): readonly string[] =>
 
 // One list per entrypoint, as the graph's column: plain, then TLS, children under their parent.
 test("lanes list each entrypoint's routers in the order Traefik tries them", () => {
-  assert.deepEqual(outline(lanes(graph)), ["web: a/0 b/0 parent/0 x/1 y/1 secure/0", "lan: inside/0"]);
+  assert.deepEqual(outline(lanes(modelOf(graph))), ["web: a/0 b/0 parent/0 x/1 y/1 secure/0", "lan: inside/0"]);
 });
 
 test("a route names the routers it ties with: undefined order, or only provider precedence", () => {
-  const routes = lanes(graph).flatMap((lane) => lane.routes);
+  const routes = lanes(modelOf(graph)).flatMap((lane) => lane.routes);
 
   assert.deepEqual(
     routes.map((route) => `${route.router.name}: ${route.tiedWith.join(",")} | ${route.precedenceWith.join(",")}`),
@@ -59,7 +60,7 @@ test("a route names the routers it ties with: undefined order, or only provider 
 });
 
 test("a route's notes say TLS and which routers it ties with, and how", () => {
-  const notes = lanes(graph)
+  const notes = lanes(modelOf(graph))
     .flatMap((lane) => lane.routes)
     .filter((route) => ["a", "x", "secure"].includes(route.router.name))
     .map(routeNotes);
@@ -75,9 +76,9 @@ test("a route's notes say TLS and which routers it ties with, and how", () => {
 test("an entrypoint that redirects has a lane naming its target, after those with routers", () => {
   const redirecting: GraphJSON = { ...graph, nodes: [{ ...entrypoint("plain", "public"), redirectTo: "entrypoint:web" }, ...graph.nodes] };
 
-  const redirected = lanes(redirecting).find((lane) => lane.entryPoint.name === "plain");
+  const redirected = lanes(modelOf(redirecting)).find((lane) => lane.entryPoint.name === "plain");
 
-  assert.deepEqual([redirected?.redirectsTo, redirected?.routes.length, lanes(redirecting).map((lane) => lane.entryPoint.name)], ["web", 0, ["web", "lan", "plain"]]);
+  assert.deepEqual([redirected?.redirectsTo, redirected?.routes.length, lanes(modelOf(redirecting)).map((lane) => lane.entryPoint.name)], ["web", 0, ["web", "lan", "plain"]]);
 });
 
 test("a priority too long for its column is written as an expression", () => {

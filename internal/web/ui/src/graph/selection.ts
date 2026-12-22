@@ -2,7 +2,7 @@
 // host cards it marks, so the graph and the panel show the same thing.
 import { anyHost } from "../model/matches.ts";
 import type { Model } from "../model/model.ts";
-import { type Row, rowKey } from "../model/rows.ts";
+import { parentIndex, type Row, rowKey } from "../model/rows.ts";
 import type { HopJSON, TraceJSON } from "../model/trace-json.ts";
 
 /** The keys of the boxes lit, the edges lit (by edgeKey) and the host cards marked. */
@@ -30,7 +30,7 @@ export const selectDrawn = (model: Model, key: string): Selection => {
 
 /** A router its hosts (else all its rows); an entrypoint or service itself and the rows it serves or is used by. */
 export const selectNode = (model: Model, id: string): Selection => {
-  if (!model.graph.nodes.some((node) => node.id === id)) return noSelection;
+  if (!model.nodes.has(id)) return noSelection;
   if (id.startsWith("router:")) return hostsOr(model, id, model.rows.filter((row) => row.router === id));
   const users = litPaths(model, model.rows.filter((row) => row.entryPoint === id || leadsTo(model, row.router, id)));
   return { lit: new Set([id, ...users.lit]), edges: users.edges, hosts: [] };
@@ -71,7 +71,8 @@ const leadsTo = (model: Model, from: string, to: string): boolean =>
 type Path = { readonly chain: readonly string[]; readonly services: readonly string[] };
 
 const litPaths = (model: Model, wanted: readonly Row[]): Lit => {
-  const paths = wanted.map((row) => pathOf(model, row));
+  const depths = model.rows.map((row) => row.depth);
+  const paths = wanted.map((row) => pathOf(model, depths, row));
   return { ...litOf(paths), edges: new Set(paths.flatMap(pathEdges)) };
 };
 
@@ -90,28 +91,20 @@ const pairs = (keys: readonly string[]): readonly string[] =>
   });
 
 // Entrypoint, parents outermost first, the row; then the services it sends to.
-const pathOf = ({ graph, rows }: Model, row: Row): Path => ({
-  chain: [
-    ...(row.entryPoint === undefined ? [] : [row.entryPoint]),
-    ...parentsOf(rows, rows.findIndex((candidate) => rowKey(candidate) === rowKey(row))).map(rowKey),
-    rowKey(row),
-  ],
-  services: graph.edges.filter((edge) => edge.from === row.router && edge.to.startsWith("service:")).map((edge) => edge.to),
-});
-
-// As the graph draws them: a row's parent is the nearest row above it one level up.
-const parentsOf = (all: readonly Row[], index: number): readonly Row[] => {
-  const depth = all[index]?.depth ?? 0;
-  const levels = Array.from({ length: depth }, (_, i) => depth - 1 - i);
-  return levels.reduce<{ readonly above: number; readonly parents: readonly Row[] }>(
-    (soFar, level) => {
-      const at = all.slice(0, soFar.above).findLastIndex((candidate) => candidate.depth === level);
-      const parent = all[at];
-      return parent === undefined ? soFar : { above: at, parents: [parent, ...soFar.parents] };
-    },
-    { above: index, parents: [] },
-  ).parents;
+const pathOf = ({ rows, servicesOf }: Model, depths: readonly number[], row: Row): Path => {
+  const parents = parentsOf(depths, rows.findIndex((candidate) => rowKey(candidate) === rowKey(row)));
+  return {
+    chain: [...(row.entryPoint === undefined ? [] : [row.entryPoint]), ...parents.flatMap((at) => rows[at] ?? []).map(rowKey), rowKey(row)],
+    services: servicesOf.get(row.router) ?? [],
+  };
 };
+
+// The indexes of a row's parents, outermost first.
+const parentsOf = (depths: readonly number[], index: number): readonly number[] =>
+  Array.from({ length: depths[index] ?? 0 }).reduce<readonly number[]>((above) => {
+    const parent = parentIndex(depths, above[0] ?? index);
+    return parent === undefined ? above : [parent, ...above];
+  }, []);
 
 /** For j and k: the host shown a step from the first selected one, stopping at the ends; the first shown when none is. */
 export const hostAfter = (shown: readonly string[], selected: readonly string[], step: number): string | undefined => {

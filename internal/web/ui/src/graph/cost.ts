@@ -1,6 +1,6 @@
 // Pure: what makes a layout hard to follow: links that cross, and links
 // that run far up or down.
-import type { GraphJSON } from "../model/graph.ts";
+import type { Lookups } from "../model/lookups.ts";
 import type { Columns } from "./columns.ts";
 import { centreY } from "./viewport.ts";
 
@@ -52,7 +52,7 @@ const countAtMost = (ascending: readonly number[], value: number, { low, high }:
 };
 
 // The links the graph draws as curves: entrypoint to root row, row to service.
-export const layoutCost = (graph: GraphJSON, placed: Columns): Cost => costOf([entryPointLinks(placed), serviceLinks(graph, placed)]);
+export const layoutCost = (lookups: Lookups, placed: Columns): Cost => costOf([entryPointLinks(placed), serviceLinks(lookups, placed)]);
 
 const entryPointLinks = (placed: Columns): readonly Link[] => {
   const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, centreY(item.box)]));
@@ -62,15 +62,11 @@ const entryPointLinks = (placed: Columns): readonly Link[] => {
   });
 };
 
-const serviceLinks = (graph: GraphJSON, placed: Columns): readonly Link[] => {
+const serviceLinks = ({ servicesOf }: Lookups, placed: Columns): readonly Link[] => {
   const services = new Map(placed.services.map((item) => [item.id, centreY(item.box)]));
-  const servicesOf = Map.groupBy(
-    graph.edges.filter((edge) => services.has(edge.to)),
-    (edge) => edge.from,
-  );
   return placed.rows.flatMap(({ row, box }) =>
-    (servicesOf.get(row.router) ?? []).flatMap((edge) => {
-      const to = services.get(edge.to);
+    (servicesOf.get(row.router) ?? []).flatMap((service) => {
+      const to = services.get(service);
       return to === undefined ? [] : [{ from: centreY(box), to }];
     }),
   );

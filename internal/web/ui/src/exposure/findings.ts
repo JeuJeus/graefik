@@ -1,6 +1,7 @@
 // Pure: the Exposure tab's findings list, most serious first.
-import type { FindingJSON, GraphJSON, LevelJSON } from "../model/graph.ts";
+import type { FindingJSON, LevelJSON } from "../model/graph.ts";
 import { riskOf } from "../model/gates.ts";
+import type { Lookups } from "../model/lookups.ts";
 import type { Model } from "../model/model.ts";
 
 export type Level = LevelJSON;
@@ -37,8 +38,8 @@ const tones: readonly Tone[] = ["danger", "warn", "note"];
 const levelTones: ReadonlyMap<string, Tone> = new Map(Object.entries({ error: "danger", warning: "warn", note: "note" } satisfies Record<Level, Tone>));
 
 /** The more severe of the finding's level and the risk the graph shows on its node's rows, so the two agree. */
-export const findingTone = ({ graph, rows }: Model, item: FindingItem): Tone | undefined => {
-  const risks = rows.filter((row) => row.router === item.node).map((row) => riskOf(graph, row));
+export const findingTone = (model: Model, item: FindingItem): Tone | undefined => {
+  const risks = model.rows.filter((row) => row.router === item.node).map((row) => riskOf(model, row));
   return mostSevere([...(item.level === undefined ? [] : [levelTones.get(item.level)]), ...risks]);
 };
 
@@ -49,12 +50,10 @@ const levelRanks: ReadonlyMap<string, number> = new Map(Object.entries({ error: 
 
 const isLevel = (level: string): level is Level => levelRanks.has(level);
 
-export const findingItems = (graph: GraphJSON): readonly FindingItem[] => {
-  const names = new Map(graph.nodes.map((node) => [node.id, node.name]));
-  return (graph.findings ?? [])
-    .map((finding) => toItem(finding, names.get(finding.node) ?? nameOf(finding.node)))
+export const findingItems = ({ graph, nodes }: Lookups): readonly FindingItem[] =>
+  (graph.findings ?? [])
+    .map((finding) => toItem(finding, nodes.get(finding.node)?.name ?? nameOf(finding.node)))
     .toSorted((a, b) => rankOf(a.level) - rankOf(b.level));
-};
 
 const toItem = (finding: FindingJSON, subject: string): FindingItem => ({
   level: isLevel(finding.level) ? finding.level : undefined,

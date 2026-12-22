@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { EdgeJSON, GraphJSON, NodeJSON, ZoneJSON } from "./graph.ts";
-import { type Row, rows } from "./rows.ts";
+import { allRows, type Row, rowBlocks } from "./rows.ts";
 
 const entrypoint = (name: string, zone: ZoneJSON): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 const router = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({
@@ -15,6 +15,9 @@ const router = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({
 const edge = (from: string, to: string): EdgeJSON => ({ from, to });
 const onEntryPoint = (entryPointName: string, routerNames: readonly string[]): readonly EdgeJSON[] =>
   routerNames.map((name) => edge(`entrypoint:${entryPointName}`, `router:${name}`));
+
+// All rows, as the model holds them.
+const rows = (graph: GraphJSON): readonly Row[] => allRows(rowBlocks(graph));
 
 const row = (routerName: string, entryPointName: string | undefined, depth = 0): Row => ({
   router: `router:${routerName}`,

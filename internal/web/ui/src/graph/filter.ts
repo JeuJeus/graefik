@@ -2,7 +2,7 @@
 // cards shown and the graph rows not faded. Rows follow their cards, so the
 // graph and the panel show the same hosts.
 import type { HostCard, Way } from "../model/exposure.ts";
-import type { GraphJSON } from "../model/graph.ts";
+import type { NodeJSON } from "../model/graph.ts";
 import type { Model } from "../model/model.ts";
 import { type Row, rowKey } from "../model/rows.ts";
 
@@ -12,7 +12,7 @@ export type Filter = { readonly term: string; readonly atRiskOnly: boolean };
 export type Kept = { readonly hosts: ReadonlySet<string>; readonly rows: ReadonlySet<string> };
 
 export const kept = (model: Model, filter: Filter): Kept => {
-  const cards = model.cards.filter(cardFilter(model.graph, filter));
+  const cards = model.cards.filter(cardFilter(model.nodes, filter));
   return {
     hosts: new Set(cards.map((card) => card.host)),
     rows: new Set((isActive(filter) ? waysOf(cards) : model.rows).map(rowKey)),
@@ -34,21 +34,19 @@ const waysOf = (cards: readonly HostCard[]): readonly Row[] => cards.flatMap((ca
 // Unfiltered, rows that are a way into no host (a disabled router) stay too.
 const isActive = (filter: Filter): boolean => filter.term.trim() !== "" || filter.atRiskOnly;
 
-const cardFilter = (graph: GraphJSON, filter: Filter): ((card: HostCard) => boolean) => {
-  const names = new Map(graph.nodes.map((node) => [node.id, node.name]));
-  return (card) => matches(searchedIn(names, card), filter.term.trim()) && (!filter.atRiskOnly || isFlagged(card));
-};
+const cardFilter = (nodes: ReadonlyMap<string, NodeJSON>, filter: Filter): ((card: HostCard) => boolean) =>
+  (card) => matches(searchedIn(nodes, card), filter.term.trim()) && (!filter.atRiskOnly || isFlagged(card));
 
 // Flagged as the graph colours its rows: red or amber, whatever the finding's level.
 const isFlagged = (card: HostCard): boolean => card.risk !== undefined;
 
 // What a search looks in: the card's host, its ways' router names and paths.
-const searchedIn = (names: ReadonlyMap<string, string>, card: HostCard): readonly string[] => [
+const searchedIn = (nodes: ReadonlyMap<string, NodeJSON>, card: HostCard): readonly string[] => [
   card.host,
-  ...card.ways.flatMap((way) => wayTexts(names, way)),
+  ...card.ways.flatMap((way) => wayTexts(nodes, way)),
 ];
 
-const wayTexts = (names: ReadonlyMap<string, string>, way: Way): readonly string[] => [names.get(way.row.router) ?? "", ...way.paths];
+const wayTexts = (nodes: ReadonlyMap<string, NodeJSON>, way: Way): readonly string[] => [nodes.get(way.row.router)?.name ?? "", ...way.paths];
 
 // Host names are case-insensitive, so the search is too.
 const matches = (texts: readonly string[], term: string): boolean =>

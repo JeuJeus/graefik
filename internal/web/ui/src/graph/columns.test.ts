@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import type { EdgeJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
+import { modelOf } from "../model/model.ts";
 import { type Columns, columns } from "./columns.ts";
 import { layoutCost } from "./cost.ts";
 import type { Box } from "./viewport.ts";
@@ -42,7 +43,7 @@ const rowBoxes = (placed: Columns): readonly Box[] => placed.rows.map((placedRow
 const centreY = (box: Box): number => box.y + box.height / 2;
 
 test("router rows stack down the middle column, a child's indented under its parent", () => {
-  const [a, a1, b] = rowBoxes(columns(graph));
+  const [a, a1, b] = rowBoxes(columns(modelOf(graph)));
   assert.ok(a && a1 && b);
 
   assert.deepEqual([a1.y - a.y, b.y - a1.y], [32, 32], "one row pitch apart");
@@ -51,7 +52,7 @@ test("router rows stack down the middle column, a child's indented under its par
 });
 
 test("traffic flows left to right: entrypoints, then router rows, then services", () => {
-  const placed = columns(graph);
+  const placed = columns(modelOf(graph));
   const [entryPoint, row, app] = [boxOf(placed, "entrypoint:web"), placed.rows[0]?.box, boxOf(placed, "service:app")];
   assert.ok(row);
 
@@ -59,7 +60,7 @@ test("traffic flows left to right: entrypoints, then router rows, then services"
 });
 
 test("an entrypoint is centred on its rows, a service on the rows that use it", () => {
-  const placed = columns(graph);
+  const placed = columns(modelOf(graph));
   const [a, a1, b] = rowBoxes(placed);
   assert.ok(a && a1 && b);
 
@@ -68,7 +69,7 @@ test("an entrypoint is centred on its rows, a service on the rows that use it", 
 });
 
 test("a service no router uses goes below the rows", () => {
-  const placed = columns(graph);
+  const placed = columns(modelOf(graph));
   const lastRow = rowBoxes(placed).at(-1);
   assert.ok(lastRow);
 
@@ -89,7 +90,7 @@ test("entrypoints and services never overlap", () => {
     ]),
   };
 
-  const placed = columns(crowded);
+  const placed = columns(modelOf(crowded));
 
   assert.equal(overlaps(placed.entryPoints.map((item) => item.box)), false, "entrypoints overlap");
   assert.equal(overlaps(placed.services.map((item) => item.box)), false, "services overlap");
@@ -102,7 +103,7 @@ test("an entrypoint that only redirects sits above the entrypoint it redirects t
     nodes: [entrypoint("plain", { redirectTo: "entrypoint:web" }), ...graph.nodes],
   };
 
-  const placed = columns(redirecting);
+  const placed = columns(modelOf(redirecting));
   const [plain, web] = [boxOf(placed, "entrypoint:plain"), boxOf(placed, "entrypoint:web")];
 
   assert.ok(plain.y + plain.height < web.y);
@@ -116,7 +117,7 @@ test("the same graph in a different order gets the same layout", () => {
       .map((item) => [item.id, item.box] as const)
       .toSorted(([a], [b]) => a.localeCompare(b));
 
-  assert.deepEqual(byId(columns(reordered)), byId(columns(graph)));
+  assert.deepEqual(byId(columns(modelOf(reordered))), byId(columns(modelOf(graph))));
 });
 
 // Columns runs on the page's main thread at every load.
@@ -129,7 +130,7 @@ test("a graph with thousands of routers is laid out in columns within a second",
   };
 
   const start = performance.now();
-  columns(large);
+  columns(modelOf(large));
 
   assert.ok(performance.now() - start < 1000, "layout took a second or more");
 });
@@ -146,7 +147,7 @@ test("of services that crowd each other, the one that loses most by moving keeps
     routerOrders: [{ entryPoint: "entrypoint:web", routers: routers.map((name) => `router:${name}`) }],
   };
 
-  const placed = columns(crowded);
+  const placed = columns(modelOf(crowded));
   const c = placed.rows[2]?.box;
   assert.ok(c);
 
@@ -161,7 +162,7 @@ test("entrypoints that crowd each other move apart around the middle of their ro
     edges: [edge("entrypoint:one", "router:a"), edge("entrypoint:two", "router:b")],
   };
 
-  const placed = columns(twoEntryPoints);
+  const placed = columns(modelOf(twoEntryPoints));
   const [one, two] = [boxOf(placed, "entrypoint:one"), boxOf(placed, "entrypoint:two")];
   const [a, b] = rowBoxes(placed);
   assert.ok(a && b);
@@ -177,7 +178,7 @@ test("an entrypoint that only redirects keeps room for the redirects line above 
     edges: [edge("entrypoint:web", "router:a"), edge("entrypoint:x", "router:b")],
   };
 
-  const placed = columns(crowded);
+  const placed = columns(modelOf(crowded));
   const [plain, web] = [boxOf(placed, "entrypoint:plain"), boxOf(placed, "entrypoint:web")];
 
   assert.ok(web.y - (plain.y + plain.height) >= 24, `only ${String(web.y - (plain.y + plain.height))}px between them`);
@@ -194,7 +195,7 @@ const tangled: GraphJSON = {
 };
 
 test("a service goes above its neighbour when that crosses fewer links", () => {
-  assert.equal(layoutCost(tangled, columns(tangled)).crossings, 1);
+  assert.equal(layoutCost(modelOf(tangled), columns(modelOf(tangled))).crossings, 1);
 });
 
 // One row each on a, b and c; a's and c's rows use x, b's uses y. In name order, b's row sits
@@ -210,7 +211,7 @@ const shared: GraphJSON = {
 };
 
 test("entrypoints of a zone, and their rows, go in the order that crosses fewest links", () => {
-  assert.equal(layoutCost(shared, columns(shared)).crossings, 0);
+  assert.equal(layoutCost(modelOf(shared), columns(modelOf(shared))).crossings, 0);
 });
 
 // What the layout before this one cost on each fixture, measured with layoutCost; the
@@ -228,7 +229,7 @@ const fixtures = [
 
 test("on every fixture the layout crosses no more links, and runs them no further up or down, than the one before", () => {
   fixtures.forEach(({ name, graph: fixture, before }) => {
-    const now = layoutCost(fixture, columns(fixture));
+    const now = layoutCost(modelOf(fixture), columns(modelOf(fixture)));
     assert.ok(now.crossings <= before.crossings, `${name}: ${String(now.crossings)} crossings, ${String(before.crossings)} before`);
     assert.ok(now.travel <= before.travel, `${name}: ${String(now.travel)}px up or down, ${String(before.travel)}px before`);
   });
@@ -236,7 +237,7 @@ test("on every fixture the layout crosses no more links, and runs them no furthe
 
 test("where the layout before crossed links or ran them far, this one does less of both", () => {
   problems.forEach(({ name, graph: fixture, before }) => {
-    const now = layoutCost(fixture, columns(fixture));
+    const now = layoutCost(modelOf(fixture), columns(modelOf(fixture)));
     assert.ok(now.crossings < before.crossings && now.travel < before.travel, `${name}: ${JSON.stringify(now)}, before ${JSON.stringify(before)}`);
   });
 });
@@ -257,7 +258,7 @@ test("however the entrypoints are ordered, an entrypoint's rows stay in Traefik'
     routerOrders: [{ entryPoint: "entrypoint:a", routers: ["router:a1", "router:a2"] }],
   };
 
-  const order = columns(zones).rows.map((placed) => placed.row.router.replace("router:", ""));
+  const order = columns(modelOf(zones)).rows.map((placed) => placed.row.router.replace("router:", ""));
 
   assert.deepEqual(order.filter((name) => name.startsWith("a")), ["a1", "a2"], "a's rows in Traefik's order");
 });
@@ -281,7 +282,7 @@ test("entrypoints of different zones swap places when that crosses fewer links",
     ],
   };
 
-  assert.equal(layoutCost(zoned, columns(zoned)).crossings, 3);
+  assert.equal(layoutCost(modelOf(zoned), columns(modelOf(zoned))).crossings, 3);
 });
 
 // Ordering a zone's entrypoints lays the graph out again and again: the data must not decide how often.
@@ -297,7 +298,7 @@ test("thousands of routers on a hundred entrypoints of one zone are laid out wit
   };
 
   const start = performance.now();
-  columns(large);
+  columns(modelOf(large));
 
   assert.ok(performance.now() - start < 1000, "layout took a second or more");
 });
@@ -309,7 +310,7 @@ test("the same routing in a different order gets the same layout, swapped boxes 
 
   problems.forEach(({ graph: fixture }) => {
     const reordered: GraphJSON = { ...fixture, nodes: fixture.nodes.toReversed(), edges: fixture.edges.toReversed() };
-    assert.deepEqual(byId(columns(reordered)), byId(columns(fixture)));
+    assert.deepEqual(byId(columns(modelOf(reordered))), byId(columns(modelOf(fixture))));
   });
 });
 
@@ -321,7 +322,7 @@ test("an entrypoint sits level with its root rows, not the middle of their child
     edges: [edge("entrypoint:web", "router:root"), ...children.map((name) => edge("router:root", `router:${name}`))],
   };
 
-  const placed = columns(family);
+  const placed = columns(modelOf(family));
   const root = placed.rows[0]?.box;
   assert.ok(root);
 

@@ -26,9 +26,7 @@ export type * from "./api.gen.ts";
 
 // Classes drive styling, so only these known values may become one.
 /** The name of the node with this id, or the id itself when the graph has no such node. */
-export const nameOfNode = (graph: GraphJSON, id: string): string => nodeById(graph, id)?.name ?? id;
-
-export const nodeById = (graph: GraphJSON, id: string): NodeJSON | undefined => graph.nodes.find((node) => node.id === id);
+export const nameOfNode = (nodes: ReadonlyMap<string, NodeJSON>, id: string): string => nodes.get(id)?.name ?? id;
 
 // Derived from the generated values, so a new one needs its style (style.test.ts).
 // An enabled router has the plain look: no class.

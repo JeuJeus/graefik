@@ -27,10 +27,15 @@ const nothingPlaced: Placed = { rows: [], seen: new Set() };
 // Untrusted data: a chain of parents deeper than this goes on as rows of its own.
 const maxDepth = 32;
 
-export const rows = (graph: GraphJSON): readonly Row[] => {
-  const { blocks, unreached } = rowBlocks(graph);
-  return [...blocks.flatMap((block) => block.rows), ...unreached];
+/** As the graph draws them, given the rows' depths in drawing order: a row's parent is the nearest row above it one level up; a root has none. */
+export const parentIndex = (depths: readonly number[], index: number): number | undefined => {
+  const depth = depths[index] ?? 0;
+  const at = depth === 0 ? -1 : depths.slice(0, index).findLastIndex((above) => above === depth - 1);
+  return at < 0 ? undefined : at;
 };
+
+/** Every row: the entrypoints' in their order, then the unreached. */
+export const allRows = ({ blocks, unreached }: RowBlocks): readonly Row[] => [...blocks.flatMap((block) => block.rows), ...unreached];
 
 /** One entrypoint's rows, in the order Traefik tries them. */
 export type Block = { readonly entryPoint: NodeJSON; readonly rows: readonly Row[] };
@@ -57,7 +62,8 @@ const rowView = (graph: GraphJSON): RowView => {
   };
 };
 
-const targetsBy = (
+/** Each edge source's targets, of the edges wanted. */
+export const targetsBy = (
   graph: GraphJSON,
   isWanted: (from: string, to: string) => boolean,
 ): ReadonlyMap<string, readonly string[]> => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { GraphJSON } from "../model/graph.ts";
+import { modelOf } from "../model/model.ts";
 import type { Columns, PlacedRow } from "./columns.ts";
 import { costOf, layoutCost, type Link } from "./cost.ts";
 import type { Box } from "./viewport.ts";
@@ -55,5 +56,5 @@ test("a layout links each entrypoint to its root rows and each row to its servic
     services: [{ id: "service:app", box: box(30) }],
   };
 
-  assert.deepEqual(layoutCost(graph, placed), { crossings: 0, travel: 20 + 10 + 10 });
+  assert.deepEqual(layoutCost(modelOf(graph), placed), { crossings: 0, travel: 20 + 10 + 10 });
 });

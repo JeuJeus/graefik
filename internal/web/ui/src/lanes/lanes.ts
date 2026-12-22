@@ -2,7 +2,8 @@
 // tries them (the graph's column: plain, then TLS, children under their
 // parent), each with the routers it ties with.
 import { type GraphJSON, nameOfNode, type NodeJSON, type TieJSON } from "../model/graph.ts";
-import { type Row, rows } from "../model/rows.ts";
+import type { Lookups } from "../model/lookups.ts";
+import type { Row } from "../model/rows.ts";
 
 /** A router on a lane, with the routers whose order against it Traefik leaves undefined or decides only by provider precedence. */
 export type Route = {
@@ -20,28 +21,28 @@ type Ties = { readonly ties?: readonly TieJSON[]; readonly precedenceTies?: read
 
 type Placed = { readonly row: Row; readonly router: NodeJSON };
 
-export const lanes = (graph: GraphJSON): readonly Lane[] => {
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  const placed = rows(graph).flatMap((row) => {
-    const router = byId.get(row.router);
+export const lanes = (lookups: Lookups): readonly Lane[] => {
+  const { graph, rows, nodes } = lookups;
+  const placed = rows.flatMap((row) => {
+    const router = nodes.get(row.router);
     return router === undefined ? [] : [{ row, router }];
   });
   const redirecting = graph.nodes.filter((node) => node.kind === "entrypoint" && node.redirectTo !== undefined).map((node) => node.id);
-  const entryPoints = [...new Set([...placed.flatMap(({ row }) => row.entryPoint ?? []), ...redirecting])].flatMap((id) => byId.get(id) ?? []);
+  const entryPoints = [...new Set([...placed.flatMap(({ row }) => row.entryPoint ?? []), ...redirecting])].flatMap((id) => nodes.get(id) ?? []);
   return entryPoints.map((entryPoint) => ({
     entryPoint,
-    ...(entryPoint.redirectTo === undefined ? {} : { redirectsTo: nameOfNode(graph, entryPoint.redirectTo) }),
-    routes: placed.filter(({ row }) => row.entryPoint === entryPoint.id).map((each) => routeOf(graph, entryPoint, each)),
+    ...(entryPoint.redirectTo === undefined ? {} : { redirectsTo: nameOfNode(nodes, entryPoint.redirectTo) }),
+    routes: placed.filter(({ row }) => row.entryPoint === entryPoint.id).map((each) => routeOf(lookups, entryPoint, each)),
   }));
 };
 
-const routeOf = (graph: GraphJSON, entryPoint: NodeJSON, { row, router }: Placed): Route => {
+const routeOf = ({ graph, nodes }: Lookups, entryPoint: NodeJSON, { row, router }: Placed): Route => {
   const orders = row.depth === 0 ? rootOrders(graph, entryPoint) : (graph.childOrders ?? []);
   return {
     row,
     router,
-    tiedWith: partnersOf(router.id, orders.flatMap((order) => order.ties ?? [])).map((id) => nameOfNode(graph, id)),
-    precedenceWith: partnersOf(router.id, orders.flatMap((order) => order.precedenceTies ?? [])).map((id) => nameOfNode(graph, id)),
+    tiedWith: partnersOf(router.id, orders.flatMap((order) => order.ties ?? [])).map((id) => nameOfNode(nodes, id)),
+    precedenceWith: partnersOf(router.id, orders.flatMap((order) => order.precedenceTies ?? [])).map((id) => nameOfNode(nodes, id)),
   };
 };
 

@@ -7,6 +7,8 @@ import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
+import type { Lookups } from "../model/lookups.ts";
+import { parentIndex } from "../model/rows.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
@@ -63,22 +65,22 @@ type Look = {
 };
 type Looks = (node: NodeJSON, box: Box) => Look;
 
-export const scene = (graph: GraphJSON): Scene => {
-  const placed = columns(graph);
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+export const scene = (lookups: Lookups): Scene => {
+  const { graph, nodes } = lookups;
+  const placed = columns(lookups);
   const draw = (id: string, item: Placed, looks: Looks): readonly SceneNode[] => {
-    const node = byId.get(id);
+    const node = nodes.get(id);
     return node === undefined ? [] : [{ ...toSceneNode(node, item, looks(node, item.box)), ...helpOf(graph, node, item.box) }];
   };
   const used = new Set(graph.edges.map((edge) => edge.to));
   return {
-    bands: bandsOf(graph, placed.rows),
+    bands: bandsOf(lookups, placed.rows),
     nodes: [
-      ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(graph))),
-      ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(graph, item))),
+      ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(nodes))),
+      ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(lookups, item))),
       ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(graph, used.has(item.id)))),
     ],
-    edges: edgesOf(graph, placed),
+    edges: edgesOf(lookups, placed),
     bounds: sceneBounds(graph, placed, used),
   };
 };
@@ -162,11 +164,11 @@ const entryPointLines: readonly Line[] = [
   { x: textInset, baseline: entryPointMiddleBaseline + entryPointLineHeight, font: "sub" },
 ];
 
-const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
-  label: [entryPointTitle(node), zoneText(node), fullMiddlewaresOf(node, graph)].join(", "),
+const entryPointLook = (nodes: ReadonlyMap<string, NodeJSON>): Looks => (node, box) => ({
+  label: [entryPointTitle(node), zoneText(node), fullMiddlewaresOf(node, nodes)].join(", "),
   parts: [
     frame(box, boxCornerRadius),
-    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node, box, graph)].flatMap((content, i) => {
+    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node, box, nodes)].flatMap((content, i) => {
       const line = entryPointLines[i];
       return line === undefined ? [] : [text(line, content, box)];
     }),
@@ -174,14 +176,14 @@ const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
   classes: [],
 });
 
-const middlewaresOf = (node: NodeJSON, box: Box, graph: GraphJSON): string => {
+const middlewaresOf = (node: NodeJSON, box: Box, nodes: ReadonlyMap<string, NodeJSON>): string => {
   const names = node.middlewares ?? [];
   const characters = Math.floor((box.width - 2 * textInset) / characterWidths.sub);
-  return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, graph) : namesWithin(names, characters);
+  return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, nodes) : namesWithin(names, characters);
 };
 
-const fullMiddlewaresOf = (node: NodeJSON, graph: GraphJSON): string => {
-  if (isRedirecting(node)) return `redirect to ${nameOfNode(graph, node.redirectTo ?? "")}`;
+const fullMiddlewaresOf = (node: NodeJSON, nodes: ReadonlyMap<string, NodeJSON>): string => {
+  if (isRedirecting(node)) return `redirect to ${nameOfNode(nodes, node.redirectTo ?? "")}`;
   const names = node.middlewares ?? [];
   return names.length === 0 ? "no middlewares" : names.join(", ");
 };
@@ -198,11 +200,11 @@ const namesWithin = (names: readonly string[], characters: number): string => {
 const rowLine: Line = { x: textInset, baseline: middleBaseline(rowHeight), font: "name" };
 
 const rowLook =
-  (graph: GraphJSON, item: PlacedRow): Looks =>
+  (lookups: Lookups, item: PlacedRow): Looks =>
   (node, box) => {
-    const rowGates = gates(graph, item.row);
+    const rowGates = gates(lookups, item.row);
     const pills = pillParts(withinRoom(rowGates, box), box);
-    const risk = riskOf(graph, item.row);
+    const risk = riskOf(lookups, item.row);
     const labelRoom: Box = { ...box, width: box.width - pills.width };
     return {
       parts: [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), labelRoom), ...pills.parts],
@@ -315,27 +317,27 @@ const unusedNoteBox = (box: Box): Box => ({
   height: box.height,
 });
 
-const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
+const edgesOf = ({ graph, servicesOf }: Lookups, placed: Columns): readonly SceneEdge[] => {
   const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, item]));
   const services = new Map(placed.services.map((item) => [item.id, item]));
-  const servicesOf = Map.groupBy(
-    graph.edges.filter((edge) => edge.to.startsWith("service:")),
-    (edge) => edge.from,
-  );
+  const depths = placed.rows.map((item) => item.row.depth);
   return [
     ...placed.rows.flatMap((item, i) => [
-      ...incoming(item, placed.rows.slice(0, i), entryPoints),
-      ...(servicesOf.get(item.row.router) ?? []).flatMap((edge) => toService(item, services.get(edge.to))),
+      ...incoming(item, parentRow(placed.rows, depths, i), entryPoints),
+      ...(servicesOf.get(item.row.router) ?? []).flatMap((service) => toService(item, services.get(service))),
     ]),
     ...redirectsOf(graph, placed.entryPoints).map(redirectEdge),
   ];
 };
 
-// A root row is reached from its entrypoint; a child from its parent: the
-// nearest row above it one level up.
-const incoming = (item: PlacedRow, above: readonly PlacedRow[], entryPoints: ReadonlyMap<string, Placed>): readonly SceneEdge[] => {
+const parentRow = (placedRows: readonly PlacedRow[], depths: readonly number[], index: number): PlacedRow | undefined => {
+  const parent = parentIndex(depths, index);
+  return parent === undefined ? undefined : placedRows[parent];
+};
+
+// A root row is reached from its entrypoint; a child from its parent.
+const incoming = (item: PlacedRow, parent: PlacedRow | undefined, entryPoints: ReadonlyMap<string, Placed>): readonly SceneEdge[] => {
   if (item.row.depth > 0) {
-    const parent = above.findLast((candidate) => candidate.row.depth === item.row.depth - 1);
     return parent === undefined ? [] : [plainEdge(parent, item, hanging(parent.box, item.box))];
   }
   const entryPoint = item.row.entryPoint === undefined ? undefined : entryPoints.get(item.row.entryPoint);
@@ -418,7 +420,10 @@ const curve = (from: Point, to: Point): string => {
 const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
 
 /** The entrypoints in the order the graph draws them, top to bottom. */
-export const drawnEntryPoints = (graph: GraphJSON, drawn: Scene): readonly NodeJSON[] => {
-  const byId = new Map(graph.nodes.filter((node) => node.kind === "entrypoint").map((node) => [node.id, node]));
-  return drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((node) => byId.get(node.id) ?? []);
+export const drawnEntryPoints = ({ nodes }: Lookups, drawn: Scene): readonly NodeJSON[] =>
+  drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((drawnNode) => entryPointsWithId(nodes, drawnNode.id));
+
+const entryPointsWithId = (nodes: ReadonlyMap<string, NodeJSON>, id: string): readonly NodeJSON[] => {
+  const node = nodes.get(id);
+  return node?.kind === "entrypoint" ? [node] : [];
 };
