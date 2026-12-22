@@ -14,22 +14,23 @@ import (
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/traefik"
+	"github.com/JeuJeus/graefik/internal/traefik/wire"
 )
 
 // A truncated or concatenated response must not be half-trusted.
-func TestRouters_TrailingDataAfterJSON_ReturnsError(t *testing.T) {
+func TestSnapshot_TrailingDataAfterJSON_ReturnsError(t *testing.T) {
 	server := fakeTraefik(t, `[{"name": "a@file", "service": "svc@file"}]<html>proxy error</html>`)
 
-	_, err := newClient(t, server).Routers(t.Context())
+	_, err := newClient(t, server).Snapshot(t.Context(), nil)
 
 	if err == nil {
-		t.Fatal("Routers: want error for trailing data, got nil")
+		t.Fatal("Snapshot: want error for trailing data, got nil")
 	}
 }
 
 // A proxy that keeps the stream open after the JSON must surface as an error
 // once the client timeout hits, not be swallowed while draining.
-func TestRouters_StreamHeldOpenAfterJSON_ReturnsError(t *testing.T) {
+func TestSnapshot_StreamHeldOpenAfterJSON_ReturnsError(t *testing.T) {
 	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Next-Page", "1")
 		_, _ = w.Write([]byte(`[{"name": "a@file", "service": "svc@file"}]`))
@@ -41,28 +42,28 @@ func TestRouters_StreamHeldOpenAfterJSON_ReturnsError(t *testing.T) {
 		t.Fatalf("NewClient: %v", err)
 	}
 
-	_, err = client.Routers(t.Context())
+	_, err = client.Snapshot(t.Context(), nil)
 
 	if err == nil {
-		t.Fatal("Routers: want timeout error, got nil")
+		t.Fatal("Snapshot: want timeout error, got nil")
 	}
 }
 
-func TestRouters_NonOKStatus_ReturnsError(t *testing.T) {
+func TestSnapshot_NonOKStatus_ReturnsError(t *testing.T) {
 	server := routersServer(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		_, _ = w.Write([]byte(`[]`))
 	})
 
-	_, err := newClient(t, server).Routers(t.Context())
+	_, err := newClient(t, server).Snapshot(t.Context(), nil)
 
 	if err == nil {
-		t.Fatal("Routers: want error for HTTP 503, got nil")
+		t.Fatal("Snapshot: want error for HTTP 503, got nil")
 	}
 }
 
 // The API URL is fixed by configuration; a redirect must not lead us to another host.
-func TestRouters_RedirectResponse_IsNotFollowed(t *testing.T) {
+func TestSnapshot_RedirectResponse_IsNotFollowed(t *testing.T) {
 	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("redirect was followed: %s %s", r.Method, r.URL)
 		_, _ = w.Write([]byte(`[]`))
@@ -72,10 +73,10 @@ func TestRouters_RedirectResponse_IsNotFollowed(t *testing.T) {
 		http.Redirect(w, r, elsewhere.URL+"/api/http/routers", http.StatusFound)
 	})
 
-	_, err := newClient(t, server).Routers(t.Context())
+	_, err := newClient(t, server).Snapshot(t.Context(), nil)
 
 	if err == nil {
-		t.Fatal("Routers: want error for redirect, got nil")
+		t.Fatal("Snapshot: want error for redirect, got nil")
 	}
 }
 
@@ -93,7 +94,7 @@ func TestNewClient_LeavesCallersHTTPClientUnchanged(t *testing.T) {
 
 // Traefik returns at most per_page (default 100) routers; X-Next-Page names
 // the next page and is "1" on the last page.
-func TestRouters_MultiplePages_ReturnsRoutersOfAllPages(t *testing.T) {
+func TestSnapshot_MultiplePages_ReturnsRoutersOfAllPages(t *testing.T) {
 	server := pagedTraefik(t, map[string]page{
 		"1": {body: `[{"name": "a@file", "service": "svc@file", "status": "enabled"}]`, next: "2"},
 		"2": {body: `[{"name": "b@file", "service": "svc@file", "status": "enabled"}]`, next: "1"},
@@ -109,7 +110,7 @@ func TestRouters_MultiplePages_ReturnsRoutersOfAllPages(t *testing.T) {
 
 // Traefik's configuration can change between page requests, shifting a router
 // onto the next page as well.
-func TestRouters_RouterOnTwoPages_IsReturnedOnce(t *testing.T) {
+func TestSnapshot_RouterOnTwoPages_IsReturnedOnce(t *testing.T) {
 	server := pagedTraefik(t, map[string]page{
 		"1": {body: `[{"name": "a@file", "service": "svc@file", "status": "enabled"}]`, next: "2"},
 		"2": {body: `[{"name": "a@file", "service": "svc@file", "status": "enabled"}, {"name": "b@file", "service": "svc@file", "status": "enabled"}]`, next: "1"},
@@ -127,7 +128,7 @@ func TestRouters_RouterOnTwoPages_IsReturnedOnce(t *testing.T) {
 // reads; unless the client reads to the end, every page costs a new connection
 // (and TLS handshake). The newline is sent as a separate, slightly later chunk,
 // so the decoder reliably finishes before it arrives.
-func TestRouters_MultiplePages_ReuseOneConnection(t *testing.T) {
+func TestSnapshot_MultiplePages_ReuseOneConnection(t *testing.T) {
 	pages := map[string]page{
 		"1": {body: `[{"name": "a@file", "service": "svc@file"}]`, next: "2"},
 		"2": {body: `[{"name": "b@file", "service": "svc@file"}]`, next: "1"},
@@ -162,7 +163,7 @@ func TestRouters_MultiplePages_ReuseOneConnection(t *testing.T) {
 }
 
 // The later page reflects the newer configuration, so its copy of a router wins.
-func TestRouters_RouterOnTwoPages_NewestCopyWins(t *testing.T) {
+func TestSnapshot_RouterOnTwoPages_NewestCopyWins(t *testing.T) {
 	server := pagedTraefik(t, map[string]page{
 		"1": {body: `[{"name": "a@file", "service": "old@file", "status": "enabled"}]`, next: "2"},
 		"2": {body: `[{"name": "b@file", "service": "svc@file", "status": "enabled"}, {"name": "a@file", "service": "new@file", "status": "enabled"}]`, next: "1"},
@@ -177,7 +178,7 @@ func TestRouters_RouterOnTwoPages_NewestCopyWins(t *testing.T) {
 }
 
 // Fewer, larger pages: 10x fewer sequential round trips than Traefik's default of 100.
-func TestRouters_RequestsPagesOf1000(t *testing.T) {
+func TestSnapshot_RequestsPagesOf1000(t *testing.T) {
 	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if got := r.URL.Query().Get("per_page"); got != "1000" {
 			t.Errorf("per_page = %q, want 1000", got)
@@ -189,26 +190,26 @@ func TestRouters_RequestsPagesOf1000(t *testing.T) {
 	mustRouters(t, server)
 }
 
-func TestRouters_ServerAlwaysReportsNextPage_StopsWithTooManyPagesError(t *testing.T) {
+func TestSnapshot_ServerAlwaysReportsNextPage_StopsWithTooManyPagesError(t *testing.T) {
 	server := routersServer(t, func(w http.ResponseWriter, r *http.Request) {
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 		w.Header().Set("X-Next-Page", strconv.Itoa(page+1))
 		_, _ = w.Write([]byte(`[{"name": "a@file", "service": "svc@file"}]`))
 	})
 
-	_, err := newClient(t, server).Routers(t.Context())
+	_, err := newClient(t, server).Snapshot(t.Context(), nil)
 
 	if !errors.Is(err, traefik.ErrTooManyPages) {
 		t.Errorf("err = %v, want %v", err, traefik.ErrTooManyPages)
 	}
 }
 
-func TestRouters_OversizedPage_ReturnsResponseTooLargeError(t *testing.T) {
+func TestSnapshot_OversizedPage_ReturnsResponseTooLargeError(t *testing.T) {
 	router := `{"name": "a@file", "service": "svc@file"},`
 	body := "[" + strings.Repeat(router, 17<<20/len(router)) // above the 16 MiB limit + `{"name": "b@file", "service": "svc@file"}]`
 	server := fakeTraefik(t, body)
 
-	_, err := newClient(t, server).Routers(t.Context())
+	_, err := newClient(t, server).Snapshot(t.Context(), nil)
 
 	if !errors.Is(err, traefik.ErrResponseTooLarge) {
 		t.Errorf("err = %v, want %v", err, traefik.ErrResponseTooLarge)
@@ -272,13 +273,7 @@ func routerListsEqual(a, b graph.Router) bool {
 // fakeTraefik serves body as the only page of GET /api/http/routers.
 func fakeTraefik(t *testing.T, body string) *httptest.Server {
 	t.Helper()
-	return fakeList(t, "/api/http/routers", body)
-}
-
-// fakeList serves body as the only page of the Traefik list at path.
-func fakeList(t *testing.T, path, body string) *httptest.Server {
-	t.Helper()
-	return apiServer(t, path, pagesHandler(t, map[string]page{"1": {body: body, next: "1"}}))
+	return pagedTraefik(t, map[string]page{"1": {body: body, next: "1"}})
 }
 
 // page is one response page: its JSON body and the X-Next-Page header value.
@@ -305,34 +300,31 @@ func pagesHandler(t *testing.T, pages map[string]page) http.HandlerFunc {
 	}
 }
 
+// mustRouters is the routers of a snapshot fetched from server, converted.
 func mustRouters(t *testing.T, server *httptest.Server) []graph.Router {
 	t.Helper()
-	routers, err := newClient(t, server).Routers(t.Context())
+	snapshot, err := newClient(t, server).Snapshot(t.Context(), nil)
 	if err != nil {
-		t.Fatalf("Routers: unexpected error: %v", err)
+		t.Fatalf("Snapshot: unexpected error: %v", err)
 	}
-	return routers
+	return wire.ToRouting(snapshot).Routers
 }
 
-// routersServer fakes Traefik's GET /api/http/routers with handle; configure
+// routersServer fakes the Traefik API: handle answers GET /api/http/routers,
+// the other lists are empty, and any other request fails the test. configure
 // can adjust the server (e.g. hook connection states) before it starts.
 func routersServer(t *testing.T, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
 	t.Helper()
-	return apiServer(t, "/api/http/routers", handle, configure...)
-}
-
-// apiServer fakes Traefik's GET path with handle; any other request fails the test.
-func apiServer(t *testing.T, path string, handle http.HandlerFunc, configure ...func(*http.Server)) *httptest.Server {
-	t.Helper()
-	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.URL.Path != path {
-			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		handle(w, r)
-	}))
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/http/routers", handle)
+	for _, path := range []string{"/api/entrypoints", "/api/http/middlewares", "/api/http/services"} {
+		mux.HandleFunc("GET "+path, pagesHandler(t, map[string]page{"1": {body: "[]", next: "1"}}))
+	}
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+		http.NotFound(w, r)
+	})
+	server := httptest.NewUnstartedServer(mux)
 	for _, c := range configure {
 		c(server.Config)
 	}
