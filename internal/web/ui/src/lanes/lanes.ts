@@ -58,9 +58,11 @@ export const routeNotes = (route: Route): readonly string[] => [
   ...route.precedenceWith.map((other) => `order against ${other} only by the assumed providers.precedence`),
 ];
 
-// The most characters shown as they are, and Traefik's largest priority, MaxInt64.
+// The most characters shown as they are.
 const plainPriorityLength = 6;
-const maxPriority = 2n ** 63n - 1n;
+// Traefik's largest priority, MaxInt64: every bit of a 64-bit integer set but the sign bit.
+const int64Bits = 64n;
+const maxPriority = (1n << (int64Bits - 1n)) - 1n;
 // Traefik keeps the priorities this close to MaxInt64 for its own routers.
 const reservedPriorities = 1000n;
 
