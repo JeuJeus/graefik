@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { unloadedStylesheetsOf } from "../browser/stylesheets.ts";
+
 // The snapshot of the parity tests: a router of priority MaxInt64−1 and one
 // named like an <img onerror> element.
 const snapshotText = readFileSync("internal/browser/testdata/snapshot.json", "utf8");
@@ -34,9 +36,8 @@ test("a pasted snapshot is drawn without any network request", async ({ page }) 
 test("loads every stylesheet the page links", async ({ page }) => {
   await openWithSnapshot(page);
 
-  const stylesheets = page.locator('link[rel="stylesheet"]');
-  await expect(stylesheets).not.toHaveCount(0);
-  expect(await stylesheets.evaluateAll((links) => links.filter((link) => ((link as HTMLLinkElement).sheet?.cssRules.length ?? 0) === 0).map((link) => link.getAttribute("href")))).toEqual([]);
+  await expect(page.locator('link[rel="stylesheet"]')).not.toHaveCount(0);
+  expect(await unloadedStylesheetsOf(page)).toEqual([]);
 });
 
 test("a priority of MaxInt64−1 reaches the Lanes tab exactly", async ({ page }) => {

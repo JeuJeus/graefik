@@ -2,12 +2,10 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-const uiRoot = new URL("../../", import.meta.url);
-const pageText = readFile(new URL("index.html", uiRoot), "utf8");
-// The page's styles as the browser applies them: every stylesheet index.html links, in that order.
-const stylesheetText = pageText.then(async (page) =>
-  (await Promise.all([...page.matchAll(/<link rel="stylesheet" href="\/ui\/([^"]+)">/g)].map(async ([, path = ""]) => readFile(new URL(path, uiRoot), "utf8")))).join("\n"),
-);
+import { readPageStyles, readUiFile } from "./page-styles.test-helper.ts";
+
+const pageText = readUiFile("index.html");
+const stylesheetText = readPageStyles();
 const iconsDirectory = new URL("../../icons/", import.meta.url);
 
 const iconNames = ["snapshot", "reload", "theme-system", "theme-light", "theme-dark", "keys", "legend"] as const;

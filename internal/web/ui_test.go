@@ -58,8 +58,8 @@ func TestUI_ServesEveryStylesheetTheIndexPageLinksAsCSS(t *testing.T) {
 	}
 	for _, path := range stylesheets {
 		rec := get(t, handler, path)
-		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "text/css; charset=utf-8" {
-			t.Errorf("%s: status %d, Content-Type %q", path, rec.Code, rec.Header().Get("Content-Type"))
+		if contentType := rec.Header().Get("Content-Type"); rec.Code != http.StatusOK || contentType != "text/css; charset=utf-8" {
+			t.Errorf("%s: status %d, Content-Type %q", path, rec.Code, contentType)
 		}
 	}
 }

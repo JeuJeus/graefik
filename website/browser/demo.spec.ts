@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { unloadedStylesheetsOf } from "../../e2e/browser/stylesheets.ts";
+
 test("the demo shows its sample at once, labelled as a demo, with a link to the repository", async ({ page }) => {
   await page.goto("/demo.html");
 
@@ -47,9 +49,8 @@ test("loads every stylesheet the page links", async ({ page }) => {
   await page.goto("/demo.html");
   await expect(page.locator("#status")).toHaveText(/reachable/);
 
-  const stylesheets = page.locator('link[rel="stylesheet"]');
-  await expect(stylesheets).not.toHaveCount(0);
-  expect(await stylesheets.evaluateAll((links) => links.filter((link) => ((link as HTMLLinkElement).sheet?.cssRules.length ?? 0) === 0).map((link) => link.getAttribute("href")))).toEqual([]);
+  await expect(page.locator('link[rel="stylesheet"]')).not.toHaveCount(0);
+  expect(await unloadedStylesheetsOf(page)).toEqual([]);
 });
 
 test("Load JSON in the demo bar opens the snapshot dialog, and a loaded snapshot makes no request", async ({ page }) => {

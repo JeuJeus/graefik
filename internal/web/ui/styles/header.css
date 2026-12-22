@@ -97,6 +97,7 @@ header h1::before {
   outline: var(--focus-width) solid var(--focus);
 }
 
+/* Shared with the graph's Legend button, which graph.css, linked later, gives its own padding. */
 header button,
 #graph-bar .legend-open,
 #legend-close,
