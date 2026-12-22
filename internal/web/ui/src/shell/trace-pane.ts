@@ -2,7 +2,7 @@
 import { noSelection, selectTrace } from "../graph/selection.ts";
 import { entryPointOptionText } from "../model/entrypoints.ts";
 import type { NodeJSON } from "../model/graph.ts";
-import type { Lookups } from "../model/model.ts";
+import type { Lookups } from "../model/lookups.ts";
 import { type HopJSON, parseTraceJSON, type TraceJSON } from "../model/trace-json.ts";
 import {
   hopNotes,
@@ -106,19 +106,19 @@ const failed = (reason: string, status: number | undefined): string => {
   return traceFailureText(status);
 };
 
-export const renderTrace = (page: Page, looked: Lookups, traced: TraceJSON | undefined): void => {
+export const renderTrace = (page: Page, lookups: Lookups, traced: TraceJSON | undefined): void => {
   const document = page.traceResult.ownerDocument;
-  page.traceResult.replaceChildren(...(traced?.hops ?? []).map((hop) => hopElement(document, looked, hop)));
+  page.traceResult.replaceChildren(...(traced?.hops ?? []).map((hop) => hopElement(document, lookups, hop)));
 };
 
 // A hop as its verdict, coloured as the graph draws its router, then its path and notes.
-const hopElement = (document: Document, looked: Lookups, hop: HopJSON): HTMLElement => {
-  const tone = hopTone(looked, hop);
+const hopElement = (document: Document, lookups: Lookups, hop: HopJSON): HTMLElement => {
+  const tone = hopTone(lookups, hop);
   return classed(
     parentElement(document, "section", [
-      classed(textElement(document, "p", verdictOf(looked, hop)), ["verdict"]),
-      classed(parentElement(document, "ol", pathOf(looked, hop).map((step) => stepElement(document, step))), ["path"]),
-      ...hopNotes(looked, hop).map((note) => textElement(document, "small", note)),
+      classed(textElement(document, "p", verdictOf(lookups, hop)), ["verdict"]),
+      classed(parentElement(document, "ol", pathOf(lookups, hop).map((step) => stepElement(document, step))), ["path"]),
+      ...hopNotes(lookups, hop).map((note) => textElement(document, "small", note)),
     ]),
     ["hop", ...(tone === undefined ? [] : [`tone-${tone}`])],
   );

@@ -1,6 +1,6 @@
 // Builders of the elements the panes are made of.
 import { entryPointGates, type Gate, gates } from "../model/gates.ts";
-import type { Lookups } from "../model/model.ts";
+import type { Lookups } from "../model/lookups.ts";
 import type { Row } from "../model/rows.ts";
 
 export const pickButton = (document: Document, children: readonly Node[]): HTMLButtonElement => {
@@ -9,8 +9,8 @@ export const pickButton = (document: Document, children: readonly Node[]): HTMLB
   return button;
 };
 
-export const chipsElement = (document: Document, looked: Lookups, row: Row): HTMLElement =>
-  chipList(document, [...entryPointGates(looked, row), ...gates(looked, row)]);
+export const chipsElement = (document: Document, lookups: Lookups, row: Row): HTMLElement =>
+  chipList(document, [...entryPointGates(lookups, row), ...gates(lookups, row)]);
 
 export const chipList = (document: Document, all: readonly Gate[]): HTMLElement =>
   classed(parentElement(document, "span", all.map((gate) => chipElement(document, gate))), ["chips"]);

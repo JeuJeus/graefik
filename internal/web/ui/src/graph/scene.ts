@@ -7,7 +7,7 @@ import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
-import type { Lookups } from "../model/model.ts";
+import type { Lookups } from "../model/lookups.ts";
 import { parentIndex } from "../model/rows.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
@@ -65,22 +65,22 @@ type Look = {
 };
 type Looks = (node: NodeJSON, box: Box) => Look;
 
-export const scene = (looked: Lookups): Scene => {
-  const { graph, nodes } = looked;
-  const placed = columns(looked);
+export const scene = (lookups: Lookups): Scene => {
+  const { graph, nodes } = lookups;
+  const placed = columns(lookups);
   const draw = (id: string, item: Placed, looks: Looks): readonly SceneNode[] => {
     const node = nodes.get(id);
     return node === undefined ? [] : [{ ...toSceneNode(node, item, looks(node, item.box)), ...helpOf(graph, node, item.box) }];
   };
   const used = new Set(graph.edges.map((edge) => edge.to));
   return {
-    bands: bandsOf(looked, placed.rows),
+    bands: bandsOf(lookups, placed.rows),
     nodes: [
       ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(nodes))),
-      ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(looked, item))),
+      ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(lookups, item))),
       ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(graph, used.has(item.id)))),
     ],
-    edges: edgesOf(looked, placed),
+    edges: edgesOf(lookups, placed),
     bounds: sceneBounds(graph, placed, used),
   };
 };
@@ -200,11 +200,11 @@ const namesWithin = (names: readonly string[], characters: number): string => {
 const rowLine: Line = { x: textInset, baseline: middleBaseline(rowHeight), font: "name" };
 
 const rowLook =
-  (looked: Lookups, item: PlacedRow): Looks =>
+  (lookups: Lookups, item: PlacedRow): Looks =>
   (node, box) => {
-    const rowGates = gates(looked, item.row);
+    const rowGates = gates(lookups, item.row);
     const pills = pillParts(withinRoom(rowGates, box), box);
-    const risk = riskOf(looked, item.row);
+    const risk = riskOf(lookups, item.row);
     const labelRoom: Box = { ...box, width: box.width - pills.width };
     return {
       parts: [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), labelRoom), ...pills.parts],
@@ -415,7 +415,7 @@ const curve = (from: Point, to: Point): string => {
 const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
 
 /** The entrypoints in the order the graph draws them, top to bottom. */
-export const drawnEntryPoints = ({ nodes }: Pick<Lookups, "nodes">, drawn: Scene): readonly NodeJSON[] =>
+export const drawnEntryPoints = ({ nodes }: Lookups, drawn: Scene): readonly NodeJSON[] =>
   drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((drawnNode) => entryPointsWithId(nodes, drawnNode.id));
 
 const entryPointsWithId = (nodes: ReadonlyMap<string, NodeJSON>, id: string): readonly NodeJSON[] => {

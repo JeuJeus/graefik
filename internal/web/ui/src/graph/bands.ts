@@ -1,7 +1,7 @@
 // Pure: the bands behind the router rows that say which zone each run of rows
 // belongs to, now that the order of the entrypoints no longer keeps zones together.
 import type { NodeJSON, ZoneJSON } from "../model/graph.ts";
-import type { Lookups } from "../model/model.ts";
+import type { Lookups } from "../model/lookups.ts";
 import type { Row } from "../model/rows.ts";
 import type { PlacedRow } from "./columns.ts";
 import type { Part } from "./scene.ts";
@@ -27,7 +27,7 @@ type Run = { readonly zone: string; readonly rows: readonly PlacedRow[] };
 // Rows no entrypoint reaches have no zone; they end a run and are in none.
 type MaybeRun = { readonly zone: string | undefined; readonly rows: readonly PlacedRow[] };
 
-export const bandsOf = ({ nodes }: Pick<Lookups, "nodes">, placedRows: readonly PlacedRow[]): readonly Band[] =>
+export const bandsOf = ({ nodes }: Lookups, placedRows: readonly PlacedRow[]): readonly Band[] =>
   runsOf(nodes, placedRows).map(toBand);
 
 // Rows no entrypoint reaches have none, so no zone.

@@ -3,7 +3,7 @@
 // connect to, spread apart where they would overlap.
 import { isRedirecting } from "../model/entrypoints.ts";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-import type { Lookups } from "../model/model.ts";
+import type { Lookups } from "../model/lookups.ts";
 import { type Block, type Row, rowKey } from "../model/rows.ts";
 import { type Cost, layoutCost } from "./cost.ts";
 import { untangled } from "./order.ts";
@@ -42,12 +42,12 @@ const rowsToServices = 50;
 export const serviceHeight = 24;
 const serviceStack: Stack = { x: routerColumn.x + routerColumn.width + rowsToServices, width: 185, height: serviceHeight, gap: 6 };
 
-export const columns = (looked: Lookups): Columns => {
-  const { blocks, unreached } = looked.blocks;
+export const columns = (lookups: Lookups): Columns => {
+  const { blocks, unreached } = lookups.blocks;
   const withRows = blocks.filter((block) => block.rows.length > 0);
   const attempt = (inOrder: readonly Block[]): Trial => {
-    const placed = laidOut(looked, [...inOrder.flatMap((block) => block.rows), ...unreached]);
-    return { blocks: inOrder, placed, cost: layoutCost(looked, placed) };
+    const placed = laidOut(lookups, [...inOrder.flatMap((block) => block.rows), ...unreached]);
+    return { blocks: inOrder, placed, cost: layoutCost(lookups, placed) };
   };
   const rowCount = unreached.length + withRows.flatMap((block) => block.rows).length;
   return swappedBlocks({ best: attempt(withRows), trialsLeft: Math.floor(rowsLaidOutAtMost / Math.max(1, rowCount)) }, attempt).placed;
@@ -78,12 +78,12 @@ const trySwap = (search: Search, i: number, attempt: Attempt): Search => {
 
 const isCheaper = (a: Cost, b: Cost): boolean => a.crossings < b.crossings || (a.crossings === b.crossings && a.travel < b.travel);
 
-const laidOut = (looked: Lookups, inOrder: readonly Row[]): Columns => {
+const laidOut = (lookups: Lookups, inOrder: readonly Row[]): Columns => {
   const placedRows = inOrder.map(placeRow);
   return {
-    entryPoints: entryPointBoxes(looked.graph, placedRows),
+    entryPoints: entryPointBoxes(lookups.graph, placedRows),
     rows: placedRows,
-    services: serviceBoxes(looked, placedRows),
+    services: serviceBoxes(lookups, placedRows),
   };
 };
 

@@ -1,6 +1,7 @@
 // Pure: the Exposure tab's findings list, most serious first.
 import type { FindingJSON, LevelJSON } from "../model/graph.ts";
 import { riskOf } from "../model/gates.ts";
+import type { Lookups } from "../model/lookups.ts";
 import type { Model } from "../model/model.ts";
 
 export type Level = LevelJSON;
@@ -49,7 +50,7 @@ const levelRanks: ReadonlyMap<string, number> = new Map(Object.entries({ error: 
 
 const isLevel = (level: string): level is Level => levelRanks.has(level);
 
-export const findingItems = ({ graph, nodes }: Pick<Model, "graph" | "nodes">): readonly FindingItem[] =>
+export const findingItems = ({ graph, nodes }: Lookups): readonly FindingItem[] =>
   (graph.findings ?? [])
     .map((finding) => toItem(finding, nodes.get(finding.node)?.name ?? nameOf(finding.node)))
     .toSorted((a, b) => rankOf(a.level) - rankOf(b.level));

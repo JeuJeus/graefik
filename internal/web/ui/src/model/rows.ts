@@ -62,7 +62,8 @@ const rowView = (graph: GraphJSON): RowView => {
   };
 };
 
-const targetsBy = (
+/** Each edge source's targets, of the edges wanted. */
+export const targetsBy = (
   graph: GraphJSON,
   isWanted: (from: string, to: string) => boolean,
 ): ReadonlyMap<string, readonly string[]> => {

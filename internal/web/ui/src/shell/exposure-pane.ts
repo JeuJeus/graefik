@@ -3,7 +3,8 @@ import { type HostCard, type Way, wayText } from "../model/exposure.ts";
 import { type FindingGroup, findingGroups, type FindingItem, type Level, type Tone } from "../exposure/findings.ts";
 import { currentSection } from "../exposure/sections.ts";
 import { selectHosts, selectNode } from "../graph/selection.ts";
-import type { Lookups, Model } from "../model/model.ts";
+import type { Lookups } from "../model/lookups.ts";
+import type { Model } from "../model/model.ts";
 import { type TraceRequest, traceRequestOf } from "../trace/trace.ts";
 import { chipsElement, classed, parentElement, pickButton, textElement } from "./dom.ts";
 import type { Page } from "./page.ts";
@@ -116,8 +117,8 @@ type TraceButtons = readonly (readonly [Element, TraceRequest])[];
 // A drawn host card, the pick its name is, and its trace buttons.
 type DrawnHost = { readonly element: HTMLElement; readonly host: string; readonly pick: PanelPick; readonly traceButtons: TraceButtons };
 
-export const renderHosts = (container: HTMLElement, looked: Lookups, cards: readonly HostCard[]): PanelElements => {
-  const drawn = cards.map((card) => hostElement(container.ownerDocument, looked, card));
+export const renderHosts = (container: HTMLElement, model: Model): PanelElements => {
+  const drawn = model.cards.map((card) => hostElement(container.ownerDocument, model, card));
   container.replaceChildren(...drawn.map((host) => host.element));
   return {
     hostCards: new Map(drawn.map((host) => [host.element, host.host])),
@@ -126,8 +127,8 @@ export const renderHosts = (container: HTMLElement, looked: Lookups, cards: read
   };
 };
 
-const hostElement = (document: Document, looked: Lookups, card: HostCard): DrawnHost => {
-  const ways = card.ways.map((way) => wayElement(document, looked, { host: card.host, way }));
+const hostElement = (document: Document, lookups: Lookups, card: HostCard): DrawnHost => {
+  const ways = card.ways.map((way) => wayElement(document, lookups, { host: card.host, way }));
   const name = pickButton(document, [document.createTextNode(card.host)]);
   const element = classed(
     parentElement(document, "section", [parentElement(document, "h3", [name]), ...ways.map(([way]) => way)]),
@@ -139,13 +140,13 @@ const hostElement = (document: Document, looked: Lookups, card: HostCard): Drawn
 
 // Its entrypoint and paths, then its gates (the entrypoint's first, then the
 // router's), then a button to trace it if it can be.
-const wayElement = (document: Document, looked: Lookups, listed: { readonly host: string; readonly way: Way }): readonly [HTMLElement, TraceButtons] => {
-  const request = traceRequestOf(looked, listed.host, listed.way);
+const wayElement = (document: Document, lookups: Lookups, listed: { readonly host: string; readonly way: Way }): readonly [HTMLElement, TraceButtons] => {
+  const request = traceRequestOf(lookups, listed.host, listed.way);
   const traced: TraceButtons = request === undefined ? [] : [[traceButton(document, listed.host, request), request]];
   const element = classed(
     parentElement(document, "div", [
       textElement(document, "span", wayText(listed.way)),
-      chipsElement(document, looked, listed.way.row),
+      chipsElement(document, lookups, listed.way.row),
       ...traced.map(([button]) => button),
     ]),
     ["via"],

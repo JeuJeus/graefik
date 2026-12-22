@@ -4,7 +4,7 @@ import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { type Risk, riskOf, waysOn } from "./gates.ts";
 import type { NodeJSON } from "./graph.ts";
 import { pathChoices, reachedHostChoices } from "./matches.ts";
-import type { Lookups } from "./model.ts";
+import type { Lookups } from "./lookups.ts";
 import type { Row } from "./rows.ts";
 
 /** One way into a host: a router row, its entrypoint and the paths it matches. */

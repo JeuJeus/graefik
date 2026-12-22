@@ -2,19 +2,19 @@
 import { selectRow } from "../graph/selection.ts";
 import { type Lane, type Route, priorityLabel, routeNotes } from "../lanes/lanes.ts";
 import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
-import type { Lookups } from "../model/model.ts";
+import type { Lookups } from "../model/lookups.ts";
 import { chipsElement, classed, parentElement, pickButton, textElement } from "./dom.ts";
 import type { PanelPick } from "./state.ts";
 
 // Each route's rule is a button that selects its row.
-export const renderLanes = (pane: HTMLElement, looked: Lookups, all: readonly Lane[]): readonly PanelPick[] => {
-  const drawn = all.map((lane) => laneElement(pane.ownerDocument, looked, lane));
+export const renderLanes = (pane: HTMLElement, lookups: Lookups, all: readonly Lane[]): readonly PanelPick[] => {
+  const drawn = all.map((lane) => laneElement(pane.ownerDocument, lookups, lane));
   pane.replaceChildren(...(drawn.length === 0 ? [] : [priorityNote(pane.ownerDocument)]), ...drawn.map(([element]) => element));
   return drawn.flatMap(([, picks]) => picks);
 };
 
-const laneElement = (document: Document, looked: Lookups, lane: Lane): readonly [HTMLElement, readonly PanelPick[]] => {
-  const routes = lane.routes.map((route) => routeElement(document, looked, route));
+const laneElement = (document: Document, lookups: Lookups, lane: Lane): readonly [HTMLElement, readonly PanelPick[]] => {
+  const routes = lane.routes.map((route) => routeElement(document, lookups, route));
   const firstDisabled = lane.routes.findIndex((route) => route.router.status === "disabled");
   const heading = parentElement(document, "h3", [
     document.createTextNode(entryPointTitle(lane.entryPoint)),
@@ -64,13 +64,13 @@ const priorityNote = (document: Document): HTMLElement =>
   );
 
 // Priority, rule (or the name when there is none), gates, then notes.
-const routeElement = (document: Document, looked: Lookups, route: Route): readonly [HTMLElement, PanelPick] => {
+const routeElement = (document: Document, lookups: Lookups, route: Route): readonly [HTMLElement, PanelPick] => {
   const rule = pickButton(document, [textElement(document, "code", route.router.rule ?? route.router.name)]);
   const element = classed(
     parentElement(document, "div", [
       priorityElement(document, route.router.priority),
       rule,
-      chipsElement(document, looked, route.row),
+      chipsElement(document, lookups, route.row),
       ...routeNotes(route).map((note) => textElement(document, "small", note)),
     ]),
     ["route", ...(route.row.depth > 0 ? ["child"] : []), ...(route.router.status === "disabled" ? ["disabled"] : [])],
