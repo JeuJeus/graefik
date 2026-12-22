@@ -17,16 +17,10 @@ import (
 	"github.com/JeuJeus/graefik/internal/web"
 )
 
+// The JSON's fields are tested in package response; this pins how the server
+// encodes it, HTML escaped as in Traefik-supplied names.
 func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
-	router := graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}
-	service := graph.NodeID{Kind: graph.KindService, Name: "svc@file"}
-	g := graph.Graph{
-		Nodes: []graph.Node{
-			{ID: router, Middlewares: []string{"auth@file"}, Status: graph.StatusEnabled},
-			{ID: service},
-		},
-		Edges: []graph.Edge{{From: router, To: service}},
-	}
+	g := graph.Graph{Middlewares: []graph.Middleware{{Name: "a<b>&c@file", Type: "headers"}}}
 	rec := get(t, web.NewHandler(staticSource(g), discardLogger(), options()), "/api/graph")
 
 	if rec.Code != http.StatusOK {
@@ -35,10 +29,7 @@ func TestGetGraph_ReturnsGraphAsJSON(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
 		t.Errorf("Content-Type = %q, want application/json", ct)
 	}
-	want := `{"nodes":[` +
-		`{"id":"router:a@file","kind":"router","name":"a@file","middlewares":["auth@file"],"status":"enabled"},` +
-		`{"id":"service:svc@file","kind":"service","name":"svc@file"}],` +
-		`"edges":[{"from":"router:a@file","to":"service:svc@file"}]}` + "\n"
+	want := `{"nodes":[],"edges":[],"middlewares":[{"name":"a\u003cb\u003e\u0026c@file","type":"headers"}]}` + "\n"
 	if got := rec.Body.String(); got != want {
 		t.Errorf("body =\n%s\nwant\n%s", got, want)
 	}
