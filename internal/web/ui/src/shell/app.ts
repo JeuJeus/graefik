@@ -105,13 +105,13 @@ const summaryParts = (said: Summary): readonly (string | Node)[] => [
 
 const show = (page: Page, state: Ref, model: Model): void => {
   const graph = model.graph;
-  const drawn = scene(graph);
+  const drawn = scene(model);
   const drawnElements = draw(page, drawn);
   const panel = renderPanel(page, model);
   renderTrace(page, graph, undefined); // a trace of old data must not pass for current
   page.traceStatus.textContent = "";
   page.traceButton.disabled = false; // a trace still on its way is dropped
-  const entryPoints = renderEntryPoints(page, state, drawnEntryPoints(graph, drawn));
+  const entryPoints = renderEntryPoints(page, state, drawnEntryPoints(model, drawn));
   const traceRun = state.current.traceRun + 1;
   state.current = { ...state.current, model, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
   light(page, state, noSelection); // the selected boxes may be gone

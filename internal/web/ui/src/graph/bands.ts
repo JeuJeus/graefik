@@ -1,6 +1,8 @@
 // Pure: the bands behind the router rows that say which zone each run of rows
 // belongs to, now that the order of the entrypoints no longer keeps zones together.
-import type { GraphJSON, ZoneJSON } from "../model/graph.ts";
+import type { NodeJSON, ZoneJSON } from "../model/graph.ts";
+import type { Lookups } from "../model/model.ts";
+import type { Row } from "../model/rows.ts";
 import type { PlacedRow } from "./columns.ts";
 import type { Part } from "./scene.ts";
 import type { Box } from "./viewport.ts";
@@ -25,16 +27,19 @@ type Run = { readonly zone: string; readonly rows: readonly PlacedRow[] };
 // Rows no entrypoint reaches have no zone; they end a run and are in none.
 type MaybeRun = { readonly zone: string | undefined; readonly rows: readonly PlacedRow[] };
 
-export const bandsOf = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Band[] =>
-  runsOf(zoneOfEntryPoints(graph), placedRows).map(toBand);
+export const bandsOf = ({ nodes }: Pick<Lookups, "nodes">, placedRows: readonly PlacedRow[]): readonly Band[] =>
+  runsOf(nodes, placedRows).map(toBand);
 
-const zoneOfEntryPoints = (graph: GraphJSON): ReadonlyMap<string, string> =>
-  new Map(graph.nodes.filter((node) => node.kind === "entrypoint").map((node) => [node.id, knownZone(node.zone)] as const));
+// Rows no entrypoint reaches have none, so no zone.
+const zoneOfRow = (nodes: ReadonlyMap<string, NodeJSON>, row: Row): string | undefined => {
+  const entryPoint = nodes.get(row.entryPoint ?? "");
+  return entryPoint?.kind === "entrypoint" ? knownZone(entryPoint.zone) : undefined;
+};
 
 const knownZone = (zone: string | undefined): string => (zone !== undefined && Object.hasOwn(zoneLabels, zone) ? zone : "unknown");
 
-const runsOf = (zones: ReadonlyMap<string, string>, placedRows: readonly PlacedRow[]): readonly Run[] => {
-  const zoneOfRows = placedRows.map((placed) => zones.get(placed.row.entryPoint ?? ""));
+const runsOf = (nodes: ReadonlyMap<string, NodeJSON>, placedRows: readonly PlacedRow[]): readonly Run[] => {
+  const zoneOfRows = placedRows.map((placed) => zoneOfRow(nodes, placed.row));
   const starts = zoneOfRows.flatMap((zone, i) => (i === 0 || zone !== zoneOfRows[i - 1] ? [i] : []));
   return starts.map((start, i): MaybeRun => ({ zone: zoneOfRows[start], rows: placedRows.slice(start, starts[i + 1]) })).filter(isZoned);
 };

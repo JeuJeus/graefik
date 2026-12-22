@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { FindingJSON, GraphJSON, NodeJSON, StatusJSON, ZoneJSON } from "../model/graph.ts";
+import { modelOf } from "../model/model.ts";
 import { rowKey } from "../model/rows.ts";
 import { drawnEntryPoints, type Part, scene, type SceneEdge, type SceneNode } from "./scene.ts";
 
@@ -26,7 +27,7 @@ const chain: GraphJSON = {
 };
 
 const nodeOf = (graph: GraphJSON, id: string): SceneNode => {
-  const found = scene(graph).nodes.find((node) => node.id === id);
+  const found = scene(modelOf(graph)).nodes.find((node) => node.id === id);
   assert.ok(found, `no node ${id}`);
   return found;
 };
@@ -34,7 +35,7 @@ const nodeOf = (graph: GraphJSON, id: string): SceneNode => {
 const texts = (node: SceneNode): readonly string[] => node.parts.flatMap((part: Part) => part.text ?? []);
 
 test("entrypoints, router rows and services are drawn left to right, named for assistive technology", () => {
-  const nodes = scene(chain).nodes.map(({ id, name, box }) => ({ id, name, x: box.x }));
+  const nodes = scene(modelOf(chain)).nodes.map(({ id, name, box }) => ({ id, name, x: box.x }));
 
   assert.deepEqual(
     nodes.map(({ id, name }) => ({ id, name })),
@@ -53,7 +54,7 @@ test("entrypoints, router rows and services are drawn left to right, named for a
 // server sends, and parseGraphJSON lets through, only the generated values; the casts
 // forge others).
 test("a node is classed by kind, a router by a status other than enabled, an entrypoint by zone, known values only", () => {
-  const classes = scene({
+  const classes = scene(modelOf({
     nodes: [
       { id: "router:a", kind: "router", name: "a", status: "warning" },
       { id: "router:b", kind: "router", name: "b", status: "enabled" },
@@ -63,7 +64,7 @@ test("a node is classed by kind, a router by a status other than enabled, an ent
       { id: "entrypoint:f", kind: "entrypoint", name: "f", zone: "<i>" as ZoneJSON },
     ],
     edges: [],
-  }).nodes.map((node) => node.classes);
+  })).nodes.map((node) => node.classes);
 
   assert.deepEqual(classes, [
     ["entrypoint", "zone-unknown"],
@@ -163,7 +164,7 @@ test("edges run from an entrypoint's right side to a row's left side, and from t
   assert.ok(entryPoint && row && service);
 
   assert.deepEqual(
-    scene(chain).edges.map((edge) => endsOf(edge.path)),
+    scene(modelOf(chain)).edges.map((edge) => endsOf(edge.path)),
     [
       [entryPoint.right, entryPoint.middle, row.left, row.middle],
       [row.right, row.middle, service.left, service.middle],
@@ -185,7 +186,7 @@ const parentAndChild: GraphJSON = {
 
 // A child is reached through its parent, not from the entrypoint directly.
 test("a child row hangs off its parent's row, not off the entrypoint", () => {
-  const edges = scene(parentAndChild).edges.map((edge) => endsOf(edge.path));
+  const edges = scene(modelOf(parentAndChild)).edges.map((edge) => endsOf(edge.path));
   const [parentRow, childRow] = [app, child].map((node) => sidesOf(nodeOf(parentAndChild, node.id)));
   assert.ok(parentRow && childRow);
 
@@ -199,7 +200,7 @@ test("an entrypoint redirect is a labelled line between the two entrypoints", ()
   const plain: NodeJSON = { ...web, id: "entrypoint:plain", name: "plain", redirectTo: "entrypoint:web" };
   const graph: GraphJSON = { ...chain, nodes: [plain, ...chain.nodes] };
 
-  const redirects = scene(graph).edges.filter((edge) => edge.classes.includes("redirect"));
+  const redirects = scene(modelOf(graph)).edges.filter((edge) => edge.classes.includes("redirect"));
 
   assert.deepEqual(
     redirects.map((edge) => edge.label?.text),
@@ -218,7 +219,7 @@ test("each box has its own key, a router once per entrypoint, and each edge name
     routerOrders: [...(chain.routerOrders ?? []), { entryPoint: "entrypoint:secure", routers: ["router:app@docker"] }],
   };
   const [onPlain, onSecure, onWeb] = ["plain", "secure", "web"].map((name) => rowKey({ router: app.id, entryPoint: `entrypoint:${name}` }));
-  const drawn = scene(graph);
+  const drawn = scene(modelOf(graph));
 
   assert.deepEqual(drawn.nodes.map((node) => node.key).toSorted(), [onSecure, onWeb, "entrypoint:plain", "entrypoint:secure", "entrypoint:web", "service:app@docker"].toSorted());
   assert.ok(onPlain !== undefined && !drawn.nodes.some((node) => node.key === onPlain));
@@ -234,7 +235,7 @@ test("each box has its own key, a router once per entrypoint, and each edge name
 test("a child's edge names its parent's row and its own", () => {
   const [parentRow, childRow] = [app, child].map((node) => nodeOf(parentAndChild, node.id).key);
 
-  assert.ok(scene(parentAndChild).edges.some((edge) => edge.ends[0] === parentRow && edge.ends[1] === childRow));
+  assert.ok(scene(modelOf(parentAndChild)).edges.some((edge) => edge.ends[0] === parentRow && edge.ends[1] === childRow));
 });
 
 // Entrypoints a, b, c each with a row of their own, so b sits between a and c.
@@ -249,7 +250,7 @@ const redirectAroundB: GraphJSON = {
 };
 
 const redirectOf = (graph: GraphJSON): SceneEdge => {
-  const found = scene(graph).edges.find((edge) => edge.classes.includes("redirect"));
+  const found = scene(modelOf(graph)).edges.find((edge) => edge.classes.includes("redirect"));
   assert.ok(found, "no redirect edge");
   return found;
 };
@@ -270,7 +271,7 @@ test("an entrypoint redirect runs left of the entrypoint boxes between the two",
 
 // Fit shows the whole drawing: every box.
 test("the bounds enclose every box", () => {
-  const drawn = scene(chain);
+  const drawn = scene(modelOf(chain));
   const right = Math.max(...drawn.nodes.map((node) => sidesOf(node).right));
 
   assert.equal(drawn.bounds.x, 0);
@@ -279,7 +280,7 @@ test("the bounds enclose every box", () => {
 
 // Fit must not cut off a line routed round boxes, nor its label.
 test("the bounds enclose the gutter of a redirect routed round boxes", () => {
-  const drawn = scene(redirectAroundB);
+  const drawn = scene(modelOf(redirectAroundB));
   const xs = xsOf(redirectOf(redirectAroundB).path);
   const labelX = redirectOf(redirectAroundB).label?.position.x ?? 0;
 
@@ -289,7 +290,7 @@ test("the bounds enclose the gutter of a redirect routed round boxes", () => {
 // Fit must not cut off the "unused" written right of a service's box.
 test("the bounds enclose the note beside an unused service", () => {
   const graph: GraphJSON = { ...chain, nodes: [...chain.nodes, { id: "service:old@file", kind: "service", name: "old@file" }] };
-  const drawn = scene(graph);
+  const drawn = scene(modelOf(graph));
   const note = nodeOf(graph, "service:old@file").parts.find((part) => part.text === "unused");
   const noteStart = sidesOf(nodeOf(graph, "service:old@file")).left + Number(note?.attributes.x);
   const someOfTheNote = 25; // "unused" at 11px is wider
@@ -298,7 +299,7 @@ test("the bounds enclose the note beside an unused service", () => {
 });
 
 test("an empty graph has empty bounds", () => {
-  assert.deepEqual(scene({ nodes: [], edges: [] }).bounds, { x: 0, y: 0, width: 0, height: 0 });
+  assert.deepEqual(scene(modelOf({ nodes: [], edges: [] })).bounds, { x: 0, y: 0, width: 0, height: 0 });
 });
 
 const guarded: GraphJSON = {
@@ -383,10 +384,10 @@ test("the entrypoints are listed as the graph draws them, top to bottom", () => 
     nodes: [entryPoint("a"), entryPoint("b"), entryPoint("first", { redirectTo: "entrypoint:b" }), app],
     edges: [{ from: "entrypoint:b", to: "router:app@docker" }],
   };
-  const drawn = scene(graph);
+  const drawn = scene(modelOf(graph));
   const topOf = (id: string): number => drawn.nodes.find((node) => node.id === id)?.box.y ?? Number.NaN;
 
-  const listed = drawnEntryPoints(graph, drawn).map((node) => node.id);
+  const listed = drawnEntryPoints(modelOf(graph), drawn).map((node) => node.id);
 
   assert.deepEqual(listed, ["entrypoint:first", "entrypoint:b", "entrypoint:a"]);
   assert.deepEqual(listed, listed.toSorted((one, other) => topOf(one) - topOf(other)));
@@ -408,7 +409,7 @@ const merged = (graphs: readonly GraphJSON[]): GraphJSON => ({
 });
 
 test("the rows of each zone sit on a band that names it", () => {
-  const drawn = scene(merged([zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"])]));
+  const drawn = scene(modelOf(merged([zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"])])));
 
   const bands = drawn.bands.map((band) => ({ classes: band.classes, label: band.parts.flatMap((part) => part.text ?? []) }));
   assert.deepEqual(bands, [
@@ -425,7 +426,7 @@ test("the rows of each zone sit on a band that names it", () => {
 
 // The label is plain text in the band's top left corner, above the line into the first row.
 test("every band is as wide, leaves room for its label and keeps clear of the entrypoint boxes, and the label is not rotated", () => {
-  const drawn = scene(merged([zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"]), zoned("unknown", "metrics", ["g", "h", "i"])]));
+  const drawn = scene(modelOf(merged([zoned("public", "web", ["a", "b", "c"]), zoned("lan", "private", ["d", "e", "f"]), zoned("unknown", "metrics", ["g", "h", "i"])])));
   const entryPointsRight = Math.max(...drawn.nodes.filter((node) => node.classes.includes("entrypoint")).map((node) => node.box.x + node.box.width));
 
   assert.equal(drawn.bands.length, 3);
@@ -449,7 +450,7 @@ test("a placeholder and an explained unused service have a help bubble inside th
   const byDefault: NodeJSON = { id: "service:a-b@docker", kind: "service", name: "a-b@docker" };
   const own: NodeJSON = { id: "service:own@file", kind: "service", name: "own@file" };
   const unused = (node: NodeJSON, detail?: string): FindingJSON => ({ check: "unused-service", level: "note", node: node.id, title: "unused", ...(detail === undefined ? {} : { detail }) });
-  const drawn = scene({ ...chain, nodes: [...chain.nodes, noop, byDefault, own], findings: [unused(byDefault, "why it is there"), unused(own)] });
+  const drawn = scene(modelOf({ ...chain, nodes: [...chain.nodes, noop, byDefault, own], findings: [unused(byDefault, "why it is there"), unused(own)] }));
   const rightEndOf = (id: string) => {
     const { box } = drawn.nodes.find((node) => node.id === id) ?? assert.fail(`no box ${id}`);
     return { x: box.x + box.width - 12, y: box.y + box.height / 2 };

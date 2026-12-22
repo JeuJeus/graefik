@@ -51,7 +51,7 @@ export const initialState: State = {
   source: httpSource,
   snapshot: "",
   model: noGraph,
-  drawn: scene(noGraph.graph),
+  drawn: scene(noGraph),
   nodeKeys: new Map(),
   edgeEnds: new Map(),
   hostCards: new Map(),

@@ -3,7 +3,8 @@
 // connect to, spread apart where they would overlap.
 import { isRedirecting } from "../model/entrypoints.ts";
 import type { GraphJSON, NodeJSON } from "../model/graph.ts";
-import { type Block, type Row, rowBlocks, rowKey } from "../model/rows.ts";
+import type { Lookups } from "../model/model.ts";
+import { type Block, type Row, rowKey } from "../model/rows.ts";
 import { type Cost, layoutCost } from "./cost.ts";
 import { untangled } from "./order.ts";
 import { stacked } from "./stack.ts";
@@ -41,12 +42,12 @@ const rowsToServices = 50;
 export const serviceHeight = 24;
 const serviceStack: Stack = { x: routerColumn.x + routerColumn.width + rowsToServices, width: 185, height: serviceHeight, gap: 6 };
 
-export const columns = (graph: GraphJSON): Columns => {
-  const { blocks, unreached } = rowBlocks(graph);
+export const columns = (looked: Lookups): Columns => {
+  const { blocks, unreached } = looked.blocks;
   const withRows = blocks.filter((block) => block.rows.length > 0);
   const attempt = (inOrder: readonly Block[]): Trial => {
-    const placed = laidOut(graph, [...inOrder.flatMap((block) => block.rows), ...unreached]);
-    return { blocks: inOrder, placed, cost: layoutCost(graph, placed) };
+    const placed = laidOut(looked, [...inOrder.flatMap((block) => block.rows), ...unreached]);
+    return { blocks: inOrder, placed, cost: layoutCost(looked, placed) };
   };
   const rowCount = unreached.length + withRows.flatMap((block) => block.rows).length;
   return swappedBlocks({ best: attempt(withRows), trialsLeft: Math.floor(rowsLaidOutAtMost / Math.max(1, rowCount)) }, attempt).placed;
@@ -77,12 +78,12 @@ const trySwap = (search: Search, i: number, attempt: Attempt): Search => {
 
 const isCheaper = (a: Cost, b: Cost): boolean => a.crossings < b.crossings || (a.crossings === b.crossings && a.travel < b.travel);
 
-const laidOut = (graph: GraphJSON, inOrder: readonly Row[]): Columns => {
+const laidOut = (looked: Lookups, inOrder: readonly Row[]): Columns => {
   const placedRows = inOrder.map(placeRow);
   return {
-    entryPoints: entryPointBoxes(graph, placedRows),
+    entryPoints: entryPointBoxes(looked.graph, placedRows),
     rows: placedRows,
-    services: serviceBoxes(graph, placedRows),
+    services: serviceBoxes(looked, placedRows),
   };
 };
 
@@ -127,18 +128,12 @@ const redirectTops = (node: NodeJSON, own: ReadonlyMap<string, readonly number[]
 
 const bottomOf = (placedRows: readonly PlacedRow[]): number => placedRows.length * rowPitch;
 
-const serviceBoxes = (graph: GraphJSON, placedRows: readonly PlacedRow[]): readonly Placed[] => {
-  const rowCentres = Map.groupBy(placedRows, (placed) => placed.row.router);
-  const users = Map.groupBy(
-    graph.edges.filter((edge) => edge.to.startsWith("service:")),
-    (edge) => edge.to,
-  );
+const serviceBoxes = ({ graph, servicesOf }: Lookups, placedRows: readonly PlacedRow[]): readonly Placed[] => {
+  const uses = placedRows.flatMap((placed) => (servicesOf.get(placed.row.router) ?? []).map((service) => ({ service, centre: centreY(placed.box) })));
+  const users = Map.groupBy(uses, (use) => use.service);
   const services = graph.nodes.filter((node) => node.kind === "service").map((node) => node.id);
   const wishes = services.map((id) => {
-    const links = (users.get(id) ?? [])
-      .flatMap((edge) => rowCentres.get(edge.from) ?? [])
-      .map((placed) => centreY(placed.box))
-      .toSorted((a, b) => a - b);
+    const links = (users.get(id) ?? []).map((use) => use.centre).toSorted((a, b) => a - b);
     return { id, tops: links.map((link) => link - serviceHeight / 2), gapBelow: serviceStack.gap, links };
   });
   return placedColumn(wishes, serviceStack, bottomOf(placedRows));

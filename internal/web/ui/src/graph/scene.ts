@@ -7,6 +7,7 @@ import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
+import type { Lookups } from "../model/model.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
 
 export type Scene = {
@@ -63,22 +64,22 @@ type Look = {
 };
 type Looks = (node: NodeJSON, box: Box) => Look;
 
-export const scene = (graph: GraphJSON): Scene => {
-  const placed = columns(graph);
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+export const scene = (looked: Lookups): Scene => {
+  const { graph, nodes } = looked;
+  const placed = columns(looked);
   const draw = (id: string, item: Placed, looks: Looks): readonly SceneNode[] => {
-    const node = byId.get(id);
+    const node = nodes.get(id);
     return node === undefined ? [] : [{ ...toSceneNode(node, item, looks(node, item.box)), ...helpOf(graph, node, item.box) }];
   };
   const used = new Set(graph.edges.map((edge) => edge.to));
   return {
-    bands: bandsOf(graph, placed.rows),
+    bands: bandsOf(looked, placed.rows),
     nodes: [
       ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(graph))),
       ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(graph, item))),
       ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(graph, used.has(item.id)))),
     ],
-    edges: edgesOf(graph, placed),
+    edges: edgesOf(looked, placed),
     bounds: sceneBounds(graph, placed, used),
   };
 };
@@ -315,17 +316,13 @@ const unusedNoteBox = (box: Box): Box => ({
   height: box.height,
 });
 
-const edgesOf = (graph: GraphJSON, placed: Columns): readonly SceneEdge[] => {
+const edgesOf = ({ graph, servicesOf }: Lookups, placed: Columns): readonly SceneEdge[] => {
   const entryPoints = new Map(placed.entryPoints.map((item) => [item.id, item]));
   const services = new Map(placed.services.map((item) => [item.id, item]));
-  const servicesOf = Map.groupBy(
-    graph.edges.filter((edge) => edge.to.startsWith("service:")),
-    (edge) => edge.from,
-  );
   return [
     ...placed.rows.flatMap((item, i) => [
       ...incoming(item, placed.rows.slice(0, i), entryPoints),
-      ...(servicesOf.get(item.row.router) ?? []).flatMap((edge) => toService(item, services.get(edge.to))),
+      ...(servicesOf.get(item.row.router) ?? []).flatMap((service) => toService(item, services.get(service))),
     ]),
     ...redirectsOf(graph, placed.entryPoints).map(redirectEdge),
   ];
@@ -418,7 +415,10 @@ const curve = (from: Point, to: Point): string => {
 const xy = (point: Point): string => `${String(point.x)},${String(point.y)}`;
 
 /** The entrypoints in the order the graph draws them, top to bottom. */
-export const drawnEntryPoints = (graph: GraphJSON, drawn: Scene): readonly NodeJSON[] => {
-  const byId = new Map(graph.nodes.filter((node) => node.kind === "entrypoint").map((node) => [node.id, node]));
-  return drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((node) => byId.get(node.id) ?? []);
+export const drawnEntryPoints = ({ nodes }: Pick<Lookups, "nodes">, drawn: Scene): readonly NodeJSON[] =>
+  drawn.nodes.toSorted((a, b) => a.box.y - b.box.y).flatMap((drawnNode) => entryPointsWithId(nodes, drawnNode.id));
+
+const entryPointsWithId = (nodes: ReadonlyMap<string, NodeJSON>, id: string): readonly NodeJSON[] => {
+  const node = nodes.get(id);
+  return node?.kind === "entrypoint" ? [node] : [];
 };
