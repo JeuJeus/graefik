@@ -73,7 +73,7 @@ func structDeclaration(named *types.Named) (string, error) {
 	for i := range structType.NumFields() {
 		field, err := fieldLine(structType.Field(i), structType.Tag(i))
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("%s.%s: %w", named.Obj().Name(), structType.Field(i).Name(), err)
 		}
 		fields = append(fields, field)
 	}
@@ -106,7 +106,7 @@ func typeScriptType(goType types.Type) (string, error) {
 	case *types.Basic:
 		return basicType(goType), nil
 	default:
-		return "", nil
+		return "", fmt.Errorf("unsupported type %s", types.TypeString(goType, nil))
 	}
 }
 

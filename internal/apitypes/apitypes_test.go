@@ -38,6 +38,14 @@ func generated(t *testing.T, source string, roots ...string) string {
 	return typeScript
 }
 
+func assertRefused(t *testing.T, source, wantError string) {
+	t.Helper()
+	typeScript, err := apitypes.TypeScript(checked(t, source), []string{"Trace"})
+	if err == nil || err.Error() != wantError {
+		t.Errorf("TypeScript error = %v, want %q; generated\n%s", err, wantError, typeScript)
+	}
+}
+
 func assertContains(t *testing.T, typeScript, want string) {
 	t.Helper()
 	if !strings.Contains(typeScript, want) {
@@ -71,4 +79,9 @@ func TestTypeScript_AStructReachedFromARootGetsItsOwnTypeOnce(t *testing.T) {
 	if count := strings.Count(typeScript, "export type HopJSON = {\n  readonly outcome: string;\n};\n"); count != 1 {
 		t.Errorf("HopJSON declared %d times, want once, in\n%s", count, typeScript)
 	}
+}
+
+func TestTypeScript_RefusesATypeItCannotWrite(t *testing.T) {
+	assertRefused(t, "type Trace struct {\n\tLabels map[string]string `json:\"labels\"`\n}",
+		"Trace.Labels: unsupported type map[string]string")
 }
