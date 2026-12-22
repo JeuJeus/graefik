@@ -3,13 +3,14 @@
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Band, bandsOf } from "./bands.ts";
 import { type Columns, columns, entryPointHeight, type Placed, type PlacedRow, rowHeight, serviceHeight } from "./columns.ts";
-import { type Gate, gates, riskOf } from "../model/gates.ts";
+import { gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
 import { hostChoices, pathChoices } from "../model/matches.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { parentIndex } from "../model/rows.ts";
 import { type Help, helpOf, helpRoom } from "./help.ts";
+import { pillsOf } from "./pills.ts";
 import { curve, leftMiddle, rightMiddle, xy } from "./paths.ts";
 import { baselineBelowMiddle, boxCornerRadius, characterWidths, fitted, frame, type Line, type Look, type Looks, middleBaseline, type Part, type SceneEdge, text, textInset } from "./shapes.ts";
 import { type Box, boundsOf, type Point } from "./viewport.ts";
@@ -130,7 +131,7 @@ const rowLook =
   (lookups: Lookups, item: PlacedRow): Looks =>
   (node, box) => {
     const rowGates = gates(lookups, item.row);
-    const pills = pillParts(withinRoom(rowGates, box), box);
+    const pills = pillsOf(rowGates, box);
     const risk = riskOf(lookups, item.row);
     const labelRoom: Box = { ...box, width: box.width - pills.width };
     return {
@@ -140,63 +141,6 @@ const rowLook =
       description: node.name,
     };
   };
-
-// Pills line up right to left from the row's right end.
-const pill = { height: 14, gap: 4, margin: 4, padding: 5, characterWidth: 5.9, baseline: 10.5, maxCharacters: 18, cornerRadius: 2 } as const;
-
-// The label keeps this much of the row; gates that would take it are counted in a "+N" pill.
-const labelMinimum = 150;
-
-// The last gates that fit, behind a pill counting the earlier ones: a row's own gates, its login or the lack of one, come last.
-const withinRoom = (rowGates: readonly Gate[], box: Box): readonly Gate[] => {
-  const room = box.width - pill.margin - labelMinimum;
-  const widthOf = (some: readonly Gate[]): number => some.reduce((sum, gate) => sum + sizedPill(gate).width + pill.gap, 0);
-  if (widthOf(rowGates) <= room) return rowGates;
-  const kept = rowGates.map((_, dropped) => rowGates.slice(dropped + 1)).find((tail) => widthOf([moreGate(rowGates.length - tail.length), ...tail]) <= room) ?? [];
-  return [moreGate(rowGates.length - kept.length), ...kept];
-};
-
-const moreGate = (count: number): Gate => ({ label: `+${String(count)}`, classes: ["more"] });
-
-type SizedPill = { readonly gate: Gate; readonly label: string; readonly width: number };
-
-const pillParts = (rowGates: readonly Gate[], box: Box): { readonly parts: readonly Part[]; readonly width: number } => {
-  const sized = rowGates.map(sizedPill);
-  const total = sized.reduce((sum, sizedOne) => sum + sizedOne.width + pill.gap, 0);
-  const y = (box.height - pill.height) / 2;
-  const laidOut = sized.reduce<{ readonly left: number; readonly parts: readonly Part[] }>(
-    (soFar, { gate, label, width }) => ({
-      left: soFar.left + width + pill.gap,
-      parts: [...soFar.parts, ...pillOf(gate, label, { x: soFar.left, y, width, height: pill.height })],
-    }),
-    { left: box.width - pill.margin - total + pill.gap, parts: [] },
-  );
-  return { parts: laidOut.parts, width: total + pill.margin };
-};
-
-const sizedPill = (gate: Gate): SizedPill => {
-  const label = fitted(gate.label, pill.maxCharacters * pill.characterWidth, pill.characterWidth);
-  return { gate, label, width: label.length * pill.characterWidth + 2 * pill.padding };
-};
-
-const pillOf = (gate: Gate, label: string, at: Box): readonly Part[] => [
-  {
-    tag: "rect",
-    attributes: { ...boxAttributes(at), rx: String(pill.cornerRadius), class: ["pill", ...gate.classes].join(" ") },
-  },
-  {
-    tag: "text",
-    attributes: { x: String(at.x + pill.padding), y: String(at.y + pill.baseline), class: "pill-text" },
-    text: label,
-  },
-];
-
-const boxAttributes = (box: Box): Readonly<Record<string, string>> => ({
-  x: String(box.x),
-  y: String(box.y),
-  width: String(box.width),
-  height: String(box.height),
-});
 
 // The first host and path the rule matches, and how many more it does.
 const rowLabel = (node: NodeJSON): string => {
