@@ -2,7 +2,8 @@
 import { entryPointTitle } from "../model/entrypoints.ts";
 import type { Way } from "../model/exposure.ts";
 import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "../model/gates.ts";
-import { type GraphJSON, nameOfNode, nodeById, type NodeJSON } from "../model/graph.ts";
+import { nameOfNode, type NodeJSON } from "../model/graph.ts";
+import type { Lookups } from "../model/model.ts";
 import type { HopJSON, OutcomeJSON, RouterStepJSON } from "../model/trace-json.ts";
 
 const rejection: Worded = (_, hop) =>
@@ -10,7 +11,7 @@ const rejection: Worded = (_, hop) =>
     ? `Rejected by ${hop.rejectedBy ?? "a middleware"}`
     : `Rejected by the entrypoint: it denies ${hop.deniedEncodedCharacter} in the path`;
 
-type Worded = (graph: GraphJSON, hop: HopJSON) => string;
+type Worded = (looked: Lookups, hop: HopJSON) => string;
 
 // Each outcome Go reports, in words; Traefik's names only as text. Maps, so
 // an outcome like "constructor" never reaches a built-in property.
@@ -24,27 +25,27 @@ const fixedVerdicts: ReadonlyMap<string, string> = new Map(Object.entries(fixedT
 // Together with fixedTexts, every outcome: a new one fails the type check here.
 const verdicts: ReadonlyMap<string, Worded> = new Map(
   Object.entries({
-    routed: (graph, hop) => `Reaches ${hop.service === undefined ? "no service" : nameOfNode(graph, hop.service)}`,
+    routed: (looked, hop) => `Reaches ${hop.service === undefined ? "no service" : nameOfNode(looked.nodes, hop.service)}`,
     redirected: (_, hop) => `Redirected by ${hop.redirectedBy ?? "a redirect"}`,
-    ambiguous: (graph, hop) => `Ambiguous: ${namesOf(graph, hop.tied)} match in undefined order (same priority)`,
+    ambiguous: (looked, hop) => `Ambiguous: ${namesOf(looked, hop.tied)} match in undefined order (same priority)`,
     rejected: rejection,
   } satisfies Record<Exclude<OutcomeJSON, keyof typeof fixedTexts>, Worded>),
 );
 
 /** What happens to the request on this hop, in words. */
-export const verdictOf = (graph: GraphJSON, hop: HopJSON): string =>
-  verdicts.get(hop.outcome)?.(graph, hop) ?? fixedVerdicts.get(hop.outcome) ?? `Outcome: ${hop.outcome}`;
+export const verdictOf = (looked: Lookups, hop: HopJSON): string =>
+  verdicts.get(hop.outcome)?.(looked, hop) ?? fixedVerdicts.get(hop.outcome) ?? `Outcome: ${hop.outcome}`;
 
 /** The hops' verdicts in one line: what the status announces when a trace has run. */
-export const traceSummary = (graph: GraphJSON, hops: readonly HopJSON[]): string => hops.map((hop) => `${verdictOf(graph, hop)}.`).join(" ");
+export const traceSummary = (looked: Lookups, hops: readonly HopJSON[]): string => hops.map((hop) => `${verdictOf(looked, hop)}.`).join(" ");
 
-const namesOf = (graph: GraphJSON, ids: readonly string[] | undefined): string => (ids ?? []).map((id) => nameOfNode(graph, id)).join(", ");
+const namesOf = (looked: Lookups, ids: readonly string[] | undefined): string => (ids ?? []).map((id) => nameOfNode(looked.nodes, id)).join(", ");
 
 /** The routers that may take the request instead of the one the trace follows. */
-export const hopNotes = (graph: GraphJSON, hop: HopJSON): readonly string[] => [
-  ...(hop.candidates ?? []).map((id) => `${nameOfNode(graph, id)} is tried first and may take the request: its rule depends on more than the URL`),
+export const hopNotes = (looked: Lookups, hop: HopJSON): readonly string[] => [
+  ...(hop.candidates ?? []).map((id) => `${nameOfNode(looked.nodes, id)} is tried first and may take the request: its rule depends on more than the URL`),
   ...(hop.precedenceOver ?? []).map(
-    (id) => `${nameOfNode(graph, id)} may match too: it comes after only by the assumed providers.precedence`,
+    (id) => `${nameOfNode(looked.nodes, id)} may match too: it comes after only by the assumed providers.precedence`,
   ),
 ];
 
@@ -52,25 +53,25 @@ export const hopNotes = (graph: GraphJSON, hop: HopJSON): readonly string[] => [
 export type Step = { readonly label: string; readonly gates: readonly Gate[]; readonly details: readonly string[] };
 
 /** The path the request takes on this hop: entrypoint, routers outermost first, then the service. */
-export const pathOf = (graph: GraphJSON, hop: HopJSON): readonly Step[] => [
-  entryPointStep(graph, hop),
-  ...(hop.routers ?? []).map((router) => routerStep(graph, router)),
-  ...(hop.service === undefined ? [] : [{ label: nameOfNode(graph, hop.service), gates: [], details: hop.servers ?? [] }]),
+export const pathOf = (looked: Lookups, hop: HopJSON): readonly Step[] => [
+  entryPointStep(looked, hop),
+  ...(hop.routers ?? []).map((router) => routerStep(looked, router)),
+  ...(hop.service === undefined ? [] : [{ label: nameOfNode(looked.nodes, hop.service), gates: [], details: hop.servers ?? [] }]),
 ];
 
-const entryPointStep = (graph: GraphJSON, hop: HopJSON): Step => {
-  const node = nodeById(graph, hop.entryPoint);
+const entryPointStep = (looked: Lookups, hop: HopJSON): Step => {
+  const node = looked.nodes.get(hop.entryPoint);
   const title = node === undefined ? hop.entryPoint : entryPointTitle(node);
   return {
     label: hop.tls === true ? `${title} (TLS)` : title,
-    gates: (hop.entryPointMiddlewares ?? []).map((name) => entryPointGate(graph, name)),
+    gates: (hop.entryPointMiddlewares ?? []).map((name) => entryPointGate(looked.graph, name)),
     details: [],
   };
 };
 
-const routerStep = (graph: GraphJSON, router: RouterStepJSON): Step => ({
-  label: nameOfNode(graph, router.router),
-  gates: (router.middlewares ?? []).map((name) => middlewareGate(graph, name)),
+const routerStep = (looked: Lookups, router: RouterStepJSON): Step => ({
+  label: nameOfNode(looked.nodes, router.router),
+  gates: (router.middlewares ?? []).map((name) => middlewareGate(looked.graph, name)),
   details: [],
 });
 
@@ -79,16 +80,16 @@ const routerStep = (graph: GraphJSON, router: RouterStepJSON): Step => ({
  * the hop's entrypoint, so the Trace tab agrees with the graph; none when the
  * request reaches no service.
  */
-export const hopRisk = (graph: GraphJSON, hop: HopJSON): Risk | undefined => {
+export const hopRisk = (looked: Lookups, hop: HopJSON): Risk | undefined => {
   const last = (hop.routers ?? []).at(-1);
   if (hop.outcome !== "routed" || last === undefined) return undefined;
   const depth = (hop.routers ?? []).length - 1;
-  return riskOf(graph, { router: last.router, entryPoint: hop.entryPoint, depth });
+  return riskOf(looked, { router: last.router, entryPoint: hop.entryPoint, depth });
 };
 
 /** How the Trace tab colours a hop: its risk when routed; otherwise a note for a request stopped on purpose and a warning for faulty routing. */
-export const hopTone = (graph: GraphJSON, hop: HopJSON): Risk | "note" | undefined =>
-  hop.outcome === "routed" ? hopRisk(graph, hop) : unroutedTones.get(hop.outcome);
+export const hopTone = (looked: Lookups, hop: HopJSON): Risk | "note" | undefined =>
+  hop.outcome === "routed" ? hopRisk(looked, hop) : unroutedTones.get(hop.outcome);
 
 const unroutedTones: ReadonlyMap<string, Risk | "note"> = new Map(
   Object.entries({
@@ -121,8 +122,8 @@ export type TraceRequest = { readonly entryPoint: string; readonly url: string; 
  * host and its first path, over https for a TLS router. A host or path the
  * rule matches only by pattern stays empty for the user to fill in.
  */
-export const traceRequestOf = (graph: GraphJSON, host: string, way: Way): TraceRequest | undefined => {
-  const router = nodeById(graph, way.row.router);
+export const traceRequestOf = (looked: Lookups, host: string, way: Way): TraceRequest | undefined => {
+  const router = looked.nodes.get(way.row.router);
   if (way.entryPoint === undefined || router === undefined) return undefined;
   const [exactHost, exactPath] = [exactHostOf(router, host), exactPathOf(router, way.paths)];
   return {

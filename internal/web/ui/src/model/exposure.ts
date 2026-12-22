@@ -2,7 +2,7 @@
 // in to it, worst first by the risk the graph shows on their rows.
 import { entryPointTitle, zoneText } from "./entrypoints.ts";
 import { type Risk, riskOf, waysOn } from "./gates.ts";
-import type { GraphJSON, NodeJSON } from "./graph.ts";
+import type { NodeJSON } from "./graph.ts";
 import { pathChoices, reachedHostChoices } from "./matches.ts";
 import type { Lookups } from "./model.ts";
 import type { Row } from "./rows.ts";
@@ -14,10 +14,11 @@ export type HostCard = { readonly host: string; readonly risk: Risk | undefined;
 
 type Listing = { readonly host: string; readonly way: Way };
 
-export const exposure = ({ graph, rows, nodes }: Lookups): readonly HostCard[] => {
+export const exposure = (lookups: Lookups): readonly HostCard[] => {
+  const { rows, nodes } = lookups;
   const listings = rows.flatMap((row) => listingsOf(nodes, row));
   return [...Map.groupBy(listings, (listing) => listing.host)]
-    .map(([host, listed]) => hostCard(graph, host, listed.map((listing) => listing.way)))
+    .map(([host, listed]) => hostCard(lookups, host, listed.map((listing) => listing.way)))
     .toSorted((a, b) => rankOf(a.risk) - rankOf(b.risk) || a.host.localeCompare(b.host));
 };
 
@@ -35,8 +36,8 @@ const servesFrom = (router: NodeJSON, row: Row): boolean =>
 
 const isNamed = (path: string): boolean => path !== "";
 
-const hostCard = (graph: GraphJSON, host: string, ways: readonly Way[]): HostCard => {
-  const risks = ways.map((way) => riskOf(graph, way.row));
+const hostCard = (lookups: Lookups, host: string, ways: readonly Way[]): HostCard => {
+  const risks = ways.map((way) => riskOf(lookups, way.row));
   return { host, risk: worstFirst.find((risk) => risks.includes(risk)), ways };
 };
 

@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { entryPointGates, gates, riskOf } from "./gates.ts";
 import type { CheckJSON, FindingJSON, GraphJSON, LevelJSON, NodeJSON, ZoneJSON } from "./graph.ts";
+import { modelOf } from "./model.ts";
 import type { Row } from "./rows.ts";
 
 const entrypoint = (name: string, zone: ZoneJSON): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
@@ -23,7 +24,7 @@ const graphWith = (router: NodeJSON, fields: Partial<GraphJSON> = {}): GraphJSON
 const rowOn = (entryPointName: string): Row => ({ router: "router:app@file", entryPoint: `entrypoint:${entryPointName}`, depth: 0 });
 
 const labelsAndClasses = (graph: GraphJSON, row: Row): readonly string[] =>
-  gates(graph, row).map((gate) => `${gate.label} [${gate.classes.join(" ")}]`);
+  gates(modelOf(graph), row).map((gate) => `${gate.label} [${gate.classes.join(" ")}]`);
 
 test("a row's gates are the router's own middlewares by role, without their provider", () => {
   const router = app({
@@ -51,7 +52,7 @@ test("a row's entrypoint gates are the middlewares the entrypoint runs first, ma
   const router = app({ middlewares: ["lan-allow@file", "auth@file"], entryPointMiddlewares: 1 });
 
   assert.deepEqual(
-    entryPointGates(graphWith(router), rowOn("lan")).map((gate) => `${gate.label} [${gate.classes.join(" ")}]`),
+    entryPointGates(modelOf(graphWith(router)), rowOn("lan")).map((gate) => `${gate.label} [${gate.classes.join(" ")}]`),
     ["lan-allow [role-allow ep]"],
   );
 });
@@ -84,7 +85,7 @@ test("a row in danger for a bypass shows its gap in danger too", () => {
 test("a row redirected before its router, or without a way in there, shows no gap", () => {
   const router = app({ ways: [{ entryPoint: "entrypoint:web", guard: "redirect" }] });
 
-  assert.deepEqual([labelsAndClasses(graphWith(router), rowOn("web")), gates(graphWith(router), rowOn("lan"))], [["redirected [role-redirect]"], []]);
+  assert.deepEqual([labelsAndClasses(graphWith(router), rowOn("web")), gates(modelOf(graphWith(router)), rowOn("lan"))], [["redirected [role-redirect]"], []]);
 });
 
 // The entrypoint's redirect shows nowhere else on the row; a redirect middleware already does.
@@ -105,7 +106,7 @@ const finding = (check: CheckJSON, level: LevelJSON): FindingJSON => ({
 test("a row is in danger when it serves without a login on a public entrypoint", () => {
   const router = app({ ways: [{ entryPoint: "entrypoint:web", guard: "none" }, { entryPoint: "entrypoint:lan", guard: "none" }] });
 
-  assert.deepEqual([riskOf(graphWith(router), rowOn("web")), riskOf(graphWith(router), rowOn("lan"))], ["danger", undefined]);
+  assert.deepEqual([riskOf(modelOf(graphWith(router)), rowOn("web")), riskOf(modelOf(graphWith(router)), rowOn("lan"))], ["danger", undefined]);
 });
 
 test("a row is in danger when its router's login can be bypassed", () => {
@@ -113,7 +114,7 @@ test("a row is in danger when its router's login can be bypassed", () => {
 
   assert.deepEqual(
     (["login-elsewhere", "before-login"] as const).map((check) =>
-      riskOf(graphWith(router, { findings: [finding(check, "note")] }), rowOn("lan")),
+      riskOf(modelOf(graphWith(router, { findings: [finding(check, "note")] })), rowOn("lan")),
     ),
     ["danger", "danger"],
   );
@@ -124,10 +125,10 @@ test("a row needs a look when it serves without a login on an unknown-zone entry
 
   assert.deepEqual(
     [
-      riskOf(graphWith(router), rowOn("metrics")),
-      riskOf(graphWith(router, { findings: [finding("runs-twice", "warning")] }), rowOn("lan")),
-      riskOf(graphWith(router, { findings: [finding("status", "error")] }), rowOn("lan")),
-      riskOf(graphWith(router, { findings: [finding("public-without-login", "note")] }), rowOn("lan")),
+      riskOf(modelOf(graphWith(router)), rowOn("metrics")),
+      riskOf(modelOf(graphWith(router, { findings: [finding("runs-twice", "warning")] })), rowOn("lan")),
+      riskOf(modelOf(graphWith(router, { findings: [finding("status", "error")] })), rowOn("lan")),
+      riskOf(modelOf(graphWith(router, { findings: [finding("public-without-login", "note")] })), rowOn("lan")),
     ],
     ["warn", "warn", "warn", undefined],
   );

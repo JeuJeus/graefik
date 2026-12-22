@@ -104,11 +104,10 @@ const summaryParts = (said: Summary): readonly (string | Node)[] => [
 ];
 
 const show = (page: Page, state: Ref, model: Model): void => {
-  const graph = model.graph;
   const drawn = scene(model);
   const drawnElements = draw(page, drawn);
   const panel = renderPanel(page, model);
-  renderTrace(page, graph, undefined); // a trace of old data must not pass for current
+  renderTrace(page, model, undefined); // a trace of old data must not pass for current
   page.traceStatus.textContent = "";
   page.traceButton.disabled = false; // a trace still on its way is dropped
   const entryPoints = renderEntryPoints(page, state, drawnEntryPoints(model, drawn));
@@ -120,14 +119,13 @@ const show = (page: Page, state: Ref, model: Model): void => {
 };
 
 const renderPanel = (page: Page, model: Model): PanelElements => {
-  const { graph, cards } = model;
   const items = findingItems(model);
   const findingPicks = renderFindings(page.findings, model, items);
   page.findingCount.textContent = String(items.length);
   page.findings.hidden = items.length === 0;
   page.noFindings.hidden = items.length > 0;
-  const hosts = renderHosts(page.hosts, graph, cards);
-  const lanePicks = renderLanes(page.lanes, graph, lanes(model));
+  const hosts = renderHosts(page.hosts, model, model.cards);
+  const lanePicks = renderLanes(page.lanes, model, lanes(model));
   return { ...hosts, picks: new Map([...findingPicks, ...hosts.picks, ...lanePicks]) };
 };
 

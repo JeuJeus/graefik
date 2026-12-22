@@ -37,8 +37,8 @@ const tones: readonly Tone[] = ["danger", "warn", "note"];
 const levelTones: ReadonlyMap<string, Tone> = new Map(Object.entries({ error: "danger", warning: "warn", note: "note" } satisfies Record<Level, Tone>));
 
 /** The more severe of the finding's level and the risk the graph shows on its node's rows, so the two agree. */
-export const findingTone = ({ graph, rows }: Model, item: FindingItem): Tone | undefined => {
-  const risks = rows.filter((row) => row.router === item.node).map((row) => riskOf(graph, row));
+export const findingTone = (model: Model, item: FindingItem): Tone | undefined => {
+  const risks = model.rows.filter((row) => row.router === item.node).map((row) => riskOf(model, row));
   return mostSevere([...(item.level === undefined ? [] : [levelTones.get(item.level)]), ...risks]);
 };
 

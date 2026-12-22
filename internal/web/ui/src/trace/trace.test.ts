@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { Way } from "../model/exposure.ts";
 import type { GraphJSON, KindJSON, NodeJSON } from "../model/graph.ts";
+import { modelOf } from "../model/model.ts";
 import type { HopJSON, OutcomeJSON, TraceJSON } from "../model/trace-json.ts";
 import {
   hopNotes,
@@ -60,7 +61,7 @@ test("the verdict says in words what happens to the request", () => {
     hop({ outcome: "something new" as OutcomeJSON }),
   ];
 
-  assert.deepEqual(hops.map((each) => verdictOf(graph, each)), [
+  assert.deepEqual(hops.map((each) => verdictOf(modelOf(graph), each)), [
     "Reaches whoami@file",
     "No router matches: Traefik answers 404",
     "Redirected by to-https@file",
@@ -73,14 +74,14 @@ test("the verdict says in words what happens to the request", () => {
 });
 
 test("an outcome named like a built-in property is an unknown outcome", () => {
-  assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(graph, hop({ outcome: outcome as OutcomeJSON }))), [
+  assert.deepEqual(["constructor", "toString"].map((outcome) => verdictOf(modelOf(graph), hop({ outcome: outcome as OutcomeJSON }))), [
     "Outcome: constructor",
     "Outcome: toString",
   ]);
 });
 
 test("a hop's notes name the routers that may take the request instead", () => {
-  const notes = hopNotes(graph, hop({ candidates: ["router:by-header@file"], precedenceOver: ["router:same@docker"] }));
+  const notes = hopNotes(modelOf(graph), hop({ candidates: ["router:by-header@file"], precedenceOver: ["router:same@docker"] }));
 
   assert.deepEqual(notes, [
     "by-header@file is tried first and may take the request: its rule depends on more than the URL",
@@ -98,7 +99,7 @@ const outline = (steps: readonly Step[]): readonly string[] =>
 test("a hop's path runs from its entrypoint through its routers to the service and its servers", () => {
   const [traced] = routed.hops;
 
-  assert.deepEqual(outline(pathOf(graph, traced ?? hop({}))), [
+  assert.deepEqual(outline(pathOf(modelOf(graph), traced ?? hop({}))), [
     "websecure :443 (TLS) [lan-allow:role-allow.ep]",
     "api@file []",
     "api-v1@file [auth:role-login]",
@@ -107,7 +108,7 @@ test("a hop's path runs from its entrypoint through its routers to the service a
 });
 
 test("a hop without a service ends at its last router", () => {
-  const steps = pathOf(graph, hop({ outcome: "not found", routers: [{ router: "router:parent@file" }] }));
+  const steps = pathOf(modelOf(graph), hop({ outcome: "not found", routers: [{ router: "router:parent@file" }] }));
 
   assert.deepEqual(outline(steps), ["web []", "parent@file []"]);
 });
@@ -126,7 +127,7 @@ test("a routed hop's risk is the graph's risk for its last router on that entryp
   const routedThrough = (name: string): HopJSON =>
     hop({ entryPoint: "entrypoint:websecure", routers: [{ router: "router:parent@file" }, { router: name }], service: "s" });
 
-  assert.deepEqual([hopRisk(exposed, routedThrough("router:open@file")), hopRisk(exposed, routedThrough("router:guarded@file"))], [
+  assert.deepEqual([hopRisk(modelOf(exposed), routedThrough("router:open@file")), hopRisk(modelOf(exposed), routedThrough("router:guarded@file"))], [
     "danger",
     undefined,
   ]);
@@ -135,13 +136,13 @@ test("a routed hop's risk is the graph's risk for its last router on that entryp
 test("a hop that reaches no service has no risk", () => {
   const stopped = hop({ entryPoint: "entrypoint:websecure", outcome: "rejected", routers: [{ router: "router:open@file" }], rejectedBy: "x" });
 
-  assert.equal(hopRisk(exposed, stopped), undefined);
+  assert.equal(hopRisk(modelOf(exposed), stopped), undefined);
 });
 
 // Routed: the graph's risk. A request that goes no further is a note when Traefik stops it on
 // purpose (a rejection, a redirect) and a warning when the routing is at fault (no router, a tie, a loop).
 test("a hop's tone is its risk when routed, else follows how the request ended", () => {
-  const toneOf = (outcome: string): string | undefined => hopTone(exposed, hop({ outcome: outcome as OutcomeJSON, entryPoint: "entrypoint:websecure", routers: [{ router: "router:open@file" }], service: "s" }));
+  const toneOf = (outcome: string): string | undefined => hopTone(modelOf(exposed), hop({ outcome: outcome as OutcomeJSON, entryPoint: "entrypoint:websecure", routers: [{ router: "router:open@file" }], service: "s" }));
 
   assert.deepEqual(["routed", "rejected", "redirected", "not found", "ambiguous", "redirect loop", "other"].map(toneOf), [
     "danger",
@@ -175,7 +176,7 @@ const wayTo = (router: Partial<NodeJSON>, paths: readonly string[] = []): { grap
 test("a way to an exact host and path traces that URL, over https for a TLS router", () => {
   const { graph: withRouter, way } = wayTo({ tls: true, hosts: ["app.example"], paths: ["/api"] }, ["/api"]);
 
-  assert.deepEqual(traceRequestOf(withRouter, "app.example", way), {
+  assert.deepEqual(traceRequestOf(modelOf(withRouter), "app.example", way), {
     entryPoint: "websecure",
     url: "https://app.example/api",
     complete: true,
@@ -185,7 +186,7 @@ test("a way to an exact host and path traces that URL, over https for a TLS rout
 test("a way without a path traces the host's root", () => {
   const { graph: withRouter, way } = wayTo({ hosts: ["app.example"] });
 
-  assert.deepEqual(traceRequestOf(withRouter, "app.example", way), { entryPoint: "websecure", url: "http://app.example/", complete: true });
+  assert.deepEqual(traceRequestOf(modelOf(withRouter), "app.example", way), { entryPoint: "websecure", url: "http://app.example/", complete: true });
 });
 
 test("a host or path the rule only matches by pattern is left for the user to fill in", () => {
@@ -195,9 +196,9 @@ test("a host or path the rule only matches by pattern is left for the user to fi
 
   assert.deepEqual(
     [
-      traceRequestOf(anyHost.graph, "any host", anyHost.way),
-      traceRequestOf(wildcard.graph, "*.example", wildcard.way),
-      traceRequestOf(pathPattern.graph, "app.example", pathPattern.way),
+      traceRequestOf(modelOf(anyHost.graph), "any host", anyHost.way),
+      traceRequestOf(modelOf(wildcard.graph), "*.example", wildcard.way),
+      traceRequestOf(modelOf(pathPattern.graph), "app.example", pathPattern.way),
     ],
     [
       { entryPoint: "websecure", url: "http:///api", complete: false },
@@ -210,17 +211,17 @@ test("a host or path the rule only matches by pattern is left for the user to fi
 test("a child's exact hosts are the ones its parents let through", () => {
   const { graph: withRouter, way } = wayTo({ hosts: ["a.example"], effectiveHosts: { hostPatterns: ["^a"] } });
 
-  assert.equal(traceRequestOf(withRouter, "a.example", way)?.complete, false);
+  assert.equal(traceRequestOf(modelOf(withRouter), "a.example", way)?.complete, false);
 });
 
 test("a way with no known entrypoint can't be traced", () => {
   const { graph: withRouter, way } = wayTo({ hosts: ["app.example"] });
 
-  assert.equal(traceRequestOf(withRouter, "app.example", { ...way, entryPoint: undefined }), undefined);
+  assert.equal(traceRequestOf(modelOf(withRouter), "app.example", { ...way, entryPoint: undefined }), undefined);
 });
 
 test("the trace's summary for assistive technology is its hops' verdicts, one after another", () => {
   const hops = [hop({ outcome: "redirected", redirectedBy: "to-https@file" }), hop({ outcome: "routed", service: "service:whoami@file" })];
 
-  assert.equal(traceSummary(graph, hops), "Redirected by to-https@file. Reaches whoami@file.");
+  assert.equal(traceSummary(modelOf(graph), hops), "Redirected by to-https@file. Reaches whoami@file.");
 });

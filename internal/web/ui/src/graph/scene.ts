@@ -75,8 +75,8 @@ export const scene = (looked: Lookups): Scene => {
   return {
     bands: bandsOf(looked, placed.rows),
     nodes: [
-      ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(graph))),
-      ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(graph, item))),
+      ...placed.entryPoints.flatMap((item) => draw(item.id, item, entryPointLook(nodes))),
+      ...placed.rows.flatMap((item) => draw(item.row.router, item, rowLook(looked, item))),
       ...placed.services.flatMap((item) => draw(item.id, item, serviceLook(graph, used.has(item.id)))),
     ],
     edges: edgesOf(looked, placed),
@@ -163,11 +163,11 @@ const entryPointLines: readonly Line[] = [
   { x: textInset, baseline: entryPointMiddleBaseline + entryPointLineHeight, font: "sub" },
 ];
 
-const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
-  label: [entryPointTitle(node), zoneText(node), fullMiddlewaresOf(node, graph)].join(", "),
+const entryPointLook = (nodes: ReadonlyMap<string, NodeJSON>): Looks => (node, box) => ({
+  label: [entryPointTitle(node), zoneText(node), fullMiddlewaresOf(node, nodes)].join(", "),
   parts: [
     frame(box, boxCornerRadius),
-    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node, box, graph)].flatMap((content, i) => {
+    ...[entryPointTitle(node), zoneText(node), middlewaresOf(node, box, nodes)].flatMap((content, i) => {
       const line = entryPointLines[i];
       return line === undefined ? [] : [text(line, content, box)];
     }),
@@ -175,14 +175,14 @@ const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
   classes: [],
 });
 
-const middlewaresOf = (node: NodeJSON, box: Box, graph: GraphJSON): string => {
+const middlewaresOf = (node: NodeJSON, box: Box, nodes: ReadonlyMap<string, NodeJSON>): string => {
   const names = node.middlewares ?? [];
   const characters = Math.floor((box.width - 2 * textInset) / characterWidths.sub);
-  return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, graph) : namesWithin(names, characters);
+  return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, nodes) : namesWithin(names, characters);
 };
 
-const fullMiddlewaresOf = (node: NodeJSON, graph: GraphJSON): string => {
-  if (isRedirecting(node)) return `redirect to ${nameOfNode(graph, node.redirectTo ?? "")}`;
+const fullMiddlewaresOf = (node: NodeJSON, nodes: ReadonlyMap<string, NodeJSON>): string => {
+  if (isRedirecting(node)) return `redirect to ${nameOfNode(nodes, node.redirectTo ?? "")}`;
   const names = node.middlewares ?? [];
   return names.length === 0 ? "no middlewares" : names.join(", ");
 };
@@ -199,11 +199,11 @@ const namesWithin = (names: readonly string[], characters: number): string => {
 const rowLine: Line = { x: textInset, baseline: middleBaseline(rowHeight), font: "name" };
 
 const rowLook =
-  (graph: GraphJSON, item: PlacedRow): Looks =>
+  (looked: Lookups, item: PlacedRow): Looks =>
   (node, box) => {
-    const rowGates = gates(graph, item.row);
+    const rowGates = gates(looked, item.row);
     const pills = pillParts(withinRoom(rowGates, box), box);
-    const risk = riskOf(graph, item.row);
+    const risk = riskOf(looked, item.row);
     const labelRoom: Box = { ...box, width: box.width - pills.width };
     return {
       parts: [frame(box, boxCornerRadius), text(rowLine, rowLabel(node), labelRoom), ...pills.parts],

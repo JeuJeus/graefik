@@ -2,7 +2,8 @@
 // middlewares by role, the gap where a login is missing, and the row's risk.
 // Exposure is decided in Go (ways, findings); this only reads it.
 import { roleValues } from "./api.gen.ts";
-import { type FindingJSON, type GraphJSON, nodeById, type NodeJSON, type WayJSON } from "./graph.ts";
+import type { FindingJSON, GraphJSON, NodeJSON, WayJSON } from "./graph.ts";
+import type { Lookups } from "./model.ts";
 import type { Row } from "./rows.ts";
 
 /** A chip on a row: a middleware by role, or the gap where a login is missing. */
@@ -12,11 +13,11 @@ export type Risk = "danger" | "warn";
 
 const knownRoles: ReadonlySet<string> = new Set(roleValues);
 
-export const gates = (graph: GraphJSON, row: Row): readonly Gate[] => {
-  const router = routerOf(graph, row);
+export const gates = (looked: Lookups, row: Row): readonly Gate[] => {
+  const router = routerOf(looked, row);
   if (router === undefined) return [];
-  const own = ownGates(graph, router);
-  return [...own, ...redirectedGates(router, row, [...entryPointGates(graph, row), ...own]), ...gapGates(graph, router, row)];
+  const own = ownGates(looked.graph, router);
+  return [...own, ...redirectedGates(router, row, [...entryPointGates(looked, row), ...own]), ...gapGates(looked, router, row)];
 };
 
 const redirected: Gate = { label: "redirected", classes: ["role-redirect"] };
@@ -37,10 +38,10 @@ const ownGates = (graph: GraphJSON, router: NodeJSON): readonly Gate[] => {
 };
 
 /** The middlewares the row's entrypoint runs before the router's own, by role, marked ep. */
-export const entryPointGates = (graph: GraphJSON, row: Row): readonly Gate[] =>
-  prependedOf(routerOf(graph, row)).map((name) => entryPointGate(graph, name));
+export const entryPointGates = (looked: Lookups, row: Row): readonly Gate[] =>
+  prependedOf(routerOf(looked, row)).map((name) => entryPointGate(looked.graph, name));
 
-const routerOf = (graph: GraphJSON, row: Row): NodeJSON | undefined => nodeById(graph, row.router);
+const routerOf = ({ nodes }: Lookups, row: Row): NodeJSON | undefined => nodes.get(row.router);
 
 /** A middleware as a chip: its name without the provider, classed by its role. */
 export const middlewareGate = (graph: GraphJSON, name: string): Gate => ({
@@ -68,9 +69,9 @@ const roleClass = (graph: GraphJSON, name: string): string => {
   return `role-${knownRoles.has(role) ? role : "other"}`;
 };
 
-const gapGates = (graph: GraphJSON, router: NodeJSON, row: Row): readonly Gate[] => {
+const gapGates = (looked: Lookups, router: NodeJSON, row: Row): readonly Gate[] => {
   if (!servesOpenlyOn(router, row)) return [];
-  return [{ label: "no login", classes: ["gap", ...(riskOf(graph, row) === "danger" ? ["gap-danger"] : [])] }];
+  return [{ label: "no login", classes: ["gap", ...(riskOf(looked, row) === "danger" ? ["gap-danger"] : [])] }];
 };
 
 // Whether a request reaches the router's service on the row's entrypoint with nothing to stop it.
@@ -81,26 +82,25 @@ export const waysOn = (router: NodeJSON, row: Row): readonly WayJSON[] =>
   (router.ways ?? []).filter((way) => way.entryPoint === row.entryPoint);
 
 /** Whether a request on the row's entrypoint reaches the router, not redirected before it. */
-export const reachesOn = (graph: GraphJSON, row: Row): boolean => {
-  const router = routerOf(graph, row);
+export const reachesOn = (looked: Lookups, row: Row): boolean => {
+  const router = routerOf(looked, row);
   return router !== undefined && waysOn(router, row).some((way) => way.guard !== "redirect");
 };
 
-const zoneOf = (graph: GraphJSON, row: Row): string =>
-  graph.nodes.find((node) => node.id === row.entryPoint)?.zone ?? "unknown";
+const zoneOf = ({ nodes }: Lookups, row: Row): string => nodes.get(row.entryPoint ?? "")?.zone ?? "unknown";
 
 const bypassChecks: ReadonlySet<string> = new Set(["login-elsewhere", "before-login"]);
 
-export const riskOf = (graph: GraphJSON, row: Row): Risk | undefined => {
-  const [openZone, findings] = [openZoneOf(graph, row), findingsOf(graph, row)];
+export const riskOf = (looked: Lookups, row: Row): Risk | undefined => {
+  const [openZone, findings] = [openZoneOf(looked, row), findingsOf(looked.graph, row)];
   if (openZone === "public" || findings.some(isBypass)) return "danger";
   return openZone === "unknown" || findings.some(isProblem) ? "warn" : undefined;
 };
 
 /** The zone of the row's entrypoint, if the row serves there without a login. */
-export const openZoneOf = (graph: GraphJSON, row: Row): string | undefined => {
-  const router = routerOf(graph, row);
-  return router !== undefined && servesOpenlyOn(router, row) ? zoneOf(graph, row) : undefined;
+export const openZoneOf = (looked: Lookups, row: Row): string | undefined => {
+  const router = routerOf(looked, row);
+  return router !== undefined && servesOpenlyOn(router, row) ? zoneOf(looked, row) : undefined;
 };
 
 const findingsOf = (graph: GraphJSON, row: Row): readonly FindingJSON[] =>
