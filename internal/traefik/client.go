@@ -145,7 +145,8 @@ func decodePage[T any](body io.Reader) ([]T, error) {
 	return items, err
 }
 
-// Snapshot returns the four lists as the API serves them, for a snapshot file.
+// Snapshot fetches the four lists, one item per name, for the server and
+// for a snapshot file.
 func (c *Client) Snapshot(ctx context.Context, publicEntryPoints []string) (wire.Snapshot, error) {
 	routers, routersErr := fetchAll[wire.Router](ctx, c, "api/http/routers", "routers")
 	if routersErr != nil {

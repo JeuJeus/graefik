@@ -17,7 +17,7 @@ const exampleSnapshot = `{
 	"services": [{"name": "app@file", "status": "enabled", "loadBalancer": {"servers": [{"url": "http://user:secret@10.0.0.5:8080"}]}}]
 }`
 
-func TestDecodeSnapshot_FourLists_AreConvertedLikeTheLiveClientDoes(t *testing.T) {
+func TestDecodeSnapshot_FourLists_AreConvertedToRouting(t *testing.T) {
 	routing, err := wire.DecodeSnapshot(strings.NewReader(exampleSnapshot))
 	if err != nil {
 		t.Fatal(err)
