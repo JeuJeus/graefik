@@ -125,15 +125,15 @@ func isLeftOut(n Node, parents map[NodeID][]NodeID) bool {
 	return level == LevelError
 }
 
-// routerProblem rates router n's status; no title means no problem. Traefik
-// leaves a child with warnings out of its parent's muxer, so it serves
-// nothing; a child of unknown status is taken as left out too, as the trace
-// takes it.
+// routerProblem rates router n's status; no title means no problem. A child
+// Traefik leaves out of its parent's muxer serves nothing, even when its
+// status alone would only warn.
 func routerProblem(n Node, parents map[NodeID][]NodeID) (Level, string) {
-	if len(parents[n.ID]) > 0 && (n.Status == StatusWarning || n.Status == StatusUnknown) {
+	level, title := statusProblem(n.Status)
+	if level != LevelError && len(parents[n.ID]) > 0 && IsLeftOutAsChild(n.Status) {
 		return LevelError, "Child router left out by its parent"
 	}
-	return statusProblem(n.Status)
+	return level, title
 }
 
 // statusProblem rates a status alone. A disabled router serves nothing, one
