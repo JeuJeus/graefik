@@ -129,7 +129,7 @@ const isKnownClass = (value: string | undefined): value is string =>
 export const parseGraphJSON = (value: unknown): GraphJSON | undefined => (isGraphJSON(value) ? value : undefined);
 
 // An int64 sent as text, since a JSON number would lose precision.
-const isIntegerText: Check = (value) => typeof value === "string" && /^-?\d+$/.test(value);
+const isIntegerText: Check<string> = (value): value is string => typeof value === "string" && /^-?\d+$/.test(value);
 
 const isHostsJSON = shaped({ hosts: optionalStrings, hostPatterns: optionalStrings, anyHost: optional(isBoolean) });
 
