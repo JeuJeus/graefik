@@ -1,7 +1,7 @@
 // The graph drawn as SVG: selecting in it, lighting the selection, fading what the filter leaves out.
 import type { Band } from "../graph/bands.ts";
 import { fadedKeys, type Filter, hiddenNote, kept } from "../graph/filter.ts";
-import type { Part, Scene, SceneEdge, SceneNode } from "../graph/scene.ts";
+import { baselineBelowMiddle, helpBubbleRadius, type Part, type Scene, type SceneEdge, type SceneNode } from "../graph/scene.ts";
 import { edgeKey, noSelection, selectDrawn, type Selection } from "../graph/selection.ts";
 import { boundsOf, focus, reveal } from "../graph/viewport.ts";
 import { openHelp } from "./help-tooltip.ts";
@@ -57,7 +57,7 @@ const helpBubbles = (document: Document, { name, help }: SceneNode): readonly SV
     "aria-label": `About ${name}`,
     "aria-haspopup": "dialog",
   });
-  bubble.append(partElement(document, { tag: "circle", attributes: { r: "8" } }), partElement(document, { tag: "text", attributes: { y: "4" }, text: "?" }));
+  bubble.append(partElement(document, { tag: "circle", attributes: { r: String(helpBubbleRadius) } }), partElement(document, { tag: "text", attributes: { y: String(baselineBelowMiddle) }, text: "?" }));
   return [bubble];
 };
 

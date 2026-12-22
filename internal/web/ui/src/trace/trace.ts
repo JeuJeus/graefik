@@ -102,9 +102,11 @@ const unroutedTones: ReadonlyMap<string, Risk | "note"> = new Map(
 
 // Go answers 400 for an unknown entrypoint or an invalid URL, 502 when
 // Traefik's routing can't be fetched.
+const badRequest = 400; // RFC 9110, section 15.5.1
+const badGateway = 502; // RFC 9110, section 15.6.3
 const failures: ReadonlyMap<number, string> = new Map([
-  [400, "the URL or the entrypoint is not valid"],
-  [502, "routing data unavailable"],
+  [badRequest, "the URL or the entrypoint is not valid"],
+  [badGateway, "routing data unavailable"],
 ]);
 
 /** Why a trace failed, by the HTTP status of the answer (none if there was none). */

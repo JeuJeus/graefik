@@ -13,8 +13,12 @@ const padding = 40;
 const maxScale = 1.5;
 // Keeps the scale positive and finite, so the view can always be zoomed back.
 const minScale = 0.01;
-// A typical wheel notch (100 px) zooms by about a fifth.
-const wheelSensitivity = 0.002;
+// A typical wheel notch scrolls 3 lines or 100 px.
+const pixelsPerNotch = 100;
+const linesPerNotch = 3;
+// A notch zooms by e^0.2 ≈ 1.22, about a fifth.
+const zoomExponentPerNotch = 0.2;
+const wheelSensitivity = zoomExponentPerNotch / pixelsPerNotch;
 
 /** The smallest box enclosing all the boxes; an empty one at the origin for none. */
 export const boundsOf = (boxes: readonly Box[]): Box => {
@@ -83,8 +87,8 @@ export type WheelDelta = { readonly deltaY: number; readonly deltaMode: number }
 export const wheelFactor = (wheel: WheelDelta): number =>
   Math.exp(-wheel.deltaY * (pixelsPerUnit[wheel.deltaMode] ?? 1) * wheelSensitivity);
 
-// WheelEvent's DOM_DELTA_PIXEL, _LINE and _PAGE: a notch is about 3 lines or 100 px.
-const pixelsPerLine = 33;
+// WheelEvent's DOM_DELTA_PIXEL, _LINE and _PAGE.
+const pixelsPerLine = Math.round(pixelsPerNotch / linesPerNotch);
 const pixelsPerPage = 800;
 const pixelsPerUnit: readonly number[] = [1, pixelsPerLine, pixelsPerPage];
 

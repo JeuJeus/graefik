@@ -52,6 +52,15 @@ export default defineConfig(
     },
   },
   {
+    // A number says what it means: named, unless it is -1, 0, 1 or 2 (halving), or 0n or 1n.
+    // Named means a const or an object's key, so detectObjects stays off.
+    files: [uiSources],
+    ignores: unitTests,
+    rules: {
+      "@typescript-eslint/no-magic-numbers": ["error", { ignore: [-1, 0, 1, 2, "0n", "1n"] }],
+    },
+  },
+  {
     // Imperative by nature: test registrations and the DOM/network shell.
     // Only the side-effect rules are relaxed; immutability rules stay on.
     files: [...unitTests, ...shell, coverageShell, themeScript, ...browserTests],

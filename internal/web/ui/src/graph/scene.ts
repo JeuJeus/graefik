@@ -2,7 +2,7 @@
 // router rows and service boxes in columns. Plain descriptions the shell
 // turns into elements; Traefik strings only ever become text or aria-label values.
 import { type Band, bandsOf } from "./bands.ts";
-import { type Columns, columns, type Placed, type PlacedRow } from "./columns.ts";
+import { type Columns, columns, entryPointHeight, type Placed, type PlacedRow, rowHeight, serviceHeight } from "./columns.ts";
 import { type Gate, gates, riskOf } from "../model/gates.ts";
 import { type GraphJSON, nameOfNode, nodeClasses, type NodeJSON } from "../model/graph.ts";
 import { entryPointTitle, isRedirecting, zoneText } from "../model/entrypoints.ts";
@@ -104,8 +104,11 @@ const toSceneNode = (node: NodeJSON, { id: key, box }: Placed, look: Look): Scen
   parts: look.parts,
 });
 
+export const helpBubbleRadius = 8;
+// The help button keeps this far from the box's right end and from the box's text.
+const helpBubbleClearance = 4;
 // The right end of a box that its help button takes.
-const helpRoom = 24;
+const helpRoom = 2 * (helpBubbleRadius + helpBubbleClearance);
 
 // A placeholder, and an unused service whose finding says where it comes from.
 const helpOf = (graph: GraphJSON, node: NodeJSON, box: Box): Pick<SceneNode, "help"> => {
@@ -140,10 +143,23 @@ const fitted = (content: string, room: number, characterWidth: number): string =
 const boxCornerRadius = 3;
 const serviceCornerRadius = 10;
 
+// Where the text of an entrypoint's box and of a row starts, and how far it stays from the right end.
+const textInset = 8;
+
+// A baseline this far below a box's middle centres capitals of 11 to 12.5px
+// on it, the boxes', labels' and help button's text: their cap height is about 8px.
+export const baselineBelowMiddle = 4;
+
+const middleBaseline = (height: number): number => height / 2 + baselineBelowMiddle;
+
+// An entrypoint's three lines, one line height apart around its middle.
+const entryPointLineHeight = 13;
+const entryPointMiddleBaseline = middleBaseline(entryPointHeight);
+
 const entryPointLines: readonly Line[] = [
-  { x: 8, baseline: 14, font: "name" },
-  { x: 8, baseline: 27, font: "sub" },
-  { x: 8, baseline: 40, font: "sub" },
+  { x: textInset, baseline: entryPointMiddleBaseline - entryPointLineHeight, font: "name" },
+  { x: textInset, baseline: entryPointMiddleBaseline, font: "sub" },
+  { x: textInset, baseline: entryPointMiddleBaseline + entryPointLineHeight, font: "sub" },
 ];
 
 const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
@@ -160,7 +176,7 @@ const entryPointLook = (graph: GraphJSON): Looks => (node, box) => ({
 
 const middlewaresOf = (node: NodeJSON, box: Box, graph: GraphJSON): string => {
   const names = node.middlewares ?? [];
-  const characters = Math.floor((box.width - 2 * 8) / characterWidths.sub);
+  const characters = Math.floor((box.width - 2 * textInset) / characterWidths.sub);
   return names.length === 0 || isRedirecting(node) ? fullMiddlewaresOf(node, graph) : namesWithin(names, characters);
 };
 
@@ -179,7 +195,7 @@ const namesWithin = (names: readonly string[], characters: number): string => {
   return kept.length === 0 ? fitted(all, characters * characterWidths.sub, characterWidths.sub) : `${kept.join(", ")}, +${String(names.length - kept.length)}`;
 };
 
-const rowLine: Line = { x: 8, baseline: 17, font: "name" };
+const rowLine: Line = { x: textInset, baseline: middleBaseline(rowHeight), font: "name" };
 
 const rowLook =
   (graph: GraphJSON, item: PlacedRow): Looks =>
@@ -197,7 +213,7 @@ const rowLook =
   };
 
 // Pills line up right to left from the row's right end.
-const pill = { height: 14, gap: 4, margin: 4, padding: 5, characterWidth: 5.9, baseline: 10.5, maxCharacters: 18 } as const;
+const pill = { height: 14, gap: 4, margin: 4, padding: 5, characterWidth: 5.9, baseline: 10.5, maxCharacters: 18, cornerRadius: 2 } as const;
 
 // The label keeps this much of the row; gates that would take it are counted in a "+N" pill.
 const labelMinimum = 150;
@@ -237,7 +253,7 @@ const sizedPill = (gate: Gate): SizedPill => {
 const pillOf = (gate: Gate, label: string, at: Box): readonly Part[] => [
   {
     tag: "rect",
-    attributes: { ...boxAttributes(at), rx: "2", class: ["pill", ...gate.classes].join(" ") },
+    attributes: { ...boxAttributes(at), rx: String(pill.cornerRadius), class: ["pill", ...gate.classes].join(" ") },
   },
   {
     tag: "text",
@@ -263,7 +279,7 @@ const rowLabel = (node: NodeJSON): string => {
 
 const isRuleUnread = (node: NodeJSON): boolean => (node.ruleError ?? "") !== "";
 
-const serviceLine: Line = { x: 10, baseline: 16, font: "name" };
+const serviceLine: Line = { x: 10, baseline: middleBaseline(serviceHeight), font: "name" };
 
 // Beside the box, outside it: nothing in it is cut short for the note.
 const unusedNoteGap = 8;
@@ -341,7 +357,7 @@ const hanging = (parent: Box, child: Box): string => {
 // A line where the redirecting entrypoint's box meets its target's, named;
 // when other boxes lie between, round them in a gutter left of the column.
 const redirectInset = 24;
-const redirectLabelOffset: Point = { x: 8, y: 4 };
+const redirectLabelOffset: Point = { x: 8, y: baselineBelowMiddle };
 // Distances left of the entrypoint column: the line, the middle of its
 // upright label, and the gutter's whole width.
 const gutter = { line: 12, label: 22, width: 30 } as const;

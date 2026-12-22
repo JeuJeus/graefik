@@ -33,8 +33,12 @@ export const httpSource: Source = {
 export const fetchText = (url: string): Promise<string> =>
   fetch(url).then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${String(response.status)}`))));
 
+// The 2xx class, Successful (RFC 9110, section 15.3), which Response.ok checks.
+const firstSuccessful = 200;
+const firstRedirection = 300;
+
 /** Whether the answer is a success, as Response.ok for an HTTP one. */
-export const isOk = (answer: Answer): boolean => answer.status >= 200 && answer.status < 300;
+export const isOk = (answer: Answer): boolean => answer.status >= firstSuccessful && answer.status < firstRedirection;
 
 // wasm_exec.js, which the page loads before the UI, defines Go.
 type GoRuntime = { readonly importObject: WebAssembly.Imports; readonly run: (instance: WebAssembly.Instance) => Promise<void> };
