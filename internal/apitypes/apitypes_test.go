@@ -156,3 +156,13 @@ func TestTypeScript_RefusesARootThatIsNoType(t *testing.T) {
 		})
 	}
 }
+
+func TestTypeScript_RefusesTwoTypesOfOneName(t *testing.T) {
+	assertRefused(t, "type Trace struct {\n\tA hop `json:\"a\"`\n\tB hopResponse `json:\"b\"`\n}\ntype hop struct{}\ntype hopResponse struct{}",
+		"HopJSON: the name of both example.com/response.hop and example.com/response.hopResponse")
+}
+
+func TestTypeScript_RefusesAJSONNameTwiceInOneType(t *testing.T) {
+	assertRefused(t, "type Trace struct {\n\tName string `json:\"name\"`\n\tnamed\n}\ntype named struct {\n\tName string `json:\"name\"`\n}",
+		"Trace: the JSON name \"name\" twice")
+}

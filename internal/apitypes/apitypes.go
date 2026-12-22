@@ -24,7 +24,11 @@ func TypeScript(pkg *types.Package, roots []string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	declarations, err := declarationsOf(reachable(rootTypes))
+	reached := reachable(rootTypes)
+	if err := distinctNames(reached); err != nil {
+		return "", err
+	}
+	declarations, err := declarationsOf(reached)
 	if err != nil {
 		return "", err
 	}
@@ -50,6 +54,17 @@ func namedType(object types.Object) (*types.Named, bool) {
 	named, isNamed := object.Type().(*types.Named)
 	_, isTypeName := object.(*types.TypeName)
 	return named, isNamed && isTypeName
+}
+
+// distinctNames refuses two types that would share a TypeScript name.
+func distinctNames(reached []*types.Named) error {
+	for _, sameName := range lo.GroupBy(reached, typeName) {
+		if len(sameName) > 1 {
+			return fmt.Errorf("%s: the name of both %s and %s", typeName(sameName[0]),
+				types.TypeString(sameName[0], nil), types.TypeString(sameName[1], nil))
+		}
+	}
+	return nil
 }
 
 func declarationsOf(reached []*types.Named) ([]string, error) {
@@ -180,6 +195,9 @@ func constantsOf(named *types.Named) []*types.Const {
 
 func structDeclaration(named *types.Named, structType *types.Struct) (string, error) {
 	fields := jsonFields(named, structType)
+	if twice := lo.FindDuplicatesBy(fields, tagName); len(twice) > 0 {
+		return "", fmt.Errorf("%s: the JSON name %q twice", named.Obj().Name(), tagName(twice[0]))
+	}
 	lines := make([]string, 0, len(fields))
 	for _, field := range fields {
 		line, err := fieldLine(field)
@@ -213,11 +231,20 @@ func jsonName(field jsonField) (name string, isOptional bool, err error) {
 	if !hasTag {
 		return "", false, errors.New("no json tag")
 	}
-	name, options, _ := strings.Cut(tag, ",")
-	if options != "" && options != "omitempty" {
+	if options := tagOptions(tag); options != "" && options != "omitempty" {
 		return "", false, fmt.Errorf("unsupported json option %q", options)
 	}
-	return name, options == "omitempty", nil
+	return tagName(field), tagOptions(tag) == "omitempty", nil
+}
+
+func tagName(field jsonField) string {
+	name, _, _ := strings.Cut(field.tag.Get("json"), ",")
+	return name
+}
+
+func tagOptions(tag string) string {
+	_, options, _ := strings.Cut(tag, ",")
+	return options
 }
 
 func typeScriptType(goType types.Type) (string, error) {
