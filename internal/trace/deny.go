@@ -29,10 +29,10 @@ func deniedOnArrival(trace Trace, request routedRequest, entryPoints []graph.Ent
 // that the entrypoint normalized, so each escape is complete and upper-case.
 func escapesIn(path string) []string {
 	var escapes []string
-	for i := 0; i+2 < len(path); i++ {
+	for i := 0; i+percentEscapeLength <= len(path); i++ {
 		if path[i] == '%' {
-			escapes = append(escapes, path[i:i+3])
-			i += 2
+			escapes = append(escapes, path[i:i+percentEscapeLength])
+			i += percentEscapeLength - 1 // the loop's i++ steps past the last digit
 		}
 	}
 	return escapes

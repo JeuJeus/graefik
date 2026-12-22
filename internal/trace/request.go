@@ -144,19 +144,23 @@ func routingPath(requestURL url.URL) string {
 	})
 }
 
+// percentEscapeLength is the length of a percent-encoded octet: "%" and two
+// hex digits (RFC 3986 section 2.1).
+const percentEscapeLength = len("%XX")
+
 // mapEscapes replaces each %XX escape in path by replace(escape, decoded byte).
 // path is a valid escaped path (from url.URL), so every escape is complete.
 func mapEscapes(path string, replace func(escape string, decoded byte) string) string {
 	var mapped strings.Builder
 	for i := 0; i < len(path); i++ {
-		if path[i] != '%' || i+2 >= len(path) {
+		if path[i] != '%' || i+percentEscapeLength > len(path) {
 			mapped.WriteByte(path[i])
 			continue
 		}
-		escape := path[i : i+3]
+		escape := path[i : i+percentEscapeLength]
 		decoded, _ := url.PathUnescape(escape)
 		mapped.WriteString(replace(escape, decoded[0]))
-		i += 2
+		i += percentEscapeLength - 1 // the loop's i++ steps past the last digit
 	}
 	return mapped.String()
 }
