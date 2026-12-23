@@ -1,5 +1,6 @@
 import { expect, test } from "./coverage.ts";
 import { expectSelected, openWith } from "./app.ts";
+import { openSheet } from "./open.ts";
 import { chain, manyHosts, twoHosts } from "./graphs.ts";
 import { linesOf } from "./measure.ts";
 
@@ -43,6 +44,7 @@ test("a very large priority is shown as an expression and read as the number, an
     nodes: chainWithRule.nodes.map((node) => (node.kind === "router" ? { ...node, priority: "9223372036854775806" } : node)),
     edges: chain.edges,
   });
+  await openSheet(page);
 
   await page.getByRole("tab", { name: "Lanes" }).click();
 
@@ -78,6 +80,7 @@ test("a Lanes entry that redirects says where first, and disabled routers sit un
   test(`at ${String(viewport.width)}px a long Lanes list doesn't make the page scroll`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openWith(page, manyHosts);
+    await openSheet(page);
     await page.getByRole("tab", { name: "Lanes" }).click();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);

@@ -1,6 +1,13 @@
 /* The page around the panes: body, the graph beside the panel (a bottom sheet
    on phones), the panel's tabs and the footer. */
 
+/* Registered as a length, so the script reads the phone sheet's default height in pixels. */
+@property --sheet-default {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* Header and footer take what they need, the rest of the viewport goes to the layout. */
 body {
   display: grid;
@@ -129,7 +136,8 @@ kbd {
 @media (max-width: 900px) {
   #layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 42vh;
+    --sheet-default: 42vh;
+    grid-template-rows: minmax(0, 1fr) var(--sheet-default);
     position: relative; /* the expanded sheet rises within it, under the header */
   }
 
@@ -169,12 +177,29 @@ kbd {
     box-shadow: 0 -6px 20px rgb(0 0 0 / 0.18);
   }
 
-  #panel:has(> .sheet-handle[aria-expanded="true"]) {
+  #panel[data-sheet="full"],
+  #panel[data-dragging] {
     position: absolute;
     inset: auto 0 0;
     box-sizing: border-box;
     height: 100%;
     z-index: 1;
+  }
+
+  /* While dragged it follows the finger, over the graph. */
+  #panel[data-dragging] {
+    height: var(--sheet-dragged);
+  }
+
+  /* Hidden, only the handle stays and the graph takes the rest; dragged, the
+     sheet lies over the graph, which reaches down to it. */
+  #layout:has(> #panel[data-sheet="hidden"]),
+  #layout:has(> #panel[data-dragging]) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  #panel[data-sheet="hidden"]:not([data-dragging]) > :not(.sheet-handle) {
+    display: none;
   }
 
   .sheet-handle {
@@ -185,6 +210,7 @@ kbd {
     color: var(--muted);
     font-size: var(--text-s);
     cursor: pointer;
+    touch-action: none; /* a finger on it drags the sheet, not the page */
   }
 
   .sheet-handle::before {

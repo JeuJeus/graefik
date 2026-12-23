@@ -2,7 +2,7 @@
 // starts it and passes its URL). Not a test of the UI: it writes the images.
 import { type Page, expect, test } from "@playwright/test";
 
-import { openApp } from "../../e2e/browser/open.ts";
+import { openApp, openSheet } from "../../e2e/browser/open.ts";
 import { type Shot, shots } from "./shots.ts";
 
 const outputDirectory = process.env.GRAEFIK_SCREENSHOT_DIR ?? "";
@@ -13,6 +13,7 @@ const openShot = async (page: Page, shot: Shot): Promise<void> => {
   }, shot.theme);
   await openApp(page, "/");
   await expect(page.locator("#refresh")).toBeEnabled();
+  await openSheet(page);
   await page.locator(`#tab-${shot.tab}`).click();
   // Text drawn before the fonts settled would differ pixel by pixel between runs.
   await page.evaluate(() => document.fonts.ready);

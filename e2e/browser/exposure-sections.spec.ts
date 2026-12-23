@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { hostCard, openWith, row, search, sectionBar } from "./app.ts";
+import { openSheet } from "./open.ts";
 import { manyHosts, withWarning } from "./graphs.ts";
 
 test("the Exposure pane's bar counts the hosts and findings it lists, as the filter changes them", async ({ page }) => {
@@ -20,6 +21,7 @@ const manyHostsWithFinding = { ...manyHosts, findings: withWarning.findings };
   test(`at ${String(viewport.width)}px the section bar stays in view while the pane scrolls`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openWith(page, manyHostsWithFinding);
+    await openSheet(page);
 
     await page.locator("#findings li").scrollIntoViewIfNeeded();
 
@@ -39,6 +41,7 @@ const gapBelowBar = async (page: Page, element: Locator): Promise<number> =>
   test(`at ${String(viewport.width)}px the section bar jumps to a section by keyboard`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openWith(page, manyHostsWithFinding);
+    await openSheet(page);
 
     await sectionButton(page, "Findings").press("Enter");
 
@@ -58,6 +61,7 @@ const currentOf = (page: Page): Promise<readonly string[]> => sectionBar(page).l
   test(`at ${String(viewport.width)}px the section bar marks the section scrolled to`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openWith(page, manyHostsWithFinding);
+    await openSheet(page);
     await expect.poll(() => currentOf(page)).toEqual(["Hosts 32"]);
 
     await page.locator("#findings li").scrollIntoViewIfNeeded();
@@ -83,6 +87,7 @@ test("the section bar marks the hosts again when filtering leaves nothing to scr
   test(`at ${String(viewport.width)}px a host selected in the graph from further down is not left under the section bar`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openWith(page, manyHostsWithFinding);
+    await openSheet(page);
     await page.locator("#findings li").scrollIntoViewIfNeeded();
     await row(page, "z1").click();
 

@@ -10,7 +10,11 @@ How the routing is analysed is in [architecture](architecture.md).
 
 - The graph is the main view. A panel beside it has three tabs, **Exposure**,
   **Lanes** and **Trace**; on a narrow screen it is a bottom sheet that never
-  covers the header.
+  covers the header. It starts as just its handle, leaving the screen to the
+  graph. Dragging the handle resizes the sheet, up to cover the graph or back
+  down; let go, it settles at the nearest of handle only, its default height
+  or full. A tap steps through the three and fits the graph to the room left;
+  a drag leaves the graph as it is.
 - The page itself never scrolls, only the panel's lists do.
 - The header reads identity and status, then search and **At-risk hosts only**,
   then the actions. The keyboard order is the visual one. A long status or a

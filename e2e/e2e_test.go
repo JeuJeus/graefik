@@ -89,7 +89,9 @@ func runBrowserTests(appURL string) func(*testing.T) {
 		if os.Getenv("GRAEFIK_E2E_BROWSER") != "1" {
 			t.Skip("set GRAEFIK_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium firefox`)")
 		}
-		cmd := exec.CommandContext(t.Context(), "npx", "playwright", "test")
+		// Low priority, inherited by every browser it starts: the parallel
+		// headless browsers would otherwise take all cores and stall the desktop.
+		cmd := exec.CommandContext(t.Context(), "nice", "-n", "10", "npx", "playwright", "test")
 		cmd.Dir = ".."
 		cmd.Env = append(os.Environ(), "GRAEFIK_E2E_APP_URL="+appURL)
 		if out, err := cmd.CombinedOutput(); err != nil {
