@@ -11,6 +11,14 @@ test("fit centres the drawing and scales it to fill the container inside the pad
   assert.deepEqual(view, { x: 440, y: 240, scale: 0.5 });
 });
 
+// On a phone a fixed margin would waste a fifth of the width: it shrinks with the room, to 5 % of the width.
+test("fit leaves a narrow container a margin of a twentieth of its width", () => {
+  const view = fit({ x: 0, y: 0, width: 1000, height: 500 }, { width: 390, height: 663 });
+
+  assert.ok(Math.abs(view.scale - 0.351) < 1e-9, String(view.scale));
+  assert.ok(Math.abs(view.x - 19.5) < 1e-9, String(view.x));
+});
+
 // Fit would blow up a small graph's nodes; a lone node has no extent at all.
 test("fit zooms in no further than one and a half times", () => {
   const views = [

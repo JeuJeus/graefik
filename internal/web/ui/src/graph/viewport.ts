@@ -8,7 +8,10 @@ export type Size = { readonly width: number; readonly height: number };
 /** Where a box's middle is, top to bottom. */
 export const centreY = (box: Box): number => box.y + box.height / 2;
 
-const padding = 40;
+// The margin around a fitted drawing: a twentieth of the width, at most 40 px,
+// so a phone doesn't give a fifth of its width to it.
+const maxPadding = 40;
+const paddingShare = 0.05;
 // Beyond this, nodes and labels would be blown up.
 const maxScale = 1.5;
 // Keeps the scale positive and finite, so the view can always be zoomed back.
@@ -40,13 +43,22 @@ export const focus = (view: Viewport, bounds: Box, container: Size): Viewport =>
 /** The view panned by the least distance that shows the box inside the padding; unchanged when it already shows. */
 export const reveal = (view: Viewport, box: Box, container: Size): Viewport =>
   panBy(view, {
-    x: shiftInto(box.x * view.scale + view.x, box.width * view.scale, container.width),
-    y: shiftInto(box.y * view.scale + view.y, box.height * view.scale, container.height),
+    x: shiftInto(box.x * view.scale + view.x, box.width * view.scale, widthOf(container)),
+    y: shiftInto(box.y * view.scale + view.y, box.height * view.scale, heightOf(container)),
   });
 
+// One direction of the container: its size and the padding kept inside it.
+type Room = { readonly size: number; readonly padding: number };
+
+const paddingOf = (container: Size): number => Math.min(maxPadding, container.width * paddingShare);
+
+const widthOf = (container: Size): Room => ({ size: container.width, padding: paddingOf(container) });
+
+const heightOf = (container: Size): Room => ({ size: container.height, padding: paddingOf(container) });
+
 // How far an extent starting at `start` moves to lie within the room less its padding; the start wins when it cannot.
-const shiftInto = (start: number, extent: number, room: number): number =>
-  start < padding ? padding - start : start + extent > room - padding ? room - padding - start - extent : 0;
+const shiftInto = (start: number, extent: number, { size, padding }: Room): number =>
+  start < padding ? padding - start : start + extent > size - padding ? size - padding - start - extent : 0;
 
 const centred = (bounds: Box, container: Size, scale: number): Viewport => ({
   x: container.width / 2 - (bounds.x + bounds.width / 2) * scale,
@@ -55,10 +67,10 @@ const centred = (bounds: Box, container: Size, scale: number): Viewport => ({
 });
 
 const fittingScale = (bounds: Box, container: Size): number =>
-  clampScale(Math.min(fitting(container.width, bounds.width), fitting(container.height, bounds.height)));
+  clampScale(Math.min(fitting(widthOf(container), bounds.width), fitting(heightOf(container), bounds.height)));
 
 // The scale at which an extent fills the room inside the padding; no extent fits at any scale.
-const fitting = (room: number, extent: number): number => (extent > 0 ? (room - 2 * padding) / extent : maxScale);
+const fitting = ({ size, padding }: Room, extent: number): number => (extent > 0 ? (size - 2 * padding) / extent : maxScale);
 
 const clampScale = (scale: number): number => Math.min(maxScale, Math.max(minScale, scale));
 
