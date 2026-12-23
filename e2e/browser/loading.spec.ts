@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { drawing, expectLoaded, expectNothingSelected, nodesOf, openLoaded, openWithAppSelected, refreshGraph } from "./app.ts";
 import { openApp } from "./open.ts";
+import { cspViolationsOf } from "./csp.ts";
 import { unloadedStylesheetsOf } from "./stylesheets.ts";
 
 test("loads and draws the routing graph", async ({ page }) => {
@@ -16,10 +17,19 @@ test("loads and draws the routing graph", async ({ page }) => {
 test("runs without Content Security Policy violations", async ({ page }) => {
   await openLoaded(page);
 
-  const violations = (await page.consoleMessages())
-    .map((m) => m.text())
-    .filter((text) => text.includes("Content Security Policy"));
-  expect(violations).toEqual([]);
+  expect(await cspViolationsOf(page)).toEqual([]);
+});
+
+// The check above is worth nothing if it misses a violation: each browser
+// words its report differently.
+test("an injected inline script counts as a Content Security Policy violation", async ({ page }) => {
+  await openLoaded(page);
+
+  await page.evaluate(() => {
+    document.body.append(Object.assign(document.createElement("script"), { textContent: "void 0" }));
+  });
+
+  await expect.poll(() => cspViolationsOf(page)).not.toEqual([]);
 });
 
 // The styles are split by area: a stylesheet the server or the build forgets
@@ -94,11 +104,12 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
 
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
-// The page shows one generic message; the console says why, for debugging.
+// The page shows one generic message; the console says why, for debugging,
+// in the browser's own words for a failed request (Chromium's, then Firefox's).
 ([
-  ["the app answers 502", answer502, "HTTP 502"],
-  ["the request fails", (route: Route) => route.abort("connectionrefused"), "Failed to fetch"],
-  ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} }), "unexpected shape"],
+  ["the app answers 502", answer502, /HTTP 502/],
+  ["the request fails", (route: Route) => route.abort("connectionrefused"), /Failed to fetch|NetworkError when attempting to fetch/],
+  ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} }), /unexpected shape/],
 ] as const).forEach(([failure, handle, reason]) => {
   test(`reports unavailable routing data when ${failure}`, async ({ page }) => {
     await page.route("**/api/graph", handle);
@@ -106,7 +117,7 @@ const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, 
     await openApp(page, "/");
 
     await expect(page.locator("#status")).toHaveText("Routing data unavailable");
-    await expect.poll(() => warnings(page)).toContainEqual(expect.stringContaining(reason));
+    await expect.poll(() => warnings(page)).toContainEqual(expect.stringMatching(reason));
   });
 });
 

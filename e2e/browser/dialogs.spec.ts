@@ -3,6 +3,7 @@ import { expect, test } from "./coverage.ts";
 import { chipMeanings, drawing, openWith, search } from "./app.ts";
 import { chain, twoHosts } from "./graphs.ts";
 import { type Box, boxOf } from "./measure.ts";
+import { touchScreen } from "./touch.ts";
 
 test("? opens the help with the keys; Escape closes only the help, keys wait while it is open", async ({ page }) => {
   await openWith(page, twoHosts);
@@ -177,7 +178,7 @@ test("the Keys dialog is as wide as the legend and right-aligns its keys before 
 });
 
 test.describe("on a touch screen", () => {
-  test.use({ hasTouch: true, isMobile: true });
+  test.use(touchScreen);
 
   test("the header has a Legend button instead of Keys, and the graph's own button is gone", async ({ page }) => {
     await openWith(page, chain);

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { cspViolationsOf } from "../../e2e/browser/csp.ts";
 import { unloadedStylesheetsOf } from "../../e2e/browser/stylesheets.ts";
 
 test("the demo shows its sample at once, labelled as a demo, with a link to the repository", async ({ page }) => {
@@ -39,8 +40,7 @@ test("the demo runs without Content Security Policy violations", async ({ page }
   await page.goto("/demo.html");
   await expect(page.locator("#status")).toHaveText(/reachable/);
 
-  const violations = (await page.consoleMessages()).map((m) => m.text()).filter((text) => text.includes("Content Security Policy"));
-  expect(violations).toEqual([]);
+  expect(await cspViolationsOf(page)).toEqual([]);
 });
 
 // The styles are split by area: a stylesheet the server or the build forgets

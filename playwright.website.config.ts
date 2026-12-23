@@ -1,6 +1,8 @@
 // Browser tests of the project website (npm run test:website): the site is
 // assembled as the pages workflow deploys it and served statically.
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+
+import { browsers } from "./playwright.browsers.ts";
 
 const port = 4173;
 
@@ -12,7 +14,7 @@ export default defineConfig({
   // Starting the 7 MB module takes longer than the default 5 s on a loaded CI runner.
   expect: { timeout: 20_000 },
   use: { baseURL: `http://127.0.0.1:${String(port)}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: browsers,
   webServer: {
     command: `npm run build && scripts/build-website.sh _site && python3 -m http.server ${String(port)} --bind 127.0.0.1 --directory _site`,
     url: `http://127.0.0.1:${String(port)}/`,

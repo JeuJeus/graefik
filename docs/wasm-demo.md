@@ -104,7 +104,7 @@ TinyGo: about 0.7 MB gzipped instead of 1.9 MB, for the same answers.
 
 - `scripts/build-wasm.sh <dir>`: the module and TinyGo's `wasm_exec.js`
 - `scripts/test-wasm.sh`: the core packages' tests under TinyGo
-- `npm run test:wasm`: the UI against the module, in Chromium
+- `npm run test:wasm`: the UI against the module, in Chromium and Firefox
 - `npm run test:website`: the assembled site (`scripts/build-website.sh`)
 
 The build scripts run TinyGo in Docker, in the image pinned in

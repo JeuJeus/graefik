@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { cspViolationsOf } from "../browser/csp.ts";
 import { unloadedStylesheetsOf } from "../browser/stylesheets.ts";
 
 // The snapshot of the parity tests: a router of priority MaxInt64−1 and one
@@ -55,8 +56,7 @@ test("a hostile router name is text, with no markup and no CSP violation", async
 
   await expect(page.locator("img")).toHaveCount(0);
   await expect(page.locator("#findings")).toContainText("<img src=x onerror=alert(1)>");
-  const violations = (await page.consoleMessages()).map((m) => m.text()).filter((text) => text.includes("Content Security Policy"));
-  expect(violations).toEqual([]);
+  expect(await cspViolationsOf(page)).toEqual([]);
 });
 
 test("a trace runs in the module on the loaded snapshot", async ({ page }) => {
