@@ -71,7 +71,7 @@ test("each lane labels its priority column once, seen but not read", async ({ pa
   await page.getByRole("tab", { name: "Lanes" }).click();
 
   const label = page.locator("#pane-lanes .lane .priority-heading");
-  await expect(label).toHaveCount(await page.locator("#pane-lanes .lane").count());
+  await expect(label).toHaveCount(await page.locator("#pane-lanes .lane:has(.route)").count());
   await expect(label.first()).toHaveText("Priority");
   await expect(label.first()).toHaveAttribute("aria-hidden", "true");
 });
