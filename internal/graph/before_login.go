@@ -7,10 +7,10 @@ import (
 	"github.com/samber/lo"
 )
 
-// priorityBypassFinding notes a router that serves without a login and that
+// beforeLoginFinding notes a router that serves without a login and that
 // an entrypoint tries before a router with a login for a host they share:
 // the first matching router wins, so the requests it matches skip that login.
-func priorityBypassFinding(n Node, view exposureView) (Finding, bool) {
+func beforeLoginFinding(n Node, view exposureView) (Finding, bool) {
 	if n.ID.Kind != KindRouter || !view.served[n.ID] || view.guards[n.ID] != GuardNone {
 		return Finding{}, false
 	}

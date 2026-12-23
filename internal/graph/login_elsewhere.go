@@ -6,10 +6,10 @@ import (
 	"github.com/samber/lo"
 )
 
-// bypassFinding notes a router that serves without a login on entrypoints
-// where a router of the same rule asks for one on others: the login can be
-// bypassed through them.
-func bypassFinding(n Node, view exposureView) (Finding, bool) {
+// loginElsewhereFinding notes a router that serves without a login on
+// entrypoints where a router of the same rule asks for one on others: the
+// login can be bypassed through them.
+func loginElsewhereFinding(n Node, view exposureView) (Finding, bool) {
 	if n.ID.Kind != KindRouter {
 		return Finding{}, false
 	}

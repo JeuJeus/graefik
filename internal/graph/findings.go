@@ -46,10 +46,10 @@ func findings(nodes []Node, view exposureView) []Finding {
 	return lo.FlatMap(nodes, func(n Node, _ int) []Finding {
 		return present(
 			lo.T2(statusFinding(n, view.parents)),
-			lo.T2(exposureFinding(n, view)),
-			lo.T2(bypassFinding(n, view)),
-			lo.T2(priorityBypassFinding(n, view)),
-			lo.T2(duplicateFinding(n, listed)),
+			lo.T2(publicWithoutLoginFinding(n, view)),
+			lo.T2(loginElsewhereFinding(n, view)),
+			lo.T2(beforeLoginFinding(n, view)),
+			lo.T2(runsTwiceFinding(n, listed)),
 			lo.T2(unusedServiceFinding(n, edges)),
 			lo.T2(unknownZoneFinding(n, view)),
 			lo.T2(unreachableChildFinding(n, view)),

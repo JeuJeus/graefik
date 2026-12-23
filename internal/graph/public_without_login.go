@@ -6,9 +6,9 @@ import (
 	"github.com/samber/lo"
 )
 
-// exposureFinding notes a router that serves requests from the internet
-// without a login. It may be meant to be open, so it is only a note.
-func exposureFinding(n Node, view exposureView) (Finding, bool) {
+// publicWithoutLoginFinding notes a router that serves requests from the
+// internet without a login. It may be meant to be open, so it is only a note.
+func publicWithoutLoginFinding(n Node, view exposureView) (Finding, bool) {
 	public := lo.Filter(entryPointsGuardedBy(view.ways[n.ID], GuardNone), func(name string, _ int) bool {
 		return view.byID[entryPointID(name)].Zone == ZonePublic
 	})
