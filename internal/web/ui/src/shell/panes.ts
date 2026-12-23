@@ -24,35 +24,52 @@ const tabMovedTo = (tabs: readonly HTMLElement[], event: KeyboardEvent): HTMLEle
   return index === undefined ? undefined : tabs[index];
 };
 
-// The last press on the sheet's handle; replaced on every press, never changed in place.
-type DragRef = { current: Drag | undefined };
+// The drag under way on the sheet's handle, and whether the click the browser sends after it is still to come.
+type Press = {
+  readonly drag: Drag | undefined;
+  readonly clickEndsDrag: boolean;
+};
+
+type PressRef = { current: Press };
+
+const noPress: Press = { drag: undefined, clickEndsDrag: false };
 
 // The sheet's handle: a tap opens or closes the sheet, a drag resizes it.
 export const resizeSheetOnTapOrDrag = (page: Page): void => {
-  const drag: DragRef = { current: undefined };
-  dragSheetOnPointer(page, drag);
-  page.sheetHandle.addEventListener("click", (event) => {
-    if (isClickEndingDrag(event, drag.current)) return;
+  const press: PressRef = { current: noPress };
+  dragSheetOnPointer(page, press);
+  page.sheetHandle.addEventListener("click", () => {
+    if (press.current.clickEndsDrag) return;
     showSheet(page, heightAfterTap(toSheetHeight(page.panel.getAttribute("data-sheet"))));
   });
 };
 
 // Moves count while the handle holds the pointer: the browser lets go of it on pointerup and pointercancel.
-const dragSheetOnPointer = (page: Page, drag: DragRef): void => {
+const dragSheetOnPointer = (page: Page, press: PressRef): void => {
   const handle = page.sheetHandle;
   handle.addEventListener("pointerdown", (event) => {
     handle.setPointerCapture(event.pointerId);
-    drag.current = dragFrom(page, event.clientY);
+    press.current = { drag: dragFrom(page, event.clientY), clickEndsDrag: false };
   });
   handle.addEventListener("pointermove", (event) => {
-    if (drag.current === undefined || !handle.hasPointerCapture(event.pointerId)) return;
-    drag.current = dragTo(drag.current, event.clientY);
-    showDragged(page, drag.current.draggedTo);
+    const { drag } = press.current;
+    if (drag === undefined || !handle.hasPointerCapture(event.pointerId)) return;
+    press.current = { ...press.current, drag: dragTo(drag, event.clientY) };
+    showDragged(page, press.current.drag?.draggedTo);
   });
   ["pointerup", "pointercancel"].forEach((type) => {
     handle.addEventListener(type, () => {
-      settle(page, drag.current);
+      endPress(page, press);
     });
+  });
+};
+
+// The click that follows a drag comes in the same turn as its pointerup, before any timer runs.
+const endPress = (page: Page, press: PressRef): void => {
+  const wasDrag = settle(page, press.current.drag);
+  press.current = { drag: undefined, clickEndsDrag: wasDrag };
+  setTimeout(() => {
+    press.current = { ...press.current, clickEndsDrag: false };
   });
 };
 
@@ -76,14 +93,13 @@ const showDragged = (page: Page, height: number | undefined): void => {
   page.panel.style.setProperty("--sheet-dragged", `${String(height)}px`);
 };
 
-const settle = (page: Page, drag: Drag | undefined): void => {
-  if (drag?.draggedTo === undefined) return;
+// Whether the press was a drag, which the sheet then settles from.
+const settle = (page: Page, drag: Drag | undefined): boolean => {
+  if (drag?.draggedTo === undefined) return false;
   page.panel.toggleAttribute("data-dragging", false);
   showSheet(page, settledHeight(drag.heights, drag.draggedTo));
+  return true;
 };
-
-// A pointer's click after a drag ends the drag; a key's click (detail 0) is always a tap.
-const isClickEndingDrag = (event: MouseEvent, drag: Drag | undefined): boolean => event.detail > 0 && drag?.draggedTo !== undefined;
 
 // The style sheet sizes the sheet by its data-sheet.
 const showSheet = (page: Page, height: SheetHeight): void => {

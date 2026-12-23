@@ -221,3 +221,20 @@ test("a drag the browser cancels settles the sheet where it was dragged to", asy
   await expect(page.getByRole("tablist")).toBeHidden();
   expect(await sheetHeightOf(page), "only the handle").toBeLessThan(grip.height + 8);
 });
+
+// A drag is over once let go: a later release over the handle, pressed elsewhere, moves nothing.
+test("a press that starts off the handle and ends on it leaves the sheet where it is", async ({ page }) => {
+  await onPhone(page);
+  const handle = handleOf(page);
+  await dragHandle(page, 300);
+  await handle.press("Enter");
+  await expectDefaultHeight(page);
+
+  const [x, y] = centreOf(await boxOf(page.locator("header")));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(...centreOf(await boxOf(handle)), { steps: 5 });
+  await page.mouse.up();
+
+  await expectDefaultHeight(page);
+});
