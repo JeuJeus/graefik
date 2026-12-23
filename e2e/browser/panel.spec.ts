@@ -195,3 +195,18 @@ test.describe("on a touch screen", () => {
     await expect(page.getByRole("tablist")).toBeHidden();
   });
 });
+
+// The browser may cancel a press (a call coming in, the page losing focus): the sheet still settles.
+test("a drag the browser cancels settles the sheet where it was dragged to", async ({ page }) => {
+  await onPhone(page);
+  const handle = page.getByRole("button", { name: "Details" });
+  const grip = await boxOf(handle);
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 300, { steps: 10 });
+
+  await handle.dispatchEvent("pointercancel");
+
+  await expect(page.getByRole("tablist")).toBeHidden();
+  expect(await sheetHeightOf(page), "only the handle").toBeLessThan(grip.height + 8);
+});
