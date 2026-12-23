@@ -111,3 +111,58 @@ test("dragged down, the sheet collapses to its handle and the graph takes the ro
   expect(sheet.y + sheet.height, "at the bottom").toBeCloseTo(800, 0);
   expect(graph.y + graph.height, "the graph reaches the handle").toBeCloseTo(sheet.y, 0);
 });
+
+const sheetHeightOf = async (page: Page): Promise<number> => (await boxOf(page.locator("#panel"))).height;
+
+test("dragged up from its handle, the hidden sheet opens to its default height, and further up to full", async ({ page }) => {
+  await onPhone(page);
+  const handle = page.getByRole("button", { name: "Details" });
+  await dragHandle(page, 300);
+
+  await dragHandle(page, -300);
+
+  await expect(page.getByRole("tabpanel")).toBeVisible();
+  expect(await sheetHeightOf(page), "42 % of the height").toBeCloseTo(336, -1);
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+
+  await dragHandle(page, -300);
+
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  expect(await sheetHeightOf(page), "over the graph").toBeGreaterThan(600);
+});
+
+test("a short drag of the handle leaves the sheet where it was", async ({ page }) => {
+  await onPhone(page);
+
+  await dragHandle(page, 40);
+  await dragHandle(page, -40);
+
+  await expect(page.getByRole("button", { name: "Details" })).toHaveAttribute("aria-expanded", "false");
+  expect(await sheetHeightOf(page), "42 % of the height").toBeCloseTo(336, -1);
+});
+
+test("a tap on the handle of the hidden sheet opens it to its default height, the next one to full", async ({ page }) => {
+  await onPhone(page);
+  const handle = page.getByRole("button", { name: "Details" });
+  await dragHandle(page, 300);
+
+  await handle.click();
+
+  await expect(page.getByRole("tabpanel")).toBeVisible();
+  expect(await sheetHeightOf(page), "42 % of the height").toBeCloseTo(336, -1);
+
+  await handle.click();
+
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+});
+
+test("scrolling the open tab's content leaves the sheet where it is", async ({ page }) => {
+  await onPhone(page);
+  const before = await boxOf(page.locator("#panel"));
+
+  await page.locator("#panel .sheet-body").hover();
+  await page.mouse.wheel(0, 400);
+
+  await expect.poll(() => page.locator("#panel .sheet-body").evaluate((body) => body.scrollTop)).toBeGreaterThan(0);
+  expect(await boxOf(page.locator("#panel"))).toEqual(before);
+});

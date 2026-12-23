@@ -32,25 +32,45 @@ type Drag = {
   readonly moved: boolean;
 };
 
+// The press on the handle under way, if any, and whether the last one was a drag.
+type Gesture = {
+  readonly drag: Drag | undefined;
+  readonly wasDrag: boolean;
+};
+
+type GestureRef = { current: Gesture };
+
 // The sheet's handle: a tap opens or closes the sheet, a drag resizes it.
 export const resizeSheetOnTapOrDrag = (page: Page): void => {
-  const drag: { current: Drag | undefined } = { current: undefined };
+  const gesture: GestureRef = { current: { drag: undefined, wasDrag: false } };
+  dragSheetOnPointer(page, gesture);
+  page.sheetHandle.addEventListener("click", (event) => {
+    if (isClickEndingDrag(event, gesture.current)) return;
+    showSheet(page, heightAfterTap(sheetHeightOf(page)));
+  });
+};
+
+const dragSheetOnPointer = (page: Page, gesture: GestureRef): void => {
   const handle = page.sheetHandle;
   handle.addEventListener("pointerdown", (event) => {
     handle.setPointerCapture(event.pointerId);
-    drag.current = dragFrom(page, event.clientY);
+    gesture.current = { drag: dragFrom(page, event.clientY), wasDrag: false };
   });
   handle.addEventListener("pointermove", (event) => {
-    drag.current = drag.current === undefined ? undefined : followPointer(page, drag.current, event.clientY);
+    const { drag } = gesture.current;
+    gesture.current = { ...gesture.current, drag: drag === undefined ? undefined : followPointer(page, drag, event.clientY) };
   });
-  handle.addEventListener("pointerup", () => {
-    if (drag.current?.moved !== true) return;
-    settle(page, drag.current);
-  });
-  handle.addEventListener("click", (event) => {
-    if (isClickEndingDrag(event, drag.current)) return;
-    showSheet(page, heightAfterTap(sheetHeightOf(page)));
-  });
+  const release = (): void => {
+    gesture.current = endDrag(page, gesture.current.drag);
+  };
+  handle.addEventListener("pointerup", release);
+  handle.addEventListener("pointercancel", release);
+};
+
+const endDrag = (page: Page, drag: Drag | undefined): Gesture => {
+  if (drag?.moved !== true) return { drag: undefined, wasDrag: false };
+  settle(page, drag);
+  return { drag: undefined, wasDrag: true };
 };
 
 const dragFrom = (page: Page, startY: number): Drag => ({
@@ -94,7 +114,7 @@ const settle = (page: Page, drag: Drag): void => {
 };
 
 // A pointer's click after a drag ends the drag; a key's click (detail 0) is always a tap.
-const isClickEndingDrag = (event: MouseEvent, drag: Drag | undefined): boolean => event.detail > 0 && drag?.moved === true;
+const isClickEndingDrag = (event: MouseEvent, { wasDrag }: Gesture): boolean => event.detail > 0 && wasDrag;
 
 // The style sheet sizes the sheet by its data-sheet.
 const showSheet = (page: Page, height: SheetHeight): void => {
