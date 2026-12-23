@@ -1,4 +1,4 @@
 # The browser and fonts of the screenshot comparisons (scripts/test-visual.sh),
-# pinned by digest: other fonts or another Chromium draw other pixels.
+# pinned by digest: other fonts or other browser versions draw other pixels.
 # Dependabot proposes new versions; raise @playwright/test with them.
 FROM mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe

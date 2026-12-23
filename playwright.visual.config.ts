@@ -10,7 +10,8 @@ export default defineConfig({
   reporter: "list",
   // A missing baseline fails instead of being written unseen.
   updateSnapshots: "none",
-  snapshotPathTemplate: "{testDir}/baselines/{arg}{ext}",
+  // Each browser draws its own pixels, so each has its own baselines.
+  snapshotPathTemplate: "{testDir}/baselines/{projectName}/{arg}{ext}",
   expect: {
     // The same browser and fonts draw the same pixels, so every pixel counts;
     // the default threshold of 0.2 would let a slightly changed colour pass.
@@ -18,5 +19,8 @@ export default defineConfig({
   },
   // Answered from disk by e2e/visual/page.ts; nothing listens there.
   use: { baseURL: "http://graefik.test" },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+  ],
 });

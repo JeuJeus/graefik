@@ -2,18 +2,13 @@
 // and themes they are taken in.
 import type { Page } from "@playwright/test";
 
-type Device = {
-  readonly name: string;
-  readonly viewport: { readonly width: number; readonly height: number };
-  readonly hasTouch: boolean;
-  readonly isMobile: boolean;
-};
+import { touchScreen } from "../browser/touch.ts";
 
-const devices: readonly Device[] = [
-  { name: "desktop", viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false },
-  { name: "tablet", viewport: { width: 1133, height: 744 }, hasTouch: true, isMobile: true },
-  { name: "phone", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
-];
+const devices = [
+  { name: "desktop", viewport: { width: 1440, height: 900 } },
+  { name: "tablet", viewport: { width: 1133, height: 744 }, ...touchScreen },
+  { name: "phone", viewport: { width: 390, height: 844 }, ...touchScreen },
+] as const;
 
 const themes = ["light", "dark"] as const;
 
