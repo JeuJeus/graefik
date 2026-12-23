@@ -1,6 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { openWith } from "./app.ts";
+import { openSheet } from "./open.ts";
 import { chain, manyHosts } from "./graphs.ts";
 import { type Box, boxOf } from "./measure.ts";
 
@@ -86,6 +87,7 @@ const gapBeforeCommaOf = (line: Locator): Promise<number> =>
   test(`on a phone the footer's lines end the sheet's ${tab} content, and no footer sits below the page`, async ({ page }) => {
     await page.setViewportSize({ width: 400, height: 800 });
     await openWith(page, manyHosts);
+    await openSheet(page);
     await page.getByRole("tab", { name: tab }).click();
 
     const sheetAbout = page.locator("#panel .about");
@@ -101,6 +103,7 @@ const gapBeforeCommaOf = (line: Locator): Promise<number> =>
 test("on a phone the footer's lines come into view only at the end of a long tab", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await openWith(page, manyHosts);
+  await openSheet(page);
 
   const sheetAbout = page.locator("#panel .about");
   await expectAbout(sheetAbout);
@@ -119,6 +122,7 @@ const textBoxOf = (line: Locator): Promise<Box> =>
 test("on a phone the sheet's two footer lines are centred, with room between them", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await openWith(page, chain);
+  await openSheet(page);
 
   const sheetAbout = page.locator("#panel .about");
   await sheetAbout.scrollIntoViewIfNeeded();

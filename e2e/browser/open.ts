@@ -14,3 +14,9 @@ export const openApp = async (page: Navigable, url: string): Promise<void> => {
     await (isNetworkChange(error) ? page.goto(url) : Promise.reject(toError(error)));
   });
 };
+
+// On a phone the details sheet starts as just its handle: one tap opens it. Wider, there is no handle.
+export const openSheet = async (page: Page): Promise<void> => {
+  const handle = page.locator(".sheet-handle");
+  await ((await handle.isVisible()) ? handle.click() : Promise.resolve());
+};

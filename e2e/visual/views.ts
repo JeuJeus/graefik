@@ -2,6 +2,7 @@
 // and themes they are taken in.
 import type { Page } from "@playwright/test";
 
+import { openSheet } from "../browser/open.ts";
 import { touchScreen } from "../browser/touch.ts";
 
 const devices = [
@@ -14,10 +15,10 @@ const themes = ["light", "dark"] as const;
 
 export const looks = devices.flatMap(({ name, ...device }) => themes.map((colorScheme) => ({ name: `${name}-${colorScheme}`, use: { ...device, colorScheme } })));
 
-// On a phone the panel is a sheet that has to be pulled up; elsewhere it has no handle.
+// On a phone the panel is a sheet that starts hidden: two taps pull it up to full; elsewhere it has no handle.
 const expandSheet = async (page: Page): Promise<void> => {
-  const handle = page.locator(".sheet-handle");
-  await ((await handle.isVisible()) ? handle.click() : Promise.resolve());
+  await openSheet(page);
+  await openSheet(page);
 };
 
 const openTab = async (page: Page, name: string): Promise<void> => {
@@ -48,6 +49,13 @@ export const views: readonly View[] = [
   },
   { view: "lanes", part: "#panel", show: (page) => openTab(page, "Lanes") },
   { view: "legend", part: "#legend-dialog", show: (page) => page.getByRole("button", { name: "Legend" }).first().click() },
-  { view: "selected", part: "body", show: (page) => page.locator("#hosts").getByRole("button", { name: "twinpines.localhost", exact: true }).click() },
+  {
+    view: "selected",
+    part: "body",
+    show: async (page) => {
+      await openSheet(page);
+      await page.locator("#hosts").getByRole("button", { name: "twinpines.localhost", exact: true }).click();
+    },
+  },
   { view: "trace", part: "#panel", show: trace },
 ];

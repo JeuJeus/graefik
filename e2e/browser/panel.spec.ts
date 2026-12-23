@@ -55,6 +55,12 @@ const onPhone = async (page: Page): Promise<void> => {
 
 const handleOf = (page: Page): Locator => page.getByRole("button", { name: "Details" });
 
+// The sheet starts hidden; one tap opens it to its default height.
+const onPhoneWithSheetOpen = async (page: Page): Promise<void> => {
+  await onPhone(page);
+  await handleOf(page).click();
+};
+
 const panelOf = (page: Page): Locator => page.locator("#panel");
 
 const sheetHeightOf = async (page: Page): Promise<number> => (await boxOf(panelOf(page))).height;
@@ -78,9 +84,24 @@ const dragHandle = async (page: Page, distance: number): Promise<void> => {
   await page.mouse.up();
 };
 
+const middleY = (box: Box): number => box.y + box.height / 2;
+
+// On a phone the graph comes first: the sheet starts as its handle, the graph fitted to the whole screen above it.
+test("on a phone the sheet starts hidden and the graph is fitted to the room above its handle", async ({ page }) => {
+  await onPhone(page);
+
+  await expect(page.getByRole("tablist")).toBeHidden();
+  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "false");
+  const [sheet, graph, drawn] = [await boxOf(panelOf(page)), await boxOf(page.locator("#graph")), await boxOf(page.locator("#viewport"))];
+  expect(graph.y + graph.height, "the graph reaches the handle").toBeCloseTo(sheet.y, 0);
+  // Within 50px: band labels and curved edges reach past the bounds the fit centres; fitted to the
+  // room left by an open sheet, the drawing would sit over 100px higher.
+  expect(middleY(drawn), "the drawing centred in the whole graph area").toBeCloseTo(middleY(graph), -2);
+});
+
 // On a phone the panel is a bottom sheet under the graph; its handle pulls it up.
 test("on a narrow screen the panel is a bottom sheet its handle expands", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
   const handle = handleOf(page);
 
   const sheet = await boxOf(panelOf(page));
@@ -97,9 +118,10 @@ test("on a narrow screen the panel is a bottom sheet its handle expands", async 
 });
 
 test("the expanded sheet leaves the header and its buttons uncovered", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
 
   await handleOf(page).click();
+  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "true");
 
   const header = await boxOf(page.locator("header"));
   expect((await boxOf(panelOf(page))).y).toBeGreaterThanOrEqual(header.y + header.height);
@@ -114,7 +136,7 @@ test("on a wide screen the panel has no sheet handle", async ({ page }) => {
 });
 
 test("dragged down, the sheet collapses to its handle and the graph takes the room it gave up", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
   const handle = handleOf(page);
 
   await dragHandle(page, 300);
@@ -131,7 +153,6 @@ test("dragged down, the sheet collapses to its handle and the graph takes the ro
 test("dragged up from its handle, the hidden sheet opens to its default height, and further up to full", async ({ page }) => {
   await onPhone(page);
   const handle = handleOf(page);
-  await dragHandle(page, 300);
 
   await dragHandle(page, -300);
 
@@ -146,7 +167,7 @@ test("dragged up from its handle, the hidden sheet opens to its default height, 
 });
 
 test("a short drag of the handle leaves the sheet where it was", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
 
   await dragHandle(page, 40);
   await dragHandle(page, -40);
@@ -158,7 +179,6 @@ test("a short drag of the handle leaves the sheet where it was", async ({ page }
 test("taps on the handle step the hidden sheet to its default height, to full and back to hidden", async ({ page }) => {
   await onPhone(page);
   const handle = handleOf(page);
-  await dragHandle(page, 300);
 
   await handle.click();
 
@@ -176,7 +196,7 @@ test("taps on the handle step the hidden sheet to its default height, to full an
 });
 
 test("scrolling the open tab's content leaves the sheet where it is", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
   const before = await boxOf(panelOf(page));
 
   await page.locator("#panel .sheet-body").hover();
@@ -207,7 +227,7 @@ test.describe("on a touch screen", () => {
 
   test("a finger dragging the handle down collapses the sheet to its handle", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "touch events are sent through Chromium's DevTools protocol");
-    await onPhone(page);
+    await onPhoneWithSheetOpen(page);
 
     await swipeHandle(page, 300);
 
@@ -226,7 +246,7 @@ const capturedPointerOf = async (page: Page): Promise<number> =>
 
 // The browser may cancel a press (a call coming in, the page losing focus): the sheet still settles.
 test("a drag the browser cancels settles the sheet where it was dragged to", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
   const grip = await boxOf(handleOf(page));
   const captured = capturedPointerOf(page);
   await pressAndMoveHandle(page, 300);
@@ -239,7 +259,7 @@ test("a drag the browser cancels settles the sheet where it was dragged to", asy
 
 // A second finger touching and leaving the handle neither restarts nor ends the first one's drag.
 test("a second pointer on the handle leaves the first one's drag alone", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
   const handle = handleOf(page);
   const [x, y] = centreOf(await boxOf(handle));
   await pressAndMoveHandle(page, 100);
@@ -254,7 +274,7 @@ test("a second pointer on the handle leaves the first one's drag alone", async (
 
 // A drag is over once let go: a later release over the handle, pressed elsewhere, moves nothing.
 test("a press that starts off the handle and ends on it leaves the sheet where it is", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
   const handle = handleOf(page);
   await dragHandle(page, 300);
   await handle.press("Enter");
@@ -271,7 +291,7 @@ test("a press that starts off the handle and ends on it leaves the sheet where i
 
 // Only the main button or the first finger drags: a right-button press opens no drag.
 test("a right-button drag of the handle leaves the sheet where it is", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
   const [x, y] = centreOf(await boxOf(handleOf(page)));
 
   await page.mouse.move(x, y);
@@ -285,7 +305,7 @@ test("a right-button drag of the handle leaves the sheet where it is", async ({ 
 
 // While the sheet is dragged down, the graph fills the room above it: no gap opens between them.
 test("while the sheet is dragged down, the graph reaches it", async ({ page }) => {
-  await onPhone(page);
+  await onPhoneWithSheetOpen(page);
 
   await pressAndMoveHandle(page, 150);
 
