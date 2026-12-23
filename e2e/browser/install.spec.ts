@@ -3,8 +3,10 @@ import { expect, test } from "./coverage.ts";
 import { openApp } from "./open.ts";
 
 // Chromium's own installability check, over the DevTools protocol: it offers
-// "Install" only when this list is empty.
-test("Chromium finds the manifest valid and nothing that keeps Graefik from being installed", async ({ page }) => {
+// "Install" only when this list is empty. Firefox has neither the protocol nor
+// installable web apps on the desktop.
+test("Chromium finds the manifest valid and nothing that keeps Graefik from being installed", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Chromium's own check");
   await openApp(page, "/");
   const session = await page.context().newCDPSession(page);
 

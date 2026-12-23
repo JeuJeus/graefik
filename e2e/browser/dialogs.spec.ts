@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
-import { chipMeanings, drawing, openWith, search } from "./app.ts";
+import { chipMeanings, drawing, openWith, search, touchScreen } from "./app.ts";
 import { chain, twoHosts } from "./graphs.ts";
 import { type Box, boxOf } from "./measure.ts";
 
@@ -177,7 +177,7 @@ test("the Keys dialog is as wide as the legend and right-aligns its keys before 
 });
 
 test.describe("on a touch screen", () => {
-  test.use({ hasTouch: true, isMobile: true });
+  test.use(touchScreen);
 
   test("the header has a Legend button instead of Keys, and the graph's own button is gone", async ({ page }) => {
     await openWith(page, chain);

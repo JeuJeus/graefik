@@ -94,11 +94,12 @@ test("refresh with unchanged data keeps the drawing identical", async ({ page })
 
 const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, body: "routing data unavailable" });
 
-// The page shows one generic message; the console says why, for debugging.
+// The page shows one generic message; the console says why, for debugging,
+// in the browser's own words for a failed request (Chromium's, then Firefox's).
 ([
-  ["the app answers 502", answer502, "HTTP 502"],
-  ["the request fails", (route: Route) => route.abort("connectionrefused"), "Failed to fetch"],
-  ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} }), "unexpected shape"],
+  ["the app answers 502", answer502, /HTTP 502/],
+  ["the request fails", (route: Route) => route.abort("connectionrefused"), /Failed to fetch|NetworkError when attempting to fetch/],
+  ["the app answers JSON of the wrong shape", (route: Route) => route.fulfill({ json: {} }), /unexpected shape/],
 ] as const).forEach(([failure, handle, reason]) => {
   test(`reports unavailable routing data when ${failure}`, async ({ page }) => {
     await page.route("**/api/graph", handle);
@@ -106,7 +107,7 @@ const answer502 = (route: Route): Promise<void> => route.fulfill({ status: 502, 
     await openApp(page, "/");
 
     await expect(page.locator("#status")).toHaveText("Routing data unavailable");
-    await expect.poll(() => warnings(page)).toContainEqual(expect.stringContaining(reason));
+    await expect.poll(() => warnings(page)).toContainEqual(expect.stringMatching(reason));
   });
 });
 

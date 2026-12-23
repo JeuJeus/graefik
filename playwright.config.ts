@@ -16,5 +16,8 @@ export default defineConfig({
   fullyParallel: true,
   reporter: "list",
   use: { baseURL: appURL, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+  ],
 });

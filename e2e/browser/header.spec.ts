@@ -1,7 +1,7 @@
 import type { GraphJSON, NodeJSON } from "../../internal/web/ui/src/model/graph.ts";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
-import { chooseTheme, dangerOf, openLoaded, openWith, themeButton } from "./app.ts";
+import { chooseTheme, dangerOf, openLoaded, openWith, themeButton, touchScreen } from "./app.ts";
 import { publicWithoutLogin } from "./graphs.ts";
 import { type Box, boxOf, linesOf } from "./measure.ts";
 
@@ -305,7 +305,7 @@ test("with a long status the header is still three rows (the zones) when narrowe
 
 // A tablet with touch gets one row too, not the phone's three.
 test.describe("on a touch tablet", () => {
-  test.use({ hasTouch: true, isMobile: true });
+  test.use(touchScreen);
 
   [744, 1024, 1101, 1280].forEach((width) => {
     test(`at ${String(width)}px the header is one row`, async ({ page }) => {
@@ -328,7 +328,7 @@ test.describe("on a touch tablet", () => {
 // On a phone (touch, so there is no Keys button) the header is three rows:
 // the identity, the search with the switch, then the buttons.
 test.describe("on a phone", () => {
-  test.use({ hasTouch: true, isMobile: true });
+  test.use(touchScreen);
 
   [320, 375, 390, 430].forEach((width) => {
     test(`at ${String(width)}px the header is three rows, the search with its switch on their own`, async ({ page }) => {
