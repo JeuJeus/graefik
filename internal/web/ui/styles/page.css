@@ -191,8 +191,10 @@ kbd {
     height: var(--sheet-dragged);
   }
 
-  /* Hidden, only the handle stays and the graph takes the rest. */
-  #layout:has(> #panel[data-sheet="hidden"]) {
+  /* Hidden, only the handle stays and the graph takes the rest; dragged, the
+     sheet lies over the graph, which reaches down to it. */
+  #layout:has(> #panel[data-sheet="hidden"]),
+  #layout:has(> #panel[data-dragging]) {
     grid-template-rows: minmax(0, 1fr) auto;
   }
 

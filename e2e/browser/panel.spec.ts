@@ -277,3 +277,14 @@ test("a right-button drag of the handle leaves the sheet where it is", async ({ 
   await expect(page.getByRole("tablist")).toBeVisible();
   await expectDefaultHeight(page);
 });
+
+// While the sheet is dragged down, the graph fills the room above it: no gap opens between them.
+test("while the sheet is dragged down, the graph reaches it", async ({ page }) => {
+  await onPhone(page);
+
+  await pressAndMoveHandle(page, 150);
+
+  const [sheet, graph] = [await boxOf(panelOf(page)), await boxOf(page.locator("#graph"))];
+  expect(graph.y + graph.height, "the graph reaches the sheet").toBeGreaterThanOrEqual(sheet.y - 1);
+  await page.mouse.up();
+});
