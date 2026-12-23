@@ -46,7 +46,8 @@ export const resizeSheetOnTapOrDrag = (page: Page, afterTap: () => void): void =
   });
 };
 
-// Moves count while the handle holds the pointer: the browser lets go of it on pointerup and pointercancel.
+// Moves count while the handle holds the pointer: the browser lets go of it on pointerup and pointercancel,
+// and may take it away before either (seen once in CI); whichever comes first ends the drag.
 const dragSheetOnPointer = (page: Page, press: PressRef): void => {
   const handle = page.sheetHandle;
   handle.addEventListener("pointerdown", (event) => {
@@ -60,12 +61,20 @@ const dragSheetOnPointer = (page: Page, press: PressRef): void => {
     press.current = { ...press.current, drag: dragTo(drag, event.clientY) };
     showDragged(page, press.current.drag?.draggedTo);
   });
+  endDragOnRelease(page, press);
+};
+
+const endDragOnRelease = (page: Page, press: PressRef): void => {
+  const handle = page.sheetHandle;
   const release = (event: PointerEvent): void => {
     if (!handle.hasPointerCapture(event.pointerId)) return; // another finger's
     endPress(page, press);
   };
   handle.addEventListener("pointerup", release);
   handle.addEventListener("pointercancel", release);
+  handle.addEventListener("lostpointercapture", () => {
+    endPress(page, press);
+  });
 };
 
 // The first finger, the pen's tip or the main mouse button: a second finger or another button drags nothing.
@@ -73,6 +82,7 @@ const isMainPress = (event: PointerEvent): boolean => event.isPrimary && event.b
 
 // The click that follows a drag comes in the same turn as its pointerup, before any timer runs.
 const endPress = (page: Page, press: PressRef): void => {
+  if (press.current.drag === undefined) return; // already ended
   const wasDrag = settle(page, press.current.drag);
   press.current = { drag: undefined, clickEndsDrag: wasDrag };
   setTimeout(() => {

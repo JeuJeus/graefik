@@ -335,3 +335,19 @@ test("a drag of the handle leaves the graph where it is", async ({ page }) => {
   await expect(page.getByRole("tablist")).toBeHidden();
   expect(await boxOf(page.locator("#viewport"))).toEqual(before);
 });
+
+// The browser may take the pointer from the handle before the release (seen once in CI): the drag still ends.
+test("a drag whose handle loses the pointer before the release settles the sheet", async ({ page }) => {
+  await onPhoneWithSheetOpen(page);
+  const captured = capturedPointerOf(page);
+  await pressAndMoveHandle(page, 300);
+
+  const pointerId = await captured;
+  await handleOf(page).evaluate((handle, id) => {
+    handle.releasePointerCapture(id);
+  }, pointerId);
+  await page.mouse.up();
+
+  await expect(page.getByRole("tablist")).toBeHidden();
+  await expect(panelOf(page)).not.toHaveAttribute("data-dragging");
+});
