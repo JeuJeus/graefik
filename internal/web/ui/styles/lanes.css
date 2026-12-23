@@ -53,15 +53,13 @@
 .route .priority {
   grid-column: 1;
   grid-row: span 4;
-  color: var(--muted);
   white-space: nowrap;
 }
 
-/* Words may wrap in the narrow column; only the number must stay whole. */
-.route .priority small {
-  display: block;
-  font-size: var(--text-note);
-  white-space: normal;
+/* Traefik's default stands back: muted, and in italics so it isn't told by colour alone. */
+.route .priority.rule-length {
+  color: var(--muted);
+  font-style: italic;
 }
 
 .route code {

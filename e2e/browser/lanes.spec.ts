@@ -1,8 +1,12 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { expectSelected, openWith } from "./app.ts";
 import { openSheet } from "./open.ts";
 import { chain, manyHosts, twoHosts } from "./graphs.ts";
-import { linesOf } from "./measure.ts";
+import { linesOf, paletteColourOf } from "./measure.ts";
+
+const styleOf = (element: Locator): Promise<{ fontStyle: string; color: string }> =>
+  element.evaluate((node) => ({ fontStyle: getComputedStyle(node).fontStyle, color: getComputedStyle(node).color }));
 
 test("a Lanes route selects its row in the graph", async ({ page }) => {
   await openWith(page, twoHosts);
@@ -37,7 +41,8 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
-test("a priority the server marks as its rule's length says so, in words, and one it doesn't says nothing", async ({ page }) => {
+// Not by colour alone: the default stands in italics, the words are read.
+test("a priority the server marks as its rule's length is muted italics and read as such; a set one stands upright", async ({ page }) => {
   await openWith(page, {
     ...twoHosts,
     nodes: twoHosts.nodes.map((node) => {
@@ -49,20 +54,13 @@ test("a priority the server marks as its rule's length says so, in words, and on
   await page.getByRole("tab", { name: "Lanes" }).click();
 
   const routes = page.locator("#pane-lanes .route");
-  await expect(routes.filter({ hasText: "app" }).locator(".priority")).toHaveText("Priority 16, rule length");
-  await expect(routes.filter({ hasText: "other" }).locator(".priority")).toHaveText("Priority 18");
-});
-
-test("on the narrowest phone the rule-length tag stays inside its column", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await openWith(page, { ...twoHosts, nodes: twoHosts.nodes.map((node) => (node.kind === "router" ? { ...node, priorityIsRuleLength: true } : node)) });
-  await openSheet(page);
-
-  await page.getByRole("tab", { name: "Lanes" }).click();
-
-  const tag = page.locator("#pane-lanes .route .priority small").first();
-  const overflow = await tag.evaluate((node) => node.scrollWidth - node.clientWidth);
-  expect(overflow, "pixels the tag spills into the rule").toBe(0);
+  const ruleLength = routes.filter({ hasText: "app" }).locator(".priority");
+  const set = routes.filter({ hasText: "other" }).locator(".priority");
+  await expect(ruleLength).toHaveText("Priority 16, rule length");
+  await expect(ruleLength.locator(".sr-only").last()).toHaveText(", rule length");
+  await expect(set).toHaveText("Priority 18");
+  expect(await styleOf(ruleLength), "rule length").toEqual({ fontStyle: "italic", color: await paletteColourOf(page, "--muted") });
+  expect(await styleOf(set), "set").toEqual({ fontStyle: "normal", color: await paletteColourOf(page, "--ink") });
 });
 
 test("each lane labels its priority column once, seen but not read", async ({ page }) => {
@@ -88,7 +86,7 @@ test("a very large priority is shown as an expression and read as the number, an
   await page.getByRole("tab", { name: "Lanes" }).click();
 
   await expect(page.locator("#pane-lanes .priority-note")).toHaveText(
-    "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority. Unset, it's the rule's length.",
+    "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority; in italics, it is the rule's length, Traefik's default.",
   );
   const priority = page.locator("#pane-lanes .route .priority");
   await expect(priority.locator("[aria-hidden]")).toHaveText("2⁶³−2");

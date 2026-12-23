@@ -54,12 +54,12 @@ const priorityElement = (document: Document, router: NodeJSON): HTMLElement => {
     label === priority
       ? [onlyRead(document, "Priority "), document.createTextNode(priority)]
       : [onlyRead(document, `Priority ${priority}`), hiddenFromReaders(textElement(document, "span", label))];
-  return classed(parentElement(document, "span", [...parts, ...ruleLengthTag(document, router)]), ["priority"]);
+  const isRuleLength = router.priorityIsRuleLength === true;
+  return classed(parentElement(document, "span", [...parts, ...(isRuleLength ? [onlyRead(document, ", rule length")] : [])]), [
+    "priority",
+    ...(isRuleLength ? ["rule-length"] : []),
+  ]);
 };
-
-// The comma is only read, so the tag isn't heard as part of the number.
-const ruleLengthTag = (document: Document, router: NodeJSON): readonly Node[] =>
-  router.priorityIsRuleLength === true ? [onlyRead(document, ", "), textElement(document, "small", "rule length")] : [];
 
 const onlyRead = (document: Document, text: string): HTMLElement => classed(textElement(document, "span", text), ["sr-only"]);
 
@@ -74,7 +74,7 @@ const priorityNote = (document: Document): HTMLElement =>
     textElement(
       document,
       "p",
-      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority. Unset, it's the rule's length.",
+      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority; in italics, it is the rule's length, Traefik's default.",
     ),
     ["priority-note"],
   );

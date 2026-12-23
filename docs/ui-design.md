@@ -109,9 +109,10 @@ assumed provider precedence.
 
 - A line at the top says how to read the lanes; each lane labels its priority
   column once.
-- A priority equal to its rule's length, Traefik's default, says "rule length"
-  under the number. Traefik's API reports only the priority in use, not whether
-  it was set, so a priority set to exactly that length looks the same.
+- A priority equal to its rule's length, Traefik's default, is muted and in
+  italics, explained once in that line, so rows stay one number high; screen
+  readers hear "rule length". Traefik's API reports only the priority in use,
+  not whether it was set, so a priority set to exactly that length looks the same.
 - A priority too long for its column is shortened (`2⁶³−2` for Traefik's own
   redirect routers); screen readers get the exact number.
 
