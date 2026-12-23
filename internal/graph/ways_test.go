@@ -1,8 +1,10 @@
 package graph_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/samber/lo"
 
@@ -87,5 +89,60 @@ func TestBuild_RouterWays_OfADisabledRouter_AreNone(t *testing.T) {
 
 	if ways := findNode(t, got, routerNodeID("off@file")).Ways; len(ways) != 0 {
 		t.Errorf("ways of a disabled router = %+v, want none", ways)
+	}
+}
+
+// Traefik breaks a cycle of parents; judging a router inside one still ends.
+func TestBuild_RouterInACycleOfParents_IsJudged(t *testing.T) {
+	root := graph.Router{Name: "root@file", EntryPoints: []string{"web"}, Status: graph.StatusEnabled, Rule: "Host(`a.example`)"}
+	first := graph.Router{Name: "first@file", Parents: []string{"root@file", "second@file"}, Status: graph.StatusEnabled, Rule: "PathPrefix(`/a`)"}
+	second := graph.Router{Name: "second@file", Parents: []string{"first@file"}, Service: "app@file", Status: graph.StatusEnabled, Rule: "PathPrefix(`/a/b`)"}
+
+	got := mustBuildRouting(t, publicRouting(root, first, second))
+
+	want := []graph.Finding{publicWithoutLogin("second@file", graph.Hosts{Any: true})}
+	if !slices.EqualFunc(got.Findings, want, equalFinding) {
+		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+	}
+}
+
+// Each diamond of parents doubles the paths to the routers below it, so
+// judging a deep stack path by path never ends; labels can build one.
+func TestBuild_StackOfParentDiamonds_IsJudgedInTime(t *testing.T) {
+	const depth = 20
+	routers := []graph.Router{{Name: "r0@file", EntryPoints: []string{"web"}, Status: graph.StatusEnabled, Rule: "Host(`a.example`)"}}
+	for level := range depth {
+		top := fmt.Sprintf("r%d@file", level)
+		left, right := fmt.Sprintf("a%d@file", level), fmt.Sprintf("b%d@file", level)
+		routers = append(routers,
+			graph.Router{Name: left, Parents: []string{top}, Status: graph.StatusEnabled, Rule: "PathPrefix(`/`)"},
+			graph.Router{Name: right, Parents: []string{top}, Status: graph.StatusEnabled, Rule: "PathPrefix(`/`)"},
+			graph.Router{Name: fmt.Sprintf("r%d@file", level+1), Parents: []string{left, right}, Status: graph.StatusEnabled, Rule: "PathPrefix(`/`)"})
+	}
+	bottom := fmt.Sprintf("r%d@file", depth)
+	routers[len(routers)-1].Service = "app@file"
+
+	got := buildWithin(t, 10*time.Second, publicRouting(routers...))
+
+	want := []graph.Finding{publicWithoutLogin(bottom, graph.Hosts{Names: []string{"a.example"}})}
+	if !slices.EqualFunc(got.Findings, want, equalFinding) {
+		t.Errorf("Findings = %+v, want %+v", got.Findings, want)
+	}
+}
+
+func buildWithin(t *testing.T, limit time.Duration, routing graph.Routing) graph.Graph {
+	t.Helper()
+	built := make(chan lo.Tuple2[graph.Graph, error], 1)
+	go func() { built <- lo.T2(graph.Build(routing)) }()
+	select {
+	case result := <-built:
+		g, err := result.Unpack()
+		if err != nil {
+			t.Fatalf("Build: %v", err)
+		}
+		return g
+	case <-time.After(limit):
+		t.Fatalf("Build took longer than %v", limit)
+		return graph.Graph{}
 	}
 }
