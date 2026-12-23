@@ -1,10 +1,6 @@
 package graph
 
-import (
-	"strings"
-
-	"github.com/samber/lo"
-)
+import "github.com/samber/lo"
 
 // Level is how serious a finding is.
 type Level string
@@ -71,20 +67,6 @@ func routerFinding(n Node, check Check, level Level, title, detail string) Findi
 	return Finding{Check: check, Level: level, Node: n.ID, Router: n.ID.Name, Hosts: reachedHosts(n), Title: title, Detail: detail}
 }
 
-// unreachableChildFinding reports a child whose own hosts its parents never
-// pass, so no request reaches it. A child whose rule names no host (or
-// wasn't read) is not one: it narrows nothing.
-func unreachableChildFinding(n Node, view exposureView) (Finding, bool) {
-	if n.EffectiveHosts == nil || !isUnreached(*n.EffectiveHosts) || namesNone(n.Hosts) {
-		return Finding{}, false
-	}
-	passed := lo.Uniq(lo.FlatMap(view.parents[n.ID], func(parent NodeID, _ int) []string {
-		return reachedHosts(view.byID[parent]).Names
-	}))
-	detail := "its hosts: " + strings.Join(n.Hosts.Names, ", ") + "; its parents pass: " + strings.Join(passed, ", ")
-	return routerFinding(n, CheckUnreachableChild, LevelWarning, "Child router no request reaches", detail), true
-}
-
 // reachedHosts are the hosts a request can have when it reaches router n:
 // a child's as its parents narrow them, a root's its own.
 func reachedHosts(n Node) Hosts {
@@ -92,42 +74,4 @@ func reachedHosts(n Node) Hosts {
 		return n.EffectiveHosts.clone()
 	}
 	return n.Hosts.clone()
-}
-
-// statusFinding reports a router Traefik didn't fully enable, with its reasons.
-func statusFinding(n Node, parents map[NodeID][]NodeID) (Finding, bool) {
-	level, title := routerProblem(n, parents)
-	if n.ID.Kind != KindRouter || title == "" {
-		return Finding{}, false
-	}
-	return routerFinding(n, CheckStatus, level, title, strings.Join(n.Errors, "; ")), true
-}
-
-// routerProblem rates router n's status; no title means no problem.
-func routerProblem(n Node, parents map[NodeID][]NodeID) (Level, string) {
-	if isLeftOutByParent(n, parents) {
-		return LevelError, "Child router left out by its parent"
-	}
-	return statusProblem(n.Status)
-}
-
-// isLeftOutByParent reports whether child n serves nothing although its
-// status alone would only warn: its parents leave it out of their muxers.
-func isLeftOutByParent(n Node, parents map[NodeID][]NodeID) bool {
-	return isChild(n, parents) && IsLeftOutAsChild(n.Status) && !IsLeftOutAsRoot(n.Status)
-}
-
-// statusProblem rates a status alone. A disabled router serves nothing, one
-// with warnings may serve less than configured.
-func statusProblem(status Status) (Level, string) {
-	switch status {
-	case StatusDisabled:
-		return LevelError, "Router disabled"
-	case StatusWarning:
-		return LevelWarning, "Router has warnings"
-	case StatusUnknown:
-		return LevelWarning, "Router status unknown"
-	default:
-		return "", ""
-	}
 }
