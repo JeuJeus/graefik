@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { drawing, expectLoaded, expectNothingSelected, nodesOf, openLoaded, openWithAppSelected, refreshGraph } from "./app.ts";
 import { openApp } from "./open.ts";
+import { cspViolationsOf } from "./csp.ts";
 import { unloadedStylesheetsOf } from "./stylesheets.ts";
 
 test("loads and draws the routing graph", async ({ page }) => {
@@ -16,10 +17,7 @@ test("loads and draws the routing graph", async ({ page }) => {
 test("runs without Content Security Policy violations", async ({ page }) => {
   await openLoaded(page);
 
-  const violations = (await page.consoleMessages())
-    .map((m) => m.text())
-    .filter((text) => text.includes("Content Security Policy"));
-  expect(violations).toEqual([]);
+  expect(await cspViolationsOf(page)).toEqual([]);
 });
 
 // The styles are split by area: a stylesheet the server or the build forgets
