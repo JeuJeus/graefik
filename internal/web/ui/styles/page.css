@@ -1,6 +1,13 @@
 /* The page around the panes: body, the graph beside the panel (a bottom sheet
    on phones), the panel's tabs and the footer. */
 
+/* Registered as a length, so the script reads the phone sheet's default height in pixels. */
+@property --sheet-default {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* Header and footer take what they need, the rest of the viewport goes to the layout. */
 body {
   display: grid;
@@ -129,7 +136,8 @@ kbd {
 @media (max-width: 900px) {
   #layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 42vh;
+    --sheet-default: 42vh;
+    grid-template-rows: minmax(0, 1fr) var(--sheet-default);
     position: relative; /* the expanded sheet rises within it, under the header */
   }
 
