@@ -108,10 +108,10 @@ const settle = (page: Page, drag: Drag | undefined): boolean => {
   return true;
 };
 
-// The style sheet sizes the sheet by its data-sheet.
+// The style sheet sizes the sheet by its data-sheet; expanded means its tabs and panes show.
 const showSheet = (page: Page, height: SheetHeight): void => {
   page.panel.setAttribute("data-sheet", height);
-  page.sheetHandle.setAttribute("aria-expanded", String(height === "full"));
+  page.sheetHandle.setAttribute("aria-expanded", String(height !== "hidden"));
 };
 
 // One tab selected and reachable with Tab, its pane the only one shown.

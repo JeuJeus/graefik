@@ -108,7 +108,7 @@ test("on a narrow screen the panel is a bottom sheet its handle expands", async 
   expect(sheet.width, "full width").toBe(phone.width);
   await expectDefaultHeight(page);
   expect(sheet.y + sheet.height, "at the bottom").toBeCloseTo(phone.height, 0);
-  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
   expect((await boxOf(handle)).height, "a target of at least 28px").toBeGreaterThanOrEqual(28);
 
   await handle.click();
@@ -121,7 +121,7 @@ test("the expanded sheet leaves the header and its buttons uncovered", async ({ 
   await onPhoneWithSheetOpen(page);
 
   await handleOf(page).click();
-  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => sheetHeightOf(page), "full").toBeGreaterThan(600);
 
   const header = await boxOf(page.locator("header"));
   expect((await boxOf(panelOf(page))).y).toBeGreaterThanOrEqual(header.y + header.height);
@@ -158,7 +158,7 @@ test("dragged up from its handle, the hidden sheet opens to its default height, 
 
   await expect(page.getByRole("tabpanel")).toBeVisible();
   await expectDefaultHeight(page);
-  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
 
   await dragHandle(page, -300);
 
@@ -172,7 +172,7 @@ test("a short drag of the handle leaves the sheet where it was", async ({ page }
   await dragHandle(page, 40);
   await dragHandle(page, -40);
 
-  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "true");
   await expectDefaultHeight(page);
 });
 
@@ -188,6 +188,7 @@ test("taps on the handle step the hidden sheet to its default height, to full an
   await handle.click();
 
   await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => sheetHeightOf(page), "full").toBeGreaterThan(600);
 
   await handle.click();
 
@@ -320,7 +321,7 @@ test("a tap on the handle fits the graph to the room the sheet leaves it", async
 
   await handleOf(page).click();
 
-  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "true");
   const [graph, drawn] = [await boxOf(page.locator("#graph")), await boxOf(page.locator("#viewport"))];
   expect(middleY(drawn), "the drawing centred above the open sheet").toBeCloseTo(middleY(graph), -2);
 });
