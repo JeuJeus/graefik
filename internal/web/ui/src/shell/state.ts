@@ -72,6 +72,6 @@ export const initialState: State = {
 
 // A panel button and what it selects in the graph shown.
 export type PanelPick = readonly [Element, Choice];
-type Choice = (shown: Model) => Selection;
+export type Choice = (shown: Model) => Selection;
 
 export type PanelElements = Pick<State, "hostCards" | "picks" | "traceRequests">;

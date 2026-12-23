@@ -10,7 +10,7 @@ import { boundsOf, focus, reveal } from "../graph/viewport.ts";
 import { openHelp } from "./help-tooltip.ts";
 import type { Page } from "./page.ts";
 import { selectTab } from "./panes.ts";
-import type { Ref, State } from "./state.ts";
+import type { Choice, Ref, State } from "./state.ts";
 import { setView, sizeOf } from "./view.ts";
 
 export const draw = (page: Page, drawn: Scene): Pick<State, "nodeKeys" | "edgeEnds"> => {
@@ -209,12 +209,24 @@ const showFirstCard = (page: Page, state: Ref, selection: Selection): void => {
 // in the graph and brings the selection into view.
 export const selectOnPanelPick = (page: Page, state: Ref): void => {
   page.panel.addEventListener("click", (event) => {
-    const button = event.target instanceof Element ? event.target.closest("button") : null;
-    const pick = button === null ? undefined : state.current.picks.get(button);
+    const pick = pickClicked(page, state, event.target);
     if (pick === undefined) return;
     lightAndFocus(page, state, pick(state.current.model));
   });
 };
+
+// A button picks what it is for; a click elsewhere on a host card picks the host
+// like its name, unless the click ended a drag over text.
+const pickClicked = (page: Page, state: Ref, target: EventTarget | null): Choice | undefined => {
+  const button = target instanceof Element ? target.closest("button") : null;
+  const element = button ?? hostNameOf(target);
+  return element === null || (button === null && hasTextSelected(page)) ? undefined : state.current.picks.get(element);
+};
+
+const hostNameOf = (target: EventTarget | null): Element | null =>
+  target instanceof Element ? (target.closest(".host-card")?.querySelector("h3 button") ?? null) : null;
+
+const hasTextSelected = (page: Page): boolean => page.panel.ownerDocument.getSelection()?.isCollapsed === false;
 
 export const lightAndFocus = (page: Page, state: Ref, selection: Selection): void => {
   light(page, state, selection);

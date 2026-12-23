@@ -119,6 +119,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A click anywhere on the card selects the host, so it looks clickable. */
+.host-card {
+  cursor: pointer;
+}
+
+.host-card:hover,
 .host-card[aria-current="true"] {
   background: var(--note-soft);
 }
