@@ -25,9 +25,14 @@ export const fitToWindow = (page: Page, state: Ref): void => {
 export const refitOnResize = (page: Page, state: Ref): void => {
   page.drawing.ownerDocument.defaultView?.addEventListener("resize", () => {
     page.nodeHelp.hidePopover(); // its bubble may move
-    if (!isUntouched(state.current)) return;
-    fitToWindow(page, state);
+    refitIfUntouched(page, state);
   });
+};
+
+/** Fits the graph to its room again, unless the user has panned or zoomed it since the last fit. */
+export const refitIfUntouched = (page: Page, state: Ref): void => {
+  if (!isUntouched(state.current)) return;
+  fitToWindow(page, state);
 };
 
 const isUntouched = ({ view, fitted }: State): boolean =>

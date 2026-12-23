@@ -22,7 +22,7 @@ import { showSnapshotButton, loadSnapshotOnClick } from "./snapshot-pane.ts";
 import { type Answer, fetchText, isOk, loadWasm, type Source, wasmSource } from "./source.ts";
 import { initialState, noGraph, type PanelElements, type Ref } from "./state.ts";
 import { renderEntryPoints, renderTrace, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
-import { fitToWindow, panAndPinchOnPointers, refitOnResize, zoomOnWheel } from "./view.ts";
+import { fitToWindow, panAndPinchOnPointers, refitIfUntouched, refitOnResize, zoomOnWheel } from "./view.ts";
 
 const bindGraph = (page: Page, state: Ref): void => {
   selectOnClickOrKey(page, state);
@@ -33,11 +33,19 @@ const bindGraph = (page: Page, state: Ref): void => {
   legendOnClick(page);
 };
 
+// The panel's tabs, its section bar and, on a phone, its sheet: a tap on the sheet gives the graph a new room.
+const bindPanel = (page: Page, state: Ref): void => {
+  switchTabsOnClickOrKey(page);
+  resizeSheetOnTapOrDrag(page, () => {
+    refitIfUntouched(page, state);
+  });
+  bindSectionBar(page);
+};
+
 const mount = (page: Page): Promise<void> => {
   const state: Ref = { current: initialState };
   bindGraph(page, state);
   selectOnPanelPick(page, state);
-  switchTabsOnClickOrKey(page);
   traceOnSubmit(page, state);
   traceWayOnClick(page, state);
   filterOnInput(page, state);
@@ -45,8 +53,7 @@ const mount = (page: Page): Promise<void> => {
   helpOnClick(page);
   themeOnClick(page);
   followStoredTheme(page);
-  resizeSheetOnTapOrDrag(page);
-  bindSectionBar(page);
+  bindPanel(page, state);
   page.refresh.addEventListener("click", () => {
     load(page, state);
   });

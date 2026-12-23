@@ -34,13 +34,15 @@ type PressRef = { current: Press };
 
 const noPress: Press = { drag: undefined, clickEndsDrag: false };
 
-// The sheet's handle: a tap opens or closes the sheet, a drag resizes it.
-export const resizeSheetOnTapOrDrag = (page: Page): void => {
+// The sheet's handle: a tap steps the sheet to its next height and then calls
+// `afterTap` (the graph has a new room); a drag resizes it and calls nothing.
+export const resizeSheetOnTapOrDrag = (page: Page, afterTap: () => void): void => {
   const press: PressRef = { current: noPress };
   dragSheetOnPointer(page, press);
   page.sheetHandle.addEventListener("click", () => {
     if (press.current.clickEndsDrag) return;
     showSheet(page, heightAfterTap(toSheetHeight(page.panel.getAttribute("data-sheet"))));
+    afterTap();
   });
 };
 

@@ -313,3 +313,24 @@ test("while the sheet is dragged down, the graph reaches it", async ({ page }) =
   expect(graph.y + graph.height, "the graph reaches the sheet").toBeGreaterThanOrEqual(sheet.y - 1);
   await page.mouse.up();
 });
+
+// A tap gives the graph a new room and fits it there; a drag leaves the graph as the user sees it.
+test("a tap on the handle fits the graph to the room the sheet leaves it", async ({ page }) => {
+  await onPhone(page);
+
+  await handleOf(page).click();
+
+  await expect(handleOf(page)).toHaveAttribute("aria-expanded", "false");
+  const [graph, drawn] = [await boxOf(page.locator("#graph")), await boxOf(page.locator("#viewport"))];
+  expect(middleY(drawn), "the drawing centred above the open sheet").toBeCloseTo(middleY(graph), -2);
+});
+
+test("a drag of the handle leaves the graph where it is", async ({ page }) => {
+  await onPhoneWithSheetOpen(page);
+  const before = await boxOf(page.locator("#viewport"));
+
+  await dragHandle(page, 300);
+
+  await expect(page.getByRole("tablist")).toBeHidden();
+  expect(await boxOf(page.locator("#viewport"))).toEqual(before);
+});
