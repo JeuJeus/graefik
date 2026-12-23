@@ -16,7 +16,7 @@ import { filterOnInput, followStoredTheme, helpOnClick, themeOnClick } from "./h
 import { legendOnClick } from "./legend.ts";
 import { renderLanes } from "./lanes-pane.ts";
 import { findPage, type Page } from "./page.ts";
-import { expandSheetOnClick, switchTabsOnClickOrKey } from "./panes.ts";
+import { resizeSheetOnTapOrDrag, switchTabsOnClickOrKey } from "./panes.ts";
 import { actOnKeys } from "./shortcuts.ts";
 import { showSnapshotButton, loadSnapshotOnClick } from "./snapshot-pane.ts";
 import { type Answer, fetchText, isOk, loadWasm, type Source, wasmSource } from "./source.ts";
@@ -45,7 +45,7 @@ const mount = (page: Page): Promise<void> => {
   helpOnClick(page);
   themeOnClick(page);
   followStoredTheme(page);
-  expandSheetOnClick(page);
+  resizeSheetOnTapOrDrag(page);
   bindSectionBar(page);
   page.refresh.addEventListener("click", () => {
     load(page, state);

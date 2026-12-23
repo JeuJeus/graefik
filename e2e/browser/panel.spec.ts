@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { openWith } from "./app.ts";
 import { chain } from "./graphs.ts";
@@ -80,4 +80,34 @@ test("on a wide screen the panel has no sheet handle", async ({ page }) => {
   await openWith(page, chain);
 
   await expect(page.getByRole("button", { name: "Details" })).toBeHidden();
+});
+
+const onPhone = async (page: Page): Promise<void> => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openWith(page, chain);
+};
+
+// Drags the sheet's handle by `distance` pixels: down if positive, up if negative.
+const dragHandle = async (page: Page, distance: number): Promise<void> => {
+  const handle = await boxOf(page.getByRole("button", { name: "Details" }));
+  const [x, y] = [handle.x + handle.width / 2, handle.y + handle.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + distance, { steps: 10 });
+  await page.mouse.up();
+};
+
+test("dragged down, the sheet collapses to its handle and the graph takes the room it gave up", async ({ page }) => {
+  await onPhone(page);
+  const [panel, handle] = [page.locator("#panel"), page.getByRole("button", { name: "Details" })];
+
+  await dragHandle(page, 300);
+
+  await expect(page.getByRole("tablist")).toBeHidden();
+  await expect(page.getByRole("tabpanel")).toBeHidden();
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  const [sheet, graph, grip] = [await boxOf(panel), await boxOf(page.locator("#graph")), await boxOf(handle)];
+  expect(sheet.height, "only the handle").toBeLessThan(grip.height + 8);
+  expect(sheet.y + sheet.height, "at the bottom").toBeCloseTo(800, 0);
+  expect(graph.y + graph.height, "the graph reaches the handle").toBeCloseTo(sheet.y, 0);
 });

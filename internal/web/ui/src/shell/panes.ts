@@ -1,5 +1,6 @@
 // The panel: its tabs and, on a phone, its sheet.
 import type { Page } from "./page.ts";
+import { heightAfterTap, type SheetHeight, type SheetHeights, settledHeight } from "./sheet.ts";
 import { tabAfter } from "./tabs.ts";
 
 // Tabs and panes are the page's own (index.html), never Traefik's.
@@ -23,14 +24,87 @@ const tabMovedTo = (tabs: readonly HTMLElement[], event: KeyboardEvent): HTMLEle
   return index === undefined ? undefined : tabs[index];
 };
 
-export const expandSheetOnClick = (page: Page): void => {
-  page.sheetHandle.addEventListener("click", () => {
-    toggleExpanded(page.sheetHandle); // the style sheet sizes the sheet by it
+// Where a drag of the sheet's handle started; replaced, never changed in place.
+type Drag = {
+  readonly startY: number;
+  readonly startHeight: number;
+  readonly heights: SheetHeights;
+  readonly moved: boolean;
+};
+
+// The sheet's handle: a tap opens or closes the sheet, a drag resizes it.
+export const resizeSheetOnTapOrDrag = (page: Page): void => {
+  const drag: { current: Drag | undefined } = { current: undefined };
+  const handle = page.sheetHandle;
+  handle.addEventListener("pointerdown", (event) => {
+    handle.setPointerCapture(event.pointerId);
+    drag.current = dragFrom(page, event.clientY);
+  });
+  handle.addEventListener("pointermove", (event) => {
+    drag.current = drag.current === undefined ? undefined : followPointer(page, drag.current, event.clientY);
+  });
+  handle.addEventListener("pointerup", () => {
+    if (drag.current?.moved !== true) return;
+    settle(page, drag.current);
+  });
+  handle.addEventListener("click", (event) => {
+    if (isClickEndingDrag(event, drag.current)) return;
+    showSheet(page, heightAfterTap(sheetHeightOf(page)));
   });
 };
 
-const toggleExpanded = (button: HTMLElement): void => {
-  button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
+const dragFrom = (page: Page, startY: number): Drag => ({
+  startY,
+  startHeight: page.panel.getBoundingClientRect().height,
+  heights: measuredHeights(page),
+  moved: false,
+});
+
+// The heights the sheet can settle at, as laid out now.
+const measuredHeights = (page: Page): SheetHeights => ({
+  hidden: page.sheetHandle.getBoundingClientRect().bottom - page.panel.getBoundingClientRect().top,
+  default: window.innerHeight * defaultSheetShare,
+  full: page.panel.parentElement?.clientHeight ?? window.innerHeight,
+});
+
+// The share of the screen the style sheet gives the sheet by default (42vh).
+const defaultSheetShare = 0.42;
+
+// Moves of a few pixels are part of a tap, not a drag.
+const dragThreshold = 8;
+
+const followPointer = (page: Page, drag: Drag, y: number): Drag => {
+  if (!drag.moved && Math.abs(y - drag.startY) < dragThreshold) return drag;
+  showDragged(page, draggedHeight(drag, y));
+  return { ...drag, moved: true };
+};
+
+const draggedHeight = ({ startY, startHeight, heights }: Drag, y: number): number =>
+  Math.min(Math.max(startHeight + startY - y, heights.hidden), heights.full);
+
+const showDragged = (page: Page, height: number): void => {
+  page.panel.toggleAttribute("data-dragging", true);
+  page.panel.style.setProperty("--sheet-dragged", `${String(height)}px`);
+};
+
+const settle = (page: Page, drag: Drag): void => {
+  const settled = settledHeight(drag.heights, page.panel.getBoundingClientRect().height);
+  page.panel.toggleAttribute("data-dragging", false);
+  showSheet(page, settled);
+};
+
+// A pointer's click after a drag ends the drag; a key's click (detail 0) is always a tap.
+const isClickEndingDrag = (event: MouseEvent, drag: Drag | undefined): boolean => event.detail > 0 && drag?.moved === true;
+
+// The style sheet sizes the sheet by its data-sheet.
+const showSheet = (page: Page, height: SheetHeight): void => {
+  page.panel.setAttribute("data-sheet", height);
+  page.sheetHandle.setAttribute("aria-expanded", String(height === "full"));
+};
+
+const sheetHeightOf = (page: Page): SheetHeight => {
+  const shown = page.panel.getAttribute("data-sheet");
+  return shown === "hidden" || shown === "full" ? shown : "default";
 };
 
 // One tab selected and reachable with Tab, its pane the only one shown.

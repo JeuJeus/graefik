@@ -169,12 +169,27 @@ kbd {
     box-shadow: 0 -6px 20px rgb(0 0 0 / 0.18);
   }
 
-  #panel:has(> .sheet-handle[aria-expanded="true"]) {
+  #panel[data-sheet="full"],
+  #panel[data-dragging] {
     position: absolute;
     inset: auto 0 0;
     box-sizing: border-box;
     height: 100%;
     z-index: 1;
+  }
+
+  /* While dragged it follows the finger, over the graph. */
+  #panel[data-dragging] {
+    height: var(--sheet-dragged);
+  }
+
+  /* Hidden, only the handle stays and the graph takes the rest. */
+  #layout:has(> #panel[data-sheet="hidden"]) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  #panel[data-sheet="hidden"]:not([data-dragging]) > :not(.sheet-handle) {
+    display: none;
   }
 
   .sheet-handle {
