@@ -1,7 +1,9 @@
 // Compares screenshots of the UI with the baselines in e2e/visual/baselines.
 // Run through scripts/test-visual.sh (npm run test:visual): only its pinned
 // image draws text as the baselines have it.
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+
+import { browsers } from "./playwright.browsers.ts";
 
 export default defineConfig({
   testDir: "e2e/visual",
@@ -19,8 +21,5 @@ export default defineConfig({
   },
   // Answered from disk by e2e/visual/page.ts; nothing listens there.
   use: { baseURL: "http://graefik.test" },
-  projects: [
-    { name: "chromium", use: devices["Desktop Chrome"] },
-    { name: "firefox", use: devices["Desktop Firefox"] },
-  ],
+  projects: browsers,
 });

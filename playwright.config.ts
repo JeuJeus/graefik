@@ -1,6 +1,8 @@
 // Browser tests run against the app started by the Go e2e test
 // (go test -tags e2e ./e2e/...), which passes its URL in GRAEFIK_E2E_APP_URL.
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+
+import { browsers } from "./playwright.browsers.ts";
 
 // Without it every test would fail on a relative URL; say why up front instead.
 const appURL = process.env.GRAEFIK_E2E_APP_URL ?? "";
@@ -16,8 +18,5 @@ export default defineConfig({
   fullyParallel: true,
   reporter: "list",
   use: { baseURL: appURL, trace: "retain-on-failure" },
-  projects: [
-    { name: "chromium", use: devices["Desktop Chrome"] },
-    { name: "firefox", use: devices["Desktop Firefox"] },
-  ],
+  projects: browsers,
 });
