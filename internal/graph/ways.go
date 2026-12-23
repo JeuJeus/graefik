@@ -109,15 +109,6 @@ func perEntryPoint(ways []wayIn) []Way {
 	}))
 }
 
-// routersOpenOn are, per entrypoint, the routers serving through it without
-// a login.
-func routersOpenOn(routers []Node, ways map[NodeID][]wayIn) map[string][]Node {
-	pairs := lo.FlatMap(routers, func(r Node, _ int) []lo.Tuple2[string, Node] {
-		return lo.Map(entryPointsGuardedBy(ways[r.ID], GuardNone), func(entryPoint string, _ int) lo.Tuple2[string, Node] { return lo.T2(entryPoint, r) })
-	})
-	return lo.GroupByMap(pairs, func(pair lo.Tuple2[string, Node]) (string, Node) { return pair.Unpack() })
-}
-
 func entryPointsGuardedBy(ways []wayIn, g Guard) []string {
 	guarded := lo.Filter(ways, func(way wayIn, _ int) bool { return way.guard == g })
 	return lo.Uniq(lo.FlatMap(guarded, func(way wayIn, _ int) []string { return way.entryPoints }))

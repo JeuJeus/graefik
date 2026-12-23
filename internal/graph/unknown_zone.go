@@ -20,3 +20,12 @@ func unknownZoneFinding(n Node, view exposureView) (Finding, bool) {
 		Title: "Unknown zone, serves without login", Detail: "routers without login: " + strings.Join(names, ", "),
 	}, true
 }
+
+// routersOpenOn are, per entrypoint, the routers serving through it without
+// a login.
+func routersOpenOn(routers []Node, ways map[NodeID][]wayIn) map[string][]Node {
+	pairs := lo.FlatMap(routers, func(r Node, _ int) []lo.Tuple2[string, Node] {
+		return lo.Map(entryPointsGuardedBy(ways[r.ID], GuardNone), func(entryPoint string, _ int) lo.Tuple2[string, Node] { return lo.T2(entryPoint, r) })
+	})
+	return lo.GroupByMap(pairs, func(pair lo.Tuple2[string, Node]) (string, Node) { return pair.Unpack() })
+}
