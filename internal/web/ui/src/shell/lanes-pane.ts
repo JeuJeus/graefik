@@ -1,7 +1,8 @@
 // The Lanes pane: each entrypoint's routers in the order they are tried.
 import { selectRow } from "../graph/selection.ts";
-import { type Lane, type Route, priorityLabel, routeNotes } from "../lanes/lanes.ts";
+import { isRuleLength, type Lane, type Route, priorityLabel, routeNotes } from "../lanes/lanes.ts";
 import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
+import type { NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { chipsElement, classed, parentElement, pickButton, textElement } from "./dom.ts";
 import type { PanelPick } from "./state.ts";
@@ -36,14 +37,19 @@ const disabledHeading = (document: Document): HTMLElement => classed(textElement
 
 // The number alone says nothing to a screen reader; the word is read, not shown.
 // A shortened priority is only seen: what is read stays the exact number.
-const priorityElement = (document: Document, priority = ""): HTMLElement => {
+const priorityElement = (document: Document, router: NodeJSON): HTMLElement => {
+  const priority = router.priority ?? "";
   const label = priorityLabel(priority);
   const parts =
     label === priority
       ? [onlyRead(document, "Priority "), document.createTextNode(priority)]
       : [onlyRead(document, `Priority ${priority}`), hiddenFromReaders(textElement(document, "span", label))];
-  return classed(parentElement(document, "span", parts), ["priority"]);
+  return classed(parentElement(document, "span", [...parts, ...ruleLengthTag(document, router)]), ["priority"]);
 };
+
+// Set or not, the API can't tell; that the number is the rule's length it can.
+const ruleLengthTag = (document: Document, router: NodeJSON): readonly Node[] =>
+  isRuleLength(router) ? [onlyRead(document, ", "), textElement(document, "small", "rule length")] : [];
 
 const onlyRead = (document: Document, text: string): HTMLElement => classed(textElement(document, "span", text), ["sr-only"]);
 
@@ -68,7 +74,7 @@ const routeElement = (document: Document, lookups: Lookups, route: Route): reado
   const rule = pickButton(document, [textElement(document, "code", route.router.rule ?? route.router.name)]);
   const element = classed(
     parentElement(document, "div", [
-      priorityElement(document, route.router.priority),
+      priorityElement(document, route.router),
       rule,
       chipsElement(document, lookups, route.row),
       ...routeNotes(route).map((note) => textElement(document, "small", note)),

@@ -37,6 +37,22 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
+// The API reports no flag for a priority left unset, only the number Traefik uses.
+test("a priority that is its rule's length says so, in words, and one that isn't says nothing", async ({ page }) => {
+  await openWith(page, {
+    ...twoHosts,
+    nodes: twoHosts.nodes.map((node) =>
+      node.kind !== "router" ? node : { ...node, rule: "Host(`a.test`)", priority: node.name === "app" ? "14" : "1000" },
+    ),
+  });
+
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  const routes = page.locator("#pane-lanes .route");
+  await expect(routes.filter({ hasText: "14" }).locator(".priority")).toHaveText("Priority 14, rule length");
+  await expect(routes.filter({ hasText: "1000" }).locator(".priority")).toHaveText("Priority 1000");
+});
+
 // Just below MaxInt64, where Traefik's own routers sit.
 test("a very large priority is shown as an expression and read as the number, and the tab says what it is", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });

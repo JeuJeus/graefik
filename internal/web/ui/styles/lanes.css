@@ -53,6 +53,11 @@
   white-space: nowrap;
 }
 
+.route .priority small {
+  display: block;
+  font-size: var(--text-note);
+}
+
 .route code {
   font: var(--text-s) var(--mono);
   overflow-wrap: anywhere;
