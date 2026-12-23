@@ -43,22 +43,6 @@ type Finding struct {
 	Detail string // may contain untrusted text from Traefik
 }
 
-// newExposureView sees the routing as exposure needs it: the edges tell
-// which routers are children, the middlewares what protects them, the
-// orders which router an entrypoint tries first.
-func newExposureView(nodes []Node, edges []Edge, listed []Middleware, orders []RouterOrder) exposureView {
-	view := exposureView{
-		byID: lo.KeyBy(nodes, func(n Node) NodeID { return n.ID }), edges: edges,
-		parents: parentsOf(edges), served: servedRouters(edges), listed: listed, orders: orders,
-	}
-	routers := lo.Filter(nodes, func(n Node, _ int) bool { return n.ID.Kind == KindRouter })
-	view.guards = lo.SliceToMap(routers, func(n Node) (NodeID, Guard) { return n.ID, guardOf(n.Middlewares, listed) })
-	view.ways = lo.SliceToMap(routers, func(n Node) (NodeID, []wayIn) { return n.ID, waysInto(n, view) })
-	view.byRule = lo.GroupBy(routers, func(n Node) string { return n.Rule })
-	view.openOn = routersOpenOn(routers, view.ways)
-	return view
-}
-
 // findings are what the routing, seen through view, shows an operator should
 // look at.
 func findings(nodes []Node, view exposureView) []Finding {
@@ -119,14 +103,6 @@ func statusFinding(n Node, parents map[NodeID][]NodeID) (Finding, bool) {
 	return routerFinding(n, CheckStatus, level, title, strings.Join(n.Errors, "; ")), true
 }
 
-// isLeftOut reports whether Traefik serves nothing through router n.
-func isLeftOut(n Node, parents map[NodeID][]NodeID) bool {
-	if isChild(n, parents) {
-		return IsLeftOutAsChild(n.Status)
-	}
-	return IsLeftOutAsRoot(n.Status)
-}
-
 // routerProblem rates router n's status; no title means no problem.
 func routerProblem(n Node, parents map[NodeID][]NodeID) (Level, string) {
 	if isLeftOutByParent(n, parents) {
@@ -139,10 +115,6 @@ func routerProblem(n Node, parents map[NodeID][]NodeID) (Level, string) {
 // status alone would only warn: its parents leave it out of their muxers.
 func isLeftOutByParent(n Node, parents map[NodeID][]NodeID) bool {
 	return isChild(n, parents) && IsLeftOutAsChild(n.Status) && !IsLeftOutAsRoot(n.Status)
-}
-
-func isChild(n Node, parents map[NodeID][]NodeID) bool {
-	return len(parents[n.ID]) > 0
 }
 
 // statusProblem rates a status alone. A disabled router serves nothing, one

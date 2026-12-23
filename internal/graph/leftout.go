@@ -14,3 +14,15 @@ func IsLeftOutAsRoot(status Status) bool {
 func IsLeftOutAsChild(status Status) bool {
 	return slices.Contains([]Status{StatusWarning, StatusDisabled, StatusUnknown}, status)
 }
+
+// isLeftOut reports whether Traefik serves nothing through router n.
+func isLeftOut(n Node, parents map[NodeID][]NodeID) bool {
+	if isChild(n, parents) {
+		return IsLeftOutAsChild(n.Status)
+	}
+	return IsLeftOutAsRoot(n.Status)
+}
+
+func isChild(n Node, parents map[NodeID][]NodeID) bool {
+	return len(parents[n.ID]) > 0
+}
