@@ -10,14 +10,6 @@ import (
 	"github.com/samber/lo"
 )
 
-func checkMiddlewaresQualified(g graphJSON) func(*testing.T) {
-	return func(t *testing.T) {
-		if got := node(t, g, "router:delorean@file").Middlewares; !slices.Equal(got, []string{"strip@file"}) {
-			t.Errorf("middlewares = %v, want [strip@file]", got)
-		}
-	}
-}
-
 func checkEnabledRouter(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		if got := node(t, g, "router:delorean@file").Status; got != "enabled" {

@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -97,13 +96,4 @@ func runBrowserTests(appURL string) func(*testing.T) {
 			t.Errorf("playwright: %v\n%s", err, out)
 		}
 	}
-}
-
-func node(t *testing.T, g graphJSON, id string) nodeJSON {
-	t.Helper()
-	i := slices.IndexFunc(g.Nodes, func(n nodeJSON) bool { return n.ID == id })
-	if i < 0 {
-		t.Fatalf("node %s missing", id)
-	}
-	return g.Nodes[i]
 }

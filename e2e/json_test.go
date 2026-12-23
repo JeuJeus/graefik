@@ -2,6 +2,11 @@
 
 package e2e_test
 
+import (
+	"slices"
+	"testing"
+)
+
 // graphJSON mirrors the public JSON contract of GET /api/graph; the test treats
 // the app as a black box and does not import its packages.
 type graphJSON struct {
@@ -101,4 +106,13 @@ type hopJSON struct {
 
 type routerStepJSON struct {
 	Router string `json:"router"`
+}
+
+func node(t *testing.T, g graphJSON, id string) nodeJSON {
+	t.Helper()
+	i := slices.IndexFunc(g.Nodes, func(n nodeJSON) bool { return n.ID == id })
+	if i < 0 {
+		t.Fatalf("node %s missing", id)
+	}
+	return g.Nodes[i]
 }

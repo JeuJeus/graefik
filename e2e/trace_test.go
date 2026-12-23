@@ -12,20 +12,6 @@ import (
 	"github.com/samber/lo"
 )
 
-func traceURL(t *testing.T, appURL, entryPoint, tracedURL string) traceJSON {
-	t.Helper()
-	var traced traceJSON
-	getJSON(t, appURL+"/api/trace?entrypoint="+entryPoint+"&url="+url.QueryEscape(tracedURL), &traced)
-	return traced
-}
-
-// tracedRouters are the router names each hop passes.
-func tracedRouters(traced traceJSON) [][]string {
-	return lo.Map(traced.Hops, func(hop hopJSON, _ int) []string {
-		return lo.Map(hop.Routers, func(step routerStepJSON, _ int) string { return strings.TrimPrefix(step.Router, "router:") })
-	})
-}
-
 // bounce's entrypoint redirect ties with hillvalley at priority 50: for
 // hillvalley.localhost the file provider wins by the default precedence; other
 // hosts follow the redirect to websecure. The child timeline-1955 is reached through
@@ -49,4 +35,18 @@ func checkTraces(appURL string) func(*testing.T) {
 			t.Errorf("trace of a file URL: status %d, want 400 (parsed, never fetched)", status)
 		}
 	}
+}
+
+func traceURL(t *testing.T, appURL, entryPoint, tracedURL string) traceJSON {
+	t.Helper()
+	var traced traceJSON
+	getJSON(t, appURL+"/api/trace?entrypoint="+entryPoint+"&url="+url.QueryEscape(tracedURL), &traced)
+	return traced
+}
+
+// tracedRouters are the router names each hop passes.
+func tracedRouters(traced traceJSON) [][]string {
+	return lo.Map(traced.Hops, func(hop hopJSON, _ int) []string {
+		return lo.Map(hop.Routers, func(step routerStepJSON, _ int) string { return strings.TrimPrefix(step.Router, "router:") })
+	})
 }

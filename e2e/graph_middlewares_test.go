@@ -47,6 +47,14 @@ func checkMiddlewares(g graphJSON) func(*testing.T) {
 	}
 }
 
+func checkMiddlewaresQualified(g graphJSON) func(*testing.T) {
+	return func(t *testing.T) {
+		if got := node(t, g, "router:delorean@file").Middlewares; !slices.Equal(got, []string{"strip@file"}) {
+			t.Errorf("middlewares = %v, want [strip@file]", got)
+		}
+	}
+}
+
 func checkChainMembersQualified(g graphJSON) func(*testing.T) {
 	return func(t *testing.T) {
 		chain, _ := lo.Find(g.Middlewares, func(m middlewareJSON) bool { return m.Name == "strip-chain@file" })

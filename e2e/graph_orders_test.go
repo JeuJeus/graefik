@@ -27,17 +27,6 @@ func checkChildOrders(g graphJSON) func(*testing.T) {
 	}
 }
 
-// A file router with the priority of bounce's entrypoint redirect: the file
-// provider precedes internal, so precedence decides the pair.
-func checkBounceRouterOrder(t *testing.T, bounce routerOrderJSON) {
-	t.Helper()
-	want := []tieJSON{{First: "router:hillvalley@file", Second: "router:bounce-to-websecure@internal"}}
-	if !slices.Equal(bounce.PrecedenceTies, want) || len(bounce.Ties) > 0 {
-		t.Errorf("bounce precedence ties = %v, ties = %v, want precedence ties %v and no ties",
-			bounce.PrecedenceTies, bounce.Ties, want)
-	}
-}
-
 func checkWebRouterOrder(t *testing.T, web routerOrderJSON) {
 	t.Helper()
 	if len(web.Routers) == 0 || web.Routers[0] != "router:web-to-websecure@internal" {
@@ -59,6 +48,17 @@ func checkWebsecureRouterOrders(t *testing.T, plain, tls routerOrderJSON) {
 	}
 	if slices.Contains(plain.Routers, "router:timeline-1955@file") || !slices.Contains(plain.Routers, "router:twinpines-admin-plain@file") {
 		t.Errorf("websecure order = %v, want twinpines-admin-plain@file and no child router", plain.Routers)
+	}
+}
+
+// A file router with the priority of bounce's entrypoint redirect: the file
+// provider precedes internal, so precedence decides the pair.
+func checkBounceRouterOrder(t *testing.T, bounce routerOrderJSON) {
+	t.Helper()
+	want := []tieJSON{{First: "router:hillvalley@file", Second: "router:bounce-to-websecure@internal"}}
+	if !slices.Equal(bounce.PrecedenceTies, want) || len(bounce.Ties) > 0 {
+		t.Errorf("bounce precedence ties = %v, ties = %v, want precedence ties %v and no ties",
+			bounce.PrecedenceTies, bounce.Ties, want)
 	}
 }
 
