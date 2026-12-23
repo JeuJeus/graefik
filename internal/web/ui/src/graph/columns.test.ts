@@ -4,8 +4,9 @@ import { test } from "node:test";
 
 import type { EdgeJSON, GraphJSON, NodeJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
-import { type Columns, columns } from "./columns.ts";
+import { columns } from "./columns.ts";
 import { layoutCost } from "./cost.ts";
+import type { Columns } from "./placed.ts";
 import type { Box } from "./viewport.ts";
 
 const entrypoint = (name: string, fields: Partial<NodeJSON> = {}): NodeJSON => ({

@@ -3,8 +3,8 @@ import { test } from "node:test";
 
 import type { GraphJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
-import type { Columns, PlacedRow } from "./columns.ts";
 import { costOf, layoutCost, type Link } from "./cost.ts";
+import type { Columns, PlacedRow } from "./placed.ts";
 import type { Box } from "./viewport.ts";
 
 const link = (from: number, to: number): Link => ({ from, to });

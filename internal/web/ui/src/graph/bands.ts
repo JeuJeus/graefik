@@ -3,8 +3,8 @@
 import type { NodeJSON, ZoneJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
 import type { Row } from "../model/rows.ts";
-import type { PlacedRow } from "./columns.ts";
-import type { Part } from "./scene.ts";
+import type { PlacedRow } from "./placed.ts";
+import type { Part } from "./scene-types.ts";
 import type { Box } from "./viewport.ts";
 
 /** A zone's run of rows: its box, its zone's class and what to draw in it. */
