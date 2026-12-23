@@ -210,16 +210,41 @@ test.describe("on a touch screen", () => {
   });
 });
 
+// The pointer the handle holds while it is pressed, as the browser numbers it.
+const capturedPointerOf = async (page: Page): Promise<number> =>
+  handleOf(page).evaluate(
+    (handle) =>
+      new Promise<number>((resolve) => {
+        handle.addEventListener("gotpointercapture", (event) => { resolve(event instanceof PointerEvent ? event.pointerId : -1); }, { once: true });
+      }),
+  );
+
 // The browser may cancel a press (a call coming in, the page losing focus): the sheet still settles.
 test("a drag the browser cancels settles the sheet where it was dragged to", async ({ page }) => {
   await onPhone(page);
   const grip = await boxOf(handleOf(page));
+  const captured = capturedPointerOf(page);
   await pressAndMoveHandle(page, 300);
 
-  await handleOf(page).dispatchEvent("pointercancel");
+  await handleOf(page).dispatchEvent("pointercancel", { pointerId: await captured, isPrimary: true });
 
   await expect(page.getByRole("tablist")).toBeHidden();
   expect(await sheetHeightOf(page), "only the handle").toBeLessThan(grip.height + 8);
+});
+
+// A second finger touching and leaving the handle neither restarts nor ends the first one's drag.
+test("a second pointer on the handle leaves the first one's drag alone", async ({ page }) => {
+  await onPhone(page);
+  const handle = handleOf(page);
+  const [x, y] = centreOf(await boxOf(handle));
+  await pressAndMoveHandle(page, 100);
+
+  await handle.dispatchEvent("pointerdown", { pointerId: 99, isPrimary: false, button: 0, clientY: y });
+  await handle.dispatchEvent("pointerup", { pointerId: 99, isPrimary: false, button: 0, clientY: y });
+  await page.mouse.move(x, y + 300, { steps: 5 });
+  await page.mouse.up();
+
+  await expect(page.getByRole("tablist")).toBeHidden();
 });
 
 // A drag is over once let go: a later release over the handle, pressed elsewhere, moves nothing.
@@ -236,5 +261,19 @@ test("a press that starts off the handle and ends on it leaves the sheet where i
   await page.mouse.move(...centreOf(await boxOf(handle)), { steps: 5 });
   await page.mouse.up();
 
+  await expectDefaultHeight(page);
+});
+
+// Only the main button or the first finger drags: a right-button press opens no drag.
+test("a right-button drag of the handle leaves the sheet where it is", async ({ page }) => {
+  await onPhone(page);
+  const [x, y] = centreOf(await boxOf(handleOf(page)));
+
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(x, y + 300, { steps: 10 });
+  await page.mouse.up({ button: "right" });
+
+  await expect(page.getByRole("tablist")).toBeVisible();
   await expectDefaultHeight(page);
 });
