@@ -3,6 +3,7 @@ import { expect, test } from "./coverage.ts";
 import { openWith } from "./app.ts";
 import { chain } from "./graphs.ts";
 import { boxOf } from "./measure.ts";
+import { touchScreen } from "./touch.ts";
 
 // The panel beside the graph has three views; one shows at a time.
 test("the panel opens on Exposure and a tab switches to its view", async ({ page }) => {
@@ -165,4 +166,32 @@ test("scrolling the open tab's content leaves the sheet where it is", async ({ p
 
   await expect.poll(() => page.locator("#panel .sheet-body").evaluate((body) => body.scrollTop)).toBeGreaterThan(0);
   expect(await boxOf(page.locator("#panel"))).toEqual(before);
+});
+
+// Swipes a finger down the sheet's handle by `distance` pixels, in ten moves, through Chromium's DevTools protocol.
+const swipeHandle = async (page: Page, distance: number): Promise<void> => {
+  const handle = await boxOf(page.getByRole("button", { name: "Details" }));
+  const [x, y] = [handle.x + handle.width / 2, handle.y + handle.height / 2];
+  const session = await page.context().newCDPSession(page);
+  const touch = (type: string, at: number): Promise<unknown> =>
+    session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: at }] });
+  const moves = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((step) => y + (step * distance) / 10);
+
+  await touch("touchStart", y);
+  await moves.reduce((moved: Promise<unknown>, at) => moved.then(() => touch("touchMove", at)), Promise.resolve());
+  await touch("touchEnd", y + distance);
+};
+
+// A finger on the handle drags the sheet; the browser must not take it as scrolling or zooming the page.
+test.describe("on a touch screen", () => {
+  test.use(touchScreen);
+
+  test("a finger dragging the handle down collapses the sheet to its handle", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "touch events are sent through Chromium's DevTools protocol");
+    await onPhone(page);
+
+    await swipeHandle(page, 300);
+
+    await expect(page.getByRole("tablist")).toBeHidden();
+  });
 });

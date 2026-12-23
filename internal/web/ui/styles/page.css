@@ -200,6 +200,7 @@ kbd {
     color: var(--muted);
     font-size: var(--text-s);
     cursor: pointer;
+    touch-action: none; /* a finger on it drags the sheet, not the page */
   }
 
   .sheet-handle::before {
