@@ -100,8 +100,8 @@ jobs:
           path: test-results/visual/run
           if-no-files-found: ignore # another step failed
           retention-days: 7
-      - name: Install Chromium for the browser tests
-        uses: ./.github/actions/install-chromium
+      - name: Install Chromium and Firefox for the browser tests
+        uses: ./.github/actions/install-browsers
       - name: The UI answers from the module, in a browser
         run: npm run test:wasm
       - name: Website browser tests (theme toggle, CSP, phone width)
@@ -145,8 +145,8 @@ jobs:
           mkdir -p "$GOCOVERDIR"
           go test -tags e2e -count=1 -v -skip '^TestGraph_AgainstRealTraefik/browser$' ./e2e/...
           go tool covdata percent -i="$GOCOVERDIR"
-      - name: Install Chromium for the browser tests
-        uses: ./.github/actions/install-chromium
+      - name: Install Chromium and Firefox for the browser tests
+        uses: ./.github/actions/install-browsers
       - name: Browser tests against the app and a real Traefik
         env:
           GRAEFIK_E2E_BROWSER: "1"

@@ -64,7 +64,7 @@ End-to-end tests, against a real Traefik (needs Docker):
 
 ```sh
 go test -tags e2e ./e2e/...
-npx playwright install chromium                         # once, for the browser tests
+npx playwright install chromium firefox                 # once, for the browser tests
 GRAEFIK_E2E_BROWSER=1 go test -tags e2e ./e2e/...       # with the UI in a browser
 GRAEFIK_E2E_IMAGE=1 go test -tags e2e ./e2e/...         # with the Docker image
 ```
@@ -81,15 +81,16 @@ That also needs `qemu-system-x86_64` with access to `/dev/kvm`, `qemu-img`,
 `genisoimage` and `ssh`; without them these tests are skipped.
 
 The website and the browser build have their own browser tests (need Docker and
-the Chromium above; the website tests also need Python 3):
+the browsers above; the website tests also need Python 3):
 
 ```sh
 npm run test:website
 npm run test:wasm
 ```
 
-CI compares screenshots of the UI with the images in `e2e/visual/baselines`,
-drawn in a pinned container so that fonts don't differ (needs Docker):
+CI compares screenshots of the UI with the images in `e2e/visual/baselines`, one
+folder per browser, drawn in a pinned container so that fonts don't differ
+(needs Docker):
 
 ```sh
 npm run test:visual             # what differed: test-results/visual/run

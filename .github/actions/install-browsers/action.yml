@@ -1,5 +1,5 @@
-name: Install Chromium
-description: Playwright's Chromium from a cache keyed by the Playwright version; needs the npm tooling (prepare-ui) first.
+name: Install the browsers
+description: Playwright's Chromium and Firefox from a cache keyed by the Playwright version; needs the npm tooling (prepare-ui) first.
 runs:
   using: composite
   steps:
@@ -9,10 +9,12 @@ runs:
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+        # Named after the browsers: an older cache without Firefox would hit
+        # and never be saved again with it.
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-firefox
     # No --with-deps: that runs apt-get update and upgrades packages on every
-    # run, and the runner image already has Chromium's libraries. A hung
+    # run, and the runner image already has the browsers' libraries. A hung
     # download fails after 3 minutes and is tried once more.
-    - name: Download Chromium (a cache hit finds it there)
-      run: timeout 180 npx playwright install chromium || timeout 180 npx playwright install chromium
+    - name: Download Chromium and Firefox (a cache hit finds them there)
+      run: timeout 180 npx playwright install chromium firefox || timeout 180 npx playwright install chromium firefox
       shell: bash

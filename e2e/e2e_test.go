@@ -87,7 +87,7 @@ func checkForeignHostRejected(appURL string) func(*testing.T) {
 func runBrowserTests(appURL string) func(*testing.T) {
 	return func(t *testing.T) {
 		if os.Getenv("GRAEFIK_E2E_BROWSER") != "1" {
-			t.Skip("set GRAEFIK_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium`)")
+			t.Skip("set GRAEFIK_E2E_BROWSER=1 to run the Playwright tests (needs `npx playwright install chromium firefox`)")
 		}
 		cmd := exec.CommandContext(t.Context(), "npx", "playwright", "test")
 		cmd.Dir = ".."

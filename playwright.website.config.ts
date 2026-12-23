@@ -12,7 +12,10 @@ export default defineConfig({
   // Starting the 7 MB module takes longer than the default 5 s on a loaded CI runner.
   expect: { timeout: 20_000 },
   use: { baseURL: `http://127.0.0.1:${String(port)}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+  ],
   webServer: {
     command: `npm run build && scripts/build-website.sh _site && python3 -m http.server ${String(port)} --bind 127.0.0.1 --directory _site`,
     url: `http://127.0.0.1:${String(port)}/`,

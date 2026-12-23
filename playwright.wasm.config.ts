@@ -11,7 +11,10 @@ export default defineConfig({
   fullyParallel: true,
   reporter: "list",
   use: { baseURL: `http://127.0.0.1:${String(port)}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+  ],
   webServer: {
     command: "npm run build && scripts/build-wasm.sh _wasm && node e2e/wasm/server.mjs",
     url: `http://127.0.0.1:${String(port)}/`,
