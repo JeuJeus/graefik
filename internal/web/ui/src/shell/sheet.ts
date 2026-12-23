@@ -14,8 +14,8 @@ const sheetHeights: readonly [SheetHeight, ...SheetHeight[]] = ["hidden", "defau
 
 const distance = (from: number, to: number): number => Math.abs(from - to);
 
-/** The height a tap on the handle opens or closes the sheet to. */
-export const heightAfterTap = (height: SheetHeight): SheetHeight => (height === "default" ? "full" : "default");
+/** The height a tap on the handle takes the sheet to: the next one up, from full back to hidden. */
+export const heightAfterTap = (height: SheetHeight): SheetHeight => sheetHeights[(sheetHeights.indexOf(height) + 1) % sheetHeights.length] ?? "hidden";
 
 /** A drag of the handle: where it started and, once it moved, the height it holds the sheet at. */
 export type Drag = {

@@ -13,9 +13,9 @@ test("settledHeight snaps a dragged sheet to the nearest of its heights", () => 
   );
 });
 
-// A tap on the handle switches between default and full; a hidden sheet opens to default.
-test("heightAfterTap switches between default and full and opens a hidden sheet to default", () => {
-  assert.deepEqual((["hidden", "default", "full"] as const).map(heightAfterTap), ["default", "full", "default"]);
+// A tap on the handle steps through the three heights, from full back to hidden.
+test("heightAfterTap steps from hidden to default to full and back to hidden", () => {
+  assert.deepEqual((["hidden", "default", "full"] as const).map(heightAfterTap), ["default", "full", "hidden"]);
 });
 
 const drag = { startY: 500, startHeight: 336, heights, draggedTo: undefined };

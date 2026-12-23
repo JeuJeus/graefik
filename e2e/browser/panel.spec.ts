@@ -155,7 +155,7 @@ test("a short drag of the handle leaves the sheet where it was", async ({ page }
   await expectDefaultHeight(page);
 });
 
-test("a tap on the handle of the hidden sheet opens it to its default height, the next one to full", async ({ page }) => {
+test("taps on the handle step the hidden sheet to its default height, to full and back to hidden", async ({ page }) => {
   await onPhone(page);
   const handle = handleOf(page);
   await dragHandle(page, 300);
@@ -168,6 +168,11 @@ test("a tap on the handle of the hidden sheet opens it to its default height, th
   await handle.click();
 
   await expect(handle).toHaveAttribute("aria-expanded", "true");
+
+  await handle.click();
+
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("tablist")).toBeHidden();
 });
 
 test("scrolling the open tab's content leaves the sheet where it is", async ({ page }) => {
