@@ -53,6 +53,18 @@ test("a priority the server marks as its rule's length says so, in words, and on
   await expect(routes.filter({ hasText: "other" }).locator(".priority")).toHaveText("Priority 18");
 });
 
+test("on the narrowest phone the rule-length tag stays inside its column", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openWith(page, { ...twoHosts, nodes: twoHosts.nodes.map((node) => (node.kind === "router" ? { ...node, priorityIsRuleLength: true } : node)) });
+  await openSheet(page);
+
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  const tag = page.locator("#pane-lanes .route .priority small").first();
+  const overflow = await tag.evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(overflow, "pixels the tag spills into the rule").toBe(0);
+});
+
 test("each lane labels its priority column once, seen but not read", async ({ page }) => {
   await openWith(page, twoHosts);
 
