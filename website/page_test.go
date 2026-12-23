@@ -314,6 +314,26 @@ func TestSharedLinksShowAPreview(t *testing.T) {
 	}
 }
 
+var titlePattern = regexp.MustCompile(`<title>([^<]*)</title>`)
+
+// X reads its own twitter:* tags before falling back to og:*, so a shared
+// link only reads the same everywhere when each pair says the same thing.
+func TestSharedLinkSummariesAgree(t *testing.T) {
+	page := sitePages(t)["index.html"]
+	tags := metaTags(page)
+	tags["title"] = titlePattern.FindStringSubmatch(page)[1]
+	for _, pair := range [][2]string{
+		{"title", "og:title"},
+		{"og:title", "twitter:title"},
+		{"og:description", "twitter:description"},
+		{"og:image:alt", "twitter:image:alt"},
+	} {
+		if tags[pair[0]] == "" || tags[pair[0]] != tags[pair[1]] {
+			t.Errorf("%s %q and %s %q differ", pair[0], tags[pair[0]], pair[1], tags[pair[1]])
+		}
+	}
+}
+
 // Scaled to the page, router names in the screenshots are too small to read.
 func TestScreenshotsOpenAtFullSize(t *testing.T) {
 	for name, page := range sitePages(t) {
