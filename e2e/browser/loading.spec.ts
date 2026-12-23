@@ -20,6 +20,18 @@ test("runs without Content Security Policy violations", async ({ page }) => {
   expect(await cspViolationsOf(page)).toEqual([]);
 });
 
+// The check above is worth nothing if it misses a violation: each browser
+// words its report differently.
+test("an injected inline script counts as a Content Security Policy violation", async ({ page }) => {
+  await openLoaded(page);
+
+  await page.evaluate(() => {
+    document.body.append(Object.assign(document.createElement("script"), { textContent: "void 0" }));
+  });
+
+  await expect.poll(() => cspViolationsOf(page)).not.toEqual([]);
+});
+
 // The styles are split by area: a stylesheet the server or the build forgets
 // would leave its part of the page unstyled without any error.
 test("loads every stylesheet the page links", async ({ page }) => {
