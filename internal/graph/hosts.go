@@ -171,3 +171,12 @@ func isUnreached(h Hosts) bool {
 func namesNone(h Hosts) bool {
 	return len(h.Names) == 0 && len(h.Patterns) == 0
 }
+
+// reachedHosts are the hosts a request can have when it reaches router n:
+// a child's as its parents narrow them, a root's its own.
+func reachedHosts(n Node) Hosts {
+	if n.EffectiveHosts != nil {
+		return n.EffectiveHosts.clone()
+	}
+	return n.Hosts.clone()
+}

@@ -7,10 +7,10 @@ import (
 	"github.com/samber/lo"
 )
 
-// duplicateFinding warns of middlewares that both a router's entrypoint
+// runsTwiceFinding warns of middlewares that both a router's entrypoint
 // prepends and the router's own part runs, chains expanded: they run twice,
 // and a path rewrite run twice changes the request.
-func duplicateFinding(n Node, listed []Middleware) (Finding, bool) {
+func runsTwiceFinding(n Node, listed []Middleware) (Finding, bool) {
 	if n.ID.Kind != KindRouter {
 		return Finding{}, false
 	}
