@@ -74,7 +74,7 @@ const priorityNote = (document: Document): HTMLElement =>
     textElement(
       document,
       "p",
-      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority; in italics, it is the rule's length, Traefik's default.",
+      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority, bold if set; unset, it's the rule's length.",
     ),
     ["priority-note"],
   );

@@ -5,8 +5,8 @@ import { openSheet } from "./open.ts";
 import { chain, manyHosts, twoHosts } from "./graphs.ts";
 import { linesOf, paletteColourOf } from "./measure.ts";
 
-const styleOf = (element: Locator): Promise<{ fontStyle: string; color: string }> =>
-  element.evaluate((node) => ({ fontStyle: getComputedStyle(node).fontStyle, color: getComputedStyle(node).color }));
+const styleOf = (element: Locator): Promise<{ fontWeight: string; color: string }> =>
+  element.evaluate((node) => ({ fontWeight: getComputedStyle(node).fontWeight, color: getComputedStyle(node).color }));
 
 test("a Lanes route selects its row in the graph", async ({ page }) => {
   await openWith(page, twoHosts);
@@ -41,8 +41,8 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
-// Not by colour alone: the default stands in italics, the words are read.
-test("a priority the server marks as its rule's length is muted italics and read as such; a set one stands upright", async ({ page }) => {
+// Not by colour alone: a set priority is bold too; the default's words are read.
+test("a priority the server marks as its rule's length is muted and read as such; any other is bold in the text colour", async ({ page }) => {
   await openWith(page, {
     ...twoHosts,
     nodes: twoHosts.nodes.map((node) => {
@@ -59,8 +59,8 @@ test("a priority the server marks as its rule's length is muted italics and read
   await expect(ruleLength).toHaveText("Priority 16, rule length");
   await expect(ruleLength.locator(".sr-only").last()).toHaveText(", rule length");
   await expect(set).toHaveText("Priority 18");
-  expect(await styleOf(ruleLength), "rule length").toEqual({ fontStyle: "italic", color: await paletteColourOf(page, "--muted") });
-  expect(await styleOf(set), "set").toEqual({ fontStyle: "normal", color: await paletteColourOf(page, "--ink") });
+  expect(await styleOf(ruleLength), "rule length").toEqual({ fontWeight: "400", color: await paletteColourOf(page, "--muted") });
+  expect(await styleOf(set), "set").toEqual({ fontWeight: "600", color: await paletteColourOf(page, "--ink") });
 });
 
 test("each lane labels its priority column once, seen but not read", async ({ page }) => {
@@ -86,7 +86,7 @@ test("a very large priority is shown as an expression and read as the number, an
   await page.getByRole("tab", { name: "Lanes" }).click();
 
   await expect(page.locator("#pane-lanes .priority-note")).toHaveText(
-    "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority; in italics, it is the rule's length, Traefik's default.",
+    "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority, bold if set; unset, it's the rule's length.",
   );
   const priority = page.locator("#pane-lanes .route .priority");
   await expect(priority.locator("[aria-hidden]")).toHaveText("2⁶³−2");

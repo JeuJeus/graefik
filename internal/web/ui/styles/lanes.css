@@ -53,13 +53,14 @@
 .route .priority {
   grid-column: 1;
   grid-row: span 4;
+  color: var(--muted);
   white-space: nowrap;
 }
 
-/* Traefik's default stands back: muted, and in italics so it isn't told by colour alone. */
-.route .priority.rule-length {
-  color: var(--muted);
-  font-style: italic;
+/* Traefik's default stays muted; any other priority was set, and stands out by weight too, not by colour alone. */
+.route .priority:not(.rule-length) {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .route code {
