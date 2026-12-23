@@ -124,3 +124,32 @@ test("selecting in the panel brings the lit boxes into view", async ({ page }) =
 
   expect(isInside(await boxOf(row(page, "other")), area), "row inside the drawing").toBe(true);
 });
+
+test("a click on a host card's path text selects the host like its name", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await hostCard(page, "app.example").locator(".via span").first().click({ position: { x: 2, y: 2 } });
+
+  await expectSelected(page, "app", "other");
+  await expect(hostCard(page, "app.example")).toHaveAttribute("aria-current", "true");
+});
+
+test("a Trace button on a host card only traces", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await hostCard(page, "app.example").getByRole("button", { name: /^Trace app.example/ }).click();
+
+  await expect(hostCard(page, "app.example")).not.toHaveAttribute("aria-current", "true");
+});
+
+test("selecting text on a host card does not select the host", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  const text = await boxOf(hostCard(page, "app.example").locator(".via span").first());
+  await page.mouse.move(text.x + 1, text.y + text.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(text.x + text.width - 1, text.y + text.height / 2, { steps: 5 });
+  await page.mouse.up();
+
+  await expect(hostCard(page, "app.example")).not.toHaveAttribute("aria-current", "true");
+});
