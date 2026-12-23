@@ -113,6 +113,17 @@ test("a Lanes entry that redirects says where first, and disabled routers sit un
   await expect(lanes.filter({ hasText: "web" }).locator(".route, .disabled-heading")).toHaveText([/app/, "Disabled", /off/]);
 });
 
+test("in a lane of only disabled routers the priority label sits under the Disabled heading, over the numbers", async ({ page }) => {
+  await openWith(page, {
+    nodes: [{ id: "entrypoint:web", kind: "entrypoint", name: "web" }, { id: "router:off", kind: "router", name: "off", status: "disabled" }],
+    edges: [{ from: "entrypoint:web", to: "router:off" }],
+  });
+
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  await expect(page.locator("#pane-lanes .lane").locator(".disabled-heading, .priority-heading, .route")).toHaveText(["Disabled", "Priority", /off/]);
+});
+
 // The panel's lists scroll, the page never does: text only read aloud, placed
 // absolutely, must not stretch the page past the window.
 [{ width: 390, height: 740 }, { width: 1280, height: 720 }].forEach((viewport) => {

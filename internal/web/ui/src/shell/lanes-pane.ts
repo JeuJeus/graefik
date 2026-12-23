@@ -24,10 +24,15 @@ const laneElement = (document: Document, lookups: Lookups, lane: Lane): readonly
   return [classed(parentElement(document, "section", [
         heading,
         ...redirectNote(document, lane),
-        ...(routes.length === 0 ? [] : [priorityHeading(document)]),
-        ...routes.flatMap(([route], index) => (index === firstDisabled ? [disabledHeading(document), route] : [route])),
+        ...routes.flatMap(([route], index) => [...headingsBefore(document, index, firstDisabled), route]),
       ]), ["lane"]), routes.map(([, pick]) => pick)];
 };
+
+// The Disabled heading before the first disabled route; the priority label over the first route, under any heading.
+const headingsBefore = (document: Document, index: number, firstDisabled: number): readonly HTMLElement[] => [
+  ...(index === firstDisabled ? [disabledHeading(document)] : []),
+  ...(index === 0 ? [priorityHeading(document)] : []),
+];
 
 // Before any route: the entrypoint answers every request with this redirect.
 const redirectNote = (document: Document, lane: Lane): readonly HTMLElement[] =>
