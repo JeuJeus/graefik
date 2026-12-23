@@ -1,8 +1,12 @@
 /* Lanes: per entrypoint, its routers as Traefik tries them. */
-.priority-note {
-  margin: var(--space-m) 0 0;
+.priority-note,
+.priority-heading {
   color: var(--muted);
   font-size: var(--text-note);
+}
+
+.priority-note {
+  margin: var(--space-m) 0 0;
 }
 
 .lane h3 {
@@ -31,11 +35,6 @@
   color: var(--muted);
   font-size: var(--text-note);
   font-weight: 400;
-}
-
-.priority-heading {
-  color: var(--muted);
-  font-size: var(--text-note);
 }
 
 .route {
