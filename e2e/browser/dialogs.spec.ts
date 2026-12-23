@@ -1,8 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
-import { chipMeanings, drawing, openWith, search, touchScreen } from "./app.ts";
+import { chipMeanings, drawing, openWith, search } from "./app.ts";
 import { chain, twoHosts } from "./graphs.ts";
 import { type Box, boxOf } from "./measure.ts";
+import { touchScreen } from "./touch.ts";
 
 test("? opens the help with the keys; Escape closes only the help, keys wait while it is open", async ({ page }) => {
   await openWith(page, twoHosts);

@@ -1,9 +1,10 @@
 import type { GraphJSON, NodeJSON } from "../../internal/web/ui/src/model/graph.ts";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
-import { chooseTheme, dangerOf, openLoaded, openWith, themeButton, touchScreen } from "./app.ts";
+import { chooseTheme, dangerOf, openLoaded, openWith, themeButton } from "./app.ts";
 import { publicWithoutLogin } from "./graphs.ts";
 import { type Box, boxOf, linesOf } from "./measure.ts";
+import { touchScreen } from "./touch.ts";
 
 // The header says what matters first: how many hosts the Internet reaches, the ones without a login in red.
 test("the status sums up the exposure, the hosts without a login in red", async ({ page }) => {
