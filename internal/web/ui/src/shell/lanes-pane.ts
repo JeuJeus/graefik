@@ -1,6 +1,6 @@
 // The Lanes pane: each entrypoint's routers in the order they are tried.
 import { selectRow } from "../graph/selection.ts";
-import { isRuleLength, type Lane, type Route, priorityLabel, routeNotes } from "../lanes/lanes.ts";
+import { type Lane, type Route, priorityLabel, routeNotes } from "../lanes/lanes.ts";
 import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
 import type { NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
@@ -52,9 +52,9 @@ const priorityElement = (document: Document, router: NodeJSON): HTMLElement => {
   return classed(parentElement(document, "span", [...parts, ...ruleLengthTag(document, router)]), ["priority"]);
 };
 
-// Set or not, the API can't tell; that the number is the rule's length it can.
+// The comma is only read, so the tag isn't heard as part of the number.
 const ruleLengthTag = (document: Document, router: NodeJSON): readonly Node[] =>
-  isRuleLength(router) ? [onlyRead(document, ", "), textElement(document, "small", "rule length")] : [];
+  router.priorityIsRuleLength === true ? [onlyRead(document, ", "), textElement(document, "small", "rule length")] : [];
 
 const onlyRead = (document: Document, text: string): HTMLElement => classed(textElement(document, "span", text), ["sr-only"]);
 

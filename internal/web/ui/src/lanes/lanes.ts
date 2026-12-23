@@ -59,13 +59,6 @@ export const routeNotes = (route: Route): readonly string[] => [
   ...route.precedenceWith.map((other) => `order against ${other} only by the assumed providers.precedence`),
 ];
 
-/**
- * Whether a router's priority is its rule's length, Traefik's default. The API
- * doesn't say whether it was set, so this is all that can be told.
- */
-export const isRuleLength = ({ rule, priority }: NodeJSON): boolean =>
-  rule !== undefined && priority === String(new TextEncoder().encode(rule).length);
-
 // The most characters shown as they are.
 const plainPriorityLength = 6;
 // Traefik's largest priority, MaxInt64: every bit of a 64-bit integer set but the sign bit.

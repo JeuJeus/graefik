@@ -13,6 +13,7 @@
       ],
       "rule": "Host(`cacodemon.localhost`)",
       "priority": "27",
+      "priorityIsRuleLength": true,
       "hosts": [
         "cacodemon.localhost"
       ],
@@ -43,6 +44,7 @@
       "status": "enabled",
       "rule": "Host(`biff.localhost`) && Path(`/a`)",
       "priority": "36",
+      "priorityIsRuleLength": true,
       "hosts": [
         "biff.localhost"
       ],
@@ -63,6 +65,7 @@
       "status": "enabled",
       "rule": "Host(`biff.localhost`) && Path(`/b`)",
       "priority": "36",
+      "priorityIsRuleLength": true,
       "hosts": [
         "biff.localhost"
       ],
@@ -105,6 +108,7 @@
       "status": "enabled",
       "rule": "Host(`clocktower.localhost`) && Path(`/health`)",
       "priority": "47",
+      "priorityIsRuleLength": true,
       "hosts": [
         "clocktower.localhost"
       ],
@@ -125,6 +129,7 @@
       "status": "enabled",
       "rule": "Host(`clocktower.localhost`)",
       "priority": "28",
+      "priorityIsRuleLength": true,
       "hosts": [
         "clocktower.localhost"
       ],
@@ -146,6 +151,7 @@
       "status": "enabled",
       "rule": "Host(`clocktower.localhost`)",
       "priority": "28",
+      "priorityIsRuleLength": true,
       "hosts": [
         "clocktower.localhost"
       ],
@@ -189,6 +195,7 @@
       "status": "enabled",
       "rule": "Host(`delorean.localhost`)",
       "priority": "26",
+      "priorityIsRuleLength": true,
       "hosts": [
         "delorean.localhost"
       ],
@@ -207,6 +214,7 @@
       "status": "enabled",
       "rule": "Host(`doc.localhost`) && Path(`/x`)",
       "priority": "35",
+      "priorityIsRuleLength": true,
       "hosts": [
         "doc.localhost"
       ],
@@ -234,6 +242,7 @@
       "status": "enabled",
       "rule": "Host(`gigawatt.localhost`)",
       "priority": "26",
+      "priorityIsRuleLength": true,
       "hosts": [
         "gigawatt.localhost"
       ],
@@ -255,6 +264,7 @@
       ],
       "rule": "Host(`hell.localhost`)",
       "priority": "22",
+      "priorityIsRuleLength": true,
       "hosts": [
         "hell.localhost"
       ],
@@ -285,6 +295,7 @@
       "status": "enabled",
       "rule": "Host(`marty.localhost`) && Path(`/x`)",
       "priority": "37",
+      "priorityIsRuleLength": true,
       "hosts": [
         "marty.localhost"
       ],
@@ -305,6 +316,7 @@
       "status": "enabled",
       "rule": "PathPrefix(`/api/v1`)",
       "priority": "21",
+      "priorityIsRuleLength": true,
       "anyHost": true,
       "paths": [
         "/api/v1"
@@ -331,6 +343,7 @@
       "status": "enabled",
       "rule": "PathPrefix(`/api`)",
       "priority": "18",
+      "priorityIsRuleLength": true,
       "anyHost": true,
       "paths": [
         "/api"
@@ -398,6 +411,7 @@
       "status": "enabled",
       "rule": "Host(`twinpines.localhost`)",
       "priority": "27",
+      "priorityIsRuleLength": true,
       "hosts": [
         "twinpines.localhost"
       ],
@@ -444,6 +458,7 @@
       "status": "enabled",
       "rule": "Host(`twinpines.localhost`)",
       "priority": "27",
+      "priorityIsRuleLength": true,
       "hosts": [
         "twinpines.localhost"
       ],

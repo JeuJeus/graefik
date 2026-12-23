@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { GraphJSON, NodeJSON, ZoneJSON } from "../model/graph.ts";
 import { modelOf } from "../model/model.ts";
-import { isRuleLength, type Lane, lanes, priorityLabel, routeNotes } from "./lanes.ts";
+import { type Lane, lanes, priorityLabel, routeNotes } from "./lanes.ts";
 
 const entrypoint = (name: string, zone: ZoneJSON): NodeJSON => ({ id: `entrypoint:${name}`, kind: "entrypoint", name, zone });
 
@@ -95,14 +95,4 @@ test("a priority too long for its column is written as an expression", () => {
   assert.equal(priorityLabel("9223372036854774807"), "2⁶³−1001");
   assert.equal(priorityLabel("9000000000000000000"), "≈9×10¹⁸");
   assert.equal(priorityLabel("-1234567"), "≈-1.2×10⁶");
-});
-
-// Traefik's default priority is len(rule) in Go: bytes, not characters.
-test("a priority equal to its rule's length in bytes is the rule length", () => {
-  assert.equal(isRuleLength(router("a", { rule: "Host(`a.test`)", priority: "14" })), true);
-  assert.equal(isRuleLength(router("a", { rule: "Host(`ä.test`)", priority: "15" })), true);
-  assert.equal(isRuleLength(router("a", { rule: "Host(`ä.test`)", priority: "14" })), false);
-  assert.equal(isRuleLength(router("a", { rule: "Host(`a.test`)", priority: "1000" })), false);
-  assert.equal(isRuleLength(router("a", { priority: "0" })), false);
-  assert.equal(isRuleLength(router("a", { rule: "Host(`a.test`)" })), false);
 });

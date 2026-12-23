@@ -37,20 +37,20 @@ test("the Lanes tab lists each entrypoint's routers with priority, rule and note
   await expect(route.locator("b")).toHaveCount(0);
 });
 
-// The API reports no flag for a priority left unset, only the number Traefik uses.
-test("a priority that is its rule's length says so, in words, and one that isn't says nothing", async ({ page }) => {
+test("a priority the server marks as its rule's length says so, in words, and one it doesn't says nothing", async ({ page }) => {
   await openWith(page, {
     ...twoHosts,
-    nodes: twoHosts.nodes.map((node) =>
-      node.kind !== "router" ? node : { ...node, rule: "Host(`a.test`)", priority: node.name === "app" ? "14" : "1000" },
-    ),
+    nodes: twoHosts.nodes.map((node) => {
+      const rule = `Host(\`${node.name}.test\`)`;
+      return node.kind !== "router" ? node : { ...node, rule, priority: String(rule.length), priorityIsRuleLength: node.name === "app" };
+    }),
   });
 
   await page.getByRole("tab", { name: "Lanes" }).click();
 
   const routes = page.locator("#pane-lanes .route");
-  await expect(routes.filter({ hasText: "14" }).locator(".priority")).toHaveText("Priority 14, rule length");
-  await expect(routes.filter({ hasText: "1000" }).locator(".priority")).toHaveText("Priority 1000");
+  await expect(routes.filter({ hasText: "app" }).locator(".priority")).toHaveText("Priority 16, rule length");
+  await expect(routes.filter({ hasText: "other" }).locator(".priority")).toHaveText("Priority 18");
 });
 
 test("each lane labels its priority column once, seen but not read", async ({ page }) => {
