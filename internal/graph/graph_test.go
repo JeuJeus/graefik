@@ -179,6 +179,29 @@ func TestBuild_RouterWithRuleAndPriority_KeepsMatchSettingsOnRouterNode(t *testi
 	}
 }
 
+// Traefik's default priority is len(rule): bytes, not characters. Its API
+// doesn't say whether a priority was set, only which one is used.
+func TestBuild_PriorityEqualToRuleLengthInBytes_IsMarkedAsRuleLength(t *testing.T) {
+	tests := []struct {
+		rule     string
+		priority int64
+		want     bool
+	}{
+		{rule: "Host(`a.test`)", priority: 14, want: true},
+		{rule: "Host(`ä.test`)", priority: 15, want: true},
+		{rule: "Host(`ä.test`)", priority: 14, want: false},
+		{rule: "Host(`a.test`)", priority: 1000, want: false},
+		{rule: "", priority: 0, want: false},
+	}
+	for _, tt := range tests {
+		got := mustBuild(t, []graph.Router{{Name: "a@file", EntryPoints: []string{"web"}, Service: "svc@file", Rule: tt.rule, Priority: tt.priority}})
+
+		if n := findNode(t, got, graph.NodeID{Kind: graph.KindRouter, Name: "a@file"}); n.PriorityIsRuleLength != tt.want {
+			t.Errorf("rule %q, priority %d: PriorityIsRuleLength = %v, want %v", tt.rule, tt.priority, n.PriorityIsRuleLength, tt.want)
+		}
+	}
+}
+
 func TestBuild_ErrorsChangedAfterwards_GraphIsUnaffected(t *testing.T) {
 	errs := []string{"some warning"}
 	routers := []graph.Router{

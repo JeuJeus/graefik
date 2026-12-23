@@ -30,6 +30,7 @@ export type NodeJSON = {
   readonly rule?: string;
   readonly ruleError?: string;
   readonly priority?: string;
+  readonly priorityIsRuleLength?: boolean;
   readonly tls?: boolean;
   readonly hosts?: readonly string[];
   readonly hostPatterns?: readonly string[];

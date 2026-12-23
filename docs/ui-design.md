@@ -107,6 +107,15 @@ One list per entrypoint, in the order Traefik tries the routers: the first match
 from the top wins. Notes say where the order is undefined, or rests only on the
 assumed provider precedence.
 
+- A line at the top says how to read the lanes; each lane labels its priority
+  column once.
+- A priority equal to its rule's length, Traefik's default, is muted; any other
+  is bold in the text colour, as that line says, so rows stay one number high;
+  screen readers hear "rule length". Traefik's API reports only the priority in use,
+  not whether it was set, so a priority set to exactly that length looks the same.
+- A priority too long for its column is shortened (`2⁶³−2` for Traefik's own
+  redirect routers); screen readers get the exact number.
+
 ## Trace tab
 
 - The tab shows the verdict, the path taken and the routers that might take the

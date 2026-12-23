@@ -92,6 +92,19 @@ func TestGraphOf_RouterWaysAndEntryPointRedirect_AreInJSON(t *testing.T) {
 	assertJSON(t, response.GraphOf(g), want)
 }
 
+func TestGraphOf_PriorityThatIsRuleLength_IsMarkedInJSON(t *testing.T) {
+	g := graph.Graph{Nodes: []graph.Node{{
+		ID:                   graph.NodeID{Kind: graph.KindRouter, Name: "a@file"},
+		Rule:                 "Host(`a.test`)",
+		Priority:             14,
+		PriorityIsRuleLength: true,
+	}}}
+
+	want := `{"nodes":[{"id":"router:a@file","kind":"router","name":"a@file",` +
+		"\"rule\":\"Host(`a.test`)\",\"priority\":\"14\",\"priorityIsRuleLength\":true}],\"edges\":[]}"
+	assertJSON(t, response.GraphOf(g), want)
+}
+
 func TestGraphOf_PlaceholderService_IsMarkedInJSON(t *testing.T) {
 	g := graph.Graph{Nodes: []graph.Node{{ID: graph.NodeID{Kind: graph.KindService, Name: "noop@internal"}, Placeholder: true}}}
 

@@ -290,6 +290,21 @@ test("a press that starts off the handle and ends on it leaves the sheet where i
   await expectDefaultHeight(page);
 });
 
+// Only the click a release sends ends a drag: a busy browser may handle Enter before the drag's timer
+// runs, and that key press still steps the sheet. The keyboard's click (no pointer, detail 0) is sent
+// in the same turn as the release, so the order doesn't depend on the machine's speed.
+test("Enter on the handle right after a drag steps the sheet, however busy the browser", async ({ page }) => {
+  await onPhoneWithSheetOpen(page);
+  await pressAndMoveHandle(page, 300);
+  await handleOf(page).evaluate((handle) => {
+    handle.addEventListener("pointerup", () => handle.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })), { once: true });
+  });
+
+  await page.mouse.up();
+
+  await expectDefaultHeight(page);
+});
+
 // Only the main button or the first finger drags: a right-button press opens no drag.
 test("a right-button drag of the handle leaves the sheet where it is", async ({ page }) => {
   await onPhoneWithSheetOpen(page);

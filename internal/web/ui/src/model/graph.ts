@@ -88,6 +88,7 @@ const isNodeJSON = shaped<NodeJSON>({
   anyPath: optional(isBoolean),
   ways: optional(listOf(isWayJSON)),
   entryPointRedirect: optional(isBoolean),
+  priorityIsRuleLength: optional(isBoolean),
   servers: optionalStrings,
   placeholder: optional(isBoolean),
 });

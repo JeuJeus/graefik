@@ -46,11 +46,12 @@ type nodeResponse struct {
 	// Priority is decimal text, as a JSON number loses precision near
 	// MaxInt64; it is shown only, the order comes from RouterOrders.
 	Priority string `json:"priority,omitempty"`
-	TLS      bool   `json:"tls,omitempty"`
+	// PriorityIsRuleLength marks a priority equal to the rule's length,
+	// Traefik's default; whether it was set, Traefik's API doesn't say.
+	PriorityIsRuleLength bool `json:"priorityIsRuleLength,omitempty"`
+	TLS                  bool `json:"tls,omitempty"`
 	hostsResponse
-	Paths        []string `json:"paths,omitempty"`
-	PathPatterns []string `json:"pathPatterns,omitempty"`
-	AnyPath      bool     `json:"anyPath,omitempty"`
+	pathsResponse
 	// EffectiveHosts are a child router's hosts as its parents narrow them;
 	// sent even when empty: none named and not any host means no request
 	// reaches the child.
@@ -88,6 +89,13 @@ type hostsResponse struct {
 	Hosts        []string `json:"hosts,omitempty"`
 	HostPatterns []string `json:"hostPatterns,omitempty"`
 	AnyHost      bool     `json:"anyHost,omitempty"`
+}
+
+// pathsResponse are a router's paths, inlined into its node.
+type pathsResponse struct {
+	Paths        []string `json:"paths,omitempty"`
+	PathPatterns []string `json:"pathPatterns,omitempty"`
+	AnyPath      bool     `json:"anyPath,omitempty"`
 }
 
 type middlewareResponse struct {
@@ -171,12 +179,11 @@ func toNodeResponse(n graph.Node, _ int) nodeResponse {
 		Rule:                  n.Rule,
 		RuleError:             n.RuleError,
 		Priority:              priorityText(n.Priority),
+		PriorityIsRuleLength:  n.PriorityIsRuleLength,
 		TLS:                   n.TLS,
 		hostsResponse:         toHostsResponse(n.Hosts),
 		EffectiveHosts:        toEffectiveHostsResponse(n.EffectiveHosts),
-		Paths:                 n.Paths.Values,
-		PathPatterns:          n.Paths.Patterns,
-		AnyPath:               n.Paths.Any,
+		pathsResponse:         pathsResponse{Paths: n.Paths.Values, PathPatterns: n.Paths.Patterns, AnyPath: n.Paths.Any},
 		Ways:                  lo.Map(n.Ways, toWayResponse),
 		EntryPointRedirect:    n.EntryPointRedirect,
 	}

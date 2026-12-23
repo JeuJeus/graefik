@@ -2,6 +2,7 @@
 import { selectRow } from "../graph/selection.ts";
 import { type Lane, type Route, priorityLabel, routeNotes } from "../lanes/lanes.ts";
 import { entryPointTitle, zoneText } from "../model/entrypoints.ts";
+import type { NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
 import { chipsElement, classed, parentElement, pickButton, textElement } from "./dom.ts";
 import type { PanelPick } from "./state.ts";
@@ -23,26 +24,41 @@ const laneElement = (document: Document, lookups: Lookups, lane: Lane): readonly
   return [classed(parentElement(document, "section", [
         heading,
         ...redirectNote(document, lane),
-        ...routes.flatMap(([route], index) => (index === firstDisabled ? [disabledHeading(document), route] : [route])),
+        ...routes.flatMap(([route], index) => [...headingsBefore(document, index, firstDisabled), route]),
       ]), ["lane"]), routes.map(([, pick]) => pick)];
 };
+
+// The Disabled heading before the first disabled route; the priority label over the first route, under any heading.
+const headingsBefore = (document: Document, index: number, firstDisabled: number): readonly HTMLElement[] => [
+  ...(index === firstDisabled ? [disabledHeading(document)] : []),
+  ...(index === 0 ? [priorityHeading(document)] : []),
+];
 
 // Before any route: the entrypoint answers every request with this redirect.
 const redirectNote = (document: Document, lane: Lane): readonly HTMLElement[] =>
   lane.redirectsTo === undefined ? [] : [classed(textElement(document, "p", `Redirects everything to ${lane.redirectsTo}`), ["redirect"])];
+
+// Over the number column; each number already says "Priority" to a screen reader.
+const priorityHeading = (document: Document): HTMLElement =>
+  hiddenFromReaders(classed(textElement(document, "div", "Priority"), ["priority-heading"]));
 
 // Routers Traefik is not using, apart from those it tries.
 const disabledHeading = (document: Document): HTMLElement => classed(textElement(document, "h4", "Disabled"), ["disabled-heading"]);
 
 // The number alone says nothing to a screen reader; the word is read, not shown.
 // A shortened priority is only seen: what is read stays the exact number.
-const priorityElement = (document: Document, priority = ""): HTMLElement => {
+const priorityElement = (document: Document, router: NodeJSON): HTMLElement => {
+  const priority = router.priority ?? "";
   const label = priorityLabel(priority);
   const parts =
     label === priority
       ? [onlyRead(document, "Priority "), document.createTextNode(priority)]
       : [onlyRead(document, `Priority ${priority}`), hiddenFromReaders(textElement(document, "span", label))];
-  return classed(parentElement(document, "span", parts), ["priority"]);
+  const isRuleLength = router.priorityIsRuleLength === true;
+  return classed(parentElement(document, "span", [...parts, ...(isRuleLength ? [onlyRead(document, ", rule length")] : [])]), [
+    "priority",
+    ...(isRuleLength ? ["rule-length"] : []),
+  ]);
 };
 
 const onlyRead = (document: Document, text: string): HTMLElement => classed(textElement(document, "span", text), ["sr-only"]);
@@ -58,7 +74,7 @@ const priorityNote = (document: Document): HTMLElement =>
     textElement(
       document,
       "p",
-      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority. Unset, it's the rule's length.",
+      "Traefik tries routers top to bottom, and the first match wins. The number is the router's priority, bold if set; unset, it's the rule's length.",
     ),
     ["priority-note"],
   );
@@ -68,7 +84,7 @@ const routeElement = (document: Document, lookups: Lookups, route: Route): reado
   const rule = pickButton(document, [textElement(document, "code", route.router.rule ?? route.router.name)]);
   const element = classed(
     parentElement(document, "div", [
-      priorityElement(document, route.router.priority),
+      priorityElement(document, route.router),
       rule,
       chipsElement(document, lookups, route.row),
       ...routeNotes(route).map((note) => textElement(document, "small", note)),

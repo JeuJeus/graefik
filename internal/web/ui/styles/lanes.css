@@ -1,8 +1,12 @@
 /* Lanes: per entrypoint, its routers as Traefik tries them. */
-.priority-note {
-  margin: var(--space-m) 0 0;
+.priority-note,
+.priority-heading {
   color: var(--muted);
   font-size: var(--text-note);
+}
+
+.priority-note {
+  margin: var(--space-m) 0 0;
 }
 
 .lane h3 {
@@ -51,6 +55,12 @@
   grid-row: span 4;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* Traefik's default stays muted; any other priority was set, and stands out by weight too, not by colour alone. */
+.route .priority:not(.rule-length) {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .route code {

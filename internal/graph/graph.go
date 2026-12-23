@@ -79,7 +79,10 @@ type Node struct {
 	EffectiveHosts *Hosts
 	Paths          Paths // routers only; empty if the rule cannot be parsed
 	Priority       int64 // routers only; the effective priority Traefik reports
-	TLS            bool  // routers only
+	// PriorityIsRuleLength marks a priority equal to the rule's length,
+	// Traefik's default; whether it was set, Traefik's API doesn't say.
+	PriorityIsRuleLength bool
+	TLS                  bool // routers only
 	// EntryPointRedirect marks the router Traefik generates for an
 	// entrypoint's redirect (see EntryPoint.RedirectTo).
 	EntryPointRedirect bool
@@ -259,9 +262,16 @@ func routerNode(r Router, entryPoints map[string]EntryPoint) Node {
 		Hosts:                 hostsOf(r),
 		Paths:                 pathsOf(r),
 		Priority:              r.Priority,
+		PriorityIsRuleLength:  isRuleLength(r),
 		TLS:                   r.TLS,
 		EntryPointRedirect:    isEntryPointRedirect(r, entryPoints),
 	}
+}
+
+// isRuleLength reports whether r's priority is its rule's length, which is
+// what Traefik uses when none is set: len, so bytes.
+func isRuleLength(r Router) bool {
+	return r.Rule != "" && r.Priority == int64(len(r.Rule))
 }
 
 // isEntryPointRedirect reports whether r is the router Traefik generates for

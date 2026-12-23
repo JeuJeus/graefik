@@ -39,12 +39,15 @@ const noPress: Press = { drag: undefined, clickEndsDrag: false };
 export const resizeSheetOnTapOrDrag = (page: Page, afterTap: () => void): void => {
   const press: PressRef = { current: noPress };
   dragSheetOnPointer(page, press);
-  page.sheetHandle.addEventListener("click", () => {
-    if (press.current.clickEndsDrag) return;
+  page.sheetHandle.addEventListener("click", (event) => {
+    if (press.current.clickEndsDrag && isPointerClick(event)) return;
     showSheet(page, heightAfterTap(toSheetHeight(page.panel.getAttribute("data-sheet"))));
     afterTap();
   });
 };
+
+// A release sends a click with a count of presses; Enter or Space sends one with none.
+const isPointerClick = (event: MouseEvent): boolean => event.detail > 0;
 
 // Moves count while the handle holds the pointer: the browser lets go of it on pointerup and pointercancel,
 // and may take it away before either (seen once in CI); whichever comes first ends the drag.
