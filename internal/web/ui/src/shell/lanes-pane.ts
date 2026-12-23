@@ -24,6 +24,7 @@ const laneElement = (document: Document, lookups: Lookups, lane: Lane): readonly
   return [classed(parentElement(document, "section", [
         heading,
         ...redirectNote(document, lane),
+        ...(routes.length === 0 ? [] : [priorityHeading(document)]),
         ...routes.flatMap(([route], index) => (index === firstDisabled ? [disabledHeading(document), route] : [route])),
       ]), ["lane"]), routes.map(([, pick]) => pick)];
 };
@@ -31,6 +32,10 @@ const laneElement = (document: Document, lookups: Lookups, lane: Lane): readonly
 // Before any route: the entrypoint answers every request with this redirect.
 const redirectNote = (document: Document, lane: Lane): readonly HTMLElement[] =>
   lane.redirectsTo === undefined ? [] : [classed(textElement(document, "p", `Redirects everything to ${lane.redirectsTo}`), ["redirect"])];
+
+// Over the number column; each number already says "Priority" to a screen reader.
+const priorityHeading = (document: Document): HTMLElement =>
+  hiddenFromReaders(classed(textElement(document, "div", "Priority"), ["priority-heading"]));
 
 // Routers Traefik is not using, apart from those it tries.
 const disabledHeading = (document: Document): HTMLElement => classed(textElement(document, "h4", "Disabled"), ["disabled-heading"]);

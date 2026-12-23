@@ -33,6 +33,11 @@
   font-weight: 400;
 }
 
+.priority-heading {
+  color: var(--muted);
+  font-size: var(--text-note);
+}
+
 .route {
   display: grid;
   grid-template-columns: 4rem 1fr;

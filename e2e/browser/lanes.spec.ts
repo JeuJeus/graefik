@@ -53,6 +53,17 @@ test("a priority that is its rule's length says so, in words, and one that isn't
   await expect(routes.filter({ hasText: "1000" }).locator(".priority")).toHaveText("Priority 1000");
 });
 
+test("each lane labels its priority column once, seen but not read", async ({ page }) => {
+  await openWith(page, twoHosts);
+
+  await page.getByRole("tab", { name: "Lanes" }).click();
+
+  const label = page.locator("#pane-lanes .lane .priority-heading");
+  await expect(label).toHaveCount(await page.locator("#pane-lanes .lane").count());
+  await expect(label.first()).toHaveText("Priority");
+  await expect(label.first()).toHaveAttribute("aria-hidden", "true");
+});
+
 // Just below MaxInt64, where Traefik's own routers sit.
 test("a very large priority is shown as an expression and read as the number, and the tab says what it is", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
