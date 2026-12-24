@@ -334,6 +334,48 @@ func TestSharedLinkSummariesAgree(t *testing.T) {
 	}
 }
 
+var (
+	exposurePattern = regexp.MustCompile(`(?i)\bexpos(?:ed|ure)\b`)
+	svgTextPattern  = regexp.MustCompile(`<text[^>]*>([^<]*)</text>`)
+)
+
+// Graefik leads with spotting accidental exposure: whoever meets it through a
+// shared link, a search result or an assistant first hears that, as on the page.
+func TestEverySummaryLeadsWithExposure(t *testing.T) {
+	page := sitePages(t)["index.html"]
+	tags := metaTags(page)
+	summaries := map[string]string{
+		"title":               titlePattern.FindStringSubmatch(page)[1],
+		"description":         tags["description"],
+		"og:description":      tags["og:description"],
+		"og:image:alt":        tags["og:image:alt"],
+		"JSON-LD description": jsonLDDescription(t, page),
+		"llms.txt summary":    llmsHeadingPattern.FindStringSubmatch(readRepositoryFile(t, "website/llms.txt"))[1],
+		"og-preview.svg":      svgText(readRepositoryFile(t, "res/img/og-preview.svg")),
+		"social-preview.svg":  svgText(readRepositoryFile(t, "res/img/social-preview.svg")),
+	}
+	for name, summary := range summaries {
+		if !exposurePattern.MatchString(summary) {
+			t.Errorf("%s %q does not speak of exposure", name, summary)
+		}
+	}
+}
+
+func jsonLDDescription(t *testing.T, page string) string {
+	t.Helper()
+	var data struct {
+		Description string `json:"description"`
+	}
+	if err := json.Unmarshal([]byte(jsonLDPattern.FindStringSubmatch(page)[1]), &data); err != nil {
+		t.Fatalf("JSON-LD is not valid JSON: %v", err)
+	}
+	return data.Description
+}
+
+func svgText(svg string) string {
+	return strings.Join(lo.Map(svgTextPattern.FindAllStringSubmatch(svg, -1), func(m []string, _ int) string { return m[1] }), " ")
+}
+
 // Scaled to the page, router names in the screenshots are too small to read.
 func TestScreenshotsOpenAtFullSize(t *testing.T) {
 	for name, page := range sitePages(t) {

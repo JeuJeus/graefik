@@ -1,8 +1,8 @@
 # Graefik
 
-> Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API.
+> Make sure every service is exposed the way you intend, and none by accident.
 
-It helps make sure every service is exposed as intended and none by accident: it shows how each host can be reached, which middlewares guard it, and which hosts have no login.
+Graefik draws your Traefik v3 routing as a live graph (entrypoint → router → middlewares → service), read-only from the Traefik API. It shows how each host can be reached, which middlewares guard it, and which hosts have no login.
 
 Beside the graph, three tabs answer what Traefik's dashboard leaves to you: Exposure (what is exposed, and how is it guarded), Lanes (which router takes the request) and Trace (where a URL ends up).
 
