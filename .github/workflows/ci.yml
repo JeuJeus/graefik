@@ -176,11 +176,12 @@ jobs:
           go tool covdata textfmt -i="$GOCOVERDIR" -o="$RUNNER_TEMP/coverage.txt"
           go tool cover -func="$RUNNER_TEMP/coverage.txt" | sh scripts/coverage-badge.sh > "$RUNNER_TEMP/coverage-go.json"
       # The build with source maps stays out of ui/dist, which the binary embeds.
+      # The spec reporter on stdout shows which unit test failed; lcov alone writes only to its file.
       - name: TypeScript coverage badge (unit tests and browser tests)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
           npx tsc -p tsconfig.build.json --outDir "$RUNNER_TEMP/ui-build" --sourceMap
-          node --test --experimental-test-coverage --test-coverage-include='internal/web/ui/src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/unit.lcov" 'internal/web/ui/src/**/*.test.ts'
+          node --test --experimental-test-coverage --test-coverage-include='internal/web/ui/src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/unit.lcov" 'internal/web/ui/src/**/*.test.ts'
           node scripts/coverage/typescript.ts "$RUNNER_TEMP/ui-build" "$RUNNER_TEMP/js-cover" "$RUNNER_TEMP/unit.lcov" "$RUNNER_TEMP/coverage-ts.json"
       - name: Keep the badges for the website deploy
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
