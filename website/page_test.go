@@ -381,7 +381,22 @@ func TestEverySummaryLeadsWithExposure(t *testing.T) {
 }
 
 func svgText(svg string) string {
-	return strings.Join(lo.Map(svgTextPattern.FindAllStringSubmatch(svg, -1), func(m []string, _ int) string { return m[1] }), " ")
+	return strings.Join(svgTexts(svg), " ")
+}
+
+func svgTexts(svg string) []string {
+	return lo.Map(svgTextPattern.FindAllStringSubmatch(svg, -1), func(m []string, _ int) string { return m[1] })
+}
+
+// The link preview is the repository's social preview scaled to 1.91:1, with
+// one line more; every line of the social preview has to be in it too.
+func TestLinkPreviewSaysWhatTheSocialPreviewSays(t *testing.T) {
+	linkPreview := svgTexts(readRepositoryFile(t, "res/img/og-preview.svg"))
+	for _, line := range svgTexts(readRepositoryFile(t, "res/img/social-preview.svg")) {
+		if !slices.Contains(linkPreview, line) {
+			t.Errorf("og-preview.svg lacks the social preview's %q", line)
+		}
+	}
 }
 
 // Scaled to the page, router names in the screenshots are too small to read.
