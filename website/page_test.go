@@ -314,6 +314,91 @@ func TestSharedLinksShowAPreview(t *testing.T) {
 	}
 }
 
+var titlePattern = regexp.MustCompile(`<title>([^<]*)</title>`)
+
+func pageTitle(t *testing.T, page string) string {
+	t.Helper()
+	title := titlePattern.FindStringSubmatch(page)
+	if title == nil {
+		t.Fatal("index.html has no <title>")
+	}
+	return title[1]
+}
+
+// X reads its own twitter:* tags before falling back to og:*, so a shared
+// link only reads the same everywhere when each pair says the same thing.
+func TestSharedLinkSummariesAgree(t *testing.T) {
+	page := sitePages(t)["index.html"]
+	tags := metaTags(page)
+	tags["title"] = pageTitle(t, page)
+	for _, pair := range [][2]string{
+		{"title", "og:title"},
+		{"og:title", "twitter:title"},
+		{"og:description", "twitter:description"},
+		{"og:image:alt", "twitter:image:alt"},
+	} {
+		if tags[pair[0]] == "" || tags[pair[0]] != tags[pair[1]] {
+			t.Errorf("%s %q and %s %q differ", pair[0], tags[pair[0]], pair[1], tags[pair[1]])
+		}
+	}
+}
+
+// The shared link's description is shorter than the search result's, but
+// both open with the same promise before going on to their own detail.
+func TestSharedLinkDescriptionOpensLikeTheSearchResult(t *testing.T) {
+	tags := metaTags(sitePages(t)["index.html"])
+	promise, _, found := strings.Cut(tags["description"], ":")
+	if !found || !strings.HasPrefix(tags["og:description"], promise+":") {
+		t.Errorf("og:description %q does not open like description %q", tags["og:description"], tags["description"])
+	}
+}
+
+var (
+	exposurePattern = regexp.MustCompile(`(?i)\bexpos(?:ed|ure)\b`)
+	svgTextPattern  = regexp.MustCompile(`<text[^>]*>([^<]*)</text>`)
+)
+
+// Graefik leads with spotting accidental exposure: whoever meets it through a
+// shared link, a search result or an assistant first hears that, as on the page.
+func TestEverySummaryLeadsWithExposure(t *testing.T) {
+	page := sitePages(t)["index.html"]
+	tags := metaTags(page)
+	summaries := map[string]string{
+		"title":               pageTitle(t, page),
+		"description":         tags["description"],
+		"og:description":      tags["og:description"],
+		"og:image:alt":        tags["og:image:alt"],
+		"JSON-LD description": structuredData(t, page).Description,
+		"llms.txt summary":    llmsSummary(t, readRepositoryFile(t, "website/llms.txt")),
+		"og-preview.svg":      svgText(readRepositoryFile(t, "res/img/og-preview.svg")),
+		"social-preview.svg":  svgText(readRepositoryFile(t, "res/img/social-preview.svg")),
+	}
+	for name, summary := range summaries {
+		if !exposurePattern.MatchString(summary) {
+			t.Errorf("%s %q does not speak of exposure", name, summary)
+		}
+	}
+}
+
+func svgText(svg string) string {
+	return strings.Join(svgTexts(svg), " ")
+}
+
+func svgTexts(svg string) []string {
+	return lo.Map(svgTextPattern.FindAllStringSubmatch(svg, -1), func(m []string, _ int) string { return m[1] })
+}
+
+// The link preview is the repository's social preview scaled to 1.91:1, with
+// one line more; every line of the social preview has to be in it too.
+func TestLinkPreviewSaysWhatTheSocialPreviewSays(t *testing.T) {
+	linkPreview := svgTexts(readRepositoryFile(t, "res/img/og-preview.svg"))
+	for _, line := range svgTexts(readRepositoryFile(t, "res/img/social-preview.svg")) {
+		if !slices.Contains(linkPreview, line) {
+			t.Errorf("og-preview.svg lacks the social preview's %q", line)
+		}
+	}
+}
+
 // Scaled to the page, router names in the screenshots are too small to read.
 func TestScreenshotsOpenAtFullSize(t *testing.T) {
 	for name, page := range sitePages(t) {
@@ -388,27 +473,36 @@ func TestSitemapListsExactlyTheIndexablePages(t *testing.T) {
 
 var jsonLDPattern = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
 
-// Structured data tells search engines and AI assistants what Graefik is.
-// Its facts come from the README, the source of truth.
-func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
-	blocks := jsonLDPattern.FindAllStringSubmatch(sitePages(t)["index.html"], -1)
+type softwareApplication struct {
+	Type        string                 `json:"@type"`
+	Name        string                 `json:"name"`
+	Description string                 `json:"description"`
+	Category    string                 `json:"applicationCategory"`
+	System      string                 `json:"operatingSystem"`
+	License     string                 `json:"license"`
+	CodeRepo    string                 `json:"sameAs"`
+	Screenshot  string                 `json:"screenshot"`
+	Offers      struct{ Price string } `json:"offers"`
+}
+
+// structuredData reads the page's one JSON-LD block.
+func structuredData(t *testing.T, page string) softwareApplication {
+	t.Helper()
+	blocks := jsonLDPattern.FindAllStringSubmatch(page, -1)
 	if len(blocks) != 1 {
 		t.Fatalf("want exactly one JSON-LD block, got %d", len(blocks))
 	}
-	var data struct {
-		Type        string                 `json:"@type"`
-		Name        string                 `json:"name"`
-		Description string                 `json:"description"`
-		Category    string                 `json:"applicationCategory"`
-		System      string                 `json:"operatingSystem"`
-		License     string                 `json:"license"`
-		CodeRepo    string                 `json:"sameAs"`
-		Screenshot  string                 `json:"screenshot"`
-		Offers      struct{ Price string } `json:"offers"`
-	}
+	var data softwareApplication
 	if err := json.Unmarshal([]byte(blocks[0][1]), &data); err != nil {
 		t.Fatalf("JSON-LD is not valid JSON: %v", err)
 	}
+	return data
+}
+
+// Structured data tells search engines and AI assistants what Graefik is.
+// Its facts come from the README, the source of truth.
+func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
+	data := structuredData(t, sitePages(t)["index.html"])
 	readme := readRepositoryFile(t, "README.md")
 	checks := map[string]bool{
 		"@type SoftwareApplication":   data.Type == "SoftwareApplication",
@@ -441,16 +535,22 @@ var (
 // blockquote summary, then sections of links.
 func TestLlmsTxtSummarisesGraefik(t *testing.T) {
 	llms := readRepositoryFile(t, "website/llms.txt")
-	summary := llmsHeadingPattern.FindStringSubmatch(llms)
-	if summary == nil {
-		t.Fatalf("llms.txt must start with the H1 name and a blockquote summary:\n%s", llms)
-	}
-	if !strings.Contains(strings.Join(strings.Fields(readRepositoryFile(t, "README.md")), " "), summary[1]) {
-		t.Errorf("summary %q is not a sentence of the README", summary[1])
+	summary := llmsSummary(t, llms)
+	if !strings.Contains(strings.Join(strings.Fields(readRepositoryFile(t, "README.md")), " "), summary) {
+		t.Errorf("summary %q is not a sentence of the README", summary)
 	}
 	if !strings.Contains(llms, "\n## ") {
 		t.Error("llms.txt has no link section")
 	}
+}
+
+func llmsSummary(t *testing.T, llms string) string {
+	t.Helper()
+	summary := llmsHeadingPattern.FindStringSubmatch(llms)
+	if summary == nil {
+		t.Fatalf("llms.txt must start with the H1 name and a blockquote summary:\n%s", llms)
+	}
+	return summary[1]
 }
 
 // Links into the repository must point to files that exist.

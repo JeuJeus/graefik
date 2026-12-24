@@ -29,7 +29,7 @@
   </g>
   <g font-family="Inter, 'DejaVu Sans', sans-serif">
     <text x="240" y="140" font-size="96" font-weight="700" fill="#e4e9ee" letter-spacing="-1">Graefik</text>
-    <text x="244" y="194" font-size="36" fill="#9aa7b3">Your Traefik routing as a live graph</text>
+    <text x="244" y="194" font-size="36" fill="#9aa7b3">Catch accidental exposure in your Traefik routing</text>
     <text x="244" y="238" font-size="28" fill="#9aa7b3">Self-hosted · read-only · open source</text>
   </g>
 
