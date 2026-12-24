@@ -155,6 +155,16 @@ jobs:
         run: |
           mkdir -p "$GRAEFIK_E2E_JS_COVERDIR"
           go test -tags e2e -count=1 -v -run '^TestGraph_AgainstRealTraefik$/^browser$' ./e2e/...
+      # Playwright keeps a trace of each failed test; without it a failure seen
+      # only on CI leaves nothing to look at.
+      - name: Keep the traces of the browser tests that failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-traces
+          path: test-results
+          if-no-files-found: ignore # another step failed
+          retention-days: 7
       # The unit tests write into the e2e runs' directory, so the figure is
       # all of them merged; only main's push feeds the badge, a pull request never.
       - name: Coverage badge (unit and e2e merged)
