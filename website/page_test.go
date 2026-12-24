@@ -316,8 +316,13 @@ func TestSharedLinksShowAPreview(t *testing.T) {
 
 var titlePattern = regexp.MustCompile(`<title>([^<]*)</title>`)
 
-func pageTitle(page string) string {
-	return titlePattern.FindStringSubmatch(page)[1]
+func pageTitle(t *testing.T, page string) string {
+	t.Helper()
+	title := titlePattern.FindStringSubmatch(page)
+	if title == nil {
+		t.Fatal("index.html has no <title>")
+	}
+	return title[1]
 }
 
 // X reads its own twitter:* tags before falling back to og:*, so a shared
@@ -325,7 +330,7 @@ func pageTitle(page string) string {
 func TestSharedLinkSummariesAgree(t *testing.T) {
 	page := sitePages(t)["index.html"]
 	tags := metaTags(page)
-	tags["title"] = pageTitle(page)
+	tags["title"] = pageTitle(t, page)
 	for _, pair := range [][2]string{
 		{"title", "og:title"},
 		{"og:title", "twitter:title"},
@@ -349,12 +354,12 @@ func TestEverySummaryLeadsWithExposure(t *testing.T) {
 	page := sitePages(t)["index.html"]
 	tags := metaTags(page)
 	summaries := map[string]string{
-		"title":               pageTitle(page),
+		"title":               pageTitle(t, page),
 		"description":         tags["description"],
 		"og:description":      tags["og:description"],
 		"og:image:alt":        tags["og:image:alt"],
-		"JSON-LD description": jsonLDDescription(t, page),
-		"llms.txt summary":    llmsHeadingPattern.FindStringSubmatch(readRepositoryFile(t, "website/llms.txt"))[1],
+		"JSON-LD description": structuredData(t, page).Description,
+		"llms.txt summary":    llmsSummary(t, readRepositoryFile(t, "website/llms.txt")),
 		"og-preview.svg":      svgText(readRepositoryFile(t, "res/img/og-preview.svg")),
 		"social-preview.svg":  svgText(readRepositoryFile(t, "res/img/social-preview.svg")),
 	}
@@ -363,17 +368,6 @@ func TestEverySummaryLeadsWithExposure(t *testing.T) {
 			t.Errorf("%s %q does not speak of exposure", name, summary)
 		}
 	}
-}
-
-func jsonLDDescription(t *testing.T, page string) string {
-	t.Helper()
-	var data struct {
-		Description string `json:"description"`
-	}
-	if err := json.Unmarshal([]byte(jsonLDPattern.FindStringSubmatch(page)[1]), &data); err != nil {
-		t.Fatalf("JSON-LD is not valid JSON: %v", err)
-	}
-	return data.Description
 }
 
 func svgText(svg string) string {
@@ -454,27 +448,36 @@ func TestSitemapListsExactlyTheIndexablePages(t *testing.T) {
 
 var jsonLDPattern = regexp.MustCompile(`(?s)<script type="application/ld\+json">(.*?)</script>`)
 
-// Structured data tells search engines and AI assistants what Graefik is.
-// Its facts come from the README, the source of truth.
-func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
-	blocks := jsonLDPattern.FindAllStringSubmatch(sitePages(t)["index.html"], -1)
+type softwareApplication struct {
+	Type        string                 `json:"@type"`
+	Name        string                 `json:"name"`
+	Description string                 `json:"description"`
+	Category    string                 `json:"applicationCategory"`
+	System      string                 `json:"operatingSystem"`
+	License     string                 `json:"license"`
+	CodeRepo    string                 `json:"sameAs"`
+	Screenshot  string                 `json:"screenshot"`
+	Offers      struct{ Price string } `json:"offers"`
+}
+
+// structuredData reads the page's one JSON-LD block.
+func structuredData(t *testing.T, page string) softwareApplication {
+	t.Helper()
+	blocks := jsonLDPattern.FindAllStringSubmatch(page, -1)
 	if len(blocks) != 1 {
 		t.Fatalf("want exactly one JSON-LD block, got %d", len(blocks))
 	}
-	var data struct {
-		Type        string                 `json:"@type"`
-		Name        string                 `json:"name"`
-		Description string                 `json:"description"`
-		Category    string                 `json:"applicationCategory"`
-		System      string                 `json:"operatingSystem"`
-		License     string                 `json:"license"`
-		CodeRepo    string                 `json:"sameAs"`
-		Screenshot  string                 `json:"screenshot"`
-		Offers      struct{ Price string } `json:"offers"`
-	}
+	var data softwareApplication
 	if err := json.Unmarshal([]byte(blocks[0][1]), &data); err != nil {
 		t.Fatalf("JSON-LD is not valid JSON: %v", err)
 	}
+	return data
+}
+
+// Structured data tells search engines and AI assistants what Graefik is.
+// Its facts come from the README, the source of truth.
+func TestStartPageDescribesGraefikAsStructuredData(t *testing.T) {
+	data := structuredData(t, sitePages(t)["index.html"])
 	readme := readRepositoryFile(t, "README.md")
 	checks := map[string]bool{
 		"@type SoftwareApplication":   data.Type == "SoftwareApplication",
@@ -507,16 +510,22 @@ var (
 // blockquote summary, then sections of links.
 func TestLlmsTxtSummarisesGraefik(t *testing.T) {
 	llms := readRepositoryFile(t, "website/llms.txt")
-	summary := llmsHeadingPattern.FindStringSubmatch(llms)
-	if summary == nil {
-		t.Fatalf("llms.txt must start with the H1 name and a blockquote summary:\n%s", llms)
-	}
-	if !strings.Contains(strings.Join(strings.Fields(readRepositoryFile(t, "README.md")), " "), summary[1]) {
-		t.Errorf("summary %q is not a sentence of the README", summary[1])
+	summary := llmsSummary(t, llms)
+	if !strings.Contains(strings.Join(strings.Fields(readRepositoryFile(t, "README.md")), " "), summary) {
+		t.Errorf("summary %q is not a sentence of the README", summary)
 	}
 	if !strings.Contains(llms, "\n## ") {
 		t.Error("llms.txt has no link section")
 	}
+}
+
+func llmsSummary(t *testing.T, llms string) string {
+	t.Helper()
+	summary := llmsHeadingPattern.FindStringSubmatch(llms)
+	if summary == nil {
+		t.Fatalf("llms.txt must start with the H1 name and a blockquote summary:\n%s", llms)
+	}
+	return summary[1]
 }
 
 // Links into the repository must point to files that exist.
