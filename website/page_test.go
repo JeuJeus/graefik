@@ -316,12 +316,16 @@ func TestSharedLinksShowAPreview(t *testing.T) {
 
 var titlePattern = regexp.MustCompile(`<title>([^<]*)</title>`)
 
+func pageTitle(page string) string {
+	return titlePattern.FindStringSubmatch(page)[1]
+}
+
 // X reads its own twitter:* tags before falling back to og:*, so a shared
 // link only reads the same everywhere when each pair says the same thing.
 func TestSharedLinkSummariesAgree(t *testing.T) {
 	page := sitePages(t)["index.html"]
 	tags := metaTags(page)
-	tags["title"] = titlePattern.FindStringSubmatch(page)[1]
+	tags["title"] = pageTitle(page)
 	for _, pair := range [][2]string{
 		{"title", "og:title"},
 		{"og:title", "twitter:title"},
@@ -345,7 +349,7 @@ func TestEverySummaryLeadsWithExposure(t *testing.T) {
 	page := sitePages(t)["index.html"]
 	tags := metaTags(page)
 	summaries := map[string]string{
-		"title":               titlePattern.FindStringSubmatch(page)[1],
+		"title":               pageTitle(page),
 		"description":         tags["description"],
 		"og:description":      tags["og:description"],
 		"og:image:alt":        tags["og:image:alt"],
