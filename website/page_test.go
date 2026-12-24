@@ -343,6 +343,16 @@ func TestSharedLinkSummariesAgree(t *testing.T) {
 	}
 }
 
+// The shared link's description is shorter than the search result's, but
+// both open with the same promise before going on to their own detail.
+func TestSharedLinkDescriptionOpensLikeTheSearchResult(t *testing.T) {
+	tags := metaTags(sitePages(t)["index.html"])
+	promise, _, found := strings.Cut(tags["description"], ":")
+	if !found || !strings.HasPrefix(tags["og:description"], promise+":") {
+		t.Errorf("og:description %q does not open like description %q", tags["og:description"], tags["description"])
+	}
+}
+
 var (
 	exposurePattern = regexp.MustCompile(`(?i)\bexpos(?:ed|ure)\b`)
 	svgTextPattern  = regexp.MustCompile(`<text[^>]*>([^<]*)</text>`)
