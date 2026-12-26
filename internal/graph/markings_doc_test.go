@@ -1,3 +1,7 @@
+//go:build !js
+
+// The WebAssembly test run can't read the repository's files.
+
 package graph_test
 
 import (
