@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 
 export type Navigable = Pick<Page, "goto">;
 
@@ -19,4 +19,15 @@ export const openApp = async (page: Navigable, url: string): Promise<void> => {
 export const openSheet = async (page: Page): Promise<void> => {
   const handle = page.locator(".sheet-handle");
   await ((await handle.isVisible()) ? handle.click() : Promise.resolve());
+};
+
+// Opens the app in a theme, loaded and with its fonts settled: text drawn
+// before the fonts settled would differ pixel by pixel between runs.
+export const openThemed = async (page: Page, theme: "light" | "dark"): Promise<void> => {
+  await page.addInitScript((chosen) => {
+    localStorage.setItem("graefik-theme", chosen);
+  }, theme);
+  await openApp(page, "/");
+  await expect(page.locator("#refresh")).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
 };

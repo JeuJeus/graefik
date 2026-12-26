@@ -16,7 +16,7 @@ const themes: readonly Theme[] = ["light", "dark"];
 
 type Device = "desktop" | "tablet" | "mobile";
 
-const viewports: Readonly<Record<Device, Viewport>> = {
+export const viewports: Readonly<Record<Device, Viewport>> = {
   desktop: { width: 1920, height: 984 },
   tablet: { width: 1133, height: 744 },
   mobile: { width: 393, height: 851 },

@@ -1,22 +1,13 @@
 // Takes the crops of markings.ts against the running demo (scripts/screenshots.sh
 // starts it). Not a test of the UI: it writes the images docs/markings.md shows.
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
 
-import { openApp } from "../../e2e/browser/open.ts";
+import { openThemed } from "../../e2e/browser/open.ts";
 import { type MarkingShot, markingShots } from "./markings.ts";
+import { viewports } from "./shots.ts";
 
 const outputDirectory = `${process.env.GRAEFIK_SCREENSHOT_DIR ?? ""}/markings`;
 const margin = 3;
-
-const openDemo = async (page: Page): Promise<void> => {
-  await page.addInitScript(() => {
-    localStorage.setItem("graefik-theme", "light");
-  });
-  await openApp(page, "/");
-  await expect(page.locator("#refresh")).toBeEnabled();
-  // Text drawn before the fonts settled would differ pixel by pixel between runs.
-  await page.evaluate(() => document.fonts.ready);
-};
 
 // A box with a little room around it, so its border shows whole.
 const shootBox = async (page: Page, name: string, path: string): Promise<void> => {
@@ -38,10 +29,10 @@ const shoot = (page: Page, shot: MarkingShot): Promise<void> => {
 
 markingShots.forEach((shot) => {
   test(shot.fileName, async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 1920, height: 984 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: viewports.desktop, deviceScaleFactor: 2, reducedMotion: "reduce" });
     const page = await context.newPage();
 
-    await openDemo(page);
+    await openThemed(page, "light");
     await shoot(page, shot);
 
     await context.close();
