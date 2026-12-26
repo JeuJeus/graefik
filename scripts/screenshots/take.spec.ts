@@ -1,22 +1,16 @@
 // Takes the screenshots of shots.ts against the running demo (scripts/screenshots.sh
 // starts it and passes its URL). Not a test of the UI: it writes the images.
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
 
-import { openApp, openSheet } from "../../e2e/browser/open.ts";
+import { openSheet, openThemed } from "../../e2e/browser/open.ts";
 import { type Shot, shots } from "./shots.ts";
 
 const outputDirectory = process.env.GRAEFIK_SCREENSHOT_DIR ?? "";
 
 const openShot = async (page: Page, shot: Shot): Promise<void> => {
-  await page.addInitScript((theme) => {
-    localStorage.setItem("graefik-theme", theme);
-  }, shot.theme);
-  await openApp(page, "/");
-  await expect(page.locator("#refresh")).toBeEnabled();
+  await openThemed(page, shot.theme);
   await openSheet(page);
   await page.locator(`#tab-${shot.tab}`).click();
-  // Text drawn before the fonts settled would differ pixel by pixel between runs.
-  await page.evaluate(() => document.fonts.ready);
 };
 
 shots.forEach((shot) => {

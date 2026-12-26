@@ -10,7 +10,7 @@ if (appURL === "") {
 
 export default defineConfig({
   testDir: "scripts/screenshots",
-  testMatch: ["take.spec.ts", "usage.spec.ts"],
+  testMatch: ["take.spec.ts", "markings.spec.ts", "usage.spec.ts"],
   forbidOnly: true,
   reporter: "list",
   use: { baseURL: appURL },

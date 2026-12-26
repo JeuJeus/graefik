@@ -15,6 +15,7 @@ Graefik is built under strict test-driven development; nothing merges without CI
 - [Live demo](https://graefik.de/demo.html): the real UI in the browser on sample data or a snapshot from `graefik export-snapshot`; runs locally in the page via WebAssembly, no Traefik needed
 - [README](https://raw.githubusercontent.com/JeuJeus/graefik/main/README.md): quick start, configuration, JSON API, development
 - [Threat model](https://raw.githubusercontent.com/JeuJeus/graefik/main/docs/threat-model.md): what Graefik protects, and what it leaves to the deployment
+- [Markings](https://raw.githubusercontent.com/JeuJeus/graefik/main/docs/markings.md): why a router is marked red, amber or not at all, and what each finding means and how to resolve it
 
 ## Optional
 

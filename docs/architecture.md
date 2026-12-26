@@ -6,6 +6,7 @@ A web UI that shows how Traefik routes traffic: entrypoints → routers →
 middlewares → services (→ servers), read live from a running Traefik instance.
 
 Related: [UI design](ui-design.md) (what the UI shows and why),
+[markings](markings.md) (what each finding means),
 [threat model](threat-model.md), [browser demo](wasm-demo.md),
 [CONTRIBUTING](../CONTRIBUTING.md) (tools, checks, tests).
 
@@ -97,19 +98,10 @@ ports are published and forwarded outside it. The [threat model](threat-model.md
 ## Findings
 
 Findings list what an operator should look at. Broken routes stay in the graph,
-so they show up here instead of disappearing.
-
-| Finding | Level | Why it matters |
-|---|---|---|
-| Router disabled, or a child router left out by its parent | error | It serves nothing. |
-| Router has warnings, or an unknown status | warning | It may serve less than configured. |
-| Child router no request reaches | warning | Its parents never pass its hosts. |
-| Middleware runs twice (on the entrypoint and the router) | warning | A path rewrite run twice changes the request. |
-| Public router without login | note | It may be meant to be open. |
-| Login on other entrypoints only | note | The same rule without a login elsewhere bypasses it. |
-| Tried before a router with login | note | For a host they share the first match wins, so its requests skip that login. |
-| Unknown zone, serves without login | note | Graefik can't tell whether the entrypoint faces the internet. |
-| Service used by no router | note | It serves nothing. Traefik's own `@internal` services are left out. |
+so they show up here instead of disappearing. Each finding, what triggers it,
+why it matters and how to resolve it: [markings](markings.md). The checks are in
+`internal/graph/findings.go`; a test fails when a check has no entry on that
+page.
 
 How exposure is judged:
 
@@ -120,8 +112,6 @@ How exposure is judged:
 - A way that redirects first serves nothing, so it is no exposure. An
   entrypoint redirect matches every host and by default comes before every user
   router; one with a lowered priority lets higher ones serve.
-- Serving a LAN-only entrypoint without a login is no finding: that is a common,
-  deliberate setup.
 
 ## Known limits (accepted)
 
