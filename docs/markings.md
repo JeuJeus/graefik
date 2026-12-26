@@ -7,10 +7,11 @@ Graefik marks the routing in three places:
 
 - **The row's border** in the graph: its risk, below.
 - **Chips** on the row: a dashed **no login** chip where a way in has no login
-  (red on a red row), and a middleware chip with a thick amber border when that
-  middleware runs twice.
-- **Findings** in the Exposure tab. A finding takes the more severe of its own
-  level's colour and its row's risk, so a note about a red router is red too.
+  (red on a red row), and a thick amber border on a middleware chip when the
+  router itself lists a middleware its entrypoint already runs.
+- **Findings** in the Exposure tab. A group of findings takes the most severe
+  of its levels and of the risks of the rows it concerns, so notes about a red
+  router are red too.
 
 <img src="../res/img/screenshots/markings/findings.png" width="400" alt="The Exposure tab's findings: an error, a warning and notes, a note about a red router in red">
 
@@ -18,7 +19,7 @@ Graefik marks the routing in three places:
 
 | Border | When | Why | Example |
 |---|---|---|---|
-| **Red** | The row serves without a login on an Internet-facing entrypoint, or its login can be bypassed ([login elsewhere](#login-on-other-entrypoints-only-login-elsewhere), [before login](#tried-before-a-router-with-login-before-login)). | Anyone on the internet gets in. | <img src="../res/img/screenshots/markings/risk-red.png" width="240" alt="A row with a red border and a red, dashed no login chip"> |
+| **Red** | The row serves without a login on an Internet-facing entrypoint, or it opens a way around a login ([login elsewhere](#login-on-other-entrypoints-only-login-elsewhere), [before login](#tried-before-a-router-with-login-before-login)). | Anyone on the internet gets in. | <img src="../res/img/screenshots/markings/risk-red.png" width="240" alt="A row with a red border and a red, dashed no login chip"> |
 | **Amber** | The row serves without a login on an entrypoint of unknown reach, or it has a finding of level warning or error. | It may be exposed, or it doesn't route as configured. | <img src="../res/img/screenshots/markings/risk-amber.png" width="240" alt="A row with an amber border and a dashed no login chip, on an entrypoint of unknown reach"> |
 | **Plain** | Everything else: LAN-only without a login, behind a login, redirecting. | Nothing to look at. | <img src="../res/img/screenshots/markings/risk-plain.png" width="240" alt="A row with a plain border behind a login chain"> |
 
@@ -40,11 +41,13 @@ it is. Each heading ends with the finding's check, the name the API uses.
 ### Router disabled, has warnings or status unknown (`status`)
 
 - **Trigger:** Traefik reports the router as disabled or with warnings, or
-  with a status Graefik doesn't know. A child router with warnings counts as
-  disabled: its parents leave it out ("Child router left out by its parent").
+  with a status Graefik doesn't know. A child router with warnings or an
+  unknown status counts as disabled: its parents leave it out ("Child router
+  left out by its parent").
 - **Level:** error when disabled or left out, warning otherwise.
-- **Shows as:** an amber border; a disabled router's row is greyed and dashed,
-  and the Lanes tab lists it under *Disabled*. The finding names Traefik's
+- **Shows as:** an amber border at least; a disabled router's row is greyed and
+  dashed, and the Lanes tab lists it under *Disabled*; an unknown status is
+  drawn dotted. The finding names Traefik's
   reasons.
 
   <img src="../res/img/screenshots/markings/disabled.png" width="240" alt="A disabled router's row: greyed, dashed and amber">
@@ -59,8 +62,8 @@ it is. Each heading ends with the finding's check, the name the API uses.
 - **Trigger:** a child router's rule names hosts that none of its parents
   pass.
 - **Level:** warning.
-- **Shows as:** an amber border; the finding lists the child's hosts and those
-  its parents pass.
+- **Shows as:** an amber border at least; the finding lists the child's hosts
+  and those its parents pass.
 - **Why:** no request ever reaches it, though nothing in Traefik says so.
 - **Resolve:** align the child's `Host` with its parents', or attach it to a
   parent that passes its hosts.
@@ -70,8 +73,8 @@ it is. Each heading ends with the finding's check, the name the API uses.
 - **Trigger:** a middleware, chains expanded, runs both on the router's
   entrypoint and in the router's own list.
 - **Level:** warning.
-- **Shows as:** an amber border and the middleware's chip with a thick amber
-  border.
+- **Shows as:** an amber border at least, and a thick amber border on the
+  middleware's chip when the router lists it itself, not through a chain.
 - **Why:** Traefik prepends entrypoint middlewares to the router's; one run
   twice does its work twice, and a path rewrite run twice changes the request.
 - **Resolve:** remove it from the router or from the entrypoint.
@@ -112,8 +115,9 @@ it is. Each heading ends with the finding's check, the name the API uses.
   skip the other's login. With ``Host(`app.example`)`` behind a login and
   ``Host(`app.example`) && PathPrefix(`/api`)`` without one, the longer rule
   has the higher default priority: `/api` is served without a login.
-- **Resolve:** add the login to this router too, give the protected router a
-  higher priority, or narrow this router's rule.
+- **Resolve:** add the login to this router too, or give the protected router
+  a higher priority: it then takes these requests, and this router serves
+  nothing for that host.
 
 ### Unknown zone, serves without login (`unknown-zone`)
 
@@ -143,6 +147,5 @@ it is. Each heading ends with the finding's check, the name the API uses.
   service for a labelled container that defines none, named
   `<service>-<project>` under Compose; it goes unused when the container's
   routers name another service. That one is harmless.
-- **Resolve:** remove it, or route to it. A service used only through another
-  one (weighted, mirroring, failover) is reported too; see the
-  [known limits](architecture.md#known-limits-accepted).
+- **Resolve:** remove it, or route to it. Services used only through another
+  service are a [known limit](architecture.md#known-limits-accepted).

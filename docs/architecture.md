@@ -100,7 +100,8 @@ ports are published and forwarded outside it. The [threat model](threat-model.md
 Findings list what an operator should look at. Broken routes stay in the graph,
 so they show up here instead of disappearing. Each finding, what triggers it,
 why it matters and how to resolve it: [markings](markings.md). The checks are in
-`internal/graph/findings.go`; a test fails when one has no entry there.
+`internal/graph/findings.go`; a test fails when a check has no entry on that
+page.
 
 How exposure is judged:
 
