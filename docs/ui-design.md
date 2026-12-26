@@ -4,7 +4,8 @@ What the web UI shows, why, and the rules a change to it must keep. The goal:
 see at a glance which hosts are exposed and how they are protected, with the
 path of a single request as the drill-down.
 
-How the routing is analysed is in [architecture](architecture.md).
+How the routing is analysed is in [architecture](architecture.md); what each
+marking means, in [markings](markings.md).
 
 ## Layout
 
@@ -65,18 +66,9 @@ a reload never reshuffles it.
 
 ### Risk border
 
-A row's border says how exposed it is, so the riskiest rows stand out:
+A row's border says how exposed it is, red, amber or plain, so the riskiest
+rows stand out. When each applies: [markings](markings.md#risk-border).
 
-- **Red:** it serves without a login on an Internet-facing entrypoint, or
-  its login can be bypassed (the same rule without a login on another
-  entrypoint, or a router tried before it that takes its requests).
-- **Amber:** it serves without a login on an entrypoint of unknown reach,
-  or it has any other warning or error.
-- **Plain:** everything else: LAN-only without a login, behind a login, or
-  redirecting.
-
-Serving a LAN-only entrypoint without a login is not reported as a
-finding: that is a common, deliberate setup.
 ### Middleware chips
 
 - Each row shows its router's own middlewares, coloured by role. The
@@ -97,8 +89,7 @@ finding: that is a common, deliberate setup.
   router. A child router is listed under the hosts a request can have when it
   reaches it.
 - **Findings** follow, errors before warnings before notes, those of one kind
-  grouped. A finding takes the more severe of its own level's colour and its
-  node's risk in the graph, so a note about a red router is red too.
+  grouped, coloured as [markings](markings.md) says.
 - With no findings the list says so, so it doesn't look broken.
 
 ## Lanes tab

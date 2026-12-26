@@ -37,7 +37,8 @@ labels for:
 
 - **What is exposed, and how is it guarded?** *Exposure* lists every host,
   worst first, with its ways in (Internet, LAN or unknown), which middlewares
-  protect it, which hosts have no login at all, and the findings grouped by kind.
+  protect it, which hosts have no login at all, and the findings grouped by kind
+  ([what each marking means](docs/markings.md)).
 - **Which router takes the request?** *Lanes* lists each entrypoint's routers
   in the order Traefik tries them, with priority and rule, and notes where that
   order is undefined.
