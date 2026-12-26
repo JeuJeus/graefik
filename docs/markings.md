@@ -12,13 +12,15 @@ Graefik marks the routing in three places:
 - **Findings** in the Exposure tab. A finding takes the more severe of its own
   level's colour and its row's risk, so a note about a red router is red too.
 
+<img src="../res/img/screenshots/markings/findings.png" width="400" alt="The Exposure tab's findings: an error, a warning and notes, a note about a red router in red">
+
 ## Risk border
 
-| Border | When | Why |
-|---|---|---|
-| **Red** | The row serves without a login on an Internet-facing entrypoint, or its login can be bypassed ([login elsewhere](#login-on-other-entrypoints-only-login-elsewhere), [before login](#tried-before-a-router-with-login-before-login)). | Anyone on the internet gets in. |
-| **Amber** | The row serves without a login on an entrypoint of unknown reach, or it has a finding of level warning or error. | It may be exposed, or it doesn't route as configured. |
-| **Plain** | Everything else: LAN-only without a login, behind a login, redirecting. | Nothing to look at. |
+| Border | When | Why | Example |
+|---|---|---|---|
+| **Red** | The row serves without a login on an Internet-facing entrypoint, or its login can be bypassed ([login elsewhere](#login-on-other-entrypoints-only-login-elsewhere), [before login](#tried-before-a-router-with-login-before-login)). | Anyone on the internet gets in. | <img src="../res/img/screenshots/markings/risk-red.png" width="240" alt="A row with a red border and a red, dashed no login chip"> |
+| **Amber** | The row serves without a login on an entrypoint of unknown reach, or it has a finding of level warning or error. | It may be exposed, or it doesn't route as configured. | <img src="../res/img/screenshots/markings/risk-amber.png" width="240" alt="A row with an amber border and a dashed no login chip, on an entrypoint of unknown reach"> |
+| **Plain** | Everything else: LAN-only without a login, behind a login, redirecting. | Nothing to look at. | <img src="../res/img/screenshots/markings/risk-plain.png" width="240" alt="A row with a plain border behind a login chain"> |
 
 ## Not marked on purpose
 
@@ -44,6 +46,9 @@ it is. Each heading ends with the finding's check, the name the API uses.
 - **Shows as:** an amber border; a disabled router's row is greyed and dashed,
   and the Lanes tab lists it under *Disabled*. The finding names Traefik's
   reasons.
+
+  <img src="../res/img/screenshots/markings/disabled.png" width="240" alt="A disabled router's row: greyed, dashed and amber">
+
 - **Why:** a disabled router serves nothing; one with warnings may serve less
   than configured.
 - **Resolve:** fix what Traefik's error says, typically a missing middleware or
@@ -117,6 +122,9 @@ it is. Each heading ends with the finding's check, the name the API uses.
 - **Level:** note.
 - **Shows as:** on the entrypoint, which is dotted like every one of unknown
   reach; its rows without a login get an amber border.
+
+  <img src="../res/img/screenshots/markings/unknown-zone.png" width="200" alt="An entrypoint of unknown reach, drawn dotted">
+
 - **Why:** if the entrypoint faces the internet, these routers are open to it.
 - **Resolve:** declare its zone: list it in `GRAEFIK_PUBLIC_ENTRYPOINTS` if it
   faces the internet; for LAN-only, give it an IP allow-list of private ranges
@@ -128,6 +136,9 @@ it is. Each heading ends with the finding's check, the name the API uses.
 - **Level:** note.
 - **Shows as:** on the service, dashed and labelled *unused*; an unused
   `@docker` service has a help bubble.
+
+  <img src="../res/img/screenshots/markings/unused-service.png" width="200" alt="A service drawn dashed, labelled unused">
+
 - **Why:** it serves nothing. Traefik's Docker provider creates a default
   service for a labelled container that defines none, named
   `<service>-<project>` under Compose; it goes unused when the container's

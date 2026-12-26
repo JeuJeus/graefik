@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Takes the screenshots of the README and the website (res/img/screenshots/)
-# against the demo routing of e2e/dynamic.yaml in a real Traefik (Docker), as
-# PNG, makes the WebP versions the website loads from them (cwebp) and the usage
-# GIF of the README (ffmpeg).
+# and the crops of docs/markings.md (res/img/screenshots/markings/) against the
+# demo routing of e2e/dynamic.yaml in a real Traefik (Docker), as PNG, makes the
+# WebP versions the website loads from them (cwebp) and the usage GIF of the
+# README (ffmpeg).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,7 +32,7 @@ app_pid=$!
 timeout 30 bash -c "until curl -fs http://$app_address/ >/dev/null; do sleep 0.2; done"
 
 GRAEFIK_SCREENSHOT_APP_URL="http://$app_address" GRAEFIK_SCREENSHOT_DIR="$output_directory" \
-  npx playwright test -c playwright.screenshots.config.ts take.spec.ts
+  npx playwright test -c playwright.screenshots.config.ts take.spec.ts markings.spec.ts
 
 for png in "$output_directory"/*.png; do
   cwebp -quiet -q 90 -m 6 "$png" -o "${png%.png}.webp"
