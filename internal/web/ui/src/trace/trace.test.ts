@@ -14,6 +14,7 @@ import {
   traceFailureText,
   traceRequestOf,
   traceSummary,
+  urlSuggestions,
   verdictOf,
 } from "./trace.ts";
 
@@ -218,6 +219,29 @@ test("a way with no known entrypoint can't be traced", () => {
   const { graph: withRouter, way } = wayTo({ hosts: ["app.example"] });
 
   assert.equal(traceRequestOf(modelOf(withRouter), "app.example", { ...way, entryPoint: undefined }), undefined);
+});
+
+// Routers served on the entrypoints, as Go reports them: an edge and a way in from each.
+const servedOn = (routers: readonly (Partial<NodeJSON> & { readonly name: string; readonly on: readonly string[] })[]): GraphJSON => ({
+  ...graph,
+  nodes: [...graph.nodes, ...routers.map(({ on, ...router }) => ({ ...router, id: `router:${router.name}`, kind: "router" as const, ways: on.map((entryPoint) => ({ entryPoint: `entrypoint:${entryPoint}`, guard: "none" as const })) }))],
+  edges: routers.flatMap(({ name, on }) => on.map((entryPoint) => ({ from: `entrypoint:${entryPoint}`, to: `router:${name}` }))),
+});
+
+test("the URLs suggested on an entrypoint are its routers' hosts with the paths their rules name, sorted", () => {
+  const served = servedOn([
+    { name: "app", on: ["websecure"], tls: true, hosts: ["b.example", "a.example"], paths: ["/api", "/static"] },
+    { name: "plain", on: ["websecure"], hosts: ["c.example"] },
+    { name: "elsewhere", on: ["web"], hosts: ["d.example"] },
+  ]);
+
+  assert.deepEqual(urlSuggestions(modelOf(served), "websecure"), [
+    "http://c.example/",
+    "https://a.example/api",
+    "https://a.example/static",
+    "https://b.example/api",
+    "https://b.example/static",
+  ]);
 });
 
 test("the trace's summary for assistive technology is its hops' verdicts, one after another", () => {

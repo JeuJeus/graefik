@@ -4,6 +4,7 @@ import type { Way } from "../model/exposure.ts";
 import { entryPointGate, type Gate, middlewareGate, type Risk, riskOf } from "../model/gates.ts";
 import { nameOfNode, type NodeJSON } from "../model/graph.ts";
 import type { Lookups } from "../model/lookups.ts";
+import type { Model } from "../model/model.ts";
 import type { HopJSON, OutcomeJSON, RouterStepJSON } from "../model/trace-json.ts";
 
 const rejection: Worded = (_, hop) =>
@@ -148,3 +149,19 @@ const exactPathOf = (router: NodeJSON, paths: readonly string[]): string | undef
 // The host names a request reaching the router can have, wildcards left out.
 const exactHostsOf = (router: NodeJSON): readonly string[] =>
   ((router.effectiveHosts ?? router).hosts ?? []).filter((name) => !name.startsWith("*"));
+
+/** The URLs the trace form suggests on the entrypoint, each once, sorted. */
+export const urlSuggestions = (model: Model, entryPoint: string): readonly string[] => {
+  const urls = model.cards.flatMap((card) => card.ways.filter(isOn(entryPoint)).flatMap((way) => urlsOf(model, card.host, way)));
+  return [...new Set(urls)].toSorted();
+};
+
+const isOn = (entryPoint: string) => (way: Way): boolean => way.entryPoint?.name === entryPoint;
+
+// The host with each path the way names, or its root when it names none.
+const urlsOf = (lookups: Lookups, host: string, way: Way): readonly string[] => {
+  const router = lookups.nodes.get(way.row.router);
+  if (router === undefined) return [];
+  const paths = way.paths.length === 0 ? ["/"] : way.paths;
+  return paths.map((path) => `${schemeOf(router)}://${host}${path}`);
+};
