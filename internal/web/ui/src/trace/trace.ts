@@ -140,11 +140,7 @@ const exactHostOf = (router: NodeJSON, host: string): string | undefined =>
   exactHostsOf(router).includes(host) ? host : undefined;
 
 // The way's first path if the rule names it as it is; the root if it names none.
-const exactPathOf = (router: NodeJSON, paths: readonly string[]): string | undefined => {
-  const [path] = paths;
-  if (path === undefined) return "/";
-  return (router.paths ?? []).includes(path) ? path : undefined;
-};
+const exactPathOf = (router: NodeJSON, paths: readonly string[]): string | undefined => exactPathsOf(router, paths.slice(0, 1))[0];
 
 // The host names a request reaching the router can have, wildcards left out.
 const exactHostsOf = (router: NodeJSON): readonly string[] =>
