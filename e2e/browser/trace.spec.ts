@@ -151,6 +151,29 @@ test("a host card's Trace button that changes the entrypoint changes the suggest
   expect(await suggestions(page)).toEqual(["https://app.example/api"]);
 });
 
+// The field takes a chosen suggestion as its value; the browser's own list
+// can't be driven here, so the test puts each value in as choosing it would.
+// e2e/dynamic.yaml: delorean and clocktower, the latter also with /health, on open.
+test("each URL suggested by the real Traefik's routing traces to a verdict", async ({ page }) => {
+  await openLoaded(page);
+  await page.getByRole("tab", { name: "Trace" }).click();
+  const open = await page.getByLabel("Entrypoint").locator("option", { hasText: /^open / }).textContent();
+  await page.getByLabel("Entrypoint").selectOption({ label: open ?? "" });
+  const urls = await suggestions(page);
+  expect(urls).toContain("http://clocktower.localhost/health");
+
+  await urls.reduce((traced: Promise<void>, url) => traced.then(() => expectVerdict(page, url)), Promise.resolve());
+});
+
+const expectVerdict = async (page: Page, url: string): Promise<void> => {
+  const button = page.getByRole("button", { name: "Trace", exact: true });
+  await page.getByLabel("URL").fill(url);
+  await button.click();
+  await expect(button, "the trace has finished, not only the one before").toBeEnabled();
+  await expect(page.locator("#trace-result .verdict").first(), url).not.toBeEmpty();
+  await expect(page.locator("#trace-status"), url).not.toHaveText(/^Not traced/);
+};
+
 // A host card's way in traces its host: run at once when the URL is exact.
 const publicApp = {
   ...publicWithoutLogin,
