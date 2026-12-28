@@ -42,9 +42,9 @@ labels for:
 - **Which router takes the request?** *Lanes* lists each entrypoint's routers
   in the order Traefik tries them, with priority and rule, and notes where that
   order is undefined.
-- **Where does this URL end up?** *Trace* gives the verdict (service, 404,
-  redirect, rejected), the path to it, and the routers that might take the
-  request instead.
+- **Where does this URL end up?** *Trace* suggests the URLs the routing names
+  and gives the verdict (service, 404, redirect, rejected), the path to it, and
+  the routers that might take the request instead.
 
 Graph and tabs stay in step: select a router, host, finding or trace and its
 part of the graph lights up. Search and filter hosts in the header; press `?`

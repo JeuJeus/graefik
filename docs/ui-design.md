@@ -114,6 +114,11 @@ assumed provider precedence.
 - The verdict has the risk of the last router's row, so it agrees with the graph.
   A request that reaches no service is a note when Traefik stops it on purpose
   (rejected, redirected) and a warning when the routing is at fault.
+- The URL field suggests the URLs the routing names on the chosen entrypoint:
+  each host a rule names as it is, with each path it names (the root if none),
+  over https for a TLS router. Hosts and paths given only as patterns are left
+  out, and any other URL can still be typed. A router tried earlier may still
+  take a suggested URL; the trace then shows that one.
 - A way's **Trace** button runs the trace at once when host and path are exact;
   otherwise it fills in what is known and leaves the rest to the user.
 - Only the latest trace is shown, never one of data since refreshed.
