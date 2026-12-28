@@ -1,7 +1,7 @@
 import type { GraphJSON, NodeJSON } from "../../internal/web/ui/src/model/graph.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
-import { expectSelected, nodesOf, openLoaded, openWith, refreshGraph, row, traceOn } from "./app.ts";
+import { expectSelected, hostCard, nodesOf, openLoaded, openWith, refreshGraph, row, traceOn } from "./app.ts";
 import { boxOf } from "./measure.ts";
 import { chain, publicWithoutLogin, traced, twoHosts } from "./graphs.ts";
 
@@ -115,6 +115,40 @@ test("a trace against the real Traefik follows a parent router to its child", as
   const hop = page.locator("#trace-result .hop");
   await expect(hop.locator(".verdict")).toHaveText("Reaches delorean@file");
   await expect(hop.locator(".step")).toHaveText([/websecure/, /^timeline@file/, /^timeline-1955@file/, /^delorean@file/]);
+});
+
+// app on web and websecure, over TLS on websecure; other on web only.
+const suggesting = {
+  nodes: [
+    ...twoHosts.nodes,
+    { id: "entrypoint:websecure", kind: "entrypoint", name: "websecure", zone: "public" },
+    { id: "router:secure", kind: "router", name: "secure", status: "enabled", tls: true, hosts: ["app.example"], paths: ["/api"], ways: [{ entryPoint: "entrypoint:websecure", guard: "none" }] },
+  ],
+  edges: [...twoHosts.edges, { from: "entrypoint:websecure", to: "router:secure" }],
+} satisfies GraphJSON;
+
+const suggestions = (page: Page): Promise<readonly string[]> =>
+  page.getByLabel("URL").evaluate((input) => [...((input as HTMLInputElement).list?.options ?? [])].map((option) => option.value));
+
+test("the URL field suggests the URLs the routing knows on the chosen entrypoint", async ({ page }) => {
+  await openWith(page, suggesting);
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByLabel("Entrypoint").selectOption({ label: "web · Internet" });
+  expect(await suggestions(page)).toEqual(["http://app.example/", "http://other.example/"]);
+
+  await page.getByLabel("Entrypoint").selectOption({ label: "websecure · Internet" });
+
+  await expect.poll(() => suggestions(page)).toEqual(["https://app.example/api"]);
+});
+
+test("a host card's Trace button that changes the entrypoint changes the suggestions too", async ({ page }) => {
+  await openWith(page, suggesting);
+  await page.route("**/api/trace?**", (route) => route.fulfill({ json: traced }));
+
+  await hostCard(page, "app.example").locator(".via", { hasText: "websecure" }).getByRole("button", { name: "Trace" }).click();
+
+  await expect(page.getByLabel("Entrypoint")).toHaveValue(/websecure/);
+  expect(await suggestions(page)).toEqual(["https://app.example/api"]);
 });
 
 // A host card's way in traces its host: run at once when the URL is exact.

@@ -12,6 +12,7 @@ import {
   traceFailureText,
   traceSummary,
   type TraceRequest,
+  urlSuggestions,
   verdictOf,
 } from "../trace/trace.ts";
 import { chipList, classed, parentElement, textElement } from "./dom.ts";
@@ -34,6 +35,7 @@ export const traceWayOnClick = (page: Page, state: Ref): void => {
 const fillTrace = (page: Page, state: Ref, request: TraceRequest): void => {
   selectTab(page, page.traceTab);
   page.traceEntryPoint.selectedIndex = state.current.entryPoints.indexOf(request.entryPoint);
+  renderSuggestions(page, state);
   page.traceURL.value = request.url;
   if (request.complete) {
     trace(page, state);
@@ -61,6 +63,18 @@ export const renderEntryPoints = (page: Page, state: Ref, entryPoints: readonly 
   });
   page.traceEntryPoint.replaceChildren(...options);
   return entryPoints.map((node) => node.name);
+};
+
+// The URLs the routing knows on the chosen entrypoint, as plain text options.
+export const renderSuggestions = (page: Page, state: Ref): void => {
+  const urls = urlSuggestions(state.current.model, chosenEntryPoint(page, state) ?? "");
+  page.traceSuggestions.replaceChildren(...urls.map((url) => textElement(page.traceSuggestions.ownerDocument, "option", url)));
+};
+
+export const suggestOnEntryPointChange = (page: Page, state: Ref): void => {
+  page.traceEntryPoint.addEventListener("change", () => {
+    renderSuggestions(page, state);
+  });
 };
 
 const chosenEntryPoint = (page: Page, state: Ref): string | undefined =>
