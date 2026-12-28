@@ -158,10 +158,13 @@ export const urlSuggestions = (model: Model, entryPoint: string): readonly strin
 
 const isOn = (entryPoint: string) => (way: Way): boolean => way.entryPoint?.name === entryPoint;
 
-// The host with each path the way names, or its root when it names none.
+// The host, if the rule names it as it is, with each path the rule names as
+// it is, or its root when the way names no path.
 const urlsOf = (lookups: Lookups, host: string, way: Way): readonly string[] => {
   const router = lookups.nodes.get(way.row.router);
-  if (router === undefined) return [];
-  const paths = way.paths.length === 0 ? ["/"] : way.paths;
-  return paths.map((path) => `${schemeOf(router)}://${host}${path}`);
+  if (router === undefined || exactHostOf(router, host) === undefined) return [];
+  return exactPathsOf(router, way.paths).map((path) => `${schemeOf(router)}://${host}${path}`);
 };
+
+const exactPathsOf = (router: NodeJSON, paths: readonly string[]): readonly string[] =>
+  paths.length === 0 ? ["/"] : paths.filter((path) => (router.paths ?? []).includes(path));

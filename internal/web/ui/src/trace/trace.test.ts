@@ -244,6 +244,17 @@ test("the URLs suggested on an entrypoint are its routers' hosts with the paths 
   ]);
 });
 
+test("hosts and paths a rule matches only by pattern are not suggested", () => {
+  const served = servedOn([
+    { name: "any", on: ["web"], anyHost: true, paths: ["/any"] },
+    { name: "regexp", on: ["web"], hostPatterns: ["^a"], paths: ["/regexp"] },
+    { name: "wildcard", on: ["web"], hosts: ["*.example"] },
+    { name: "versioned", on: ["web"], hosts: ["v.example"], paths: ["/exact"], pathPatterns: ["^/v[0-9]+"] },
+  ]);
+
+  assert.deepEqual(urlSuggestions(modelOf(served), "web"), ["http://v.example/exact"]);
+});
+
 test("the trace's summary for assistive technology is its hops' verdicts, one after another", () => {
   const hops = [hop({ outcome: "redirected", redirectedBy: "to-https@file" }), hop({ outcome: "routed", service: "service:whoami@file" })];
 
