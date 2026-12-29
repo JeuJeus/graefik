@@ -14,17 +14,26 @@ export const suggestOnURLField = (page: Page, state: Ref): void => {
     openSuggestions(page, state);
   };
   field.addEventListener("input", open);
-  field.addEventListener("click", open);
+  field.addEventListener("click", () => {
+    if (isOpen(page)) return; // a click placing the cursor keeps the list as it is
+    open();
+  });
   field.addEventListener("keydown", (event) => {
     onKey(page, state, event);
   });
-  field.addEventListener("blur", () => {
-    closeSuggestions(page);
-  });
-  page.traceForm.addEventListener("submit", () => {
-    closeSuggestions(page);
-  });
+  closeOnLeaving(page);
   chooseOnClick(page);
+};
+
+// The list goes when the field loses the focus, the trace runs or another
+// entrypoint is chosen, whose URLs differ.
+const closeOnLeaving = (page: Page): void => {
+  const close = (): void => {
+    closeSuggestions(page);
+  };
+  page.traceURL.addEventListener("blur", close);
+  page.traceForm.addEventListener("submit", close);
+  page.traceEntryPoint.addEventListener("change", close);
 };
 
 // A press on an option keeps the focus in the field, so the list is still there for the click.
@@ -75,9 +84,10 @@ const optionElement = (document: Document, { before, match, after }: MarkedParts
   return option;
 };
 
+const isOpen = (page: Page): boolean => !page.traceSuggestionsBox.hidden;
+
 const onKey = (page: Page, state: Ref, event: KeyboardEvent): void => {
-  const isOpen = !page.traceSuggestionsBox.hidden;
-  if (isOpen && event.key === "Escape") {
+  if (isOpen(page) && event.key === "Escape") {
     event.stopPropagation(); // the page's Escape would leave the field
     closeSuggestions(page);
     return;
@@ -86,7 +96,7 @@ const onKey = (page: Page, state: Ref, event: KeyboardEvent): void => {
     chooseActive(page, event);
     return;
   }
-  if (isOpen || !isOpeningKey(event.key)) {
+  if (isOpen(page) || !isOpeningKey(event.key)) {
     moveActive(page, event);
     return;
   }
@@ -114,10 +124,15 @@ const moveActive = (page: Page, event: KeyboardEvent): void => {
   options(page)[next]?.scrollIntoView({ block: "nearest" });
 };
 
-// Enter on an active option fills it in instead of tracing what was typed.
+// Enter on an active option fills it in instead of tracing what was typed;
+// otherwise the list makes way for the trace, or for the browser's word on an
+// invalid URL, which submits nothing.
 const chooseActive = (page: Page, event: KeyboardEvent): void => {
   const active = options(page)[activeIndex(page) ?? -1];
-  if (active === undefined) return;
+  if (active === undefined) {
+    closeSuggestions(page);
+    return;
+  }
   event.preventDefault();
   choose(page, active);
 };
