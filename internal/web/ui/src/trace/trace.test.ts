@@ -255,6 +255,21 @@ test("hosts and paths a rule matches only by pattern are not suggested", () => {
   assert.deepEqual(urlSuggestions(modelOf(served), "web"), ["http://v.example/exact"]);
 });
 
+test("a child router is not suggested: its scheme and paths depend on its parent's", () => {
+  const served = servedOn([{ name: "app", on: ["websecure"], tls: true, hosts: ["a.example"], paths: ["/api"] }]);
+  const child: NodeJSON = {
+    id: "router:v1",
+    kind: "router",
+    name: "v1",
+    effectiveHosts: { hosts: ["a.example"] },
+    paths: ["/api/v1"],
+    ways: [{ entryPoint: "entrypoint:websecure", guard: "none" }],
+  };
+  const withChild = { ...served, nodes: [...served.nodes, child], edges: [...served.edges, { from: "router:app", to: "router:v1" }] };
+
+  assert.deepEqual(urlSuggestions(modelOf(withChild), "websecure"), ["https://a.example/api"]);
+});
+
 test("the trace's summary for assistive technology is its hops' verdicts, one after another", () => {
   const hops = [hop({ outcome: "redirected", redirectedBy: "to-https@file" }), hop({ outcome: "routed", service: "service:whoami@file" })];
 
