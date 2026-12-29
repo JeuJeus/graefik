@@ -139,3 +139,31 @@ test("a sample the page cannot fetch is reported with its status, not handed to 
   const warnings = (await page.consoleMessages()).map((message) => message.text());
   expect(warnings.some((text) => text.includes("HTTP 404"))).toBe(true);
 });
+
+const snapshotDialog = (page: Page) => page.getByRole("dialog", { name: /snapshot/i });
+
+test("Escape closes the snapshot dialog and leaves the selection behind it", async ({ page }) => {
+  await openWithSnapshot(page);
+  await page.locator("#hosts .host-card h3 button").first().click();
+  await page.getByRole("button", { name: "Snapshot" }).click();
+
+  await page.keyboard.press("Escape");
+
+  await expect(snapshotDialog(page)).toBeHidden();
+  await expect(page.locator('#hosts [aria-current="true"]')).toHaveCount(1);
+});
+
+test("while the snapshot dialog is open, the shortcuts do nothing", async ({ page }) => {
+  await openWithSnapshot(page);
+  const theme = page.getByRole("button", { name: /^Theme: / });
+  const themeBefore = await theme.getAttribute("title");
+  await page.getByRole("button", { name: "Snapshot" }).click();
+  await page.locator("#snapshot-close").focus();
+
+  await page.keyboard.press("d");
+  await page.keyboard.press("?");
+
+  await expect(theme).toHaveAttribute("title", themeBefore ?? "");
+  await expect(page.locator("#help-dialog")).not.toBeVisible();
+  await expect(snapshotDialog(page)).toBeVisible();
+});
