@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"reflect"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ func TestLoadConfig_ValidValues(t *testing.T) {
 				AllowedHosts:   []string{"localhost", "127.0.0.1", "::1"},
 				// No entrypoint is declared public: zones are inferred only.
 				PublicEntryPoints: []string{},
+				LogLevel:          slog.LevelInfo,
 			},
 		},
 		"all set uses given values": {
@@ -29,6 +31,7 @@ func TestLoadConfig_ValidValues(t *testing.T) {
 				"GRAEFIK_TRAEFIK_TIMEOUT":    "2s",
 				"GRAEFIK_ALLOWED_HOSTS":      "graph.internal, localhost",
 				"GRAEFIK_PUBLIC_ENTRYPOINTS": "public, ,websecure",
+				"GRAEFIK_LOG_LEVEL":          "debug",
 			},
 			want: config{
 				TraefikAPIURL:     "http://traefik:8080",
@@ -36,6 +39,7 @@ func TestLoadConfig_ValidValues(t *testing.T) {
 				TraefikTimeout:    2 * time.Second,
 				AllowedHosts:      []string{"graph.internal", "localhost"},
 				PublicEntryPoints: []string{"public", "websecure"},
+				LogLevel:          slog.LevelDebug,
 			},
 		},
 	}
@@ -60,6 +64,9 @@ func TestLoadConfig_InvalidValues_ReturnError(t *testing.T) {
 		"zero timeout":                  {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_TRAEFIK_TIMEOUT": "0s"},
 		"exposed without allowed hosts": {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_LISTEN_ADDR": ":9000"},
 		"negative timeout":              {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_TRAEFIK_TIMEOUT": "-1s"},
+		"unknown log level":             {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_LOG_LEVEL": "verbose"},
+		// slog would accept offsets like "info+2"; the documented names only.
+		"log level with offset": {"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_LOG_LEVEL": "info+2"},
 	}
 	for name, env := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -67,6 +74,23 @@ func TestLoadConfig_InvalidValues_ReturnError(t *testing.T) {
 
 			if err == nil {
 				t.Error("loadConfig: want error, got nil")
+			}
+		})
+	}
+}
+
+func TestLoadConfig_LogLevelNames(t *testing.T) {
+	tests := map[string]slog.Level{"debug": slog.LevelDebug, "info": slog.LevelInfo, "warn": slog.LevelWarn, "error": slog.LevelError, "WARN": slog.LevelWarn}
+	for name, want := range tests {
+		t.Run(name, func(t *testing.T) {
+			env := map[string]string{"GRAEFIK_TRAEFIK_API_URL": "http://traefik:8080", "GRAEFIK_LOG_LEVEL": name}
+			got, err := loadConfig(func(key string) string { return env[key] })
+			if err != nil {
+				t.Fatalf("loadConfig: %v", err)
+			}
+
+			if got.LogLevel != want {
+				t.Errorf("LogLevel = %v, want %v", got.LogLevel, want)
 			}
 		})
 	}

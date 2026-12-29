@@ -46,18 +46,18 @@ const (
 const shutdownTimeout = 10 * time.Second
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := runCommand(ctx, os.Args[1:], os.Getenv, os.Stdout, logger); err != nil {
-		logger.Error("exiting", "error", err)
+	if err := runCommand(ctx, os.Args[1:], os.Getenv, os.Stdout, os.Stderr); err != nil {
+		// Before the configuration is read, so at the default level; an error always shows.
+		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Error("exiting", "error", err)
 		os.Exit(1)
 	}
 }
 
 // runCommand does what the command line asks for; stdout carries only the
-// snapshot file, so redirecting it yields a clean file.
-func runCommand(ctx context.Context, args []string, getenv func(string) string, stdout io.Writer, logger *slog.Logger) error {
+// snapshot file, so redirecting it yields a clean file; the log goes to stderr.
+func runCommand(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) error {
 	wanted, err := parseCommand(args)
 	if err != nil {
 		return err
@@ -65,14 +65,15 @@ func runCommand(ctx context.Context, args []string, getenv func(string) string, 
 	if wanted == commandExportSnapshot {
 		return exportSnapshot(ctx, getenv, stdout)
 	}
-	return run(ctx, getenv, logger)
+	return run(ctx, getenv, stderr)
 }
 
-func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) error {
+func run(ctx context.Context, getenv func(string) string, stderr io.Writer) error {
 	cfg, err := loadConfig(getenv)
 	if err != nil {
 		return err
 	}
+	logger := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	client, err := traefik.NewClient(cfg.TraefikAPIURL, &http.Client{Timeout: cfg.TraefikTimeout})
 	if err != nil {
 		return err

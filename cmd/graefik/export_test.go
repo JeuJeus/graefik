@@ -2,7 +2,6 @@ package main
 
 import (
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -44,7 +43,7 @@ func TestRunCommand_ExportSnapshot_WritesTheSnapshotToStdout(t *testing.T) {
 	getenv := func(name string) string { return map[string]string{"GRAEFIK_TRAEFIK_API_URL": traefik.URL}[name] }
 	var stdout strings.Builder
 
-	err := runCommand(t.Context(), []string{"export-snapshot"}, getenv, &stdout, slog.New(slog.DiscardHandler))
+	err := runCommand(t.Context(), []string{"export-snapshot"}, getenv, &stdout, io.Discard)
 
 	if _, decodeErr := wire.DecodeSnapshot(strings.NewReader(stdout.String())); err != nil || decodeErr != nil {
 		t.Errorf("err = %v, decode error = %v, stdout = %q", err, decodeErr, stdout.String())

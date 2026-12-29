@@ -124,6 +124,7 @@ authentication with it and allow its controller in the NetworkPolicy.
 | `GRAEFIK_TRAEFIK_TIMEOUT`    | `5s`            | Timeout per request to the Traefik API                   |
 | `GRAEFIK_ALLOWED_HOSTS`      | loopback names¹ | Comma-separated host names the tool may be reached by    |
 | `GRAEFIK_PUBLIC_ENTRYPOINTS` | — (none)        | Comma-separated entrypoints reachable from the internet² |
+| `GRAEFIK_LOG_LEVEL`          | `info`          | `debug`, `info`, `warn` or `error` (JSON log on stderr)  |
 
 ¹ `localhost`, `127.0.0.1`, `::1` (set in the image; outside it, the default when
 listening on loopback only, otherwise required). Requests for any other host get
