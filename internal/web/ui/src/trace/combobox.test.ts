@@ -31,8 +31,12 @@ test("Up moves to the one before and from the first, or from none, to the last",
   assert.deepEqual([movedActive(2, 3, "ArrowUp"), movedActive(0, 3, "ArrowUp"), movedActive(undefined, 3, "ArrowUp")], [1, 2, 2]);
 });
 
-test("Home and End go to the first and the last suggestion", () => {
-  assert.deepEqual([movedActive(1, 3, "Home"), movedActive(1, 3, "End")], [0, 2]);
+test("Home and End are left to the field, to move its cursor", () => {
+  assert.deepEqual([movedActive(1, 3, "Home"), movedActive(1, 3, "End")], [undefined, undefined]);
+});
+
+test("a suggestion that lowercasing changes the length of has no marked part, rather than a wrong one", () => {
+  assert.deepEqual(markedParts("http://x.example/İstanbul", "stan"), { before: "http://x.example/İstanbul", match: "", after: "" });
 });
 
 test("with no suggestions, or another key, nothing is active", () => {
