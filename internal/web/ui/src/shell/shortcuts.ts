@@ -22,7 +22,7 @@ export const actOnKeys = (page: Page, state: Ref): void => {
   });
 };
 
-const isDialogOpen = (page: Page): boolean => [page.help, page.legend, page.snapshotError].some((dialog) => dialog.open);
+const isDialogOpen = (page: Page): boolean => [page.help, page.legend, page.snapshot, page.snapshotError].some((dialog) => dialog.open);
 
 const keyActions: Readonly<Record<Action, KeyAction>> = {
   search: (page) => {
