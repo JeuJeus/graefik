@@ -65,7 +65,7 @@ func (s *sharedSource) run(ctx context.Context, f *fetch) {
 // logFetched records how long a fetch took and what Traefik listed, which
 // explains a slow or empty graph; a failed fetch is logged by each request.
 func logFetched(ctx context.Context, logger *slog.Logger, routing graph.Routing, duration time.Duration) {
-	logger.DebugContext(ctx, "fetched routing", slog.Duration("duration", duration),
+	logger.DebugContext(ctx, "fetched routing", durationAttributes(duration),
 		slog.Int("routers", len(routing.Routers)), slog.Int("entryPoints", len(routing.EntryPoints)),
 		slog.Int("middlewares", len(routing.Middlewares)), slog.Int("services", len(routing.Services)))
 }

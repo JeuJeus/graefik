@@ -382,17 +382,23 @@ func withoutTime(lines []map[string]any) []map[string]any {
 }
 
 // onlyTimedLine is the one line with message msg, which must carry a
-// duration; it is returned without time and duration, which vary per run.
+// duration in nanoseconds for tools and as text for people; it is returned
+// without time and durations, which vary per run.
 func onlyTimedLine(t *testing.T, lines []map[string]any, msg string) map[string]any {
 	t.Helper()
 	matching := lo.Filter(lines, func(line map[string]any, _ int) bool { return line["msg"] == msg })
 	if len(matching) != 1 {
 		t.Fatalf("%q lines = %v, want one", msg, matching)
 	}
-	if _, hasDuration := matching[0]["duration"].(float64); !hasDuration {
+	nanoseconds, hasDuration := matching[0]["duration"].(float64)
+	if !hasDuration {
 		t.Errorf("duration = %#v, want a number", matching[0]["duration"])
 	}
-	return lo.OmitByKeys(matching[0], []string{"time", "duration"})
+	text, _ := matching[0]["durationText"].(string)
+	if parsed, err := time.ParseDuration(text); err != nil || parsed != time.Duration(nanoseconds) {
+		t.Errorf("durationText = %#v, want %v as text", matching[0]["durationText"], time.Duration(nanoseconds))
+	}
+	return lo.OmitByKeys(matching[0], []string{"time", "duration", "durationText"})
 }
 
 // An empty or partial graph is explained by what Traefik listed.

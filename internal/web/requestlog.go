@@ -20,8 +20,14 @@ func withRequestLog(logger *slog.Logger, next http.Handler) http.Handler {
 		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(recorder, r)
 		logger.DebugContext(r.Context(), "request", slog.String("method", r.Method), slog.String("path", r.URL.Path),
-			slog.Int("status", recorder.status), slog.Duration("duration", time.Since(started)))
+			slog.Int("status", recorder.status), durationAttributes(time.Since(started)))
 	})
+}
+
+// durationAttributes give a duration in nanoseconds for tools and as text
+// ("20.06ms") for people reading the log.
+func durationAttributes(duration time.Duration) slog.Attr {
+	return slog.Group("", slog.Duration("duration", duration), slog.String("durationText", duration.String()))
 }
 
 func isAPIRequest(r *http.Request) bool { return strings.HasPrefix(r.URL.Path, "/api/") }
