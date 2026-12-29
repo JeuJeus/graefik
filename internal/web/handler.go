@@ -43,7 +43,7 @@ func NewHandler(source Source, logger *slog.Logger, opts Options) http.Handler {
 	mux.Handle("GET /api/trace", traceHandler(shared, logger, opts.FetchTimeout))
 	mux.Handle("GET /api/version", versionHandler(opts.Version, logger))
 	registerUI(mux)
-	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, logger, mux))
+	return withSecurityHeaders(withRequestLog(logger, withAllowedHosts(opts.AllowedHosts, logger, mux)))
 }
 
 // graphHandler serves the routing graph as JSON. One deadline covers the whole

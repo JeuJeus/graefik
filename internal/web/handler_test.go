@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -406,5 +407,52 @@ func TestGetGraph_InfoLevel_LogsNoDebugLines(t *testing.T) {
 
 	if got := logs(); len(got) != 0 {
 		t.Errorf("log = %v, want nothing", got)
+	}
+}
+
+// A traced URL may carry tokens in its path or query: the request line has
+// the API path only, and no other line has the URL either.
+func TestAPIRequest_IsLoggedAtDebugWithoutTheTracedURL(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+
+	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()),
+		"/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/private-path?token=SECRET-TOKEN"))
+
+	requests := lo.Filter(logs(), func(line map[string]any, _ int) bool { return line["msg"] == "request" })
+	if len(requests) != 1 {
+		t.Fatalf("request lines = %v, want one", requests)
+	}
+	if _, hasDuration := requests[0]["duration"].(float64); !hasDuration {
+		t.Errorf("duration = %#v, want a number", requests[0]["duration"])
+	}
+	want := map[string]any{"level": "DEBUG", "msg": "request", "method": "GET", "path": "/api/trace", "status": 200.0}
+	if got := lo.OmitByKeys(requests[0], []string{"time", "duration"}); !reflect.DeepEqual(got, want) {
+		t.Errorf("request line = %v, want %v", got, want)
+	}
+	if dump := fmt.Sprint(logs()); strings.Contains(dump, "private-path") || strings.Contains(dump, "SECRET") {
+		t.Errorf("log holds the traced URL: %s", dump)
+	}
+}
+
+// The page and its files are not the API: loading the UI adds no lines.
+func TestUIRequest_IsNotLogged(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+
+	get(t, web.NewHandler(staticSource(graph.Graph{}), logger, options()), "/")
+
+	if got := logs(); len(got) != 0 {
+		t.Errorf("log = %v, want nothing", got)
+	}
+}
+
+func TestAPIRequest_Failing_IsLoggedWithItsStatus(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+	failing := func(context.Context) (web.Snapshot, error) { return web.Snapshot{}, errors.New("connection refused") }
+
+	get(t, web.NewHandler(failing, logger, options()), "/api/graph")
+
+	statuses := lo.FilterMap(logs(), func(line map[string]any, _ int) (any, bool) { return line["status"], line["msg"] == "request" })
+	if !reflect.DeepEqual(statuses, []any{502.0}) {
+		t.Errorf("request statuses = %v, want [502]", statuses)
 	}
 }
