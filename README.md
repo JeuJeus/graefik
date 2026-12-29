@@ -42,9 +42,9 @@ labels for:
 - **Which router takes the request?** *Lanes* lists each entrypoint's routers
   in the order Traefik tries them, with priority and rule, and notes where that
   order is undefined.
-- **Where does this URL end up?** *Trace* gives the verdict (service, 404,
-  redirect, rejected), the path to it, and the routers that might take the
-  request instead.
+- **Where does this URL end up?** *Trace* suggests the URLs the routing names
+  and gives the verdict (service, 404, redirect, rejected), the path to it, and
+  the routers that might take the request instead.
 
 Graph and tabs stay in step: select a router, host, finding or trace and its
 part of the graph lights up. Search and filter hosts in the header; press `?`
@@ -117,13 +117,14 @@ authentication with it and allow its controller in the NetworkPolicy.
 
 ### Configuration
 
-| Variable                     | Default         | Meaning                                                  |
-|------------------------------|-----------------|----------------------------------------------------------|
-| `GRAEFIK_TRAEFIK_API_URL`    | — (required)    | Traefik API base URL, `http(s)://`, no credentials       |
-| `GRAEFIK_LISTEN_ADDR`        | `:9000` (image) | Address the tool listens on inside the container         |
-| `GRAEFIK_TRAEFIK_TIMEOUT`    | `5s`            | Timeout per request to the Traefik API                   |
-| `GRAEFIK_ALLOWED_HOSTS`      | loopback names¹ | Comma-separated host names the tool may be reached by    |
-| `GRAEFIK_PUBLIC_ENTRYPOINTS` | — (none)        | Comma-separated entrypoints reachable from the internet² |
+| Variable                     | Default         | Meaning                                                     |
+|------------------------------|-----------------|-------------------------------------------------------------|
+| `GRAEFIK_TRAEFIK_API_URL`    | — (required)    | Traefik API base URL, `http(s)://`, no credentials or query |
+| `GRAEFIK_LISTEN_ADDR`        | `:9000` (image) | Address the tool listens on inside the container            |
+| `GRAEFIK_TRAEFIK_TIMEOUT`    | `5s`            | Timeout per request to the Traefik API                      |
+| `GRAEFIK_ALLOWED_HOSTS`      | loopback names¹ | Comma-separated host names the tool may be reached by       |
+| `GRAEFIK_PUBLIC_ENTRYPOINTS` | — (none)        | Comma-separated entrypoints reachable from the internet²    |
+| `GRAEFIK_LOG_LEVEL`          | `info`          | `debug`, `info`, `warn` or `error` (JSON log on stderr)     |
 
 ¹ `localhost`, `127.0.0.1`, `::1` (set in the image; outside it, the default when
 listening on loopback only, otherwise required). Requests for any other host get

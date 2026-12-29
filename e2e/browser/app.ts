@@ -67,7 +67,7 @@ export const dangerOf = (page: Page): Promise<string> => paletteColourOf(page, "
 export const traceOn = async (page: Page, entryPoint: string, url: string): Promise<void> => {
   await page.getByRole("tab", { name: "Trace" }).click();
   await page.getByLabel("Entrypoint").selectOption({ label: entryPoint });
-  await page.getByLabel("URL").fill(url);
+  await page.getByLabel("URL", { exact: true }).fill(url);
   await page.getByRole("button", { name: "Trace", exact: true }).click();
 };
 

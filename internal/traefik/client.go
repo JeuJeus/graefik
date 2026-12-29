@@ -80,6 +80,9 @@ func parseBaseURL(raw string) (*url.URL, error) {
 		return nil, fmt.Errorf("%w: missing host", ErrInvalidBaseURL)
 	case u.User != nil:
 		return nil, fmt.Errorf("%w: credentials are not allowed in the URL", ErrInvalidBaseURL)
+	case u.RawQuery != "" || u.Fragment != "":
+		// Never sent: each page request sets its own query.
+		return nil, fmt.Errorf("%w: query and fragment are not allowed in the URL", ErrInvalidBaseURL)
 	}
 	return u, nil
 }

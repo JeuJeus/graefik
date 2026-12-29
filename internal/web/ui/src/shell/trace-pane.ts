@@ -63,7 +63,7 @@ export const renderEntryPoints = (page: Page, state: Ref, entryPoints: readonly 
   return entryPoints.map((node) => node.name);
 };
 
-const chosenEntryPoint = (page: Page, state: Ref): string | undefined =>
+export const chosenEntryPoint = (page: Page, state: Ref): string | undefined =>
   state.current.entryPoints[page.traceEntryPoint.selectedIndex];
 
 export const traceOnSubmit = (page: Page, state: Ref): void => {

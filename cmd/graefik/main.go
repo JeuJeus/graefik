@@ -46,18 +46,18 @@ const (
 const shutdownTimeout = 10 * time.Second
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := runCommand(ctx, os.Args[1:], os.Getenv, os.Stdout, logger); err != nil {
-		logger.Error("exiting", "error", err)
+	if err := runCommand(ctx, os.Args[1:], os.Getenv, os.Stdout, os.Stderr); err != nil {
+		// Before the configuration is read, so at the default level; an error always shows.
+		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Error("exiting", "error", err)
 		os.Exit(1)
 	}
 }
 
 // runCommand does what the command line asks for; stdout carries only the
-// snapshot file, so redirecting it yields a clean file.
-func runCommand(ctx context.Context, args []string, getenv func(string) string, stdout io.Writer, logger *slog.Logger) error {
+// snapshot file, so redirecting it yields a clean file; the log goes to stderr.
+func runCommand(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) error {
 	wanted, err := parseCommand(args)
 	if err != nil {
 		return err
@@ -65,14 +65,15 @@ func runCommand(ctx context.Context, args []string, getenv func(string) string, 
 	if wanted == commandExportSnapshot {
 		return exportSnapshot(ctx, getenv, stdout)
 	}
-	return run(ctx, getenv, logger)
+	return run(ctx, getenv, stderr)
 }
 
-func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) error {
+func run(ctx context.Context, getenv func(string) string, stderr io.Writer) error {
 	cfg, err := loadConfig(getenv)
 	if err != nil {
 		return err
 	}
+	logger := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	client, err := traefik.NewClient(cfg.TraefikAPIURL, &http.Client{Timeout: cfg.TraefikTimeout})
 	if err != nil {
 		return err
@@ -82,7 +83,7 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 		AllowedHosts: cfg.AllowedHosts,
 		Version:      version,
 	})
-	listener, err := listen(ctx, cfg.ListenAddr, logger)
+	listener, err := listen(ctx, cfg, logger)
 	if err != nil {
 		return err
 	}
@@ -119,15 +120,26 @@ func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *
 	}
 }
 
-// listen binds addr and only then logs, so the log never claims an address
-// that could not be bound.
-func listen(ctx context.Context, addr string, logger *slog.Logger) (net.Listener, error) {
-	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
+// listen binds the configured address and only then logs, so the log never
+// claims an address that could not be bound.
+func listen(ctx context.Context, cfg config, logger *slog.Logger) (net.Listener, error) {
+	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", cfg.ListenAddr)
 	if err != nil {
 		return nil, fmt.Errorf("listen: %w", err)
 	}
-	logger.Info("listening", "addr", listener.Addr().String())
+	logger.Info("listening", slog.String("addr", listener.Addr().String()), slog.Group("", configAttributes(cfg)...))
 	return listener, nil
+}
+
+// configAttributes is the effective configuration for the log, none of it secret.
+func configAttributes(cfg config) []any {
+	return []any{
+		slog.String("traefikAPIURL", cfg.TraefikAPIURL),
+		slog.String("traefikTimeout", cfg.TraefikTimeout.String()),
+		slog.Any("allowedHosts", cfg.AllowedHosts),
+		slog.Any("publicEntryPoints", cfg.PublicEntryPoints),
+		slog.String("logLevel", cfg.LogLevel.String()),
+	}
 }
 
 // serve runs server on listener until ctx is cancelled, then shuts it down gracefully.
