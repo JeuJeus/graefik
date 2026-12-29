@@ -154,7 +154,7 @@ test("a host card's Trace button that changes the entrypoint changes the suggest
 // The field takes a chosen suggestion as its value; the browser's own list
 // can't be driven here, so the test puts each value in as choosing it would.
 // e2e/dynamic.yaml: delorean and clocktower, the latter also with /health, on open.
-test("each URL suggested by the real Traefik's routing traces to a verdict", async ({ page }) => {
+test("each URL suggested by the real Traefik's routing traces to a router", async ({ page }) => {
   await openLoaded(page);
   await page.getByRole("tab", { name: "Trace" }).click();
   const open = await page.getByLabel("Entrypoint").locator("option", { hasText: /^open / }).textContent();
@@ -168,7 +168,8 @@ test("each URL suggested by the real Traefik's routing traces to a verdict", asy
 const expectVerdict = async (page: Page, entryPoint: string, url: string): Promise<void> => {
   await traceOn(page, entryPoint, url);
   await expect(page.getByRole("button", { name: "Trace", exact: true }), "the trace has finished, not only the one before").toBeEnabled();
-  await expect(page.locator("#trace-result .verdict").first(), url).not.toBeEmpty();
+  // A router tried earlier may take it, but some router does: the rule names it exactly.
+  await expect(page.locator("#trace-result .verdict").first(), url).not.toHaveText(/^$|^No router matches/);
   await expect(page.locator("#trace-status"), url).not.toHaveText(/^Not traced/);
 };
 
