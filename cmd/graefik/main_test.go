@@ -4,9 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/JeuJeus/graefik/internal/traefik"
+	"github.com/JeuJeus/graefik/internal/web"
 )
 
 // run with an already-cancelled context binds, logs and shuts down at once.
@@ -70,5 +78,35 @@ func TestRun_ListeningLineCarriesTheConfiguration(t *testing.T) {
 		if !reflect.DeepEqual(line[key], value) {
 			t.Errorf("%s = %#v, want %#v", key, line[key], value)
 		}
+	}
+}
+
+// Traefik returns full middleware config, credentials included; even the
+// debug log only counts the middlewares.
+func TestServe_DebugLog_HoldsNoMiddlewareConfiguration(t *testing.T) {
+	traefikAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := `[]`
+		if r.URL.Path == "/api/http/middlewares" {
+			body = `[{"name":"auth@file","type":"basicauth","status":"enabled","basicAuth":{"users":["admin:SECRET-HASH"]}},
+				{"name":"headers@file","type":"headers","status":"enabled","headers":{"customRequestHeaders":{"Authorization":"Bearer SECRET-TOKEN"}}}]`
+		}
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(traefikAPI.Close)
+	client, err := traefik.NewClient(traefikAPI.URL, &http.Client{Timeout: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	handler := web.NewHandler(newSource(client, nil), logger, web.Options{FetchTimeout: time.Minute, AllowedHosts: []string{"example.com"}})
+
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/graph", nil))
+
+	if !strings.Contains(logs.String(), `"middlewares":2`) {
+		t.Fatalf("no debug fetch line; logs = %q", logs.String())
+	}
+	if strings.Contains(logs.String(), "SECRET") {
+		t.Errorf("log holds middleware configuration: %q", logs.String())
 	}
 }

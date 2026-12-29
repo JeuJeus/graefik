@@ -2,8 +2,11 @@ package web
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 	"time"
+
+	"github.com/JeuJeus/graefik/internal/graph"
 )
 
 // sharedSource lets concurrent requests share one in-flight fetch, so a
@@ -11,6 +14,7 @@ import (
 type sharedSource struct {
 	source  Source
 	timeout time.Duration
+	logger  *slog.Logger
 
 	mu       sync.Mutex
 	inFlight *fetch
@@ -46,10 +50,22 @@ func (s *sharedSource) get(ctx context.Context) (Snapshot, error) {
 func (s *sharedSource) run(ctx context.Context, f *fetch) {
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
+	started := time.Now()
 	f.snapshot, f.err = s.source(ctx)
+	if f.err == nil {
+		logFetched(ctx, s.logger, f.snapshot.Routing, time.Since(started))
+	}
 
 	s.mu.Lock()
 	s.inFlight = nil
 	s.mu.Unlock()
 	close(f.done)
+}
+
+// logFetched records how long a fetch took and what Traefik listed, which
+// explains a slow or empty graph; a failed fetch is logged by each request.
+func logFetched(ctx context.Context, logger *slog.Logger, routing graph.Routing, duration time.Duration) {
+	logger.DebugContext(ctx, "fetched routing", slog.Duration("duration", duration),
+		slog.Int("routers", len(routing.Routers)), slog.Int("entryPoints", len(routing.EntryPoints)),
+		slog.Int("middlewares", len(routing.Middlewares)), slog.Int("services", len(routing.Services)))
 }

@@ -37,7 +37,7 @@ type Options struct {
 
 // NewHandler returns the HTTP handler of the application.
 func NewHandler(source Source, logger *slog.Logger, opts Options) http.Handler {
-	shared := &sharedSource{source: source, timeout: opts.FetchTimeout}
+	shared := &sharedSource{source: source, timeout: opts.FetchTimeout, logger: logger}
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/graph", graphHandler(shared, logger, opts.FetchTimeout))
 	mux.Handle("GET /api/trace", traceHandler(shared, logger, opts.FetchTimeout))

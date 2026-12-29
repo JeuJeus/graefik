@@ -379,3 +379,32 @@ func jsonLogger(level slog.Level) (logger *slog.Logger, logs func() []map[string
 func withoutTime(lines []map[string]any) []map[string]any {
 	return lo.Map(lines, func(line map[string]any, _ int) map[string]any { return lo.OmitByKeys(line, []string{"time"}) })
 }
+
+// An empty or partial graph is explained by what Traefik listed.
+func TestGetGraph_Fetch_IsLoggedAtDebugWithDurationAndCounts(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+
+	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()), "/api/graph")
+
+	fetches := lo.Filter(logs(), func(line map[string]any, _ int) bool { return line["msg"] == "fetched routing" })
+	if len(fetches) != 1 {
+		t.Fatalf("fetch lines = %v, want one", fetches)
+	}
+	if _, hasDuration := fetches[0]["duration"].(float64); !hasDuration {
+		t.Errorf("duration = %#v, want a number", fetches[0]["duration"])
+	}
+	want := map[string]any{"level": "DEBUG", "msg": "fetched routing", "routers": 1.0, "entryPoints": 1.0, "middlewares": 1.0, "services": 1.0}
+	if got := lo.OmitByKeys(fetches[0], []string{"time", "duration"}); !reflect.DeepEqual(got, want) {
+		t.Errorf("fetch line = %v, want %v", got, want)
+	}
+}
+
+func TestGetGraph_InfoLevel_LogsNoDebugLines(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelInfo)
+
+	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()), "/api/graph")
+
+	if got := logs(); len(got) != 0 {
+		t.Errorf("log = %v, want nothing", got)
+	}
+}
