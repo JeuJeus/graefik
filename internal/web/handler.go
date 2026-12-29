@@ -91,12 +91,21 @@ func withAllowedHosts(allowed []string, logger *slog.Logger, next http.Handler) 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := hostname(r.Host)
 		if _, isAllowed := allowedHosts[host]; !isAllowed {
-			logger.WarnContext(r.Context(), "host not allowed", slog.String("host", host))
+			logger.WarnContext(r.Context(), "host not allowed", slog.String("host", atMostDNSNameLength(host)))
 			http.Error(w, "host not allowed", http.StatusMisdirectedRequest)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// maxDNSNameLength is the longest host name DNS allows.
+const maxDNSNameLength = 253
+
+// atMostDNSNameLength cuts host to what a real host name can be, so a client
+// sending a Host of up to the header limit can't write lines that long.
+func atMostDNSNameLength(host string) string {
+	return host[:min(len(host), maxDNSNameLength)]
 }
 
 // hostname strips the port and IPv6 brackets: "[::1]:9000" -> "::1".

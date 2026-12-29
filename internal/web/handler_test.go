@@ -455,3 +455,17 @@ func TestAPIRequest_Failing_IsLoggedWithItsStatus(t *testing.T) {
 		t.Errorf("request status = %v, want 502", status)
 	}
 }
+
+// Any client that reaches the port can send a Host of up to the header limit;
+// its log line stays the size of the longest DNS name.
+func TestAnyRequest_HostNotAllowed_LogsAtMost253BytesOfIt(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelWarn)
+	req := request(t, "/api/graph")
+	req.Host = strings.Repeat("a", 60<<10)
+
+	web.NewHandler(staticSource(graph.Graph{}), logger, options()).ServeHTTP(httptest.NewRecorder(), req)
+
+	if host := logs()[0]["host"]; host != strings.Repeat("a", 253) {
+		t.Errorf("logged host has %d bytes, want 253", len(fmt.Sprint(host)))
+	}
+}
