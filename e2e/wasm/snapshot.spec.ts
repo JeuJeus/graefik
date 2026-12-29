@@ -70,6 +70,43 @@ test("a trace runs in the module on the loaded snapshot", async ({ page }) => {
   await expect(page.locator("#trace-result .hop")).toHaveCount(1);
 });
 
+// Each host and path is matched by one router only.
+const routerOf = (name: string, rule: string): object => ({ name: `${name}@file`, provider: "file", using: ["web"], rule, service: "app@file", status: "enabled" });
+const disjoint = JSON.stringify({
+  publicEntrypoints: ["web"],
+  entrypoints: [{ name: "web", address: ":80" }],
+  routers: [
+    routerOf("plain", "Host(`plain.example`)"),
+    routerOf("api", "Host(`api.example`) && (PathPrefix(`/v1`) || PathPrefix(`/v2`))"),
+    { ...routerOf("secure", "Host(`secure.example`)"), tls: {} },
+  ],
+  services: [{ name: "app@file", status: "enabled", loadBalancer: { servers: [{ url: "http://10.0.0.1:80" }] } }],
+});
+
+// The trace of the URL passes the router right after the entrypoint.
+const expectTracedTo = async (page: Page, url: string, router: string): Promise<void> => {
+  const button = page.getByRole("button", { name: "Trace", exact: true });
+  await page.locator("#trace-url").fill(url);
+  await button.click();
+  await expect(button, "the trace has finished, not only the one before").toBeEnabled();
+  await expect(page.locator("#trace-result .step").nth(1), url).toHaveText(router);
+};
+
+test("where nothing else matches, tracing a suggested URL reaches the router it came from", async ({ page }) => {
+  await openWithSnapshot(page, disjoint);
+  await page.getByRole("tab", { name: "Trace" }).click();
+  const routerOfURL = [
+    ["http://api.example/v1", "api@file"],
+    ["http://api.example/v2", "api@file"],
+    ["http://plain.example/", "plain@file"],
+    ["https://secure.example/", "secure@file"],
+  ] as const;
+  await page.getByRole("combobox", { name: "URL" }).click();
+  await expect(page.getByRole("listbox", { name: /^Known URLs/ }).getByRole("option")).toHaveText(routerOfURL.map(([url]) => url));
+
+  await routerOfURL.reduce((traced: Promise<void>, [url, router]) => traced.then(() => expectTracedTo(page, url, router)), Promise.resolve());
+});
+
 test("a snapshot file is loaded as well", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Snapshot" }).click();

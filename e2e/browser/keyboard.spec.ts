@@ -26,7 +26,7 @@ test("1, 2 and 3 switch the tabs; on Trace, / focuses the URL", async ({ page })
   await page.keyboard.press("3");
   await expect(tab("Trace")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("/");
-  await expect(page.getByRole("textbox", { name: "URL" })).toBeFocused();
+  await expect(page.getByLabel("URL")).toBeFocused();
   await page.keyboard.press("Escape");
   await page.keyboard.press("1");
   await expect(tab("Exposure")).toHaveAttribute("aria-selected", "true");
