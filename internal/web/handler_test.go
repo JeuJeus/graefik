@@ -3,15 +3,20 @@ package web_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/web"
@@ -326,3 +331,147 @@ func staticSource(g graph.Graph) web.Source {
 }
 
 func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
+
+// A refused request says which host name it was addressed to, the one to add
+// to the allowed hosts, and nothing else of the request.
+func TestAnyRequest_HostNotAllowed_IsLoggedAsWarningWithTheHostOnly(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelWarn)
+	handler := web.NewHandler(staticSource(graph.Graph{}), logger, options())
+	req := request(t, "/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/private?token=s3cret"))
+	req.Host = "Attacker.Example:9000"
+
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	want := []map[string]any{{"level": "WARN", "msg": "host not allowed", "host": "attacker.example"}}
+	if got := withoutTime(logs()); !reflect.DeepEqual(got, want) {
+		t.Errorf("log = %v, want %v", got, want)
+	}
+}
+
+func TestAnyRequest_HostAllowed_LogsNoWarning(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelWarn)
+
+	get(t, web.NewHandler(staticSource(graph.Graph{}), logger, options()), "/api/graph")
+
+	if got := logs(); len(got) != 0 {
+		t.Errorf("log = %v, want nothing", got)
+	}
+}
+
+// jsonLogger logs from level up as the server does; logs returns the lines so far.
+func jsonLogger(level slog.Level) (logger *slog.Logger, logs func() []map[string]any) {
+	var buffer bytes.Buffer
+	logger = slog.New(slog.NewJSONHandler(&buffer, &slog.HandlerOptions{Level: level}))
+	return logger, func() []map[string]any {
+		decoder := json.NewDecoder(bytes.NewReader(buffer.Bytes()))
+		var lines []map[string]any
+		for decoder.More() {
+			var line map[string]any
+			if err := decoder.Decode(&line); err != nil {
+				panic(err)
+			}
+			lines = append(lines, line)
+		}
+		return lines
+	}
+}
+
+// withoutTime drops the time stamp, the one field a test can't predict.
+func withoutTime(lines []map[string]any) []map[string]any {
+	return lo.Map(lines, func(line map[string]any, _ int) map[string]any { return lo.OmitByKeys(line, []string{"time"}) })
+}
+
+// onlyTimedLine is the one line with message msg, which must carry a
+// duration in nanoseconds for tools and as text for people; it is returned
+// without time and durations, which vary per run.
+func onlyTimedLine(t *testing.T, lines []map[string]any, msg string) map[string]any {
+	t.Helper()
+	matching := lo.Filter(lines, func(line map[string]any, _ int) bool { return line["msg"] == msg })
+	if len(matching) != 1 {
+		t.Fatalf("%q lines = %v, want one", msg, matching)
+	}
+	nanoseconds, hasDuration := matching[0]["duration"].(float64)
+	if !hasDuration {
+		t.Errorf("duration = %#v, want a number", matching[0]["duration"])
+	}
+	text, _ := matching[0]["durationText"].(string)
+	if parsed, err := time.ParseDuration(text); err != nil || parsed != time.Duration(nanoseconds) {
+		t.Errorf("durationText = %#v, want %v as text", matching[0]["durationText"], time.Duration(nanoseconds))
+	}
+	return lo.OmitByKeys(matching[0], []string{"time", "duration", "durationText"})
+}
+
+// An empty or partial graph is explained by what Traefik listed.
+func TestGetGraph_Fetch_IsLoggedAtDebugWithDurationAndCounts(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+
+	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()), "/api/graph")
+
+	want := map[string]any{"level": "DEBUG", "msg": "fetched routing", "routers": 1.0, "entryPoints": 1.0, "middlewares": 1.0, "services": 1.0}
+	if got := onlyTimedLine(t, logs(), "fetched routing"); !reflect.DeepEqual(got, want) {
+		t.Errorf("fetch line = %v, want %v", got, want)
+	}
+}
+
+func TestGetGraph_InfoLevel_LogsNoDebugLines(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelInfo)
+
+	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()), "/api/graph")
+
+	if got := logs(); len(got) != 0 {
+		t.Errorf("log = %v, want nothing", got)
+	}
+}
+
+// A traced URL may carry tokens in its path or query: the request line has
+// the API path only, and no other line has the URL either.
+func TestAPIRequest_IsLoggedAtDebugWithoutTheTracedURL(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+
+	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()),
+		"/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/private-path?token=SECRET-TOKEN"))
+
+	want := map[string]any{"level": "DEBUG", "msg": "request", "method": "GET", "path": "/api/trace", "status": 200.0}
+	if got := onlyTimedLine(t, logs(), "request"); !reflect.DeepEqual(got, want) {
+		t.Errorf("request line = %v, want %v", got, want)
+	}
+	if dump := fmt.Sprint(logs()); strings.Contains(dump, "private-path") || strings.Contains(dump, "SECRET") {
+		t.Errorf("log holds the traced URL: %s", dump)
+	}
+}
+
+// The page and its files are not the API: loading the UI adds no lines.
+func TestUIRequest_IsNotLogged(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+
+	get(t, web.NewHandler(staticSource(graph.Graph{}), logger, options()), "/")
+
+	if got := logs(); len(got) != 0 {
+		t.Errorf("log = %v, want nothing", got)
+	}
+}
+
+func TestAPIRequest_Failing_IsLoggedWithItsStatus(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelDebug)
+	failing := func(context.Context) (web.Snapshot, error) { return web.Snapshot{}, errors.New("connection refused") }
+
+	get(t, web.NewHandler(failing, logger, options()), "/api/graph")
+
+	if status := onlyTimedLine(t, logs(), "request")["status"]; status != 502.0 {
+		t.Errorf("request status = %v, want 502", status)
+	}
+}
+
+// Any client that reaches the port can send a Host of up to the header limit;
+// its log line stays the size of the longest DNS name.
+func TestAnyRequest_HostNotAllowed_LogsAtMost253BytesOfIt(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelWarn)
+	req := request(t, "/api/graph")
+	req.Host = strings.Repeat("a", 60<<10)
+
+	web.NewHandler(staticSource(graph.Graph{}), logger, options()).ServeHTTP(httptest.NewRecorder(), req)
+
+	if host := logs()[0]["host"]; host != strings.Repeat("a", 253) {
+		t.Errorf("logged host has %d bytes, want 253", len(fmt.Sprint(host)))
+	}
+}

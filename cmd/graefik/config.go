@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"strings"
 	"time"
@@ -26,6 +27,7 @@ type config struct {
 	AllowedHosts   []string
 	// PublicEntryPoints are internet-facing; Traefik can't know it (zones).
 	PublicEntryPoints []string
+	LogLevel          slog.Level
 }
 
 // loadConfig reads the configuration through getenv (os.Getenv in production).
@@ -40,12 +42,17 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if err != nil {
 		return config{}, err
 	}
+	logLevel, err := parseLogLevel(getenv("GRAEFIK_LOG_LEVEL"))
+	if err != nil {
+		return config{}, err
+	}
 	return config{
 		TraefikAPIURL:     apiURL,
 		ListenAddr:        listenAddr,
 		TraefikTimeout:    timeout,
 		AllowedHosts:      allowedHosts,
 		PublicEntryPoints: commaSeparated(getenv("GRAEFIK_PUBLIC_ENTRYPOINTS")),
+		LogLevel:          logLevel,
 	}, nil
 }
 
@@ -101,4 +108,21 @@ func parseTimeout(raw string) (time.Duration, error) {
 		return 0, fmt.Errorf("GRAEFIK_TRAEFIK_TIMEOUT must be a positive duration like 5s, got %q", raw)
 	}
 	return timeout, nil
+}
+
+// parseLogLevel accepts the documented names only; slog's own parser would
+// also accept offsets like "info+2".
+func parseLogLevel(raw string) (slog.Level, error) {
+	switch strings.ToLower(raw) {
+	case "debug":
+		return slog.LevelDebug, nil
+	case "", "info":
+		return slog.LevelInfo, nil
+	case "warn":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	default:
+		return 0, fmt.Errorf("GRAEFIK_LOG_LEVEL must be debug, info, warn or error, got %q", raw)
+	}
 }
