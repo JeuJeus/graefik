@@ -13,18 +13,14 @@ export const markedParts = (url: string, typed: string): MarkedParts => {
   return { before: url.slice(0, at), match: url.slice(at, at + typed.length), after: url.slice(at + typed.length) };
 };
 
-type Move = (active: number | undefined, count: number) => number;
-
-// Down and Up wrap around, as the list is short.
-const moves: ReadonlyMap<string, Move> = new Map<string, Move>([
-  ["ArrowDown", (active, count) => (active === undefined ? 0 : (active + 1) % count)],
-  ["ArrowUp", (active, count) => (active === undefined || active === 0 ? count - 1 : active - 1)],
-  ["Home", (_active, _count) => 0],
-  ["End", (_, count) => count - 1],
-]);
+// Where each key moves to; Down and Up wrap around, as the list is short.
+const targets = (active: number | undefined, count: number): Readonly<Record<string, number>> => ({
+  ArrowDown: active === undefined ? 0 : (active + 1) % count,
+  ArrowUp: active === undefined || active === 0 ? count - 1 : active - 1,
+  Home: 0,
+  End: count - 1,
+});
 
 /** The suggestion active after the key, by index among count; none for any other key or no suggestions. */
-export const movedActive = (active: number | undefined, count: number, key: string): number | undefined => {
-  const move = moves.get(key);
-  return move === undefined || count === 0 ? undefined : move(active, count);
-};
+export const movedActive = (active: number | undefined, count: number, key: string): number | undefined =>
+  count === 0 ? undefined : new Map(Object.entries(targets(active, count))).get(key);
