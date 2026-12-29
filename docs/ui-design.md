@@ -124,7 +124,7 @@ assumed provider precedence.
   router, or none: a router tried earlier may take it, and a rule's hosts and
   paths from different `||` branches combine into URLs the rule doesn't match.
 - Typing, Down or a click opens the list; "/" only focuses the field. Typing
-  narrows it, the part typed in bold. Up, Down, Home and End move through it,
+  narrows it, the part typed in bold. Up and Down move through it,
   Enter or a click fills the URL in without tracing it; Escape closes the list
   before it leaves the field. The Trace button sits beside the field, so the
   list never covers it.

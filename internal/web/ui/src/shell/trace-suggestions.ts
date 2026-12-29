@@ -106,7 +106,7 @@ const activeIndex = (page: Page): number | undefined => {
 const moveActive = (page: Page, event: KeyboardEvent): void => {
   const next = movedActive(activeIndex(page), options(page).length, event.key);
   if (next === undefined) return;
-  event.preventDefault(); // Up and Down would move the cursor, Home and End too
+  event.preventDefault(); // Up and Down would move the cursor
   options(page).forEach((option, index) => {
     option.setAttribute("aria-selected", String(index === next));
   });
