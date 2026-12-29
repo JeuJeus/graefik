@@ -70,17 +70,15 @@ test("a trace runs in the module on the loaded snapshot", async ({ page }) => {
   await expect(page.locator("#trace-result .hop")).toHaveCount(1);
 });
 
-// Each host and path is matched by one router only, named after its host.
-const routerOf = (name: string, rule: string, tls = false): object => ({
-  name: `${name}@file`, provider: "file", using: ["web"], rule, service: "app@file", status: "enabled", ...(tls ? { tls: {} } : {}),
-});
+// Each host and path is matched by one router only.
+const routerOf = (name: string, rule: string): object => ({ name: `${name}@file`, provider: "file", using: ["web"], rule, service: "app@file", status: "enabled" });
 const disjoint = JSON.stringify({
   publicEntrypoints: ["web"],
   entrypoints: [{ name: "web", address: ":80" }],
   routers: [
     routerOf("plain", "Host(`plain.example`)"),
     routerOf("api", "Host(`api.example`) && (PathPrefix(`/v1`) || PathPrefix(`/v2`))"),
-    routerOf("secure", "Host(`secure.example`)", true),
+    { ...routerOf("secure", "Host(`secure.example`)"), tls: {} },
   ],
   services: [{ name: "app@file", status: "enabled", loadBalancer: { servers: [{ url: "http://10.0.0.1:80" }] } }],
 });
@@ -97,10 +95,15 @@ const expectTracedTo = async (page: Page, url: string, router: string): Promise<
 test("where nothing else matches, tracing a suggested URL reaches the router it came from", async ({ page }) => {
   await openWithSnapshot(page, disjoint);
   await page.getByRole("tab", { name: "Trace" }).click();
-  const urls = await page.locator("#trace-suggestions option").allTextContents();
-  expect(urls).toEqual(["http://api.example/v1", "http://api.example/v2", "http://plain.example/", "https://secure.example/"]);
+  const routerOfURL = [
+    ["http://api.example/v1", "api@file"],
+    ["http://api.example/v2", "api@file"],
+    ["http://plain.example/", "plain@file"],
+    ["https://secure.example/", "secure@file"],
+  ] as const;
+  expect(await page.locator("#trace-suggestions option").allTextContents()).toEqual(routerOfURL.map(([url]) => url));
 
-  await urls.reduce((traced: Promise<void>, url) => traced.then(() => expectTracedTo(page, url, `${new URL(url).hostname.split(".")[0] ?? ""}@file`)), Promise.resolve());
+  await routerOfURL.reduce((traced: Promise<void>, [url, router]) => traced.then(() => expectTracedTo(page, url, router)), Promise.resolve());
 });
 
 test("a snapshot file is loaded as well", async ({ page }) => {

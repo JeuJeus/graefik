@@ -162,14 +162,12 @@ test("each URL suggested by the real Traefik's routing traces to a verdict", asy
   const urls = await suggestions(page);
   expect(urls).toContain("http://clocktower.localhost/health");
 
-  await urls.reduce((traced: Promise<void>, url) => traced.then(() => expectVerdict(page, url)), Promise.resolve());
+  await urls.reduce((traced: Promise<void>, url) => traced.then(() => expectVerdict(page, open ?? "", url)), Promise.resolve());
 });
 
-const expectVerdict = async (page: Page, url: string): Promise<void> => {
-  const button = page.getByRole("button", { name: "Trace", exact: true });
-  await page.getByLabel("URL").fill(url);
-  await button.click();
-  await expect(button, "the trace has finished, not only the one before").toBeEnabled();
+const expectVerdict = async (page: Page, entryPoint: string, url: string): Promise<void> => {
+  await traceOn(page, entryPoint, url);
+  await expect(page.getByRole("button", { name: "Trace", exact: true }), "the trace has finished, not only the one before").toBeEnabled();
   await expect(page.locator("#trace-result .verdict").first(), url).not.toBeEmpty();
   await expect(page.locator("#trace-status"), url).not.toHaveText(/^Not traced/);
 };
