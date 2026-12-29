@@ -114,12 +114,20 @@ assumed provider precedence.
 - The verdict has the risk of the last router's row, so it agrees with the graph.
   A request that reaches no service is a note when Traefik stops it on purpose
   (rejected, redirected) and a warning when the routing is at fault.
-- The URL field suggests the URLs the routing names on the chosen entrypoint:
-  each host a rule names as it is, with each path it names (the root if none),
-  over https for a TLS router. Hosts and paths given only as patterns are left
-  out, and so are child routers, whose scheme and paths depend on their parents.
-  Any other URL can still be typed. A router tried earlier may still
-  take a suggested URL; the trace then shows that one.
+- The URL field opens its own list of the URLs the routing names on the chosen
+  entrypoint, not the browser's form history: each host a rule names as it is,
+  with each path it names (the root if none), over https for a TLS router.
+  Hosts and paths given only as patterns are left out, and so are child
+  routers, whose scheme and paths depend on their parents. Any other URL can
+  still be typed.
+- The list says it is built from the rules and that a URL may match another
+  router, or none: a router tried earlier may take it, and a rule's hosts and
+  paths from different `||` branches combine into URLs the rule doesn't match.
+- Typing, Down or a click opens the list; "/" only focuses the field. Typing
+  narrows it, the part typed in bold. Up, Down, Home and End move through it,
+  Enter or a click fills the URL in without tracing it; Escape closes the list
+  before it leaves the field. The Trace button sits beside the field, so the
+  list never covers it.
 - A way's **Trace** button runs the trace at once when host and path are exact;
   otherwise it fills in what is known and leaves the rest to the user.
 - Only the latest trace is shown, never one of data since refreshed.
