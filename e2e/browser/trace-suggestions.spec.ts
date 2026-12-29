@@ -135,6 +135,26 @@ test("the list closes when the field loses the focus, and when the trace runs", 
   await expect(list(page)).toBeHidden();
 });
 
+test("Enter with no suggestion active closes the list, also when the browser rejects the URL", async ({ page }) => {
+  await openTrace(page, suggesting, "web · Internet");
+
+  await field(page).fill("app");
+  await expect(list(page)).toBeVisible();
+  await page.keyboard.press("Enter");
+
+  await expect(list(page)).toBeHidden();
+});
+
+test("a click into the field while the list is open keeps the active suggestion", async ({ page }) => {
+  await openTrace(page, suggesting, "web · Internet");
+  await field(page).click();
+  await page.keyboard.press("ArrowDown");
+
+  await field(page).click();
+
+  await expect(options(page).first()).toHaveAttribute("aria-selected", "true");
+});
+
 test("/ on the Trace tab focuses the URL field without opening the list", async ({ page }) => {
   await openTrace(page, suggesting, "web · Internet");
   await page.getByRole("tab", { name: "Trace" }).focus();
