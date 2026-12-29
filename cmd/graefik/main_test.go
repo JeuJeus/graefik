@@ -62,10 +62,7 @@ func TestRun_ListeningLineCarriesTheConfiguration(t *testing.T) {
 		"GRAEFIK_ALLOWED_HOSTS":      "graph.internal,localhost",
 		"GRAEFIK_PUBLIC_ENTRYPOINTS": "websecure",
 	})
-	var line map[string]any
-	if err := json.Unmarshal([]byte(logs), &line); err != nil {
-		t.Fatalf("not one JSON line: %v; logs = %q", err, logs)
-	}
+	line := listeningLine(t, logs)
 
 	want := map[string]any{
 		"traefikAPIURL":     "http://traefik:8080",
@@ -109,4 +106,21 @@ func TestServe_DebugLog_HoldsNoMiddlewareConfiguration(t *testing.T) {
 	if strings.Contains(logs.String(), "SECRET") {
 		t.Errorf("log holds middleware configuration: %q", logs.String())
 	}
+}
+
+// listeningLine is the log line that reports the start.
+func listeningLine(t *testing.T, logs string) map[string]any {
+	t.Helper()
+	decoder := json.NewDecoder(strings.NewReader(logs))
+	for decoder.More() {
+		var line map[string]any
+		if err := decoder.Decode(&line); err != nil {
+			t.Fatalf("not JSON lines: %v; logs = %q", err, logs)
+		}
+		if line["msg"] == "listening" {
+			return line
+		}
+	}
+	t.Fatalf("no listening line; logs = %q", logs)
+	return nil
 }

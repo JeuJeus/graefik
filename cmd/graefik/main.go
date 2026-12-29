@@ -127,13 +127,19 @@ func listen(ctx context.Context, cfg config, logger *slog.Logger) (net.Listener,
 	if err != nil {
 		return nil, fmt.Errorf("listen: %w", err)
 	}
-	logger.Info("listening", slog.String("addr", listener.Addr().String()),
+	logger.Info("listening", slog.String("addr", listener.Addr().String()), slog.Group("", configAttributes(cfg)...))
+	return listener, nil
+}
+
+// configAttributes is the effective configuration for the log, none of it secret.
+func configAttributes(cfg config) []any {
+	return []any{
 		slog.String("traefikAPIURL", cfg.TraefikAPIURL),
 		slog.String("traefikTimeout", cfg.TraefikTimeout.String()),
 		slog.Any("allowedHosts", cfg.AllowedHosts),
 		slog.Any("publicEntryPoints", cfg.PublicEntryPoints),
-		slog.String("logLevel", cfg.LogLevel.String()))
-	return listener, nil
+		slog.String("logLevel", cfg.LogLevel.String()),
+	}
 }
 
 // serve runs server on listener until ctx is cancelled, then shuts it down gracefully.

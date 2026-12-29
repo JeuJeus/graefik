@@ -381,21 +381,28 @@ func withoutTime(lines []map[string]any) []map[string]any {
 	return lo.Map(lines, func(line map[string]any, _ int) map[string]any { return lo.OmitByKeys(line, []string{"time"}) })
 }
 
+// onlyTimedLine is the one line with message msg, which must carry a
+// duration; it is returned without time and duration, which vary per run.
+func onlyTimedLine(t *testing.T, lines []map[string]any, msg string) map[string]any {
+	t.Helper()
+	matching := lo.Filter(lines, func(line map[string]any, _ int) bool { return line["msg"] == msg })
+	if len(matching) != 1 {
+		t.Fatalf("%q lines = %v, want one", msg, matching)
+	}
+	if _, hasDuration := matching[0]["duration"].(float64); !hasDuration {
+		t.Errorf("duration = %#v, want a number", matching[0]["duration"])
+	}
+	return lo.OmitByKeys(matching[0], []string{"time", "duration"})
+}
+
 // An empty or partial graph is explained by what Traefik listed.
 func TestGetGraph_Fetch_IsLoggedAtDebugWithDurationAndCounts(t *testing.T) {
 	logger, logs := jsonLogger(slog.LevelDebug)
 
 	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()), "/api/graph")
 
-	fetches := lo.Filter(logs(), func(line map[string]any, _ int) bool { return line["msg"] == "fetched routing" })
-	if len(fetches) != 1 {
-		t.Fatalf("fetch lines = %v, want one", fetches)
-	}
-	if _, hasDuration := fetches[0]["duration"].(float64); !hasDuration {
-		t.Errorf("duration = %#v, want a number", fetches[0]["duration"])
-	}
 	want := map[string]any{"level": "DEBUG", "msg": "fetched routing", "routers": 1.0, "entryPoints": 1.0, "middlewares": 1.0, "services": 1.0}
-	if got := lo.OmitByKeys(fetches[0], []string{"time", "duration"}); !reflect.DeepEqual(got, want) {
+	if got := onlyTimedLine(t, logs(), "fetched routing"); !reflect.DeepEqual(got, want) {
 		t.Errorf("fetch line = %v, want %v", got, want)
 	}
 }
@@ -418,15 +425,8 @@ func TestAPIRequest_IsLoggedAtDebugWithoutTheTracedURL(t *testing.T) {
 	get(t, web.NewHandler(routingSource(tracedRouting()), logger, options()),
 		"/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/private-path?token=SECRET-TOKEN"))
 
-	requests := lo.Filter(logs(), func(line map[string]any, _ int) bool { return line["msg"] == "request" })
-	if len(requests) != 1 {
-		t.Fatalf("request lines = %v, want one", requests)
-	}
-	if _, hasDuration := requests[0]["duration"].(float64); !hasDuration {
-		t.Errorf("duration = %#v, want a number", requests[0]["duration"])
-	}
 	want := map[string]any{"level": "DEBUG", "msg": "request", "method": "GET", "path": "/api/trace", "status": 200.0}
-	if got := lo.OmitByKeys(requests[0], []string{"time", "duration"}); !reflect.DeepEqual(got, want) {
+	if got := onlyTimedLine(t, logs(), "request"); !reflect.DeepEqual(got, want) {
 		t.Errorf("request line = %v, want %v", got, want)
 	}
 	if dump := fmt.Sprint(logs()); strings.Contains(dump, "private-path") || strings.Contains(dump, "SECRET") {
@@ -451,8 +451,7 @@ func TestAPIRequest_Failing_IsLoggedWithItsStatus(t *testing.T) {
 
 	get(t, web.NewHandler(failing, logger, options()), "/api/graph")
 
-	statuses := lo.FilterMap(logs(), func(line map[string]any, _ int) (any, bool) { return line["status"], line["msg"] == "request" })
-	if !reflect.DeepEqual(statuses, []any{502.0}) {
-		t.Errorf("request statuses = %v, want [502]", statuses)
+	if status := onlyTimedLine(t, logs(), "request")["status"]; status != 502.0 {
+		t.Errorf("request status = %v, want 502", status)
 	}
 }
