@@ -16,7 +16,7 @@ RUN npm run ui
 # GOTOOLCHAIN=local fails the build instead of downloading another toolchain.
 # Modules stay in a layer (CI's build cache keeps layers, not cache mounts);
 # the compile cache is a mount, for fast local rebuilds after code changes.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS build
 ARG TARGETOS TARGETARCH
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /src
