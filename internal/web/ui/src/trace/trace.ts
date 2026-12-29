@@ -129,15 +129,17 @@ export const traceRequestOf = (lookups: Lookups, host: string, way: Way): TraceR
   const [exactHost, exactPath] = [exactHostOf(router, host), exactPathOf(router, way.paths)];
   return {
     entryPoint: way.entryPoint.name,
-    url: `${schemeOf(router)}://${exactHost ?? ""}${exactPath ?? "/"}`,
+    url: urlOf(router, exactHost ?? "", exactPath ?? "/"),
     complete: exactHost !== undefined && exactPath !== undefined,
   };
 };
 
-const schemeOf = (router: NodeJSON): string => (router.tls === true ? "https" : "http");
+// Over https for a TLS router.
+const urlOf = (router: NodeJSON, host: string, path: string): string => `${router.tls === true ? "https" : "http"}://${host}${path}`;
 
-const exactHostOf = (router: NodeJSON, host: string): string | undefined =>
-  exactHostsOf(router).includes(host) ? host : undefined;
+const exactHostOf = (router: NodeJSON, host: string): string | undefined => (namesHostExactly(router, host) ? host : undefined);
+
+const namesHostExactly = (router: NodeJSON, host: string): boolean => exactHostsOf(router).includes(host);
 
 // The way's first path if the rule names it as it is; the root if it names none.
 const exactPathOf = (router: NodeJSON, paths: readonly string[]): string | undefined => exactPathsOf(router, paths.slice(0, 1))[0];
@@ -162,8 +164,8 @@ const isRoot = (way: Way): boolean => way.row.depth === 0;
 // it is, or its root when the way names no path.
 const urlsOf = (lookups: Lookups, host: string, way: Way): readonly string[] => {
   const router = lookups.nodes.get(way.row.router);
-  if (router === undefined || exactHostOf(router, host) === undefined) return [];
-  return exactPathsOf(router, way.paths).map((path) => `${schemeOf(router)}://${host}${path}`);
+  if (router === undefined || !namesHostExactly(router, host)) return [];
+  return exactPathsOf(router, way.paths).map((path) => urlOf(router, host, path));
 };
 
 const exactPathsOf = (router: NodeJSON, paths: readonly string[]): readonly string[] =>
