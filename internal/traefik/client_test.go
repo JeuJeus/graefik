@@ -215,7 +215,11 @@ func TestNewClient_InvalidBaseURL_ReturnsInvalidBaseURLError(t *testing.T) {
 		"unsupported scheme": "file:///etc/passwd",
 		"missing host":       "http://",
 		"user info in URL":   "http://user@traefik:8080",
-		"unparseable":        "http://[::1",
+		// Never sent (each page sets its own query), so a secret there would
+		// only end up in the log.
+		"query in URL":    "http://traefik:8080/?token=SECRET-TOKEN",
+		"fragment in URL": "http://traefik:8080/#SECRET-TOKEN",
+		"unparseable":     "http://[::1",
 	}
 	for name, baseURL := range tests {
 		t.Run(name, func(t *testing.T) {
