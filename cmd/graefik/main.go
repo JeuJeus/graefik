@@ -83,7 +83,7 @@ func run(ctx context.Context, getenv func(string) string, stderr io.Writer) erro
 		AllowedHosts: cfg.AllowedHosts,
 		Version:      version,
 	})
-	listener, err := listen(ctx, cfg.ListenAddr, logger)
+	listener, err := listen(ctx, cfg, logger)
 	if err != nil {
 		return err
 	}
@@ -120,14 +120,19 @@ func newServer(ctx context.Context, handler http.Handler, logger *slog.Logger) *
 	}
 }
 
-// listen binds addr and only then logs, so the log never claims an address
-// that could not be bound.
-func listen(ctx context.Context, addr string, logger *slog.Logger) (net.Listener, error) {
-	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
+// listen binds the configured address and only then logs, so the log never
+// claims an address that could not be bound.
+func listen(ctx context.Context, cfg config, logger *slog.Logger) (net.Listener, error) {
+	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", cfg.ListenAddr)
 	if err != nil {
 		return nil, fmt.Errorf("listen: %w", err)
 	}
-	logger.Info("listening", "addr", listener.Addr().String())
+	logger.Info("listening", slog.String("addr", listener.Addr().String()),
+		slog.String("traefikAPIURL", cfg.TraefikAPIURL),
+		slog.String("traefikTimeout", cfg.TraefikTimeout.String()),
+		slog.Any("allowedHosts", cfg.AllowedHosts),
+		slog.Any("publicEntryPoints", cfg.PublicEntryPoints),
+		slog.String("logLevel", cfg.LogLevel.String()))
 	return listener, nil
 }
 

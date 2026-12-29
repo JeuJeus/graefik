@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -39,5 +41,34 @@ func TestRun_LogsAtTheConfiguredLevel(t *testing.T) {
 				t.Errorf("listening logged = %v, want %v; logs = %q", got, tt.wantListening, logs)
 			}
 		})
+	}
+}
+
+// The start line says how Graefik is configured, so a wrong setting shows
+// without guessing; nothing in it is secret (the API URL has no credentials).
+func TestRun_ListeningLineCarriesTheConfiguration(t *testing.T) {
+	logs := runUntilStarted(t, map[string]string{
+		"GRAEFIK_TRAEFIK_API_URL":    "http://traefik:8080",
+		"GRAEFIK_LISTEN_ADDR":        "127.0.0.1:0",
+		"GRAEFIK_TRAEFIK_TIMEOUT":    "2s",
+		"GRAEFIK_ALLOWED_HOSTS":      "graph.internal,localhost",
+		"GRAEFIK_PUBLIC_ENTRYPOINTS": "websecure",
+	})
+	var line map[string]any
+	if err := json.Unmarshal([]byte(logs), &line); err != nil {
+		t.Fatalf("not one JSON line: %v; logs = %q", err, logs)
+	}
+
+	want := map[string]any{
+		"traefikAPIURL":     "http://traefik:8080",
+		"traefikTimeout":    "2s",
+		"allowedHosts":      []any{"graph.internal", "localhost"},
+		"publicEntryPoints": []any{"websecure"},
+		"logLevel":          "INFO",
+	}
+	for key, value := range want {
+		if !reflect.DeepEqual(line[key], value) {
+			t.Errorf("%s = %#v, want %#v", key, line[key], value)
+		}
 	}
 }
