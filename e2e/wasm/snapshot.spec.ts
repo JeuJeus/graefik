@@ -101,7 +101,8 @@ test("where nothing else matches, tracing a suggested URL reaches the router it 
     ["http://plain.example/", "plain@file"],
     ["https://secure.example/", "secure@file"],
   ] as const;
-  expect(await page.locator("#trace-suggestions option").allTextContents()).toEqual(routerOfURL.map(([url]) => url));
+  await page.getByRole("combobox", { name: "URL" }).click();
+  await expect(page.getByRole("listbox", { name: /^Known URLs/ }).getByRole("option")).toHaveText(routerOfURL.map(([url]) => url));
 
   await routerOfURL.reduce((traced: Promise<void>, [url, router]) => traced.then(() => expectTracedTo(page, url, router)), Promise.resolve());
 });

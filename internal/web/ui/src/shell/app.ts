@@ -21,7 +21,8 @@ import { actOnKeys } from "./shortcuts.ts";
 import { showSnapshotButton, loadSnapshotOnClick } from "./snapshot-pane.ts";
 import { type Answer, fetchText, isOk, loadWasm, type Source, wasmSource } from "./source.ts";
 import { initialState, noGraph, type PanelElements, type Ref } from "./state.ts";
-import { renderEntryPoints, renderSuggestions, renderTrace, suggestOnEntryPointChange, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
+import { renderEntryPoints, renderTrace, traceOnSubmit, traceWayOnClick } from "./trace-pane.ts";
+import { closeSuggestions, suggestOnURLField } from "./trace-suggestions.ts";
 import { fitToWindow, panAndPinchOnPointers, refitIfUntouched, refitOnResize, zoomOnWheel } from "./view.ts";
 
 const bindGraph = (page: Page, state: Ref): void => {
@@ -48,7 +49,7 @@ const mount = (page: Page): Promise<void> => {
   selectOnPanelPick(page, state);
   traceOnSubmit(page, state);
   traceWayOnClick(page, state);
-  suggestOnEntryPointChange(page, state);
+  suggestOnURLField(page, state);
   filterOnInput(page, state);
   actOnKeys(page, state);
   helpOnClick(page);
@@ -122,7 +123,7 @@ const show = (page: Page, state: Ref, model: Model): void => {
   const entryPoints = renderEntryPoints(page, state, drawnEntryPoints(model, drawn));
   const traceRun = state.current.traceRun + 1;
   state.current = { ...state.current, model, drawn, ...drawnElements, ...panel, entryPoints, traceRun };
-  renderSuggestions(page, state);
+  closeSuggestions(page); // they were the old data's
   light(page, state, noSelection); // the selected boxes may be gone
   applyFilter(page, state, state.current.filter); // the cards and rows are new
   fitToWindow(page, state);

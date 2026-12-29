@@ -49,7 +49,9 @@ export type Page = {
   readonly traceForm: HTMLFormElement;
   readonly traceEntryPoint: HTMLSelectElement;
   readonly traceURL: HTMLInputElement;
-  readonly traceSuggestions: HTMLDataListElement;
+  readonly traceSuggestionsBox: HTMLElement;
+  readonly traceSuggestionsHeading: HTMLElement;
+  readonly traceSuggestions: HTMLUListElement;
   readonly traceButton: HTMLButtonElement;
   readonly traceStatus: HTMLElement;
   readonly traceResult: HTMLElement;
@@ -134,7 +136,9 @@ const findTracePane = (document: Document) => ({
   traceForm: document.querySelector<HTMLFormElement>("#trace-form"),
   traceEntryPoint: document.querySelector<HTMLSelectElement>("#trace-entrypoint"),
   traceURL: document.querySelector<HTMLInputElement>("#trace-url"),
-  traceSuggestions: document.querySelector<HTMLDataListElement>("#trace-suggestions"),
+  traceSuggestionsBox: document.querySelector<HTMLElement>("#trace-form .suggestions"),
+  traceSuggestionsHeading: document.querySelector<HTMLElement>("#trace-suggestions-heading"),
+  traceSuggestions: document.querySelector<HTMLUListElement>("#trace-suggestions"),
   traceButton: document.querySelector<HTMLButtonElement>("#trace-form button"),
   traceStatus: document.querySelector<HTMLElement>("#trace-status"),
   traceResult: document.querySelector<HTMLElement>("#trace-result"),

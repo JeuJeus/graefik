@@ -139,9 +139,15 @@
         <div class="pane" role="tabpanel" id="pane-trace" aria-labelledby="tab-trace" hidden>
           <form id="trace-form">
             <label>Entrypoint <select id="trace-entrypoint"></select></label>
-            <label>URL <input id="trace-url" type="url" required placeholder="https://app.example/path" list="trace-suggestions"></label>
-            <datalist id="trace-suggestions"></datalist>
-            <button type="submit">Trace</button>
+            <div class="trace-url">
+              <label>URL <input id="trace-url" type="url" required placeholder="https://app.example/path" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="trace-suggestions" aria-describedby="trace-suggestions-hint"></label>
+              <button type="submit">Trace</button>
+              <div class="suggestions" hidden>
+                <p class="suggestions-heading" id="trace-suggestions-heading"></p>
+                <p class="suggestions-hint" id="trace-suggestions-hint">Built from the rules on this entrypoint: a URL may match another router, or none. The trace tells.</p>
+                <ul role="listbox" id="trace-suggestions" aria-labelledby="trace-suggestions-heading"></ul>
+              </div>
+            </div>
           </form>
           <p id="trace-status" role="status"></p>
           <div id="trace-result"></div>
