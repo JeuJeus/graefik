@@ -43,7 +43,7 @@ func NewHandler(source Source, logger *slog.Logger, opts Options) http.Handler {
 	mux.Handle("GET /api/trace", traceHandler(shared, logger, opts.FetchTimeout))
 	mux.Handle("GET /api/version", versionHandler(opts.Version, logger))
 	registerUI(mux)
-	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, mux))
+	return withSecurityHeaders(withAllowedHosts(opts.AllowedHosts, logger, mux))
 }
 
 // graphHandler serves the routing graph as JSON. One deadline covers the whole
@@ -83,11 +83,15 @@ func snapshotOrBadGateway(w http.ResponseWriter, r *http.Request, shared *shared
 
 // withAllowedHosts rejects requests addressed to any other host name. Binding
 // to localhost is not enough: via DNS rebinding a web page the operator visits
-// can make the browser send it requests and read the answers.
-func withAllowedHosts(allowed []string, next http.Handler) http.Handler {
+// can make the browser send it requests and read the answers. The log names
+// the refused host, the one to add when a reverse proxy uses it, and nothing
+// else of the request.
+func withAllowedHosts(allowed []string, logger *slog.Logger, next http.Handler) http.Handler {
 	allowedHosts := lo.Keyify(lo.Map(allowed, func(h string, _ int) string { return strings.ToLower(h) }))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, isAllowed := allowedHosts[hostname(r.Host)]; !isAllowed {
+		host := hostname(r.Host)
+		if _, isAllowed := allowedHosts[host]; !isAllowed {
+			logger.WarnContext(r.Context(), "host not allowed", slog.String("host", host))
 			http.Error(w, "host not allowed", http.StatusMisdirectedRequest)
 			return
 		}

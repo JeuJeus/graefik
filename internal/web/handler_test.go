@@ -3,15 +3,19 @@ package web_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/samber/lo"
 
 	"github.com/JeuJeus/graefik/internal/graph"
 	"github.com/JeuJeus/graefik/internal/web"
@@ -326,3 +330,52 @@ func staticSource(g graph.Graph) web.Source {
 }
 
 func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
+
+// A refused request says which host name it was addressed to, the one to add
+// to the allowed hosts, and nothing else of the request.
+func TestAnyRequest_HostNotAllowed_IsLoggedAsWarningWithTheHostOnly(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelWarn)
+	handler := web.NewHandler(staticSource(graph.Graph{}), logger, options())
+	req := request(t, "/api/trace?entrypoint=web&url="+url.QueryEscape("http://a.example/private?token=s3cret"))
+	req.Host = "Attacker.Example:9000"
+
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	want := []map[string]any{{"level": "WARN", "msg": "host not allowed", "host": "attacker.example"}}
+	if got := withoutTime(logs()); !reflect.DeepEqual(got, want) {
+		t.Errorf("log = %v, want %v", got, want)
+	}
+}
+
+func TestAnyRequest_HostAllowed_LogsNoWarning(t *testing.T) {
+	logger, logs := jsonLogger(slog.LevelWarn)
+
+	get(t, web.NewHandler(staticSource(graph.Graph{}), logger, options()), "/api/graph")
+
+	if got := logs(); len(got) != 0 {
+		t.Errorf("log = %v, want nothing", got)
+	}
+}
+
+// jsonLogger logs from level up as the server does; logs returns the lines so far.
+func jsonLogger(level slog.Level) (logger *slog.Logger, logs func() []map[string]any) {
+	var buffer bytes.Buffer
+	logger = slog.New(slog.NewJSONHandler(&buffer, &slog.HandlerOptions{Level: level}))
+	return logger, func() []map[string]any {
+		decoder := json.NewDecoder(bytes.NewReader(buffer.Bytes()))
+		var lines []map[string]any
+		for decoder.More() {
+			var line map[string]any
+			if err := decoder.Decode(&line); err != nil {
+				panic(err)
+			}
+			lines = append(lines, line)
+		}
+		return lines
+	}
+}
+
+// withoutTime drops the time stamp, the one field a test can't predict.
+func withoutTime(lines []map[string]any) []map[string]any {
+	return lo.Map(lines, func(line map[string]any, _ int) map[string]any { return lo.OmitByKeys(line, []string{"time"}) })
+}
