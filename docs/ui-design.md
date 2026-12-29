@@ -165,7 +165,7 @@ Both filter hosts, not findings.
   them off. That misses WCAG 2.1.4 (speech input can set one off by accident), a
   trade-off accepted for a tool used mostly with a keyboard and mouse.
 - Keys pressed with Ctrl, Alt or Meta stay the browser's. In a form field only
-  `Esc` is a shortcut, and the open help or legend pauses them all.
+  `Esc` is a shortcut, and any open dialog pauses them all.
 
 ## Implementation constraints
 
