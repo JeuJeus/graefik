@@ -148,11 +148,15 @@ const exactHostsOf = (router: NodeJSON): readonly string[] =>
 
 /** The URLs the trace form suggests on the entrypoint, each once, sorted. */
 export const urlSuggestions = (model: Model, entryPoint: string): readonly string[] => {
-  const urls = model.cards.flatMap((card) => card.ways.filter(isOn(entryPoint)).flatMap((way) => urlsOf(model, card.host, way)));
+  const urls = model.cards.flatMap((card) => card.ways.filter(isOn(entryPoint)).filter(isRoot).flatMap((way) => urlsOf(model, card.host, way)));
   return [...new Set(urls)].toSorted();
 };
 
 const isOn = (entryPoint: string) => (way: Way): boolean => way.entryPoint?.name === entryPoint;
+
+// A child's URL needs its parents' scheme and paths, which the graph doesn't
+// give it; its root's suggestions already name the host.
+const isRoot = (way: Way): boolean => way.row.depth === 0;
 
 // The host, if the rule names it as it is, with each path the rule names as
 // it is, or its root when the way names no path.

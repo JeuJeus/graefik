@@ -117,7 +117,8 @@ assumed provider precedence.
 - The URL field suggests the URLs the routing names on the chosen entrypoint:
   each host a rule names as it is, with each path it names (the root if none),
   over https for a TLS router. Hosts and paths given only as patterns are left
-  out, and any other URL can still be typed. A router tried earlier may still
+  out, and so are child routers, whose scheme and paths depend on their parents.
+  Any other URL can still be typed. A router tried earlier may still
   take a suggested URL; the trace then shows that one.
 - A way's **Trace** button runs the trace at once when host and path are exact;
   otherwise it fills in what is known and leaves the rest to the user.
