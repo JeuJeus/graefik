@@ -22,7 +22,8 @@ export const actOnKeys = (page: Page, state: Ref): void => {
   });
 };
 
-const isDialogOpen = (page: Page): boolean => [page.help, page.legend, page.snapshot, page.snapshotError].some((dialog) => dialog.open);
+// Any open dialog, so one added later cannot be left out of a list.
+const isDialogOpen = (page: Page): boolean => page.drawing.ownerDocument.querySelector("dialog[open]") !== null;
 
 const keyActions: Readonly<Record<Action, KeyAction>> = {
   search: (page) => {
