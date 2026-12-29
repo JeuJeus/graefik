@@ -108,27 +108,29 @@ const isOpeningKey = (key: string): boolean => key === "ArrowDown" || key === "A
 
 const options = (page: Page): readonly Element[] => [...page.traceSuggestions.querySelectorAll("[role=option]")];
 
-const activeIndex = (page: Page): number | undefined => {
-  const index = options(page).findIndex((option) => option.getAttribute("aria-selected") === "true");
+const activeIndex = (shown: readonly Element[]): number | undefined => {
+  const index = shown.findIndex((option) => option.getAttribute("aria-selected") === "true");
   return index < 0 ? undefined : index;
 };
 
 const moveActive = (page: Page, event: KeyboardEvent): void => {
-  const next = movedActive(activeIndex(page), options(page).length, event.key);
+  const shown = options(page);
+  const next = movedActive(activeIndex(shown), shown.length, event.key);
   if (next === undefined) return;
   event.preventDefault(); // Up and Down would move the cursor
-  options(page).forEach((option, index) => {
+  shown.forEach((option, index) => {
     option.setAttribute("aria-selected", String(index === next));
   });
   page.traceURL.setAttribute("aria-activedescendant", optionId(next));
-  options(page)[next]?.scrollIntoView({ block: "nearest" });
+  shown[next]?.scrollIntoView({ block: "nearest" });
 };
 
 // Enter on an active option fills it in instead of tracing what was typed;
 // otherwise the list makes way for the trace, or for the browser's word on an
 // invalid URL, which submits nothing.
 const chooseActive = (page: Page, event: KeyboardEvent): void => {
-  const active = options(page)[activeIndex(page) ?? -1];
+  const shown = options(page);
+  const active = shown[activeIndex(shown) ?? -1];
   if (active === undefined) {
     closeSuggestions(page);
     return;
@@ -140,5 +142,4 @@ const chooseActive = (page: Page, event: KeyboardEvent): void => {
 const choose = (page: Page, option: Element): void => {
   page.traceURL.value = option.textContent;
   closeSuggestions(page);
-  page.traceURL.focus();
 };

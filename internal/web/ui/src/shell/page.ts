@@ -136,7 +136,7 @@ const findTracePane = (document: Document) => ({
   traceForm: document.querySelector<HTMLFormElement>("#trace-form"),
   traceEntryPoint: document.querySelector<HTMLSelectElement>("#trace-entrypoint"),
   traceURL: document.querySelector<HTMLInputElement>("#trace-url"),
-  traceSuggestionsBox: document.querySelector<HTMLElement>("#trace-form .suggestions"),
+  traceSuggestionsBox: document.querySelector<HTMLElement>("#trace-suggestions-box"),
   traceSuggestionsHeading: document.querySelector<HTMLElement>("#trace-suggestions-heading"),
   traceSuggestions: document.querySelector<HTMLUListElement>("#trace-suggestions"),
   traceButton: document.querySelector<HTMLButtonElement>("#trace-form button"),
