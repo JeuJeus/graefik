@@ -56,9 +56,22 @@ const isOutside = (dialog: HTMLDialogElement, event: MouseEvent): boolean => {
 };
 
 /** The backdrop belongs to the dialog, so a click on it targets the dialog itself, outside its box. */
-export const closeOnOutsideClick = (dialog: HTMLDialogElement): void => {
+const closeOnOutsideClick = (dialog: HTMLDialogElement): void => {
   dialog.addEventListener("click", (event) => {
     if (event.target !== dialog || !isOutside(dialog, event)) return;
     dialog.close();
   });
+};
+
+/** The openers show the dialog as a modal; its Close button and a click outside close it. */
+export const modalOnClick = (dialog: HTMLDialogElement, openers: readonly HTMLButtonElement[], close: HTMLButtonElement): void => {
+  openers.forEach((opener) => {
+    opener.addEventListener("click", () => {
+      dialog.showModal();
+    });
+  });
+  close.addEventListener("click", () => {
+    dialog.close();
+  });
+  closeOnOutsideClick(dialog);
 };

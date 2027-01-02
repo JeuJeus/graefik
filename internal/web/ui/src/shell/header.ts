@@ -1,5 +1,5 @@
 // The header: search and the at-risk switch, help and theme.
-import { closeOnOutsideClick, parentElement, textElement } from "./dom.ts";
+import { modalOnClick, parentElement, textElement } from "./dom.ts";
 import { applyFilter } from "./drawing.ts";
 import { keyLabel, shortcuts } from "./keys.ts";
 import type { Page } from "./page.ts";
@@ -26,13 +26,7 @@ export const helpOnClick = (page: Page): void => {
       textElement(document, "dd", shortcut.description),
     ]),
   );
-  page.helpButton.addEventListener("click", () => {
-    page.help.showModal();
-  });
-  page.helpClose.addEventListener("click", () => {
-    page.help.close();
-  });
-  closeOnOutsideClick(page.help);
+  modalOnClick(page.help, [page.helpButton], page.helpClose);
 };
 
 const currentTheme = (root: HTMLElement): Theme => themeOf(root.getAttribute("data-theme"));
