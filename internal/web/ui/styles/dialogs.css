@@ -1,18 +1,12 @@
 /* The dialogs in the palette; their Close buttons look like the header's. */
-#help-dialog,
-#legend-dialog,
-#snapshot-dialog,
-#snapshot-error {
+dialog {
   border: var(--border-width) solid var(--line);
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
 }
 
-#help-dialog::backdrop,
-#legend-dialog::backdrop,
-#snapshot-dialog::backdrop,
-#snapshot-error::backdrop {
+dialog::backdrop {
   background: rgb(0 0 0 / 30%);
 }
 
@@ -56,4 +50,46 @@
 #snapshot-error h2 {
   margin-top: 0;
   color: var(--danger);
+}
+
+/* Short lines on a wide screen, room to both sides on a phone. */
+#about-dialog {
+  box-sizing: border-box;
+  width: min(40rem, calc(100vw - 2rem));
+  max-width: none;
+}
+
+/* Section headings in a dialog: small and quiet, the h2 names the dialog. */
+dialog h3 {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+#about-dialog h3 {
+  margin: var(--space-l) 0 var(--space-2xs);
+}
+
+/* Each name with its license after it, quieter. */
+#about-notices {
+  margin: 0 0 var(--space-l);
+  padding: 0;
+  list-style: none;
+}
+
+#about-notices li {
+  color: var(--muted);
+}
+
+#about-notices .notice-name {
+  color: var(--ink);
+  margin-right: var(--space-xs);
+}
+
+#about-notices .notice-license {
+  white-space: nowrap;
+}
+
+#about-dialog a {
+  color: var(--ink);
 }

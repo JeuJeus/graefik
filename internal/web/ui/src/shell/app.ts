@@ -8,6 +8,7 @@ import { noSelection } from "../graph/selection.ts";
 import { lanes } from "../lanes/lanes.ts";
 import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
 import { type Model, modelOf } from "../model/model.ts";
+import { bindAbout, showBrowserDemo } from "./about.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
 import { bindSectionBar, renderFindings, renderHosts } from "./exposure-pane.ts";
@@ -53,6 +54,7 @@ const mount = (page: Page): Promise<void> => {
   filterOnInput(page, state);
   actOnKeys(page, state);
   helpOnClick(page);
+  bindAbout(page);
   themeOnClick(page);
   followStoredTheme(page);
   bindPanel(page, state);
@@ -65,7 +67,7 @@ const mount = (page: Page): Promise<void> => {
 
 // Served by graefik: the graph and the version come from its API.
 const loadOnly = async (page: Page, state: Ref): Promise<void> => {
-  await Promise.all([load(page, state), showVersion(document)]);
+  await Promise.all([load(page, state), showVersion(page)]);
 };
 
 const startWithWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
@@ -90,6 +92,7 @@ const useWasm = async (page: Page, state: Ref, url: string): Promise<void> => {
   const api = await loadWasm(url);
   state.current = { ...state.current, source: wasmSource(api, () => state.current.snapshot) };
   showSnapshotButton(page);
+  showBrowserDemo(page);
   loadSnapshotOnClick(page, state, () => load(page, state));
 };
 

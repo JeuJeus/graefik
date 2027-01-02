@@ -85,6 +85,20 @@
     <p id="snapshot-error-text">This text is not a valid snapshot, so the graph was cleared. Paste or choose the complete output of <code>graefik export-snapshot</code> and load it again.</p>
     <button id="snapshot-error-close" type="button" autofocus>Close</button>
   </dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About Graefik</h2>
+    <p>Version: <span id="about-version">unavailable</span></p>
+    <p>Graefik shows how Traefik routes requests, from entrypoints through routers and middlewares to services, and which hosts are exposed. It only reads Traefik's API and never changes its configuration.</p>
+    <p>Copyright © <span id="about-years">2026</span> Julius Figge. Licensed under the <a href="https://github.com/JeuJeus/graefik/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU AGPL 3.0 or later</a>. Not affiliated with Traefik Labs.</p>
+    <h3>Third-party software</h3>
+    <ul id="about-notices">
+      <li class="notice"><span class="notice-name">Go standard library</span> <span class="notice-license">BSD-3-Clause</span></li>
+      <li class="notice"><span class="notice-name">github.com/samber/lo</span> <span class="notice-license">MIT</span></li>
+      <li class="notice"><span class="notice-name">golang.org/x/text</span> <span class="notice-license">BSD-3-Clause</span></li>
+      <li class="notice" id="notice-tinygo" hidden><span class="notice-name">TinyGo</span> <span class="notice-license">BSD-3-Clause</span></li>
+    </ul>
+    <button id="about-close" type="button">Close</button>
+  </dialog>
   <div id="layout">
     <main id="graph">
       <div id="graph-bar">
@@ -154,7 +168,7 @@
         </div>
         <div class="about">
           <p class="identity"><span class="product">Graefik<span class="version"></span></span>, not affiliated with Traefik Labs</p>
-          <p class="project-links"><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener noreferrer">Source (AGPL-3.0-or-later)</a> <a href="https://github.com/JeuJeus/graefik/issues/new/choose" target="_blank" rel="noopener noreferrer">Report an issue</a></p>
+          <p class="project-links"><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener noreferrer">Source (AGPL-3.0-or-later)</a> <a href="https://github.com/JeuJeus/graefik/issues/new/choose" target="_blank" rel="noopener noreferrer">Report an issue</a> <button class="about-open" type="button" aria-haspopup="dialog">About</button></p>
         </div>
       </div>
     </aside>
@@ -162,7 +176,7 @@
   <footer>
     <div class="about">
       <p class="identity"><span class="product">Graefik<span class="version"></span></span>, not affiliated with Traefik Labs</p>
-      <p class="project-links"><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener noreferrer">Source (AGPL-3.0-or-later)</a> <a href="https://github.com/JeuJeus/graefik/issues/new/choose" target="_blank" rel="noopener noreferrer">Report an issue</a></p>
+      <p class="project-links"><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener noreferrer">Source (AGPL-3.0-or-later)</a> <a href="https://github.com/JeuJeus/graefik/issues/new/choose" target="_blank" rel="noopener noreferrer">Report an issue</a> <button class="about-open" type="button" aria-haspopup="dialog">About</button></p>
     </div>
   </footer>
 </body>

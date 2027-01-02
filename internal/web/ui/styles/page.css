@@ -255,10 +255,22 @@ body > footer {
   gap: var(--space-3xs) var(--space-xl);
 }
 
-.about a {
+/* The About button opens a dialog, not a page, yet reads as one of the links beside it. */
+.about a,
+.about .about-open {
   color: var(--ink);
 }
 
-.about a:focus-visible {
+.about .about-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.about a:focus-visible,
+.about .about-open:focus-visible {
   outline: var(--focus-width) solid var(--focus);
 }

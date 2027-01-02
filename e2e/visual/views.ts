@@ -26,6 +26,12 @@ const openTab = async (page: Page, name: string): Promise<void> => {
   await page.getByRole("tab", { name }).click();
 };
 
+// From a tablet up the footer has the About button; on a phone the sheet's end does.
+const about = async (page: Page): Promise<void> => {
+  await expandSheet(page);
+  await page.locator(".about-open").filter({ visible: true }).first().click();
+};
+
 const trace = async (page: Page): Promise<void> => {
   await openTab(page, "Trace");
   await page.getByLabel("URL").fill("http://twinpines.localhost/admin");
@@ -58,4 +64,5 @@ export const views: readonly View[] = [
     },
   },
   { view: "trace", part: "#panel", show: trace },
+  { view: "about", part: "#about-dialog", show: about },
 ];
