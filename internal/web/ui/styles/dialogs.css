@@ -1,20 +1,12 @@
 /* The dialogs in the palette; their Close buttons look like the header's. */
-#help-dialog,
-#legend-dialog,
-#snapshot-dialog,
-#snapshot-error,
-#about-dialog {
+dialog {
   border: var(--border-width) solid var(--line);
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
 }
 
-#help-dialog::backdrop,
-#legend-dialog::backdrop,
-#snapshot-dialog::backdrop,
-#snapshot-error::backdrop,
-#about-dialog::backdrop {
+dialog::backdrop {
   background: rgb(0 0 0 / 30%);
 }
 
@@ -68,8 +60,7 @@
 }
 
 /* Section headings in a dialog: small and quiet, the h2 names the dialog. */
-#legend-dialog h3,
-#about-dialog h3 {
+dialog h3 {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--muted);
