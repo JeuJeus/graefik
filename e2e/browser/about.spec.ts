@@ -2,11 +2,19 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage.ts";
 import { openWith } from "./app.ts";
 import { chain } from "./graphs.ts";
+import { boxOf, linesOf } from "./measure.ts";
 import { openSheet } from "./open.ts";
 
 const aboutDialog = (page: Page): Locator => page.getByRole("dialog", { name: "About Graefik" });
 
 const aboutButton = (page: Page): Locator => page.getByRole("contentinfo").getByRole("button", { name: "About" });
+
+const openAboutFromFooter = (page: Page): Promise<void> => aboutButton(page).click();
+
+const openAboutFromSheet = async (page: Page): Promise<void> => {
+  await openSheet(page);
+  await page.locator("#panel").getByRole("button", { name: "About" }).click();
+};
 
 const isFocused = (target: Locator): Promise<boolean> => target.evaluate((element) => element === document.activeElement);
 
@@ -61,9 +69,8 @@ test("the Close button closes the dialog and returns to the About button", async
 test("on a phone the sheet's About button opens the dialog", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await openWith(page, chain);
-  await openSheet(page);
 
-  await page.locator("#panel").getByRole("button", { name: "About" }).click();
+  await openAboutFromSheet(page);
 
   await expect(aboutDialog(page)).toBeVisible();
 });
@@ -100,4 +107,61 @@ test("the license, the source, the documentation and the issue tracker open in a
       await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }),
   );
+});
+
+const styleOf = (element: Locator, properties: readonly string[]): Promise<readonly string[]> =>
+  element.evaluate((node, names) => names.map((name) => getComputedStyle(node).getPropertyValue(name)), properties);
+
+const dialogLook = ["background-color", "color", "border-top-color", "border-top-width", "border-top-left-radius"] as const;
+
+(["light", "dark"] as const).forEach((colorScheme) => {
+  test.describe(`on a ${colorScheme} system`, () => {
+    test.use({ colorScheme });
+
+    test("the About dialog has the palette, border and corners of the other dialogs", async ({ page }) => {
+      await openWith(page, chain);
+      await aboutButton(page).click();
+
+      expect(await styleOf(aboutDialog(page), dialogLook)).toEqual(await styleOf(page.locator("#legend-dialog"), dialogLook));
+    });
+
+    // A button because it opens a dialog, not a page; it reads as one of the footer's links.
+    test("the footer's About button looks like the footer's links beside it", async ({ page }) => {
+      await openWith(page, chain);
+
+      const look = ["color", "font-size", "text-decoration-line", "background-color", "border-top-width", "padding-left"] as const;
+      expect(await styleOf(aboutButton(page), look)).toEqual(await styleOf(page.getByRole("contentinfo").getByRole("link", { name: "Report an issue" }), look));
+    });
+  });
+});
+
+// Its lines stay short enough to read on a wide screen, and on a phone it keeps room to both sides.
+([[1440, 40 * 16, openAboutFromFooter], [320, 320 - 2 * 16, openAboutFromSheet]] as const).forEach(([width, widest, openAbout]) => {
+  test(`at ${String(width)} pixels the About dialog is at most ${String(widest)} wide and centred`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openWith(page, chain);
+    await openAbout(page);
+
+    const box = await boxOf(aboutDialog(page));
+    expect(box.width).toBeLessThanOrEqual(widest);
+    expect(box.x + box.width / 2, "centred").toBeCloseTo(width / 2, 0);
+  });
+});
+
+test("the About dialog's section headings look like the legend's", async ({ page }) => {
+  await openWith(page, chain);
+  await aboutButton(page).click();
+
+  const look = ["font-size", "font-weight", "color"] as const;
+  expect(await styleOf(aboutDialog(page).locator("h3").first(), look)).toEqual(await styleOf(page.locator("#legend-dialog h3").first(), look));
+});
+
+test("on the narrowest phone no license name breaks across lines", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await openWith(page, chain);
+  await openAboutFromSheet(page);
+
+  const licenses = aboutDialog(page).locator(".notice-license");
+  await expect(licenses).toHaveText(["BSD-3-Clause", "MIT", "BSD-3-Clause"]);
+  expect(await Promise.all((await licenses.all()).map(linesOf))).toEqual([1, 1, 1]);
 });

@@ -191,6 +191,26 @@ legibilityCases.forEach(({ colorScheme, theme }) => {
   });
 });
 
+// Its texts, a third-party name, its links, and the footer's button that opens it.
+const aboutText = (page: Page): readonly Locator[] => [
+  page.getByRole("contentinfo").getByRole("button", { name: "About" }),
+  ...["#about-dialog h2", "#about-dialog h3", "#about-dialog p", "#about-dialog .notice-name", "#about-dialog a"].map((selector) => page.locator(selector).first()),
+];
+
+legibilityCases.forEach(({ colorScheme, theme }) => {
+  test.describe(`the About dialog on a ${colorScheme} system with the ${theme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("is legible (WCAG AA)", async ({ page }) => {
+      await storeTheme(page, theme);
+      await openWith(page, chain);
+      await page.getByRole("contentinfo").getByRole("button", { name: "About" }).click();
+
+      expect(await illegible(aboutText(page))).toEqual([]);
+    });
+  });
+});
+
 // The trace's verdict, steps and notes.
 const traceText = (page: Page): readonly Locator[] =>
   ["#trace-result .hop .verdict", "#trace-result .step small", "#trace-result .hop > small"].map((selector) =>
