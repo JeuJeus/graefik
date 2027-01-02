@@ -90,7 +90,8 @@ test("the dialog says what Graefik does, who holds the copyright under which lic
   await expect(about).toContainText("It only reads Traefik's API and never changes its configuration.");
   await expect(about).toContainText("Copyright © 2026 Julius Figge. Licensed under the GNU AGPL 3.0 or later.");
   await expect(about.getByRole("heading", { level: 3, name: "Third-party software" })).toBeVisible();
-  await expect(about.locator("#about-notices li")).toHaveText(["Go standard library BSD-3-Clause", "github.com/samber/lo MIT", "golang.org/x/text BSD-3-Clause"]);
+  await expect(about.locator("#about-notices li").filter({ visible: true })).toHaveText(["Go standard library BSD-3-Clause", "github.com/samber/lo MIT", "golang.org/x/text BSD-3-Clause"]);
+  await expect(about.getByText("TinyGo"), "only the browser demo's module has TinyGo's runtime").toBeHidden();
 });
 
 test("the license, the source, the documentation and the issue tracker open in a new tab, without handing them the page", async ({ page }) => {
@@ -161,7 +162,7 @@ test("on the narrowest phone no license name breaks across lines", async ({ page
   await openWith(page, chain);
   await openAboutFromSheet(page);
 
-  const licenses = aboutDialog(page).locator(".notice-license");
+  const licenses = aboutDialog(page).locator(".notice-license").filter({ visible: true });
   await expect(licenses).toHaveText(["BSD-3-Clause", "MIT", "BSD-3-Clause"]);
   expect(await Promise.all((await licenses.all()).map(linesOf))).toEqual([1, 1, 1]);
 });

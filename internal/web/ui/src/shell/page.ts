@@ -27,6 +27,7 @@ export type Page = {
   readonly about: HTMLDialogElement;
   readonly aboutVersion: HTMLElement;
   readonly aboutClose: HTMLButtonElement;
+  readonly tinyGoNotice: HTMLElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
   readonly lanesTab: HTMLElement;
@@ -127,6 +128,7 @@ const findAbout = (document: Document) => ({
   about: document.querySelector<HTMLDialogElement>("#about-dialog"),
   aboutVersion: document.querySelector<HTMLElement>("#about-version"),
   aboutClose: document.querySelector<HTMLButtonElement>("#about-close"),
+  tinyGoNotice: document.querySelector<HTMLElement>("#notice-tinygo"),
 });
 
 const findExposurePane = (document: Document) => ({

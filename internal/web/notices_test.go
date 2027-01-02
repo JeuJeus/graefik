@@ -14,10 +14,12 @@ import (
 	"github.com/JeuJeus/graefik/internal/web"
 )
 
-// The toolchain's own code, which `go list` reports without a module.
-const goStandardLibrary = "Go standard library"
+// What `go list` reports without a module: the toolchain's own code, and the
+// runtime TinyGo builds into the Wasm module, whose notice the page shows only
+// with the module.
+var toolchains = []string{"Go standard library", "TinyGo"}
 
-var noticeName = regexp.MustCompile(`<li class="notice"><span class="notice-name">([^<]+)</span>`)
+var noticeName = regexp.MustCompile(`<li class="notice"[^>]*><span class="notice-name">([^<]+)</span>`)
 
 func TestUI_AboutNoticesNameExactlyTheSoftwareCompiledIn(t *testing.T) {
 	handler := web.NewHandler(staticSource(graph.Graph{}), discardLogger(), options())
@@ -27,7 +29,7 @@ func TestUI_AboutNoticesNameExactlyTheSoftwareCompiledIn(t *testing.T) {
 	server := exec.CommandContext(t.Context(), "go", "list", "-deps", "-f", moduleOfEachPackage, "../../cmd/graefik")
 	wasm := exec.CommandContext(t.Context(), "go", "list", "-deps", "-f", moduleOfEachPackage, "../../cmd/wasm")
 	wasm.Env = slices.Concat(os.Environ(), []string{"GOOS=js", "GOARCH=wasm"})
-	want := lo.Uniq(slices.Concat([]string{goStandardLibrary}, dependencies(t, server), dependencies(t, wasm)))
+	want := lo.Uniq(slices.Concat(toolchains, dependencies(t, server), dependencies(t, wasm)))
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Errorf("About dialog notices = %q, want %q: one per module compiled into the server or the Wasm module", got, want)
