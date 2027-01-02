@@ -29,17 +29,14 @@ func TestUI_AboutNoticesNameExactlyTheSoftwareCompiledIn(t *testing.T) {
 	server := exec.CommandContext(t.Context(), "go", "list", "-deps", "-f", moduleOfEachPackage, "../../cmd/graefik")
 	wasm := exec.CommandContext(t.Context(), "go", "list", "-deps", "-f", moduleOfEachPackage, "../../cmd/wasm")
 	wasm.Env = slices.Concat(os.Environ(), []string{"GOOS=js", "GOARCH=wasm"})
-	want := lo.Uniq(slices.Concat(toolchains, dependencies(t, server), dependencies(t, wasm)))
-	slices.Sort(want)
+	want := slices.Sorted(slices.Values(lo.Uniq(slices.Concat(toolchains, dependencies(t, server), dependencies(t, wasm)))))
 	if !slices.Equal(got, want) {
 		t.Errorf("About dialog notices = %q, want %q: one per module compiled into the server or the Wasm module", got, want)
 	}
 }
 
 func noticeNames(page string) []string {
-	names := lo.Map(noticeName.FindAllStringSubmatch(page, -1), func(match []string, _ int) string { return match[1] })
-	slices.Sort(names)
-	return names
+	return slices.Sorted(slices.Values(lo.Map(noticeName.FindAllStringSubmatch(page, -1), func(match []string, _ int) string { return match[1] })))
 }
 
 // For `go list -f`: the module of each package, empty for Graefik's own and the standard library.

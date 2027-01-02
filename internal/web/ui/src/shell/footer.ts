@@ -9,9 +9,9 @@ import { fetchText } from "./source.ts";
 export const showVersion = async (page: Page): Promise<void> => {
   const version = await fetchVersion().catch(reportFailure);
   if (version === undefined) return;
-  const document = page.about.ownerDocument;
+  const document = page.aboutVersion.ownerDocument;
   const label = versionLabel(version);
-  document.querySelectorAll<HTMLElement>(".version").forEach((slot) => {
+  page.versionSlots.forEach((slot) => {
     slot.replaceChildren(document.createTextNode(" "), versionNode(document, label));
   });
   page.aboutVersion.replaceChildren(versionNode(document, label));
