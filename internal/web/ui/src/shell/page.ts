@@ -23,6 +23,10 @@ export type Page = {
   readonly snapshotClose: HTMLButtonElement;
   readonly snapshotError: HTMLDialogElement;
   readonly snapshotErrorClose: HTMLButtonElement;
+  readonly aboutButtons: readonly HTMLButtonElement[];
+  readonly about: HTMLDialogElement;
+  readonly aboutVersion: HTMLElement;
+  readonly aboutClose: HTMLButtonElement;
   readonly panel: HTMLElement;
   readonly exposureTab: HTMLElement;
   readonly lanesTab: HTMLElement;
@@ -63,6 +67,7 @@ export const findPage = (document: Document): Page | undefined => {
     ...findHelp(document),
     ...findLegend(document),
     ...findSnapshot(document),
+    ...findAbout(document),
     panel: document.querySelector<HTMLElement>("#panel"),
     exposureTab: document.querySelector<HTMLElement>("#tab-exposure"),
     lanesTab: document.querySelector<HTMLElement>("#tab-lanes"),
@@ -115,6 +120,13 @@ const findSnapshot = (document: Document) => ({
   snapshotClose: document.querySelector<HTMLButtonElement>("#snapshot-close"),
   snapshotError: document.querySelector<HTMLDialogElement>("#snapshot-error"),
   snapshotErrorClose: document.querySelector<HTMLButtonElement>("#snapshot-error-close"),
+});
+
+const findAbout = (document: Document) => ({
+  aboutButtons: [...document.querySelectorAll<HTMLButtonElement>(".about-open")],
+  about: document.querySelector<HTMLDialogElement>("#about-dialog"),
+  aboutVersion: document.querySelector<HTMLElement>("#about-version"),
+  aboutClose: document.querySelector<HTMLButtonElement>("#about-close"),
 });
 
 const findExposurePane = (document: Document) => ({
