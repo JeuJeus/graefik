@@ -48,7 +48,8 @@ labels for:
 
 Graph and tabs stay in step: select a router, host, finding or trace and its
 part of the graph lights up. Search and filter hosts in the header; press `?`
-for the keyboard shortcuts.
+for the keyboard shortcuts. *About*, in the footer, shows the running version,
+the license and the third-party software Graefik contains.
 
 ## How it fits in
 

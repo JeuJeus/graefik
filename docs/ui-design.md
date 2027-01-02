@@ -167,6 +167,20 @@ Both filter hosts, not findings.
 - Keys pressed with Ctrl, Alt or Meta stay the browser's. In a form field only
   `Esc` is a shortcut, and any open dialog pauses them all.
 
+## About
+
+- An **About** button ends the footer's links, and on a phone the sheet's
+  copy of them. It opens a dialog, not a page, so it is a button that reads as
+  a link.
+- The dialog shows the running version, what Graefik does, the copyright and
+  license, the third-party software in it, and links to the source, the
+  documentation and the issue tracker. A version that can't be read is
+  "unavailable", nothing more.
+- The third-party software is listed by hand: a test fails when the list and
+  the modules compiled into the server and the WebAssembly module differ.
+- The browser demo has no server to ask: the dialog says it is the demo, and
+  adds TinyGo, whose runtime the demo's module carries.
+
 ## Implementation constraints
 
 - Traefik's names and texts only ever become text or accessible names, never
