@@ -85,6 +85,25 @@
     <p id="snapshot-error-text">This text is not a valid snapshot, so the graph was cleared. Paste or choose the complete output of <code>graefik export-snapshot</code> and load it again.</p>
     <button id="snapshot-error-close" type="button" autofocus>Close</button>
   </dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About Graefik</h2>
+    <p>Version: <span id="about-version">unavailable</span></p>
+    <p>Graefik shows how Traefik routes requests, from entrypoints through routers and middlewares to services, and which hosts are exposed. It only reads Traefik's API and never changes its configuration.</p>
+    <p>Copyright © 2026 Julius Figge. Licensed under the <a href="https://github.com/JeuJeus/graefik/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU AGPL 3.0 or later</a>. Not affiliated with Traefik Labs.</p>
+    <h3>Third-party software</h3>
+    <ul id="about-notices">
+      <li class="notice"><span class="notice-name">Go standard library</span> BSD-3-Clause</li>
+      <li class="notice"><span class="notice-name">github.com/samber/lo</span> MIT</li>
+      <li class="notice"><span class="notice-name">golang.org/x/text</span> BSD-3-Clause</li>
+    </ul>
+    <h3>Links</h3>
+    <ul class="about-links">
+      <li><a href="https://github.com/JeuJeus/graefik" target="_blank" rel="noopener noreferrer">Source code</a></li>
+      <li><a href="https://graefik.de/" target="_blank" rel="noopener noreferrer">Documentation</a></li>
+      <li><a href="https://github.com/JeuJeus/graefik/issues" target="_blank" rel="noopener noreferrer">Issue tracker</a></li>
+    </ul>
+    <button id="about-close" type="button">Close</button>
+  </dialog>
   <div id="layout">
     <main id="graph">
       <div id="graph-bar">
