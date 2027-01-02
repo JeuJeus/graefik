@@ -75,13 +75,6 @@ test("on a phone the sheet's About button opens the dialog", async ({ page }) =>
   await expect(aboutDialog(page)).toBeVisible();
 });
 
-const aboutLinks = [
-  ["GNU AGPL 3.0 or later", "https://github.com/JeuJeus/graefik/blob/main/LICENSE"],
-  ["Source code", "https://github.com/JeuJeus/graefik"],
-  ["Documentation", "https://graefik.de/"],
-  ["Issue tracker", "https://github.com/JeuJeus/graefik/issues"],
-] as const;
-
 test("the dialog says what Graefik does, who holds the copyright under which license, and which third-party software it contains", async ({ page }) => {
   await openWith(page, chain);
   await aboutButton(page).click();
@@ -94,20 +87,16 @@ test("the dialog says what Graefik does, who holds the copyright under which lic
   await expect(about.getByText("TinyGo"), "only the browser demo's module has TinyGo's runtime").toBeHidden();
 });
 
-test("the license, the source, the documentation and the issue tracker open in a new tab, without handing them the page", async ({ page }) => {
+// The footer already links the source and the issue tracker: the dialog links only the license.
+test("the dialog's one link is the license, opened in a new tab without handing it the page", async ({ page }) => {
   await openWith(page, chain);
   await aboutButton(page).click();
 
-  const links = aboutDialog(page).getByRole("link");
-  await expect(links).toHaveText(aboutLinks.map(([name]) => name));
-  await Promise.all(
-    aboutLinks.map(async ([name, href]) => {
-      const link = links.filter({ hasText: name });
-      await expect(link).toHaveAttribute("href", href);
-      await expect(link).toHaveAttribute("target", "_blank");
-      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    }),
-  );
+  const link = aboutDialog(page).getByRole("link");
+  await expect(link).toHaveText(["GNU AGPL 3.0 or later"]);
+  await expect(link).toHaveAttribute("href", "https://github.com/JeuJeus/graefik/blob/main/LICENSE");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
 
 const styleOf = (element: Locator, properties: readonly string[]): Promise<readonly string[]> =>

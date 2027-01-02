@@ -173,8 +173,8 @@ Both filter hosts, not findings.
   copy of them. It opens a dialog, not a page, so it is a button that reads as
   a link.
 - The dialog shows the running version, what Graefik does, the copyright and
-  license, the third-party software in it, and links to the source, the
-  documentation and the issue tracker. A version that can't be read is
+  license, and the third-party software in it. The source and the issue
+  tracker stay the footer's links. A version that can't be read is
   "unavailable", nothing more.
 - The third-party software is listed by hand: a test fails when the list and
   the modules compiled into the server and the WebAssembly module differ.

@@ -72,7 +72,7 @@ dialog h3 {
 
 /* Each name with its license after it, quieter. */
 #about-notices {
-  margin: 0;
+  margin: 0 0 var(--space-l);
   padding: 0;
   list-style: none;
 }
@@ -88,15 +88,6 @@ dialog h3 {
 
 #about-notices .notice-license {
   white-space: nowrap;
-}
-
-.about-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3xs) var(--space-xl);
-  margin: 0 0 var(--space-l);
-  padding: 0;
-  list-style: none;
 }
 
 #about-dialog a {
