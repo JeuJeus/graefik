@@ -26,6 +26,7 @@ export type Page = {
   readonly aboutButtons: readonly HTMLButtonElement[];
   readonly about: HTMLDialogElement;
   readonly aboutVersion: HTMLElement;
+  readonly aboutYears: HTMLElement;
   readonly versionSlots: readonly HTMLElement[];
   readonly aboutClose: HTMLButtonElement;
   readonly tinyGoNotice: HTMLElement;
@@ -128,6 +129,7 @@ const findAbout = (document: Document) => ({
   aboutButtons: [...document.querySelectorAll<HTMLButtonElement>(".about-open")],
   about: document.querySelector<HTMLDialogElement>("#about-dialog"),
   aboutVersion: document.querySelector<HTMLElement>("#about-version"),
+  aboutYears: document.querySelector<HTMLElement>("#about-years"),
   versionSlots: [...document.querySelectorAll<HTMLElement>(".version")],
   aboutClose: document.querySelector<HTMLButtonElement>("#about-close"),
   tinyGoNotice: document.querySelector<HTMLElement>("#notice-tinygo"),

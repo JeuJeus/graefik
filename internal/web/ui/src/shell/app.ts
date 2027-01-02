@@ -8,7 +8,7 @@ import { noSelection } from "../graph/selection.ts";
 import { lanes } from "../lanes/lanes.ts";
 import { type GraphJSON, parseGraphJSON } from "../model/graph.ts";
 import { type Model, modelOf } from "../model/model.ts";
-import { aboutOnClick, showBrowserDemo } from "./about.ts";
+import { bindAbout, showBrowserDemo } from "./about.ts";
 import { textElement } from "./dom.ts";
 import { applyFilter, draw, light, revealOnFocus, selectOnClickOrKey, selectOnPanelPick } from "./drawing.ts";
 import { bindSectionBar, renderFindings, renderHosts } from "./exposure-pane.ts";
@@ -54,7 +54,7 @@ const mount = (page: Page): Promise<void> => {
   filterOnInput(page, state);
   actOnKeys(page, state);
   helpOnClick(page);
-  aboutOnClick(page);
+  bindAbout(page);
   themeOnClick(page);
   followStoredTheme(page);
   bindPanel(page, state);

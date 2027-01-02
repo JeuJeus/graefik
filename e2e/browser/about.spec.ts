@@ -76,15 +76,25 @@ test("on a phone the sheet's About button opens the dialog", async ({ page }) =>
 });
 
 test("the dialog says what Graefik does, who holds the copyright under which license, and which third-party software it contains", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-06-01T12:00:00Z"));
   await openWith(page, chain);
   await aboutButton(page).click();
 
   const about = aboutDialog(page);
   await expect(about).toContainText("It only reads Traefik's API and never changes its configuration.");
-  await expect(about).toContainText("Copyright © 2026 Julius Figge. Licensed under the GNU AGPL 3.0 or later.");
+  await expect(about).toContainText("Copyright © 2026–2027 Julius Figge. Licensed under the GNU AGPL 3.0 or later.");
   await expect(about.getByRole("heading", { level: 3, name: "Third-party software" })).toBeVisible();
   await expect(about.locator("#about-notices li").filter({ visible: true })).toHaveText(["Go standard library BSD-3-Clause", "github.com/samber/lo MIT", "golang.org/x/text BSD-3-Clause"]);
   await expect(about.getByText("TinyGo"), "only the browser demo's module has TinyGo's runtime").toBeHidden();
+});
+
+// The years follow the clock of whoever opens the page, so no release has to bump them.
+test("the copyright runs to the current year", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2030-03-15T12:00:00Z"));
+  await openWith(page, chain);
+  await aboutButton(page).click();
+
+  await expect(aboutDialog(page)).toContainText("Copyright © 2026–2030 Julius Figge.");
 });
 
 // The footer already links the source and the issue tracker: the dialog links only the license.
